@@ -26,13 +26,14 @@ Scope (what is and isn't built) · Process (how we work) · Operations (running 
 | [ADR-0014](ADR-0014-rule-based-router.md) | The M0 router is rule-based, not an LLM classifier | Architecture | Accepted | 2026-08-06 |
 | [ADR-0015](ADR-0015-post-m0-learning-roadmap.md) | Post-M0 scope is a learning-optimised selection | Scope | Accepted (amended by ADR-0016, ADR-0017) | 2026-08-13 |
 | [ADR-0016](ADR-0016-chunking-eval-l2.md) | Chunking evaluation added as L2 | Scope | Accepted | 2026-09-17 |
-| [ADR-0017](ADR-0017-answer-grading-and-showcases.md) | Answer grading added to L1; README and demo page added as showcase steps | Scope | Accepted | 2026-09-17 |
+| [ADR-0017](ADR-0017-answer-grading-and-showcases.md) | Answer grading added to L1; README and demo page added as showcase steps | Scope | Accepted (order amended by ADR-0024) | 2026-09-17 |
 | [ADR-0018](ADR-0018-doc-consolidation.md) | Doc set consolidated; START_HERE.md added | Process | Superseded by ADR-0019 (layout) | 2026-09-17 |
 | [ADR-0019](ADR-0019-docs-three-sections.md) | Docs restructured into production, learning and implementation sections | Process | Accepted | 2026-09-26 |
 | [ADR-0020](ADR-0020-corpus-selection-and-load-scope.md) | Corpus selection, facts load scope, and Q4 calendar closure (recorded retroactively) | Data | Accepted | 2026-09-26 |
-| [ADR-0021](ADR-0021-engineering-track-and-ci.md) | Engineering track (E1–E3); branches, pull requests and a four-job CI | Process | Accepted | 2026-09-27 |
+| [ADR-0021](ADR-0021-engineering-track-and-ci.md) | Engineering track (E1–E3); branches, pull requests and a four-job CI | Process | Accepted (order amended by ADR-0024) | 2026-09-27 |
 | [ADR-0022](ADR-0022-backend-frontend-layout.md) | Backend code under `backend/`; frontend design and future UI under `frontend/` | Architecture | Accepted | 2026-09-26 |
 | [ADR-0023](ADR-0023-i1-section-boundaries-item8-deferred.md) | I1 inserted before sign-off; its guard lives in gate 2; Item 8 notes not extracted | Scope | Accepted | 2026-10-23 |
+| [ADR-0024](ADR-0024-m0-and-l-steps-first.md) | Finish M0 and L1–L5 first; showcases and E2/E3 after L5 | Scope | Accepted | 2026-10-24 |
 
 
 ## Writing a new ADR

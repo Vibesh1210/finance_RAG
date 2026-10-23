@@ -1,7 +1,8 @@
 # Learning roadmap — beyond M0
 
 *Decided 2026-08-13 (ADR-0015); chunking evaluation added as L2 on 2026-09-17
-(ADR-0016); answer grading, README and demo page added 2026-09-17 (ADR-0017). This
+(ADR-0016); answer grading, README and demo page added 2026-09-17 (ADR-0017); order changed
+2026-10-24 — M0 and L1–L5 first, showcases and E2/E3 after L5 (ADR-0024). This
 supersedes the "stop at M0" commitment (ADR-0009) with a
 **learning-optimized** selection of the later work. It is an authority on WHICH post-M0
 work is committed and in WHAT order, and it is the spec for each step (details pulled in
@@ -14,21 +15,21 @@ built today: `docs/production/`. Original design intent (the `§` numbers):
 | Step | Build | Done when |
 |---|---|---|
 | **Now — M0 sign-off** | Verification checklist (`docs/implementation/m0_signoff_checklist.md`) + Tiingo key | Golden bank frozen, baselines recorded, `v0.1.0` tagged |
-| **E1** Branches + CI | Pull-request workflow; four-job CI (lint, unit, integration, secrets); `main` protected | A pull request shows four green checks; a red one blocks merging |
-| **I1** Ingestion quality | Fix the caption-fallback section boundaries (JPM, DE, XOM); audit every filing; rebuild only the affected filings (ADR-0023) | Gate 2 check 4b passes on every 10-K/10-Q |
-| **B1** Answer-path fixes | Fix the defects in `docs/production/lld/answering.md` §6 (margin as "$0 million", "growth" answered as revenue, year-to-date under a quarter label, …) | Each defect has a failing test first, now green |
-| **Showcase 1** README | Rewrite `README.md`: the problem, a diagram, M0 results, key design choices, how to run | A stranger understands the project in ~2 minutes without running it |
+| **E1** Branches + CI ✅ | Pull-request workflow; four-job CI (lint, unit, integration, secrets); `main` protected | A pull request shows four green checks; a red one blocks merging |
+| **I1** Ingestion quality ✅ | Fix the caption-fallback section boundaries (JPM, DE, XOM); audit every filing; rebuild only the affected filings (ADR-0023) | Gate 2 check 4b passes on every 10-K/10-Q |
+| **B1** Answer-path fixes (finishes M0, with the sign-off) | Fix the defects in `docs/production/lld/answering.md` §6 (margin as "$0 million", "growth" answered as revenue, year-to-date under a quarter label, …) | Each defect has a failing test first, now green |
 | **L1** Observability + cost + answer grading | A trace per question; a quality-and-cost report; an LLM judge for text answers, checked against hand-graded answers | Report shows quality (incl. answer faithfulness) *and* time/tokens/cost per stage |
-| **E2** Eval gates in CI | Frozen DB snapshot (DVC) + pre-computed question embeddings; gates 3–5 run on every pull request | A change that lowers recall or leaks future data cannot merge |
-| **Showcase 2** Demo page + video | Local demo page over `answer()` (answer, sources, trace) + a ~2-minute video in the README | A reviewer sees it working without installing anything |
-| **E3** Releases | Docker image built and published per tagged release | `v0.x` tags produce an image |
 | **L2** Chunking eval | A quote-level answer key + a side-by-side chunk-size experiment | Comparison table + written keep/change decision |
 | **L3** Reranker | Cross-encoder over fused top-20 → top-8, on/off flag | On/off comparison (both answer-key levels) + go/no-go |
 | **L4** GraphRAG POC | Small company-relationship graph, source quote on every edge | One relationship question answered with edge citations |
 | **L5** Monitoring POC | Watchlist + alerts from the daily 8-K feed | Alerts deduplicated, cited, scored for precision/recall |
+| **Showcase 1** README | Rewrite `README.md`: the problem, a diagram, results from M0 and L1–L5, key design choices, how to run | A stranger understands the project in ~2 minutes without running it |
+| **Showcase 2** Demo page + video | Local demo page over `answer()` (answer, sources, trace) + a ~2-minute video in the README | A reviewer sees it working without installing anything |
+| **E2** Eval gates in CI | Frozen DB snapshot (DVC) + pre-computed question embeddings; gates 3–5 run on every pull request | A change that lowers recall or leaks future data cannot merge |
+| **E3** Releases | Docker image built and published per tagged release | `v0.x` tags produce an image |
 
-**Standing rule from Showcase 1 onward:** every L's exit includes adding its result to the
-README's results table. Re-record the demo video after L5.
+**Standing rule:** every L's exit records its results (the numbers and the run that produced
+them) in its completed plan; Showcase 1 gathers them into the README after L5 (ADR-0024).
 
 ## Why this exists
 
@@ -77,24 +78,6 @@ Run the verification pass (`docs/implementation/m0_signoff_checklist.md`) + add 
 the golden bank **frozen and trustworthy**, which is what lets every "did it improve?"
 number below actually mean something. Tag `v0.1.0`.
 
-### Showcase 1 — README (~1 day)
-- **Goal:** the repo explains itself to someone who will only read the front page.
-- **Why now:** M0 sign-off is the first moment the project has real (non-provisional)
-  numbers to show. The current README is 18 lines, uses internal codes (U8, U11) and
-  still describes the 14-phase plan.
-- **Build:** rewrite `README.md` in plain language —
-  1. **The problem:** why a naive RAG is dangerous on financial filings (look-ahead,
-     restatements, fiscal calendars, LLM arithmetic, meaningless metrics).
-  2. **Architecture diagram:** the two lanes (numbers → SQL; text → chunks → hybrid
-     search) → router → generation → fact-checker.
-  3. **Results table** from the frozen golden bank: fused vs dense vs sparse recall@10,
-     quant exact-match, typed-abstention rate, look-ahead leaks, router accuracy.
-  4. **Key design choices** and the reason for each, linking into the ADRs (`docs/production/adr/`).
-  5. **How to run** (compose, keys, backfill, gates) + what's next (this roadmap).
-  Internal codes stay in the deeper docs, glossed if they appear at all.
-- **Exit:** README reviewed by the user; every number in it traceable to a gate or eval
-  run on the frozen bank.
-
 ### L1 — Observability, cost and answer grading *(build this first)*
 - **Goal:** see inside your own pipeline, and learn to evaluate a RAG on cost and on the
   quality of its written answers, not just on retrieval.
@@ -133,24 +116,7 @@ number below actually mean something. Tag `v0.1.0`.
   golden-bank judge run slow; that's a cost finding too.
 - **Exit:** a trace file per query; a report showing retrieval quality, answer faithfulness
   + relevance, and cost/latency per stage over the golden bank; judge–human agreement
-  recorded; README results table updated.
-
-### Showcase 2 — Demo page + video (~3 days)
-- **Goal:** a reviewer sees the system working without installing Postgres, downloading
-  SEC filings or embedding 7,033 chunks.
-- **Why after L1:** the trace is the most distinctive thing to show — it makes the "how"
-  visible, not just the answer.
-- **Build:** a single local page (e.g. Streamlit) that calls `answer()` directly: a
-  question box + optional as-of date → the answer, its citations (linked to the SEC
-  filing), and an expandable trace (route, retrieved chunks with scores, SQL template,
-  verifier verdict, time per stage). Include preset example questions that show each
-  behaviour: a number with its source, a text answer, a point-in-time question, a JPM
-  abstention, a clarifying question, an out-of-scope refusal. **Not hosted** — hosting
-  the database and models is the cost trap; the video is what reviewers watch.
-- **Video:** a ~2-minute screen recording walking through the preset questions, embedded
-  or linked at the top of the README, plus 2–3 screenshots.
-- **Exit:** page runs locally against the real corpus; video + screenshots in the README.
-  Re-recorded after L5.
+  recorded; results recorded for the README.
 
 ### L2 — Chunking evaluation
 - **Goal:** learn how chunking choices change what search can find, and measure it at the
@@ -183,8 +149,8 @@ number below actually mean something. Tag `v0.1.0`.
   chunk count · avg tokens sent to generation · embedding time (L1's tooling) — and a
   written keep/change decision as a new ADR. If the chunking changes: re-embed the live
   index, then re-record baselines on it before L3. A change that lowers any frozen
-  baseline needs its own ADR (baselines otherwise only ratchet up). README
-  results table updated.
+  baseline needs its own ADR (baselines otherwise only ratchet up). Results
+  recorded for the README.
 
 ### L3 — Reranker (advanced retrieval)
 - **Goal:** learn the "slow-but-smart second pass" and how to justify it with numbers.
@@ -197,7 +163,7 @@ number below actually mean something. Tag `v0.1.0`.
   (L1's judge) — **and its cost** (+ latency per query, via L1's tooling) — then decide if
   it's worth it. That decision *is* the skill.
 - **Exit:** reranker on/off comparison on the golden bank: quality delta (both levels +
-  faithfulness) and latency delta, with a written go/no-go. README results table updated.
+  faithfulness) and latency delta, with a written go/no-go. Results recorded for the README.
 - *From original phase 8:* the gate records the nDCG lift as a threshold that then only
   ratchets up. Conversation memory and conflict surfacing (the rest of phase 8) stay cut.
 
@@ -210,7 +176,7 @@ number below actually mean something. Tag `v0.1.0`.
 - **Learning payoff:** *why and when* a graph earns its place; the meta-skill of proving a
   technique is (or isn't) needed on your data.
 - **Exit:** one golden "exposure/peer" question answered with edge provenance in the
-  citation — something M0 correctly refuses today. README results table updated.
+  citation — something M0 correctly refuses today. Results recorded for the README.
 - *From original phase 10:* **decision gate first** — run the 4 graph golden questions
   (F29–F32) through the system; build only for the ones hybrid + SQL genuinely can't
   answer, and write a no-build ADR if none. Rules: the graph stores **no numbers** (any
@@ -225,11 +191,46 @@ number below actually mean something. Tag `v0.1.0`.
 - **Learning payoff:** event-driven systems, deduplication, and alert **precision/recall**
   (a monitor that cries wolf is worse than none).
 - **Exit:** a watchlist produces material, non-duplicate, cited alerts from fixture events,
-  scored for precision/recall. README results table updated; demo video re-recorded.
+  scored for precision/recall. Results recorded for the README.
 - *From original phase 12:* events come from 8-K **item codes** (2.02 results, 5.02
   officer changes, 1.01 material agreements, 8.01 other); alerts are **exactly-once per
   accession**; alert text passes the verifier (cited, no invented numbers); tested on a
   synthetic 8-K fixture stream (gates stay offline). News monitors stay cut.
+
+### Showcase 1 — README (~1 day)
+- **Goal:** the repo explains itself to someone who will only read the front page.
+- **Why after L5 (ADR-0024):** written once, with the final numbers from the frozen golden
+  bank and every L step. The current README is 18 lines, uses internal codes (U8, U11) and
+  still describes the 14-phase plan.
+- **Build:** rewrite `README.md` in plain language —
+  1. **The problem:** why a naive RAG is dangerous on financial filings (look-ahead,
+     restatements, fiscal calendars, LLM arithmetic, meaningless metrics).
+  2. **Architecture diagram:** the two lanes (numbers → SQL; text → chunks → hybrid
+     search) → router → generation → fact-checker.
+  3. **Results table** from the frozen golden bank: fused vs dense vs sparse recall@10,
+     quant exact-match, typed-abstention rate, look-ahead leaks, router accuracy, and each
+     L step's result (faithfulness, chunking, reranker lift, graph, alert precision/recall).
+  4. **Key design choices** and the reason for each, linking into the ADRs (`docs/production/adr/`).
+  5. **How to run** (compose, keys, backfill, gates) + what's next (this roadmap).
+  Internal codes stay in the deeper docs, glossed if they appear at all.
+- **Exit:** README reviewed by the user; every number in it traceable to a gate or eval
+  run on the frozen bank.
+
+### Showcase 2 — Demo page + video (~3 days)
+- **Goal:** a reviewer sees the system working without installing Postgres, downloading
+  SEC filings or embedding 7,033 chunks.
+- **Why after L5 (ADR-0024):** recorded once, over the finished system. L1's trace is the
+  most distinctive thing to show — it makes the "how" visible, not just the answer.
+- **Build:** a single local page (e.g. Streamlit) that calls `answer()` directly: a
+  question box + optional as-of date → the answer, its citations (linked to the SEC
+  filing), and an expandable trace (route, retrieved chunks with scores, SQL template,
+  verifier verdict, time per stage). Include preset example questions that show each
+  behaviour: a number with its source, a text answer, a point-in-time question, a JPM
+  abstention, a clarifying question, an out-of-scope refusal. **Not hosted** — hosting
+  the database and models is the cost trap; the video is what reviewers watch.
+- **Video:** a ~2-minute screen recording walking through the preset questions, embedded
+  or linked at the top of the README, plus 2–3 screenshots.
+- **Exit:** page runs locally against the real corpus; video + screenshots in the README.
 
 ## Effort & the honest caveats
 
@@ -242,7 +243,7 @@ number below actually mean something. Tag `v0.1.0`.
   L1 6–8, demo 3–4, L2 6–8, L3 4–6, L4 6–8, L5 5–7, plus 20–30% for things breaking. The
   sign-off is the honest test of this estimate: after the first 20 checklist items,
   multiply the per-item rate by 8.
-- **If time is short (~30–40 h):** do sign-off → README → L1 → demo, then **L3 (reranker)**
+- **If time is short (~30–40 h):** do sign-off + B1 → L1 → **L3 (reranker)**, then README + demo,
   with chunking left as-is; L2, L4 and L5 become later work (~15–20 h more). Trade-off: if
   chunking is changed afterwards, the reranker numbers must be re-measured.
 - **Eval integrity is the one hard dependency:** freeze/verify the golden bank (the M0
@@ -273,14 +274,14 @@ Plans live in `docs/implementation/current/` while being built.
   requests with a definition-of-done template, and one workflow with four jobs: `lint`,
   `unit`, `integration` (Postgres service, database tests, gates 0–1), `secrets`. Tests
   split automatically by the `db_url` fixture. `main` protected by a ruleset.
-- **B1 — answer-path fixes (after E1, before L1).** The known defects in
+- **B1 — answer-path fixes (finishes M0, before L1).** The known defects in
   `docs/production/lld/answering.md` §6 — L1 should not measure a system with known
   answer bugs. Each fix starts with a failing test.
-- **E2 — evaluation gates in CI (right after M0 sign-off).** A frozen database snapshot
+- **E2 — evaluation gates in CI (after L5 — ADR-0024).** A frozen database snapshot
   versioned with DVC, plus pre-computed embeddings for the golden questions, so gates 3–5
-  (recall ratchet, zero look-ahead, exact numbers) run on every pull request. L2's
-  chunk-size experiments are then tracked with DVC too.
-- **E3 — releases (with Showcase 2).** A Docker image built and published for each tagged
+  (recall ratchet, zero look-ahead, exact numbers) run on every pull request. Until then
+  gates 2–5 run locally before each merge.
+- **E3 — releases (after L5, with Showcase 2).** A Docker image built and published for each tagged
   release. No hosting.
 
 Out of scope: staging/production environments, Kubernetes, infrastructure-as-code,
@@ -299,5 +300,5 @@ A step is done when all of these are true:
 4. **Decisions:** any deviation or choice is an ADR.
 5. **Learning:** the matching `docs/learning_docs/` section is written (brief before
    building, finished after) with its check-yourself questions.
-6. **Status:** `docs/implementation/status.md` updated; README results table updated
-   (from Showcase 1 on).
+6. **Status:** `docs/implementation/status.md` updated; results recorded for the README
+   (Showcase 1 writes them in after L5).
