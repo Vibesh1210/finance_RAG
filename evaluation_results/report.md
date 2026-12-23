@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 23 December 2026, 20:43 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 23 December 2026, 21:33 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -37,10 +37,11 @@ Written on 23 December 2026, 20:43 UTC by `make eval-report`. Do not edit: it is
 | today (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.35 (n=26) | 0 of 38 | 0 (n=26) | 0.09 s (p50), 0.76 s (p95) | – (baseline) | 2026-12-23 20:43 | 1e3cd41 |
 | meaning_only (provisional) | 26 | 0.63 (n=26) | 0.32 (n=26) | 0.39 (n=26) | 0.25 (n=26) | 0.37 (n=26) | 0.29 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.07 s (p95) | Recall@10: 0 won, 1 lost, 25 tied: within noise | 2026-12-23 20:43 | 1e3cd41 |
 | keyword_any_words (provisional) | 26 | 0.67 (n=26) | 0.45 (n=26) | 0.48 (n=26) | 0.38 (n=26) | 0.46 (n=26) | 0.46 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.13 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 20:43 | 1e3cd41 |
+| with_rerank (provisional) | 26 | 0.73 (n=26) | 0.39 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.40 (n=26) | 0.33 (n=26) | 0 of 38 | 0 (n=26) | 96.61 s (p50), 192.54 s (p95) | Recall@10: 2 won, 0 lost, 24 tied: within noise | 2026-12-23 21:33 | 881dbad |
 | with_decompose (provisional) | 26 | 0.67 (n=26) | 0.47 (n=26) | 0.49 (n=26) | 0.33 (n=26) | 0.38 (n=26) | 0.37 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.13 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 20:43 | 1e3cd41 |
 | with_dedup (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.35 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.08 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 20:43 | 1e3cd41 |
 
-Not tried yet on this set: keyword_learned_sparse, with_rerank, with_multi_query, with_hyde, small_chunks, child_chunks, parent_child, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
+Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, small_chunks, child_chunks, parent_child, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
 
 **today** (run `20261223T204212Z_today_golden_text`)
 
@@ -69,6 +70,17 @@ Not tried yet on this set: keyword_learned_sparse, with_rerank, with_multi_query
 - Slowest stages: search 0.06 s (p50), 0.12 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
 - Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
 - Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.25 (n=6); point_in_time 0.88 (n=8); segment 0.38 (n=8)
+
+**with_rerank** (run `20261223T204340Z_with_rerank_golden_text`)
+
+- Against `today` (run `20261223T204212Z_today_golden_text`):
+  - Recall@10: 2 won, 0 lost, 24 tied: within noise (won F19, F28)
+  - MRR: 7 won, 9 lost, 10 tied: within noise (won F03, F06, F17, F18, F19, F24, F28; lost F08, F09, F10, F11, F15, F16, F23, F25, F26)
+  - Answer in top 10: 2 won, 1 lost, 23 tied: within noise (won F17, F28; lost F26)
+  - Answer in passages used: 0 won, 1 lost, 25 tied: within noise (lost F16)
+- Slowest stages: search 48.84 s (p50), 59.11 s (p95); rerank 45.45 s (p50), 143.68 s (p95); context 0.00 s (p50), 0.01 s (p95)
+- Recall@10 by kind of question: cross_company 0.50 (n=4); narrative 0.83 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.25 (n=4); narrative 0.17 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
 
 **with_decompose** (run `20261223T204212Z_with_decompose_golden_text`)
 
