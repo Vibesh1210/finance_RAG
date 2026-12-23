@@ -21,5 +21,40 @@ services:
       timeout: 3s
       retries: 12
 
+  # The HTTP API. It has a profile, so `make up` still starts the database alone. To start it:
+  #   docker compose --profile api up -d --build --wait
+  api:
+    profiles: ["api"]
+    build:
+      context: .
+      args:
+        CODE_VERSION: ${CODE_VERSION:-unknown}
+    ports:
+      # THE API HAS NO LOGIN: keep the 127.0.0.1, or the whole network can use it.
+      - "127.0.0.1:${API_PUBLISHED_PORT:-8000}:8000"
+    environment:
+      # the read-only role: the API is never given the owner's password
+      DATABASE_URL_RO: postgresql://usrag_ro:usrag_ro@db:5432/usrag
+      # In here "localhost" is the container. The laptop, where the SSH tunnel to the model
+      # servers ends, is host.docker.internal. .env.dev is not read: its addresses say
+      # localhost. Set the DOCKER_* names in the shell or in .env instead.
+      EMBED_PROVIDER: http  # there is no torch in the image
+      EMBED_URL: ${DOCKER_EMBED_URL:-http://host.docker.internal:8001}
+      RERANK_URL: ${DOCKER_RERANK_URL:-}  # e.g. http://host.docker.internal:8002; blank: none
+      LLM_URL: ${DOCKER_LLM_URL:-}        # no /v1; needs DOCKER_LLM_MODEL; blank: no LLM
+      LLM_MODEL: ${DOCKER_LLM_MODEL:-}
+      LLM_API_KEY: ${DOCKER_LLM_API_KEY:-}
+      RAG_CONFIGURATION: ${RAG_CONFIGURATION:-today}
+      AGENT_ENABLED: ${AGENT_ENABLED:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # built into Docker Desktop; needed on Linux
+    volumes:
+      - ./traces:/app/traces
+    depends_on:
+      db:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   db_data:

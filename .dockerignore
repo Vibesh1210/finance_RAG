@@ -1,0 +1,12 @@
+# Nothing goes into the image unless it is listed here. So .env, .env.dev, .git, blobs/,
+# backups/, traces/ and any file added later stay out without anyone having to remember them.
+*
+!pyproject.toml
+!uv.lock
+!configurations.yaml
+!backend/src
+
+**/__pycache__
+**/*.pyc
+**/.env*
+**/.DS_Store
