@@ -96,6 +96,166 @@ def extract_period(question: str) -> str | None:
     return None
 
 
+# ---- every period a question names ----
+
+BARE_YEAR = "bare calendar year is ambiguous vs the fiscal year"
+QUARTER_YEAR = "'Q# YYYY' is ambiguous: fiscal vs calendar quarter"
+QUARTER_OR_YEAR = "it can mean that quarter of both years, or the quarter and a full year"
+
+_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "1st": 1, "2nd": 2, "3rd": 3,
+             "4th": 4}
+_ORDINAL = rf"(?:{'|'.join(_ORDINALS)})"
+_YEAR = r"(?:19|20)\d\d"
+_DAY = (r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+        r"(?:\s+\d{1,2}(?:st|nd|rd|th)?,?)?\s+")
+_QUARTER_WORDS = re.compile(
+    rf"\b{_ORDINAL}(?:-?(?:\s*,\s*|\s+)(?:(?:and|or|to|through)\s+)?(?:the\s+)?{_ORDINAL})*"
+    r"[\s-]+(?:fiscal[\s-]+)?quarters?\b")
+_ALL_QUARTERS = re.compile(r"\b(?:each|every)\s+(?:fiscal\s+)?quarter\b|\b(?:the|all)\s+four\s+quarters\b")
+_YEARS_FIRST = re.compile(  # "the 2024 and 2025 fiscal years"
+    rf"\b({_YEAR}(?:[\s,]+(?:and\s+|or\s+|to\s+)?{_YEAR})*)\s+fiscal\s+years?\b(?!\s+{_YEAR})")
+_TOKEN = re.compile(
+    rf"(?P<source>\b{_YEAR}\s+(?:10-[kq]|annual report|quarterly report|filings?)\b)"
+    rf"|(?P<fiscal>(?<![a-z])(?:fy|fiscal(?:[\s-]+years?)?|years?(?=\s+ended))"
+    rf"(?:\s+ended\s+{_DAY}|[\s-]*'?)(?P<fiscal_year>{_YEAR})\b)"
+    r"|(?P<short>(?<![a-z])fy\s*'?(?P<short_year>\d\d)\b)"
+    rf"|(?P<ended>\bended\s+{_DAY}(?P<ended_year>{_YEAR})\b)"
+    rf"|(?P<day>\b{_DAY}(?P<day_year>{_YEAR})\b)"
+    rf"|(?P<year>\b(?P<bare_year>{_YEAR})\b)"
+    r"|(?P<q>\bq(?P<q_number>[1-4])(?!\d))|(?P<ordinal>\bo(?P<ordinal_number>[1-4])\b)")
+# spans that are neither a fiscal year nor a quarter; "FY2024/25" does not say which year
+_OTHER_SPAN = re.compile(r"\bmonths\b|\bhalf\b|\byear[- ]to[- ]date\b|\bytd\b|\bttm\b"
+                         rf"|\b(?:fy|fiscal(?: years?)?)\s*{_YEAR}/\d\d\b(?!\d)")
+# the words between two periods
+_RANGE = re.compile(r"\s*(?:to|through|-|–|—)\s*(?:the\s+)?")
+_LIST = re.compile(r"[\s,]*(?:(?:and|or|&|/|plus|versus|vs\.?|compared (?:to|with))[\s,]*)?"
+                   r"(?:(?:for|in|of)\s+)?(?:the\s+)?")
+_AND = re.compile(r"[\s,]*(?:and|or|&|plus|versus|vs\.?)\s+(?:(?:for|in)\s+)?(?:the\s+)?")
+_HAS = re.compile(r"(?:'s)?[\s,(]*")
+_DESCRIBES = re.compile(r"[\s,(]*(?:(?:which|that)\s+)?")
+_OF = re.compile(r"[\s,-]*(?:(?:of|in|for)\s+)?(?:the\s+)?")
+
+
+def _through(first: int, last: int) -> list[int]:
+    """The numbers after `first` up to `last`, in either direction."""
+    step = 1 if last >= first else -1
+    return list(range(first + step, last + step, step))
+
+
+def read_periods(question: str) -> tuple[list[str], str | None]:
+    """Every fiscal period the question names, in the order asked, and why it must be asked
+    back instead, if it must ("in 2024 and fiscal 2025": is 2024 a calendar year?).
+
+    "Q1 and Q2 of fiscal 2025" -> Q1 FY2025, Q2 FY2025. A range includes what lies between its
+    ends. These are labels only: their dates come from `fiscal_calendars`. A period that cannot
+    be read gives an empty list, never the full year in place of a quarter."""
+    text = question.lower().replace("’", "'")
+    text = _YEARS_FIRST.sub(r"fiscal \1", text)
+    text = _ALL_QUARTERS.sub("o1, o2, o3, o4", text)
+    text = _QUARTER_WORDS.sub(lambda m: re.sub(rf"\b{_ORDINAL}\b", lambda o: f"o{_ORDINALS[o[0]]}",
+                                               re.sub(r"[\s-]+(?:fiscal[\s-]+)?quarters?$", "", m[0])),
+                              text)
+    text = re.sub(r"\b([1-4])q(?=[\s,]|fy)", r"q\1", text)  # "1Q FY2025"
+    tokens = [m for m in _TOKEN.finditer(text) if not m["source"]]
+
+    def is_quarter(i: int) -> bool:
+        return i < len(tokens) and bool(tokens[i]["q"] or tokens[i]["ordinal"])
+
+    def number(i: int) -> int:
+        return int(tokens[i]["q_number"] or tokens[i]["ordinal_number"])
+
+    def joined(i: int, words: re.Pattern) -> bool:
+        """Is token i linked to the one before it by nothing but these words?"""
+        return 0 < i < len(tokens) and bool(
+            words.fullmatch(text, tokens[i - 1].end(), tokens[i].start()))
+
+    if _OTHER_SPAN.search(text) or (
+            re.search(r"\bquarter", text) and not any(map(is_quarter, range(len(tokens))))):
+        return [], None  # "the quarter ended June 28, 2025"
+
+    periods: list[str] = []
+    waiting: list[int] = []      # quarters whose year has not come yet
+    year: int | None = None      # the year read last
+    quarters: list[int] = []     # its quarters; empty for a full year
+    after_year = False           # was the token before this one a period's year?
+    range_from: tuple[int, int] | None = None  # "Q3 FY2024 to ...": where the range starts
+
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if is_quarter(i):
+            if waiting and joined(i, _RANGE):
+                waiting += _through(waiting[-1], number(i))
+            else:
+                if not waiting and after_year and len(quarters) == 1 and joined(i, _RANGE):
+                    range_from = (year, quarters[0])
+                waiting.append(number(i))
+            after_year = False
+            i += 1
+            continue
+
+        in_list = after_year and (joined(i, _LIST) or joined(i, _RANGE))
+        if token["ended"] and after_year and joined(i, _DESCRIBES):
+            i += 1  # "Q3 FY2025, which ended October 31, 2024": already read
+            continue
+        if token["day"] and not (in_list and re.search(r"\bended\b", text[:token.start()])):
+            i += 1  # "as of November 1, 2025"
+            after_year = False
+            continue
+        if token["short_year"]:
+            this = 2000 + int(token["short_year"])
+        else:
+            this = int(token["fiscal_year"] or token["ended_year"] or token["day_year"]
+                       or token["bare_year"])
+        explicit = bool(token["fiscal"] or token["short"])
+        between = after_year and re.search(r"\bbetween\s+(?:the\s+)?$", text[:tokens[i - 1].start()])
+        is_range = after_year and (joined(i, _RANGE) or (between and joined(i, _LIST)))
+        years = _through(year, this) if is_range else [this]
+
+        if waiting:
+            if token["ended"]:
+                return [], None  # "Q3 ended October 31, 2024": which fiscal year is not said
+            if token["year"]:
+                if any(tokens[j]["q"] for j in range(i) if is_quarter(j)):
+                    return [], QUARTER_YEAR
+                if not joined(i, _OF):
+                    return [], BARE_YEAR
+            if range_from and len(waiting) == 1:
+                first = range_from[0] * 4 + range_from[1] - 1
+                last = this * 4 + waiting[0] - 1
+                periods += [f"Q{n % 4 + 1} FY{n // 4}" for n in _through(first, last)]
+            else:
+                periods += [f"Q{q} FY{this}" for q in waiting]
+            if explicit and joined(i, _AND):  # "Q4 and fiscal 2025"
+                periods.append(f"FY{this}")
+            quarters, waiting, range_from = waiting, [], None
+        elif not explicit and not token["ended"] and not in_list:
+            return [], BARE_YEAR
+        elif not explicit and quarters:  # "Q3 of fiscal 2024 and 2025"
+            periods += [f"Q{q} FY{y}" for y in years for q in quarters]
+        else:
+            after, j = [], i + 1  # "fiscal 2025 Q1 and Q2"
+            while is_quarter(j) and (joined(j, _HAS) if not after else joined(j, _LIST) or joined(j, _RANGE)):
+                after += _through(after[-1], number(j)) if after and joined(j, _RANGE) else [number(j)]
+                j += 1
+            if after and not (j < len(tokens) and not is_quarter(j) and joined(j, _OF)):
+                periods += [f"Q{q} FY{this}" for q in after]
+                quarters, i = after, j - 1
+            elif in_list and quarters and this != year:
+                return [], QUARTER_OR_YEAR
+            else:
+                periods += [f"FY{y}" for y in years]
+                quarters = []
+        year, after_year = this, True
+        i += 1
+
+    if waiting:  # "fiscal 2025 and its fourth quarter"
+        if year is None:
+            return [], None
+        periods += [f"Q{q} FY{year}" for q in waiting]
+    return list(dict.fromkeys(periods)), None
+
+
 def as_reported(value: Decimal, unit: str) -> str:
     if unit == "ratio":
         return f"{Decimal(value) * 100:,.1f}%"
@@ -127,12 +287,41 @@ def answer_metric(conn: psycopg.Connection, question: str, decision,
 
 
 def _metric_answer(conn, question, decision, as_of) -> Answer:
+    """One sentence per period named, in the order asked. A period without a figure is named
+    with its reason; it is never left out in silence."""
     mk = extract_metric_key(question)
-    period = extract_period(question)
-    if mk is None or period is None or not decision.tickers:
+    periods, unclear = read_periods(question)
+    if unclear:
+        return Answer("clarify", decision.route, f"That's ambiguous: {unclear}. Could you specify?",
+                      reason=unclear)
+    if mk is None or not periods or not decision.tickers:
         return Answer("abstained", decision.route, "Couldn't pin down the metric, period, or company precisely.",
                       reason="unresolved metric/period/entity")
 
+    answers = [(period, _period_answer(conn, decision, mk, period, as_of)) for period in periods]
+    found = [a for _, a in answers if a.status == "answered"]
+    if len(answers) == 1:
+        (_, only), = answers
+        if found:
+            only.text = f"{only.text} {POSTURE}"
+        return only
+    sentences = [a.text if a.status == "answered"
+                 else f"{period}: no figure, because {a.text.removeprefix(_CANNOT)}"
+                 for period, a in answers]
+    reasons = [a.reason if a.status == "answered" else f"{period} {a.reason}"
+               for period, a in answers if a.reason]
+    return Answer("answered" if found else "abstained", decision.route,
+                  " ".join(sentences + [POSTURE] if found else sentences),
+                  list(dict.fromkeys(c for a in found for c in a.citations)),
+                  [n for a in found for n in a.numbers],
+                  "; ".join(dict.fromkeys(reasons)) or None)
+
+
+_CANNOT = "I can't provide that: "
+
+
+def _period_answer(conn, decision, mk: str, period: str, as_of) -> Answer:
+    """One metric for one period, for one company or several."""
     if len(decision.tickers) >= 2:
         res = metric_compare(conn, decision.tickers, mk, period, as_of=as_of)
         parts, cites, backing = [], [], []
@@ -148,10 +337,10 @@ def _metric_answer(conn, question, decision, as_of) -> Answer:
         if not backing:
             details = "; ".join(f"{leg.ticker}: {leg.detail}" for leg in res.results)
             reasons = "; ".join(dict.fromkeys(leg.reason for leg in res.results))
-            return Answer("abstained", decision.route, f"I can't provide that: {details}.",
+            return Answer("abstained", decision.route, f"{_CANNOT}{details}.",
                           reason=reasons)
         note = f" ({res.caveat})" if res.caveat else ""
-        text = f"{mk.replace('_', ' ').title()} for {period} — " + "; ".join(parts) + note + f". {POSTURE}"
+        text = f"{mk.replace('_', ' ').title()} for {period} — " + "; ".join(parts) + note + "."
         return Answer("answered", decision.route, text, cites, backing, res.caveat)
 
     tk = decision.tickers[0]
@@ -163,12 +352,12 @@ def _metric_answer(conn, question, decision, as_of) -> Answer:
         res = metric_value(conn, tk, mk, period, as_of=as_of)
 
     if isinstance(res, Abstention):
-        return Answer("abstained", decision.route, f"I can't provide that: {res.detail}.", reason=res.reason)
+        return Answer("abstained", decision.route, f"{_CANNOT}{res.detail}.", reason=res.reason)
     if not verify(res, claimed_value=res.value).ok:
         return Answer("abstained", decision.route, "A number failed verification; withholding it.", reason="verify failed")
 
     citations = cite_all(res)
     caveat = f" ({res.caveat})" if getattr(res, "caveat", None) else ""
     label = mk.replace("_", " ")
-    text = f"{tk}'s {label} for {period} was {as_reported(res.value, getattr(res, 'unit', 'USD'))}{caveat} {' '.join(citations)}. {POSTURE}"
+    text = f"{tk}'s {label} for {period} was {as_reported(res.value, getattr(res, 'unit', 'USD'))}{caveat} {' '.join(citations)}."
     return Answer("answered", decision.route, text, citations, [res], getattr(res, "caveat", None))

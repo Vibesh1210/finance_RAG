@@ -18,7 +18,7 @@ import psycopg
 
 from us_rag.models.base import ModelBadReply
 from us_rag.prompts import run_prompt
-from us_rag.query.numbers import calculation_requested
+from us_rag.query.numbers import BARE_YEAR, QUARTER_YEAR, calculation_requested
 from us_rag.query.stages.types import QuestionContext
 
 ROUTES = {"metric", "narrative", "graph", "unanswerable", "clarify", "hybrid", "agent"}
@@ -149,11 +149,11 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> 
 
     # ---- 4. clarify (ambiguity — design §4.6/§6.6) ----
     if re.search(r"q[1-4]\s*20\d\d", q) and "fy" not in q:
-        return RouteDecision("clarify", 0.75, tickers, "'Q# YYYY' is ambiguous: fiscal vs calendar quarter")
+        return RouteDecision("clarify", 0.75, tickers, QUARTER_YEAR)
     if len(tickers) >= 2 and re.search(r"quarter|q[1-4]", q) and "fy" not in q:
         return RouteDecision("clarify", 0.7, tickers, "cross-company quarter misalignment — fiscal periods differ")
     if re.search(r"\bin 20\d\d\b", q) and metric_intent and not re.search(r"fiscal|fy", q):
-        return RouteDecision("clarify", 0.65, tickers, "bare calendar year is ambiguous vs the fiscal year")
+        return RouteDecision("clarify", 0.65, tickers, BARE_YEAR)
     if re.search(r"gross (margin|profit)", q) and "JPM" in tickers:
         return RouteDecision("clarify", 0.75, tickers, "JPMorgan is a bank — no gross margin; not comparable")
     if metric_intent and tickers and not _has_period(q):

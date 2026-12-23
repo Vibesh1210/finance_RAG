@@ -8,14 +8,21 @@ from decimal import Decimal
 
 import pytest
 
+from us_rag.db import connect_ro
+from us_rag.env import repo_root
+from us_rag.eval.golden import load_bank
 from us_rag.query.metrics import Abstention, derived_ttm, metric_value, q4_value
 from us_rag.query.numbers import (
+    BARE_YEAR,
+    QUARTER_YEAR,
     answer_metric,
     as_reported,
     calculation_requested,
     extract_metric_key,
+    extract_period,
+    read_periods,
 )
-from us_rag.query.router import RouteDecision
+from us_rag.query.router import RouteDecision, classify, scan_entities
 
 AS_OF = date(2026, 3, 1)
 REVENUE = "RevenueFromContractWithCustomerExcludingAssessedTax"
@@ -242,3 +249,161 @@ def test_a_reported_fourth_quarter_cites_its_own_filing(add, ask_lane):
 def test_a_fourth_quarter_outside_the_calendar_abstains(add, ask_lane):
     answer = ask_lane("What was Apple's revenue for Q4 FY2031?").answer
     assert (answer.status, answer.reason) == ("abstained", "unresolved_period")
+
+
+# ---- several periods in one question: only the first was answered ----
+
+
+@pytest.mark.parametrize("words, periods", [
+    ("for fiscal 2024 and fiscal 2025", ["FY2024", "FY2025"]),
+    ("for fiscal 2025 and fiscal 2024", ["FY2025", "FY2024"]),  # the order asked
+    ("in fiscal 2024 and 2025", ["FY2024", "FY2025"]),
+    ("for FY2024 and FY2025", ["FY2024", "FY2025"]),
+    ("for FY24 and FY2025", ["FY2024", "FY2025"]),
+    ("for fiscal 2023, 2024 and 2025", ["FY2023", "FY2024", "FY2025"]),
+    ("for fiscal years 2023, 2024, and 2025", ["FY2023", "FY2024", "FY2025"]),
+    ("for the 2024 and 2025 fiscal years", ["FY2024", "FY2025"]),
+    ("for fiscal 2025 compared to fiscal 2024", ["FY2025", "FY2024"]),
+    ("for the fiscal years ended January 28, 2024 and January 26, 2025", ["FY2024", "FY2025"]),
+    ("from fiscal 2023 to fiscal 2025", ["FY2023", "FY2024", "FY2025"]),  # and the year between
+    ("between fiscal 2023 and 2025", ["FY2023", "FY2024", "FY2025"]),
+    ("for Q1 and Q2 of fiscal 2025", ["Q1 FY2025", "Q2 FY2025"]),
+    ("for Q1 and Q2 FY2025", ["Q1 FY2025", "Q2 FY2025"]),
+    ("for the first and second quarters of fiscal 2025", ["Q1 FY2025", "Q2 FY2025"]),
+    ("for Q1 through Q3 of fiscal 2025", ["Q1 FY2025", "Q2 FY2025", "Q3 FY2025"]),
+    ("for each quarter of fiscal 2025", ["Q1 FY2025", "Q2 FY2025", "Q3 FY2025", "Q4 FY2025"]),
+    ("for Q3 FY2024 and Q3 FY2025", ["Q3 FY2024", "Q3 FY2025"]),
+    ("for Q3 of fiscal 2024 and 2025", ["Q3 FY2024", "Q3 FY2025"]),
+    ("from Q3 FY2024 to Q1 FY2025", ["Q3 FY2024", "Q4 FY2024", "Q1 FY2025"]),
+    ("for fiscal 2025 Q1 and Q2", ["Q1 FY2025", "Q2 FY2025"]),
+    ("for FY2024 Q1 and FY2025 Q1", ["Q1 FY2024", "Q1 FY2025"]),
+    ("for FY2024 and Q1 FY2025", ["FY2024", "Q1 FY2025"]),
+    ("for Q4 and fiscal 2025", ["Q4 FY2025", "FY2025"]),
+    ("for fiscal 2025 and its fourth quarter", ["FY2025", "Q4 FY2025"]),
+    ("for fiscal 2025 and fiscal 2025", ["FY2025"]),
+    # one period; the first two were read as the full year
+    ("for Q3 of fiscal 2025", ["Q3 FY2025"]),
+    ("for the third quarter of fiscal 2025", ["Q3 FY2025"]),
+    ("for the fourth-quarter 2024", ["Q4 FY2024"]),
+    ("for fiscal 2025, as of November 1, 2025", ["FY2025"]),
+    ("for fiscal 2024 in its 2025 10-K", ["FY2024"]),
+    ("for fiscal 2025's first quarter", ["Q1 FY2025"]),
+    ("for 1Q FY2025 and 2Q FY2025", ["Q1 FY2025", "Q2 FY2025"]),
+    ("for Q3 FY2025, which ended October 31, 2024", ["Q3 FY2025"]),
+    ("for fiscal 2025 (ended January 26, 2025) and fiscal 2024", ["FY2025", "FY2024"]),
+])
+def test_every_named_period_is_read(words, periods):
+    assert read_periods(f"What was Apple's revenue {words}?") == (periods, None)
+
+
+@pytest.mark.parametrize("words, problem", [
+    ("in 2024 and fiscal 2025", BARE_YEAR),
+    ("in fiscal 2025 and in calendar 2024", BARE_YEAR),
+    ("for Q3 2024 and Q3 FY2025", QUARTER_YEAR),
+    ("for Q1 and Q2 2024", QUARTER_YEAR),
+])
+def test_calendar_or_fiscal_is_still_asked(words, problem, ask_lane):
+    question = f"What was Apple's revenue {words}?"
+    assert read_periods(question)[1] == problem
+    answer = ask_lane(question).answer
+    assert (answer.status, answer.reason, answer.numbers) == ("clarify", problem, [])
+
+
+def test_a_quarter_of_one_year_next_to_another_year_is_asked_about(ask_lane):
+    # that quarter of both years, or a quarter and a full year?
+    answer = ask_lane("What was Apple's revenue for Q3 of fiscal 2024 and fiscal 2025?").answer
+    assert answer.status == "clarify" and "quarter" in answer.reason
+
+
+@pytest.mark.parametrize("words", [
+    "for the quarter ended June 28, 2025", "for the nine months ended June 28, 2025",
+    "for Q1 and Q2", "last year", "for the first half of fiscal 2025", "for FY2024/25",
+    "for the last three quarters of fiscal 2025"])
+def test_a_period_that_cannot_be_read_is_never_taken_for_the_full_year(words, ask_lane):
+    question = f"What was Apple's revenue {words}?"
+    assert read_periods(question) == ([], None)
+    assert ask_lane(question).answer.status == "abstained"
+
+
+def test_golden_number_questions_read_as_before(conn):
+    checked = 0
+    for name in ("factual", "quant"):
+        for q in load_bank(repo_root() / "golden" / f"{name}_v0.yaml", name):
+            if classify(q.question, scan_entities(conn, q.question)).route == "metric":
+                assert read_periods(q.question) == ([extract_period(q.question)], None), q.id
+                checked += 1
+    assert checked >= 18
+
+
+def test_two_years_give_two_values_each_with_its_citation(add, ask_lane):
+    add(REVENUE, "FY", "416161000000", "A-10K")
+    add(REVENUE, "Q1", "124300000000", "A-Q1")
+    question = "What was Apple's revenue for fiscal 2025 and Q1 of fiscal 2025?"
+    outcome = ask_lane(question)
+    answer = outcome.answer
+    assert outcome.escalate is None and (answer.status, answer.reason) == ("answered", None)
+    first = "AAPL's revenue for FY2025 was $416,161 million [A-10K · FY2025 · as-of 2026-03-01]."
+    second = "AAPL's revenue for Q1 FY2025 was $124,300 million [A-Q1 · Q1 FY2025 · as-of 2026-03-01]."
+    assert answer.text.startswith(f"{first} {second}")
+    assert answer.text.count("not investment advice") == 1
+    assert answer.citations == ["[A-10K · FY2025 · as-of 2026-03-01]",
+                                "[A-Q1 · Q1 FY2025 · as-of 2026-03-01]"]
+    assert [n.value for n in answer.numbers] == [416161000000, 124300000000]
+
+
+def test_a_missing_period_is_named_with_its_reason(add, ask_lane):
+    add(REVENUE, "Q1", "124300000000", "A-Q1")
+    answer = ask_lane("What was Apple's revenue for Q1, Q2 and Q3 of fiscal 2025?").answer
+    assert answer.status == "answered" and len(answer.numbers) == 1
+    assert "$124,300 million" in answer.text
+    for period in ("Q2 FY2025", "Q3 FY2025"):
+        assert f"{period}: no figure, because no {REVENUE} for AAPL {period}" in answer.text
+        assert f"{period} no_data_as_of" in answer.reason
+
+
+def test_no_period_with_data_abstains_and_names_each(add, ask_lane):
+    answer = ask_lane("What was Apple's revenue for Q1 and Q2 of fiscal 2025?").answer
+    assert (answer.status, answer.numbers, answer.citations) == ("abstained", [], [])
+    assert "Q1 FY2025" in answer.text and "Q2 FY2025" in answer.text
+    assert answer.reason == "Q1 FY2025 no_data_as_of; Q2 FY2025 no_data_as_of"
+
+
+def test_several_companies_and_several_periods(add, ask_lane):
+    add(REVENUE, "FY", "416161000000", "A-10K")
+    add(REVENUE, "Q1", "124300000000", "A-Q1")
+    answer = ask_lane("Compare Apple's and Microsoft's revenue for Q1 of fiscal 2025 and FY2025.",
+                      ("AAPL", "MSFT")).answer
+    assert "for Q1 FY2025 — AAPL $124,300 million; MSFT: no data" in answer.text
+    assert "for FY2025 — AAPL $416,161 million; MSFT: no data" in answer.text
+
+
+def test_a_calculation_between_periods_is_still_handed_over(ask_lane):
+    for words in ("difference between Apple's revenue in", "growth in Apple's revenue between"):
+        outcome = ask_lane(f"What was the {words} fiscal 2024 and fiscal 2025?")
+        assert outcome.escalate == "needs_calculation" and outcome.answer.numbers == []
+
+
+def test_several_periods_stay_in_the_numbers_lane_with_the_agent_on():
+    for words in ("fiscal 2024 and fiscal 2025", "Q1 and Q2 of fiscal 2025"):
+        question = f"What was Apple's revenue for {words}?"
+        assert classify(question, ["AAPL"], multi_step=True).route == "metric"
+
+
+def test_the_apple_question_on_the_real_database():
+    """Read-only. Skipped where the filings are not loaded, as in CI."""
+    question = "What was Apple's revenue for fiscal 2024 and fiscal 2025?"
+    try:
+        real = connect_ro()
+    except Exception as error:
+        pytest.skip(f"no loaded database: {type(error).__name__}")
+    with real:
+        try:
+            loaded = real.execute("SELECT count(*) FROM facts").fetchone()[0]
+        except Exception as error:
+            pytest.skip(f"no loaded database: {type(error).__name__}")
+        if not loaded:
+            pytest.skip("no facts loaded")
+        decision = RouteDecision("metric", 0.85, ["AAPL"])
+        answer = answer_metric(real, question, decision, AS_OF).answer
+    assert [str(n.value) for n in answer.numbers] == ["391035000000", "416161000000"]
+    assert (answer.status, len(answer.citations)) == ("answered", 2)
