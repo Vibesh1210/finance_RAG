@@ -10,11 +10,15 @@ Routes: metric (SQL) · narrative (retrieval) · graph (M2+) · unanswerable · 
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 
 import psycopg
 
+from us_rag.models.base import ModelBadReply
+from us_rag.prompts import run_prompt
+from us_rag.query.numbers import calculation_requested
 from us_rag.query.stages.types import QuestionContext
 
 ROUTES = {"metric", "narrative", "graph", "unanswerable", "clarify", "hybrid", "agent"}
@@ -33,6 +37,13 @@ _METRIC = r"revenue|net sales|sales|net income|income|earnings|eps|margin|assets
 _NARRATIVE = r"risk|disclose|discuss|describe|management (say|said|discussion)|commentary|factors|md&a|outlook|strategy|competition|account(ed|ing) for|what did .* (say|disclose|describe|discuss)|how did .* (say|describe|account|affect|change|compare)"
 _SEGMENT = r"segment|membership fee|data center|intelligent cloud|services revenue|products revenue|construction industries|consumer & community|precision ag"
 _GRAPH = r"which of .*suppliers|suppliers? also|exposed to|same .*(supplier|vendor)|concentration among|customers of|trace the .*relationship|relationship between .* and"
+
+# multi-step questions (R1). "eps" needs the word boundary: "keeps", "steps"
+_ANY_METRIC = rf"\b(?:{_METRIC})"
+_WHY = r"\bwhy\b|\bhow come\b|\bwhat (?:drove|caused|explain(?:s|ed)|(?:is|was) behind|led to|contributed to)\b|\breasons? (?:for|behind)\b"
+_SAID = r"\b(?:say|says|said|disclos\w*|discuss\w*|describ\w*|mention\w*|explain\w*|comment\w*|risks?|outlook|strategy)\b"
+_WHAT_WAS_SAID = rf"\b(?:what|how) (?:did|does|do|has|have)\b.*{_SAID}|\brisks?\b|\bcommentary\b"
+_SIDE_BY_SIDE = r"\bcompar\w*|\bdiffer\w*|\bversus\b|\bvs\b|\beach\b|\bboth\b"
 
 
 @dataclass
@@ -73,7 +84,7 @@ def _has_period(q: str) -> bool:
 
 
 def multi_step_reason(question: str, tickers: list[str]) -> str | None:
-    """STUB (engineer F). Why this question needs several steps, or None if it does not.
+    """Why this question needs several steps, or None if it does not.
 
     Several steps (HLD §8.2): "why" or "what drove" with a metric; a calculation (growth,
     change, "how fast", CAGR, difference, ratio, "how much more"); a comparison in words of two
@@ -81,7 +92,20 @@ def multi_step_reason(question: str, tickers: list[str]) -> str | None:
     period, any number of companies ("Compare Apple's and Microsoft's total revenue for fiscal
     year 2025"), and a plain question about what one company said.
     """
-    raise NotImplementedError("engineer F: multi_step_reason")
+    q = question.lower()
+    has_metric = bool(re.search(_ANY_METRIC, q))
+    what_was_said = bool(re.search(_WHAT_WAS_SAID, q))
+    if len(tickers) >= 2:
+        if re.search(_SAID, q):
+            return "compares in words what several companies say"
+        if re.search(_SIDE_BY_SIDE, q) and not has_metric and not re.search(_GRAPH, q):
+            return "compares several companies in words"
+    if has_metric and not what_was_said:
+        if re.search(_WHY, q):
+            return "asks for the reason behind a figure"
+        if calculation_requested(q):
+            return "needs a calculation over several figures"
+    return None
 
 
 def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> RouteDecision:
@@ -166,14 +190,49 @@ def rules(ctx: QuestionContext) -> RouteDecision:
 
 
 def model(ctx: QuestionContext) -> RouteDecision:
-    """STUB (engineer F). The LLM names the lane; companies still come from scan_entities.
+    """The LLM names the lane; companies still come from scan_entities.
 
-    run_prompt(ctx.require_llm(), ctx.trace, "route", json_mode=True, question=..., companies=
-    all ten "Name (TICKER)", found=tickers). A reply that is not valid JSON, or names a route
-    outside the prompt's list, raises ModelBadReply: ask() then falls back to `rules`, or stops
-    in strict mode. With the agent off, a reply of `agent` becomes `hybrid`.
+    An unusable reply raises ModelBadReply: ask() then falls back to `rules` and records it, or
+    stops in strict mode. With the agent off, a reply of `agent` becomes `hybrid`.
     """
-    raise NotImplementedError("engineer F: router model")
+    llm = ctx.require_llm()
+    tickers = scan_entities(ctx.conn, ctx.question)
+    companies = ctx.conn.execute(
+        "SELECT c.name, t.ticker FROM companies c JOIN tickers t USING (company_id)"
+        " ORDER BY t.ticker").fetchall()
+    reply = run_prompt(llm, ctx.trace, "route", json_mode=True, question=ctx.question,
+                       companies=", ".join(f"{name} ({ticker})" for name, ticker in companies),
+                       found=", ".join(tickers) or "none")
+    route, confidence, reason = _read_reply(llm.name, reply.text)
+    if route == "agent" and not ctx.configuration.agent:
+        route = "hybrid"
+    return RouteDecision(route, confidence, tickers, reason)
+
+
+# The lanes the prompt offers. These three show their reason to the user, so they get a fixed
+# one: the model's own words could contain a figure, and no figure may come from a model.
+_MODEL_ROUTES = {"metric", "narrative", "agent", "graph", "clarify", "unanswerable"}
+_SHOWN_REASONS = {
+    "clarify": "a detail is missing or can be read in two ways, such as the company, the period,"
+               " or fiscal versus calendar",
+    "unanswerable": "it asks for something outside the filings held here",
+    "graph": "it asks about relationships between companies, which are not covered",
+}
+
+
+def _read_reply(model_name: str, text: str) -> tuple[str, float, str]:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise ModelBadReply(model_name, "router", "the reply is not a JSON object")
+    route, confidence = data.get("route"), data.get("confidence")
+    if not isinstance(route, str) or route not in _MODEL_ROUTES:
+        raise ModelBadReply(model_name, "router", f"unknown route {str(route)[:40]!r}")
+    if type(confidence) not in (int, float) or not 0 <= confidence <= 1:  # also refuses NaN
+        raise ModelBadReply(model_name, "router", "the confidence is not a number from 0 to 1")
+    return route, float(confidence), _SHOWN_REASONS.get(route) or str(data.get("reason") or "")
 
 
 VERSIONS = {"rules": rules, "model": model}

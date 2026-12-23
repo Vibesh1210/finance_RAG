@@ -27,6 +27,11 @@ from us_rag.store.asof import AsOfContext
 
 REGISTRY_FILE = repo_root() / "fixtures" / "metric_mappings.yaml"
 
+# How far a reported period may start from the calendar's first day and still be that period.
+# Two weeks covers 52/53-week calendars; the shortest quarter in the data has 12 weeks, so a
+# year-to-date figure can never pass.
+_START_TOLERANCE_DAYS = 14
+
 
 # ---------- registry ----------
 
@@ -162,11 +167,20 @@ def metric_value(
             metric_key, ticker, "no_data_as_of",
             f"no {mapping.us_gaap_tag} for {ticker} {_period_label(fr)} as of {as_of_date}",
         )
-    # A Q4-duration fact shares its period_end with the full year; disambiguate by
-    # period_start (instant/balance-sheet facts carry none). Fall back if the stored
-    # start doesn't line up with the calendar, so this can never drop a valid FY row.
+    # Periods of different length share a last day: a quarter, the year to date and, for Q4,
+    # the full year. The first day tells them apart (balance-sheet facts carry none). A start a
+    # few days off the calendar is accepted; another period is never passed off as this one.
     exact = [f for f in rows if f["period_start"] == fr.period_start or f["period_kind"] == "instant"]
-    rows = exact or rows
+    near = [f for f in rows if f["period_start"] is not None
+            and abs((f["period_start"] - fr.period_start).days) <= _START_TOLERANCE_DAYS]
+    if not (exact or near):
+        reported = ", ".join(sorted({f"{f['period_start']} to {f['period_end']}" for f in rows}))
+        return Abstention(
+            metric_key, ticker, "no_data_as_of",
+            f"the filings known as of {as_of_date} give {mapping.us_gaap_tag} for {ticker} only"
+            f" for {reported}, not for {_period_label(fr)} alone",
+        )
+    rows = exact or near
     # citation precedence (§4.2): the latest authoritative row known by as_of
     row = max(rows, key=lambda f: f["knowledge_time"])
     caveat = None if mapping.comparable else (mapping.provenance or "not comparable across companies")
@@ -349,6 +363,7 @@ class Q4Result:
     citation: Citation
     computation: str | None
     caveat: str | None = None
+    inputs: tuple[MetricResult, ...] = ()  # derived only: FY, Q1, Q2, Q3; an answer cites all
 
 
 def _q4_derive(fy: Decimal, q1: Decimal, q2: Decimal, q3: Decimal) -> Decimal:
@@ -383,7 +398,10 @@ def q4_value(
     if mapping.us_gaap_tag is None:
         return Abstention(f"{metric_key}_q4", ticker, "no_comparable_mapping",
                           mapping.provenance or f"{metric_key} does not apply to {ticker}")
-    fr_q4 = resolve_period(conn, company.company_id, ticker, f"Q4 FY{fiscal_year}")
+    try:
+        fr_q4 = resolve_period(conn, company.company_id, ticker, f"Q4 FY{fiscal_year}")
+    except Exception as exc:  # unknown/unseeded period, as in metric_value
+        return Abstention(f"{metric_key}_q4", ticker, "unresolved_period", str(exc))
 
     # 1) a directly-reported or U13-preliminary Q4 fact known as-of (period_start marks it Q4)
     q4_facts = [
@@ -438,6 +456,7 @@ def q4_value(
         ticker, metric_key, fiscal_year, value, mapping.unit, "derived", False, True,
         fy.citation,  # derived row's knowledge_time/citation = the FY fact (the 10-K)
         f"{fy.value} - {q1.value} - {q2.value} - {q3.value} = {value}", fy.caveat,
+        inputs=(fy, q1, q2, q3),
     )
 
 

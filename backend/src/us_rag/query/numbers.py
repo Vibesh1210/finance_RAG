@@ -1,9 +1,8 @@
 """The numbers lane: a metric question -> one exact, cited sentence (HLD §8.3). No model.
 Owner: engineer F.
 
-Moved here unchanged from `query/generate.py` in R1, so that the old entry point `answer()`
-and the new one `ask()` share one implementation and a defect is fixed once. The defects of
-HLD §3.4 are still present; R1_lld.md §11 says what each fix must do.
+The old entry point `answer()` and the new one `ask()` share this implementation. A question
+that needs a calculation is not answered here: it is handed to the agent (R1_lld.md §11).
 """
 
 from __future__ import annotations
@@ -26,6 +25,7 @@ from us_rag.query.types import POSTURE, Answer
 from us_rag.query.verify import verify
 
 METRIC_KEYS = [
+    ("gross profit margin", "gross_margin"),
     ("diluted earnings per share", "diluted_eps"), ("diluted eps", "diluted_eps"),
     ("earnings per share", "diluted_eps"), ("total net sales", "revenue"),
     ("net sales", "revenue"), ("total revenues", "revenue"), ("total revenue", "revenue"),
@@ -37,6 +37,26 @@ METRIC_KEYS = [
     ("capital expenditure", "capital_expenditure"), ("revenue", "revenue"), ("sales", "revenue"),
     ("eps", "diluted_eps"),
 ]
+
+
+# Words that ask for something computed from several figures. The router uses the same test, so
+# the two cannot disagree about what a calculation is.
+_CALCULATION = re.compile(
+    r"\b(?:grow(?:s|n|ing|th)?|grew|cagr|how fast|yoy|year[- ](?:over|on)[- ]year)\b"
+    r"|\b(?:chang|increas|decreas|declin|improv)(?:e|es|ed|ing)?\b"
+    r"|\b(?:rise|rose|risen|fall|fell|fallen|drop(?:ped)?)\b"
+    r"|\b(?:difference|ratio|average)\b"
+    r"|\b(?:what|which) (?:percent(?:age)?|share|fraction) of\b|\bas a (?:percent(?:age)?|share) of\b"
+    r"|\bhow (?:much|many times) (?:more|less|higher|lower|larger|bigger|smaller|greater)\b"
+    # margins other than gross margin, which the lane has: "operating margin", "net income margin"
+    r"|(?<!gross )\b(?:net|operating|profit|income|pre-?tax|ebitda) (?:income |profit )?margins?\b"
+)
+
+
+def calculation_requested(question: str) -> bool:
+    """Does the question ask for growth, a change, a difference or a ratio, rather than for a
+    figure as reported?"""
+    return bool(_CALCULATION.search(question.lower()))
 
 
 @dataclass(frozen=True)
@@ -77,6 +97,8 @@ def extract_period(question: str) -> str | None:
 
 
 def as_reported(value: Decimal, unit: str) -> str:
+    if unit == "ratio":
+        return f"{Decimal(value) * 100:,.1f}%"
     if unit and "shares" in unit:
         return f"${value} per share"
     return f"${Decimal(value) / Decimal(1_000_000):,.0f} million"
@@ -87,9 +109,20 @@ def cite(res) -> str:
     return f"[{c.accession} · {c.period} · as-of {c.as_of}]"
 
 
+def cite_all(res) -> list[str]:
+    """A computed value cites every input; a reported one cites its own filing."""
+    return list(dict.fromkeys(cite(r) for r in getattr(res, "inputs", None) or [res]))
+
+
 def answer_metric(conn: psycopg.Connection, question: str, decision,
                   as_of: date | datetime) -> NumbersOutcome:
     """`decision` is the router's RouteDecision; only its route and tickers are used."""
+    if calculation_requested(question):
+        return NumbersOutcome(
+            Answer("abstained", decision.route,
+                   "I can't provide that: it needs a calculation from several figures, and only "
+                   "figures as reported can be looked up here.", reason="needs_calculation"),
+            escalate="needs_calculation")
     return NumbersOutcome(_metric_answer(conn, question, decision, as_of))
 
 
@@ -112,6 +145,11 @@ def _metric_answer(conn, question, decision, as_of) -> Answer:
             parts.append(f"{leg.ticker} {as_reported(leg.value, leg.unit)}")
             cites.append(cite(leg))
             backing.append(leg)
+        if not backing:
+            details = "; ".join(f"{leg.ticker}: {leg.detail}" for leg in res.results)
+            reasons = "; ".join(dict.fromkeys(leg.reason for leg in res.results))
+            return Answer("abstained", decision.route, f"I can't provide that: {details}.",
+                          reason=reasons)
         note = f" ({res.caveat})" if res.caveat else ""
         text = f"{mk.replace('_', ' ').title()} for {period} — " + "; ".join(parts) + note + f". {POSTURE}"
         return Answer("answered", decision.route, text, cites, backing, res.caveat)
@@ -129,8 +167,8 @@ def _metric_answer(conn, question, decision, as_of) -> Answer:
     if not verify(res, claimed_value=res.value).ok:
         return Answer("abstained", decision.route, "A number failed verification; withholding it.", reason="verify failed")
 
-    citation = cite(res) if getattr(res, "citation", None) else ""
+    citations = cite_all(res)
     caveat = f" ({res.caveat})" if getattr(res, "caveat", None) else ""
     label = mk.replace("_", " ")
-    text = f"{tk}'s {label} for {period} was {as_reported(res.value, getattr(res, 'unit', 'USD'))}{caveat} {citation}. {POSTURE}"
-    return Answer("answered", decision.route, text, [citation] if citation else [], [res], getattr(res, "caveat", None))
+    text = f"{tk}'s {label} for {period} was {as_reported(res.value, getattr(res, 'unit', 'USD'))}{caveat} {' '.join(citations)}. {POSTURE}"
+    return Answer("answered", decision.route, text, citations, [res], getattr(res, "caveat", None))
