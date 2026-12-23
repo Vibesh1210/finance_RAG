@@ -6,7 +6,7 @@ blocker changes (ADR-0007; an ADR is a short numbered record of one decision). L
 
 ## Now, in short
 
-- **R1 is built and is being checked.** R1 is the step that rebuilt the text lane (the path that
+- **R1 is built and checked; six configurations are still to be measured.** R1 is the step that rebuilt the text lane (the path that
   answers from the filings' text) as six switchable stages and added an agent lane, where an LLM
   (large language model) plans and calls the other lanes as tools. The system as built is
   described in [`docs/production/02_hld.md`](../production/02_hld.md).
@@ -15,14 +15,22 @@ blocker changes (ADR-0007; an ADR is a short numbered record of one decision). L
 - **The agent met a real LLM for the first time, and our own check refused its correct answer.** The
   check is corrected, but has not been tried live again, because Gemini's free quota for the day was
   used up. Nobody should rely on the agent lane before it has a real evaluation row.
-- **Nine of the seventeen configurations have a result** on at least one question set. All scores are
+- **Eleven of the seventeen configurations have a result** on at least one question set. All scores are
   provisional. One difference passes the significance test: smaller chunks (`small_chunks`) put the
   right section higher in the list. It needs confirming on a second question set.
 - **Two reviews of the finished code led to four sets of fixes**, and the agent's first real run to one
   more. All are committed.
 - **Nothing is pushed.** All R1 commits are local, on the branch `r1/target-design`.
-- **Next:** the last chunk set and its rows, your items below, then the cloud step, planned from the
-  night of 26 December 2026.
+- **Nothing is running.** What is not measured, and why, is under "In progress".
+- **Next, in this order:**
+  1. Bring up the model server (embedder, reranker, Gemma) and point `.env.dev` at it.
+  2. Build `standard` for that embedder (`make index SET=standard`), and the sparse vectors. Sparse
+     vectors cannot come over HTTP: for them, run this project on the server itself, or on this Mac
+     in a long quiet run. Measure `today` again with the new embedder before comparing anything.
+  3. Run the remaining rows and the generated question set. More questions are what lets a real
+     difference pass the significance test.
+
+  Your items below come alongside. The cloud step is planned from the night of 26 December 2026.
 
 ## What is built, and what shows that it works
 
@@ -39,10 +47,10 @@ still keeps its promises. Counts come from the commit messages on the branch.
 | Models in this process: embedder and reranker | Built; run for real | Vectors from `cpu` and `mps` have cosine 1.0 (commit `37875b6`) |
 | Models over HTTP (embedder, reranker, LLM) | Built; **have not met a real server** | Tests against a fake server |
 | Gemini client | Built; run for real | About 21 calls: 11 graph extraction (commit `1ace9f0`), 1 client check (`03a28eb`), 4 written answers (`efe8af4`), 5 in the agent trial |
-| Chunk sets (ways of cutting the filings) | `standard` and `small` are complete; `parent_child` is being built | Database table `chunk_sets` |
+| Chunk sets (ways of cutting the filings) | Built: `standard`, `small` and `parent_child` are complete. No set has sparse vectors | Database table `chunk_sets` |
 | API and container | Built | 70 tests with the MCP server; image built, 247 MB (commit `21e747e`) |
 | MCP server (offers our tools to other LLM applications) | Built | Same tests; gate R1 |
-| Evaluation runner, scoring, report | Built; run for real | 12 rows in [`report.md`](../../evaluation_results/report.md) |
+| Evaluation runner, scoring, report | Built; run for real | 14 rows in [`report.md`](../../evaluation_results/report.md) |
 | Judge and question generator | Built; **have only met a stand-in LLM** | 62 tests in the evaluation files (commit `8174d5e`) |
 | Graph example | Built and filled | 139 links between 117 companies, from 7 filings |
 
@@ -50,8 +58,8 @@ still keeps its promises. Counts come from the commit messages on the branch.
 
 | Check | Result | When |
 |---|---|---|
-| Whole test suite, and lint | 2,038 tests pass; lint clean | 24 December, final code (engineer's run, commit `88b8a00`). The orchestrator (the agent that coordinates the others) ran the 1,961 tests that existed before the last fix |
-| Gate R1 | 38 of 38 | Same (engineer's run). The orchestrator's run of the 37 checks before the last fix: 37 of 37 |
+| Whole test suite, and lint | 2,038 tests pass; lint clean | 24 December, last commit (run by the orchestrator, the agent that coordinates the others) |
+| Gate R1 | 38 of 38 | Same |
 | Gate 0 | 5 of 5 | 24 December (orchestrator's run) |
 | Gate 1 | 8 of 8 | Same |
 | Gate 2 | 6 of 10; the four red checks are yours: spot checks, Tiingo key, press-release rows, Johnson & Johnson countersignature | Same |
@@ -63,16 +71,14 @@ Gates 0 to 5 give the same results as before R1.
 
 ## In progress on 24 December 2026
 
-In this order:
+**Nothing is running.** Six of the seventeen configurations have no row, and one row is old:
 
-1. **Chunk set `parent_child`** is being built. After it, its two rows: `child_chunks` and
-   `parent_child`.
-2. **Sparse vectors for `standard`** (learned word weights), then the row `keyword_learned_sparse`.
-   Not started.
-3. **`with_rerank` again.** Its row comes from earlier code and estimated token counts.
-
-Five more configurations have no row and need a working LLM: `with_multi_query`, `with_hyde`,
-`with_groundedness`, `with_model_router`, `with_agent`.
+| Not measured | Why | What it needs |
+|---|---|---|
+| `keyword_learned_sparse` | The sparse vectors (learned word weights) could not be built. On this 8 GB Mac, with little memory and 4.4 GB of disk left, the build made about 0.37 chunks per second: about five hours for the set. A background run was stopped twice for low memory. 303 of 7,037 chunks (Apple's) are done. The set is still registered as having none, so the configuration refuses to run | A stronger machine or a long quiet run. `make index SET=standard SPARSE=1` continues where it stopped; `TICKERS=MSFT` does one company |
+| `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router`, `with_agent` | Gemini's free quota for the day is used up | A working LLM |
+| `with_rerank`, again | Its row comes from earlier code (`881dbad`) and estimated token counts. Its search scores stand; "answer in passages used" cannot be compared with the newer rows | A machine with room for two models |
+| The generated question set, and the judge (the LLM that grades answers) | No working LLM | The LLM, and your checks |
 
 ## The steps
 
@@ -83,7 +89,7 @@ Five more configurations have no row and need a working LLM: `with_multi_query`,
 | | **I1** | Better section boundaries in the filings | Merged (PR #3) |
 | 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built; checks and evaluation continue** |
 | 2 | **Cloud step** | Move the system to the cloud gradually | From 26 December 2026; needs its own ADR |
-| 3 | **Evaluation runs** | One results row per configuration | 9 of 17 have a row on at least one question set |
+| 3 | **Evaluation runs** | One results row per configuration | 11 of 17 have a row on at least one question set |
 | | **M0 sign-off** (yours) | Check the answer key against the filings | 0 of 159 items ticked |
 | | Showcase 1 and 2, E2, E3 | README, demo, evaluation gates in CI, releases | No position in the order yet; yours to decide |
 | | L5 | Monitoring proof of concept | Dropped (ADR-0025) |
@@ -100,6 +106,7 @@ Read from the database on 24 December 2026.
 | Facts (tagged numbers) | 41,175 |
 | Chunks (pieces of filing text) in the set `standard` | 7,037, all with a meaning vector and an exact token count (smallest 19, average 710.5, largest 1,632; a token is a piece of a word) |
 | Chunks in the set `small` | 11,932, complete |
+| Chunks in the set `parent_child` | 24,674 small ones (children) inside 4,226 larger passages (parents), complete |
 | Metric registry rows (which tag means which metric) | 29 |
 | Graph | 117 companies, 139 links (125 competitor, 14 supplier) |
 | Market prices | None (no Tiingo key) |
@@ -109,7 +116,8 @@ Read from the database on 24 December 2026.
 
 From [`evaluation_results/report.md`](../../evaluation_results/report.md).
 
-**Text questions, search only** (26 questions, code `99c7335`; `with_rerank`: code `881dbad`).
+**Text questions, search only** (26 questions, code `99c7335`; `child_chunks` and `parent_child`:
+`fd67708`; `with_rerank`: `881dbad`).
 **Recall@10** is the share of the right filing sections among the ten best sections found. **MRR** says
 how high the first right section stands: 1 for first place, 0.5 for second. **Answer in top 10**
 is stricter: is the sentence that answers the question inside one of the first ten chunks?
@@ -122,11 +130,18 @@ is stricter: is the sentence that answers the question inside one of the first t
 | `with_decompose` | 0.67 | 0.47 | 0.38 | Within noise |
 | `with_dedup` | 0.67 | 0.40 | 0.37 | No difference |
 | `small_chunks` | 0.69 | **0.49** | 0.40 | Recall: 3 won, 2 lost, within noise. **MRR: 11 won, 2 lost, passes the test** |
+| `child_chunks` | 0.62 | 0.38 | 0.27 | Within noise, but lower on every score. Recall: 2 won, 4 lost |
+| `parent_child` | 0.62 | 0.38 | 0.27 | Its parent is `child_chunks`: same search. Answer in passages used 0.40 against 0.27: 4 won, 0 lost, within noise |
 | `with_rerank` | 0.73 | 0.39 | 0.40 | Within noise: 2 won, 0 lost on recall. To be measured again |
 
 **About `small_chunks`.** This is the first difference that passes the sign test (a check whether luck
 alone could explain it). With many rows, about one in twenty passes by luck. It has to be confirmed on
 another question set before it is a reason to change the default.
+
+**The chunk sizes together.** Medium chunks (400 tokens) rank best here. Very small ones alone (200
+tokens) find the answer sentence less often. Handing over the larger passage around each small one
+(`parent_child`) brings the context back. With 26 questions and draft keys this is a direction to
+confirm, not a conclusion.
 
 **Whole answers**
 
@@ -249,7 +264,7 @@ needs the next free one.
 
 ## Recent changes
 
-- **2026-12-24**: R1 built by agents on `r1/target-design`; first results for nine
+- **2026-12-24**: R1 built by agents on `r1/target-design`; first results for eleven
   configurations; production documents rewritten to match. Two reviews and the fixes after them; first
   trial of the agent with a real LLM.
 - **2026-12-23**: new approach decided (ADR-0025): design, build, then the cloud step. Monitoring

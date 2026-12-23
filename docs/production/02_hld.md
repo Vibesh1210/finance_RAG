@@ -416,10 +416,11 @@ One store means that the date filter, the company filter and the vector search a
 |---|---|---|
 | `standard` | About 800 tokens | Complete: 7,037 chunks, 710.5 tokens on average |
 | `small` | 400 tokens | Complete: 11,932 chunks |
-| `parent_child` | 200 tokens, inside parents of 1,000 | Being built |
+| `parent_child` | 200 tokens, inside parents of 1,000 | Complete: 24,674 chunks inside 4,226 parents |
 
 Each set is registered under its name **and** the identity of the embedder that made its vectors.
-Search refuses a set that is unfinished or was made by another embedder.
+Search refuses a set that is unfinished or was made by another embedder. No set has learned word
+weights yet, so `learned_sparse` cannot run.
 
 **The as-of rule.** A row is visible on a date only if it was public by then, and, for a fact, if
 no later correction was public yet. Example: Johnson & Johnson's revenue for the first half of 2023
@@ -501,12 +502,14 @@ results table. Each row is compared with its parent, question by question.
 Arrows: 1 questions with their as-of dates; 2 one question and one configuration; 3 the answer and
 its trace; 4 averages with the number of questions behind them; 5 a page for the reader.
 
-**What is measured so far:** nine of the 17 configurations, on at least one question set. In search, with
+**What is measured so far:** 11 of the 17 configurations, on at least one question set. In search, with
 26 questions, Recall@10 (the share of right sections among the ten best) is 0.67 for `today` and between
-0.63 and 0.73 for the others, all within noise. **One difference passes the significance test:** with
+0.62 and 0.73 for the others, all within noise. **One difference passes the significance test:** with
 smaller chunks (`small_chunks`) the first right section stands higher in the list (MRR 0.49 against 0.40;
 11 questions won, 2 lost). About one row in twenty passes by luck, so this needs confirming on another
-question set. All scores are **provisional**, because the owner has not confirmed the answer keys. The
+question set. Still smaller chunks alone (`child_chunks`, 200 tokens) score lower everywhere, within noise;
+handing over the larger passage around them (`parent_child`) puts the answer sentence before the writer
+more often (0.40 against 0.27, within noise). All scores are **provisional**, because the owner has not confirmed the answer keys. The
 quality of written answers is not measured. Details:
 [03_evaluation_and_testing.md](03_evaluation_and_testing.md).
 

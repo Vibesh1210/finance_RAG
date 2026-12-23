@@ -177,7 +177,12 @@ EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard
   computed twice.
 - **It takes hours on `cpu`.** It prints the speed and the time left. Set `US_RAG_EMBED_DEVICE=mps`.
 - A set can be searched only when it is `complete`: all filings in, all vectors computed.
-- Word weights (`SPARSE=1`) need the embedder in this process; the HTTP one does not offer them.
+- Word weights (`SPARSE=1`) need the embedder in this process; the HTTP one does not offer them. On the
+  8 GB Mac this ran at about 0.37 chunks per second (about five hours for `standard`) and was stopped twice
+  for low memory. Repeat the command to continue; add `TICKERS=MSFT` to do one company at a time. On a GPU
+  server, run this project there, so that the embedder is in the same process.
+- **A new embedder starts new sets.** After moving to an embedder on a server, build each set again for it,
+  and measure `today` again first: rows from two embedders differ in more than one thing.
 
 To see the state:
 

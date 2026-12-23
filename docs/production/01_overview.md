@@ -63,7 +63,7 @@ meaning search. No market prices.
 | FR11 | Refuse what the data cannot answer, and ask back when a question is ambiguous | Built |
 | FR12 | Offer all this to other programs | Built: HTTP API, container, MCP server (a standard way to offer tools to LLM applications) |
 | FR13 | Record every question so that its answer can be explained | Built (traces) |
-| FR14 | Compare different techniques on the same questions | Built; nine of 17 configurations have a result so far |
+| FR14 | Compare different techniques on the same questions | Built; 11 of 17 configurations have a result so far |
 | FR15 | Answer who competes with or supplies whom, from stored links | Small example, off by default |
 | FR16 | Exact figures for segments and products | Not built; answered from filing text (ADR-0013) |
 | FR17 | Quarterly cash-flow figures | Not built; companies file running totals, so the system declines |

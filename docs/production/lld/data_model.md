@@ -141,13 +141,14 @@ right command if there is none.
 **Why one table per set.** Each set then has its own vector index, and a search in one never has to
 filter out the others. `create_chunk_table()` makes the table.
 
-Current: `standard`, complete, 7,037 chunks with token counts, no word weights yet. `small`, complete,
-11,932 chunks. `parent_child`, being built.
+Current: `standard`, complete, 7,037 chunks with token counts, `small`, complete,
+11,932 chunks. `parent_child`, complete, 24,674 chunks. None is registered as having word weights: 303 of the
+7,037 chunks of `standard` have them, and a set counts only when all do.
 
 ### parent_passages
 
 The larger passages of the set `parent_child`: `parent_id`, `chunk_table`, `accession`, `company_id`,
-`doc_type`, `section`, `fiscal_context`, `knowledge_time`, `text`, `token_count`. Current: empty.
+`doc_type`, `section`, `fiscal_context`, `knowledge_time`, `text`, `token_count`. Current: 4,226 parents.
 
 ### graph_nodes · graph_links
 

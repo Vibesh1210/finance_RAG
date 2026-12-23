@@ -18,8 +18,8 @@ A **gate** is a script that proves a build step still works. All scores in this 
 
 ## 1. Tests
 
-`make test` runs all of them: 2,038 tests, all passing (24 December 2026, commit `88b8a00`,
-engineer's run).
+`make test` runs all of them: 2,038 tests, all passing (24 December 2026, last commit of
+the day).
 
 | Command | Runs | Needs |
 |---|---|---|
@@ -229,7 +229,8 @@ searches as the system did before R1.
 
 ### Search, 26 text questions
 
-Run on 23 December 2026 at 22:27 UTC with code `99c7335`; `with_rerank` at 21:33 UTC with code `881dbad`.
+Run on 23 December 2026 at 22:27 UTC with code `99c7335`; `child_chunks` and `parent_child` at 23:22 UTC with
+code `fd67708`; `with_rerank` at 21:33 UTC with code `881dbad`.
 
 | Configuration | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages |
 |---|---|---|---|---|---|---|
@@ -239,6 +240,8 @@ Run on 23 December 2026 at 22:27 UTC with code `99c7335`; `with_rerank` at 21:33
 | `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.38 |
 | `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 |
 | `small_chunks` | 0.69 | 0.49 | 0.53 | 0.33 | 0.40 | 0.40 |
+| `child_chunks` | 0.62 | 0.38 | 0.42 | 0.23 | 0.27 | 0.27 |
+| `parent_child` | 0.62 | 0.38 | 0.42 | 0.23 | 0.27 | 0.40 |
 | `with_rerank` (to be measured again) | 0.73 | 0.39 | 0.46 | 0.31 | 0.40 | 0.33 |
 
 No look-ahead leaks and no split answers (0 of 38) in any row.
@@ -251,6 +254,14 @@ No look-ahead leaks and no split answers (0 of 38) in any row.
   confirming on another question set.
 - **The same row shows no real gain elsewhere.** Recall@10: 3 won, 2 lost. Answer in top 10: 3 won, 2 lost.
   Both are within noise.
+- **Very small chunks alone score lower.** `child_chunks` (200 tokens) is below `today` on every score:
+  Recall@10 2 won, 4 lost; answer in top 10 2 won, 5 lost. Each is within noise.
+- **`parent_child` brings the context back.** It searches the same small chunks and hands their larger
+  passages to the writer, so it is compared with `child_chunks`. Search scores are the same, as they must be.
+  Answer in passages: 0.40 against 0.27, 4 won, 0 lost, within noise at this size.
+- **The three together:** medium chunks rank best here, very small ones lose the answer sentence, and larger
+  passages around them recover it. On 26 questions with draft keys that is a direction to confirm, not a
+  conclusion.
 - **Everything else is within noise.** On "answer in top 10", `keyword_any_words` won 5 and lost 2.
 - **The reranker** (a second model that reorders the search results) found a right section for two more
   questions, F19 and F28, and lost none. Two against none is within noise. MRR: 7 won, 9 lost.
@@ -262,7 +273,7 @@ No look-ahead leaks and no split answers (0 of 38) in any row.
 - **It depends on the kind of question.** Recall@10 for `today`: questions about a date 0.88, narrative 0.67,
   segments 0.62, comparisons between companies 0.38. These groups hold only 4 to 8 questions each.
 
-**Why `with_rerank` is measured again.** The number of passages is limited by the token budget (6,000) as well
+**Why `with_rerank` must be measured again.** The number of passages is limited by the token budget (6,000) as well
 as by the maximum of 8. When that row was made, the chunks had no exact token count, and a deliberately high
 estimate was used. The other rows use exact counts. So its "answer in passages" cannot be compared with them.
 Its other scores do not depend on the budget.
@@ -282,9 +293,14 @@ Its other scores do not depend on the budget.
 - **The four relationship questions** were chosen because the stored links can answer them, and four questions
   cannot show a significant difference.
 
-**No row yet:** eight configurations. `child_chunks`, `parent_child` and `keyword_learned_sparse` wait for
-vectors. `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router` and `with_agent` need a
-working LLM. The quality of written answers has not been judged. The agent's one trial with a real LLM is
+**No row yet:** six configurations; the other 11 have one.
+
+| Configuration | Why not |
+|---|---|
+| `keyword_learned_sparse` | Its word weights could not be built on this laptop: about 0.37 chunks per second, stopped twice for low memory, 303 of 7,037 done |
+| `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router`, `with_agent` | They need a working LLM; Gemini's free quota for the day was used up |
+
+The quality of written answers has not been judged. The agent's one trial with a real LLM is
 described in [agent_lane.md](lld/agent_lane.md#the-first-run-with-a-real-llm).
 
 ## 10. Known weaknesses of the evaluation

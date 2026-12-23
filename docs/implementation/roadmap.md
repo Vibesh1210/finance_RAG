@@ -18,7 +18,7 @@ superseded. How the system is built today: `docs/production/`. Original design i
 | Order | Step | Build | Done when |
 |---|---|---|---|
 | ✅ | **M0** (first working version), **E1** (branches and automatic checks), **I1** (ingestion quality) | Built | See [status.md](status.md) |
-| **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met. Built on 2026-12-24; one box is open |
+| **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met. Built on 2026-12-24; all its boxes are ticked, and six configurations are still to be measured |
 | Next, from 26 December 2026 | **Cloud step** | Move the system to the cloud, a little at a time | Set in its own plan and ADR |
 | Continuing | **Evaluation runs** | Fill the results table, one row per configuration | Every planned row is measured |
 | Yours, any time | **M0 sign-off** | Check the answer key against the filings ([checklist](m0_signoff_checklist.md), 159 items) | Every item is ticked. Until then, scores stay provisional |
@@ -90,9 +90,9 @@ What should exist on 26 December 2026 (HLD §20.3). State on 24 December; detail
       has run with a real LLM in one trial of two questions only; no results row.*
 - [x] The confirmed numbers-lane defects are fixed. *A later review found further
       phrasings; they are fixed too (commit `f74139f`). status.md lists what is open.*
-- [ ] The chunk sets are built, if embedding time on the GPU server allows. *`standard` is
-      and `small` are complete, `parent_child` is being built.*
-- [x] The results table has its layout ready. Rows are filled as runs complete. *9 of 17
+- [x] The chunk sets are built, if embedding time on the GPU server allows. *`standard`, `small`
+      and `parent_child` are complete, built on the laptop. No set has sparse vectors yet.*
+- [x] The results table has its layout ready. Rows are filled as runs complete. *11 of 17
       configurations have a row on at least one question set.*
 
 Two things are expected to be open on that date, and do not hold R1 back:
