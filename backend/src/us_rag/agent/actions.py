@@ -21,19 +21,30 @@ ACTIONS: dict[str, tuple[str, ...]] = {
 }
 OPERATIONS = ("difference", "percent_change", "ratio", "growth_rate")
 
-# The $tools value of prompts/agent_step.txt
-TOOL_LINES = """\
+METRIC_TOOLS = frozenset(("lookup_metric", "get_series", "compare_metrics"))  # company totals only
+
+_TOOL_HELP = {
+    "lookup_metric": """\
 {"action": "lookup_metric", "company": "AAPL", "metric": "revenue", "period": "FY2025"}
-    one exact value
+    one exact value""",
+    "get_series": """\
 {"action": "get_series", "company": "AAPL", "metric": "revenue", "last_n": 3}
-    the last n fiscal years of a metric (n is 2 to 5)
+    the last n fiscal years of a metric (n is 2 to 5)""",
+    "compare_metrics": """\
 {"action": "compare_metrics", "companies": ["AAPL", "MSFT"], "metric": "revenue", "period": "FY2025"}
-    one metric for several companies
+    one metric for several companies""",
+    "search_filings": """\
 {"action": "search_filings", "query": "reasons for the change in gross margin", "companies": ["AAPL"]}
-    passages of text from the filings
+    passages of text from the filings""",
+    "calculate": """\
 {"action": "calculate", "operation": "percent_change", "inputs": ["r1", "r2"]}
     difference (r2 - r1), percent_change (from r1 to r2), ratio (r1 / r2),
-    growth_rate (average per year, from r1 to r2)"""
+    growth_rate (average per year, from r1 to r2)""",
+}
+# The $tools value of prompts/agent_step.txt; the second is for a product's or segment's figure
+TOOL_LINES = "\n".join(_TOOL_HELP.values())
+TOOL_LINES_WITHOUT_METRICS = "\n".join(
+    text for name, text in _TOOL_HELP.items() if name not in METRIC_TOOLS)
 
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)

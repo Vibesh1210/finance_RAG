@@ -7,6 +7,7 @@ import json
 from datetime import date
 
 import pytest
+from small_corpus import load
 
 from us_rag.env import repo_root
 from us_rag.eval.golden import load_bank
@@ -41,6 +42,28 @@ SEGMENTS = [
     ("What was Caterpillar's adjusted operating income for fiscal 2025?", ["CAT"], "adjusted"),
     ("What was NVIDIA's revenue from its largest customers in fiscal 2025?", ["NVDA"],
      "customers"),
+    # the product or segment comes after the metric
+    ("How much of Apple's revenue in fiscal 2025 was iPhone?", ["AAPL"], "iphone"),
+    ("Of Apple's fiscal 2025 revenue, how much was iPhone?", ["AAPL"], "iphone"),
+    ("What share of Microsoft's fiscal 2025 revenue comes from Azure?", ["MSFT"], "azure"),
+    ("What was NVIDIA's revenue for the Data Center segment in fiscal 2025?", ["NVDA"], "center"),
+    ("What were Apple's sales of Services in fiscal 2025?", ["AAPL"], "services"),
+    ("What was Apple's revenue by product in fiscal 2025?", ["AAPL"], "product"),
+    ("What was Microsoft's revenue attributable to Azure in fiscal 2025?", ["MSFT"], "azure"),
+    ("What was Microsoft's revenue within Azure for fiscal 2025?", ["MSFT"], "azure"),
+    ("What was Apple's revenue (iPhone) for fiscal 2025?", ["AAPL"], "iphone"),
+    ("How much of Apple's revenue did iPhone make up in fiscal 2025?", ["AAPL"], "iphone"),
+    ("What was Apple's revenue in Greater China for fiscal 2025?", ["AAPL"], "china"),
+    # not a product, but not the company's net income either: preferred dividends come off first
+    ("What was JPMorgan's net income attributable to common shareholders for fiscal 2025?", ["JPM"],
+     "common"),
+    # ... or it is the subject of the question
+    ("How much bigger was iPhone than Mac in Apple's fiscal 2025 revenue?", ["AAPL"], "iphone"),
+    ("How much did iPhone contribute to Apple's revenue in fiscal 2025?", ["AAPL"], "iphone"),
+    ("What was iPhone's share of Apple's revenue in fiscal 2025?", ["AAPL"], "iphone"),
+    ("What was Azure as a percentage of Microsoft's revenue in fiscal 2025?", ["MSFT"], "azure"),
+    ("What was Johnson & Johnson's net income from continuing operations in fiscal 2025?", ["JNJ"],
+     "continuing"),
 ]
 
 COMPANY_TOTALS = [
@@ -63,6 +86,14 @@ COMPANY_TOTALS = [
      " 2025?", ["MSFT"]),
     ("What GAAP net income did Microsoft post in its annual report for fiscal 2025?", ["MSFT"]),
     ("Which had the largest revenue in fiscal 2025, Apple or Microsoft?", ["AAPL", "MSFT"]),
+    ("Which had the biggest revenue in fiscal 2025, Apple or Microsoft?", ["AAPL", "MSFT"]),
+    ("What was Apple's revenue from operations in fiscal 2025?", ["AAPL"]),
+    ("What was Apple's net income attributable to shareholders in fiscal 2025?", ["AAPL"]),
+    ("How much revenue was reported by Apple for fiscal 2025?", ["AAPL"]),
+    ("What was Walmart's revenue as reported in the 10-K for fiscal 2025?", ["WMT"]),
+    ("What was Apple's EPS (diluted) for fiscal 2025?", ["AAPL"]),
+    ("What was Johnson & Johnson's total revenue (sales to customers) for fiscal year 2025?", ["JNJ"]),
+    ("What was the revenue that Apple reported for fiscal 2025?", ["AAPL"]),
 ]
 
 
@@ -76,6 +107,17 @@ def test_a_product_or_segment_figure_goes_to_the_filing_text(question, tickers, 
 def test_a_plain_metric_question_still_goes_to_the_numbers_lane(question, tickers):
     assert segment_qualifier(question) is None
     assert classify(question, tickers).route == "metric"
+
+
+@pytest.mark.parametrize("span", [
+    "in the three years through fiscal 2025", "in the past two years through fiscal 2025",
+    "for the nine months of fiscal 2025", "for the twelve months through March of fiscal 2025",
+    "for calendar 2025"])
+def test_another_span_of_time_is_never_answered_with_one_fiscal_year(conn, span):
+    load(conn)
+    r = ask(conn, f"What was Apple's revenue {span}?", as_of=date(2026, 3, 1), configuration="today",
+            settings=Settings(), models=ModelSet(embedder=StandInEmbedder()), writer=NullTraceWriter())
+    assert r.route != "metric" and "$416,161 million" not in r.text
 
 
 def test_the_two_word_lists_do_not_contradict_each_other():

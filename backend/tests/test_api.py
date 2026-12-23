@@ -261,7 +261,7 @@ def test_compose_publishes_the_api_on_this_machine_only_and_leaves_the_database_
     assert api_service["profiles"] == ["api"] and "profiles" not in db  # `make up`: only db
     assert "DATABASE_URL" not in api_service["environment"]  # the owner's address
     assert "usrag_ro:" in api_service["environment"]["DATABASE_URL_RO"]
-    assert (db["container_name"], db["ports"]) == ("us_rag_db", ["5433:5432"])
+    assert (db["container_name"], db["ports"]) == ("us_rag_db", ["127.0.0.1:5433:5432"])
     assert "db_data:/var/lib/postgresql/data" in db["volumes"]
 
 

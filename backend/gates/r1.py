@@ -151,6 +151,24 @@ def check_false_citation_is_stopped(conn) -> None:
             "abstained", "agent", "check_failed: citation")
 
 
+def check_agent_has_no_totals_for_a_product(conn) -> None:
+    question = "How fast did Apple's iPhone revenue grow in fiscal 2025?"
+    series = act("get_series", company="AAPL", metric="revenue", last_n=2)
+    growth = act("calculate", operation="percent_change", inputs=["r1", "r2"])
+    search = act("search_filings", query="iPhone net sales", companies=["AAPL"])
+
+    def finish(figure: str) -> str:  # cites every passage found, so only the figure is judged
+        ids = [f"p{n}" for n in range(1, 4)]
+        return act("finish", answer=f"It grew by {figure} [{', '.join(ids)}].", citations=ids)
+
+    stated = _ask(conn, question, "with_agent", agent=True, llm=[series, growth, search, finish("4%")])
+    _expect(stated, "answered", "agent")
+    assert not stated.numbers and "company totals only" in stated.trace.agent_steps[0]["error"]
+    # 6.4% is the growth of the whole company
+    _expect(_ask(conn, question, "with_agent", agent=True, llm=[search, finish("6.4%"), finish("6.4%")]),
+            "abstained", "agent", "check_failed: number")
+
+
 def check_agent_that_never_finishes(conn) -> None:
     look = act("lookup_metric", company="NVDA", metric="revenue", period="FY2025")
     result = _ask(conn, GROWTH, "with_agent", agent=True, llm=lambda prompt: look)
@@ -422,6 +440,7 @@ NO_DATA = [
     ("a filing from the future never appears, and does once public", check_no_leak_from_the_future),
     ("a draft with an invented number is stopped", check_invented_number_is_stopped),
     ("a false or missing citation is stopped", check_false_citation_is_stopped),
+    ("the agent cannot give a company total as a product's figure", check_agent_has_no_totals_for_a_product),
     ("an agent that never finishes meets its step budget", check_agent_that_never_finishes),
     ("an unreadable agent reply costs a step, not the answer", check_unreadable_agent_reply),
     ("a model that times out gives the planned lesser answer", check_timeouts),

@@ -214,6 +214,15 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False,
     return RouteDecision("hybrid", 0.5, tickers, "unclear → hybrid (both legs), reconcile at generation")
 
 
+def segment_named(question: str) -> str | None:
+    """The product or segment whose figure the question asks for, or None. Wider than the test in
+    `classify`, because the agent may look up any metric: growth and metrics that are not held
+    count too. ask() puts the word in the context, and the agent loop then refuses its metric
+    tools, which hold company totals only."""
+    found = re.search(_SEGMENT, question.lower())
+    return segment_qualifier(question, any_figure=True) or (found[0] if found else None)
+
+
 def _segment_reason(qualifier: str) -> str:
     return f"a figure for one product or segment ({qualifier}), not the company's total"
 

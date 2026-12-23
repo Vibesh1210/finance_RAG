@@ -152,6 +152,9 @@ def _route(ctx: QuestionContext) -> RouteDecision:
     ctx.company_ids = tuple(resolve_one(ctx.conn, t).company_id for t in decision.tickers)
     ctx.trace.routing = {"version": version, "route": decision.route, "reason": decision.reason,
                          "confidence": decision.confidence, "tickers": list(decision.tickers)}
+    ctx.segment = router.segment_named(ctx.question)  # whichever router version ran
+    if ctx.segment:
+        ctx.trace.routing["segment"] = ctx.segment
     return decision
 
 

@@ -17,7 +17,12 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from us_rag.agent import tools
-from us_rag.agent.actions import TOOL_LINES, parse_action
+from us_rag.agent.actions import (
+    METRIC_TOOLS,
+    TOOL_LINES,
+    TOOL_LINES_WITHOUT_METRICS,
+    parse_action,
+)
 from us_rag.agent.types import Action, ActionError, NumberResult, ResultList, ToolError
 from us_rag.models.base import LLM
 from us_rag.prompts import load_prompt, run_prompt
@@ -42,6 +47,8 @@ from us_rag.query.stages.types import (
 from us_rag.query.types import POSTURE
 from us_rag.tokens import estimate_tokens
 
+_TOTALS_ONLY = ("the system holds company totals only; product or segment figures must come from the"
+                " filing text (search_filings)")
 _MARK = re.compile(r"\[\s*[pr]\d+(?:\s*[,;]\s*[pr]\d+)*\s*\]")  # [r1] or [r1, p2]
 _ID = re.compile(r"[pr]\d+")
 _FILING_ID = re.compile(r"\b\d{10}-\d{2}-\d{6}\b")
@@ -116,8 +123,11 @@ def _step(ctx: QuestionContext, llm: LLM, state: _State, companies: str, record:
     state.feedback = ""
     reply = run_prompt(
         llm, ctx.trace, "agent_step", json_mode=True, question=ctx.question,
-        as_of=_day(ctx.as_of), companies=companies, metrics=", ".join(tools.METRICS),
-        tools=TOOL_LINES, results=_show_results(state, 2 * ctx.settings.context_token_budget),
+        as_of=_day(ctx.as_of), companies=companies,
+        metrics=(f"none for this question: {_TOTALS_ONLY}" if ctx.segment
+                 else ", ".join(tools.METRICS)),
+        tools=TOOL_LINES_WITHOUT_METRICS if ctx.segment else TOOL_LINES,
+        results=_show_results(state, 2 * ctx.settings.context_token_budget),
         feedback=feedback, steps_left=steps_left)
     record.update(prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens)
 
@@ -165,7 +175,13 @@ def _call_tool(ctx: QuestionContext, state: _State, action: Action, record: dict
 
 def _run_tool(ctx: QuestionContext, results: ResultList,
               action: Action) -> list[NumberResult] | list[Passage]:
-    """The as-of date is added here, from the context: an action has no way to name one."""
+    """The as-of date is added here, from the context: an action has no way to name one.
+
+    A question about a product or segment (ctx.segment) gets no metric tool, so that a company's
+    total can never be presented as the product's. `calculate` takes number results only, and
+    without metric tools there are none."""
+    if ctx.segment and action.name in METRIC_TOOLS:
+        raise ToolError(f"{action.name} is not available for this question: {_TOTALS_ONLY}")
     a, dated = action.arguments, {"as_of": ctx.as_of}
     match action.name:
         case "lookup_metric":

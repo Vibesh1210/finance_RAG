@@ -42,7 +42,7 @@ CHUNKS = [  # ticker, accession, section, text
      " few countries, and a disruption there could delay products."),
     ("AAPL", APPLE, "Item 7", "Gross margin percentage was 46.9% in 2025 and 46.2% in 2024. The"
      " change was due to a different mix of products and to cost savings."),
-    ("AAPL", APPLE, "Item 7", "iPhone net sales were $209,586 million in 2025."),
+    ("AAPL", APPLE, "Item 7", "iPhone net sales were $209,586 million in 2025, up 4% from 2024."),
     ("MSFT", MICROSOFT, "Item 1A", "Risks related to artificial intelligence: Microsoft may face"
      " harm to its reputation and new regulation of AI."),
     ("NVDA", NVIDIA, "Item 1A", "Exposure to AI: demand for data center products depends on AI"

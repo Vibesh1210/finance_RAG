@@ -127,6 +127,7 @@ class QuestionContext:
     tickers: tuple[str, ...] = ()
     company_ids: tuple[int, ...] = ()  # empty: no company filter
     strict: bool = False               # evaluation: any fallback is an error
+    segment: str | None = None         # the product or segment whose figure is asked for
 
     def require_embedder(self) -> Embedder:
         if self.models.embedder is None:

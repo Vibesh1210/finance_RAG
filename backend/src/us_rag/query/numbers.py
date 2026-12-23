@@ -171,7 +171,8 @@ _LOOK_PAST = frozenset(
     " entire whole operating headline bottom line its their our your first second third fourth end"
     " ended ending week weeks month months january february march april may june july august"
     " september october november december jan feb mar apr jun jul aug sep sept oct nov dec inc"
-    " corp corporation co".split())
+    " corp corporation co business businesses operations diluted average compound"
+    " shareholders stockholders".split())
 # Words that end the look: the metric has no qualifier. Anything in neither list is taken for a
 # product or segment, because a wrong lane costs less than a wrong number.
 _LOOK_ENDS = frozenset(
@@ -192,40 +193,81 @@ _LOOK_ENDS = frozenset(
     " filings form statement statements results result figure figures number numbers value amount"
     " according period periods date time order terms addition case detail words million millions"
     " billion billions thousands dollars usd cents ratio percentage percent rate sec edgar share"
-    " data respectively".split())
-_SUPERLATIVES = frozenset(("highest", "lowest", "largest"))  # "from its largest customers"
-_AFTER = frozenset(("from", "for", "of", "in", "at", "did", "does", "do", "has", "have"))
+    " data respectively biggest smallest up down flat attributable related tied"
+    " drove drive drives driven cause causes caused explain explains explained behind led affect"
+    " affects affected contribute contributes contributed difference"
+    " fast faster fastest slow slower slowest strong stronger strongest".split())
+# Where a product or segment stands after the metric: "revenue from iPhone", "how much revenue did
+# Services make", "revenue (iPhone)", "how much of the revenue was iPhone".
+_AFTER = frozenset(("from", "for", "of", "in", "at", "by", "within", "across", "via", "that", "(",
+                    "did", "does", "do", "has", "have", "was", "were", "is", "are"))
+_SKIPPED_AFTER = frozenset(("highest", "lowest", "largest", "greater", "data"))  # "from its largest customers"
+_PARTS = frozenset("share percentage percent portion fraction proportion part".split())
+# For the agent, which may choose any metric, growth itself is a figure: "how fast did Azure grow"
+_CHANGE = re.compile(
+    r"\b(?:grow(?:s|n|ing|th)?|grew|(?:chang|increas|decreas|declin|improv)(?:e|es|ed|ing)?|rise|rose"
+    r"|risen|fall|fell|fallen|drop(?:ped)?)\b")
+_FORM = re.compile(r"(?:10-[kq]|8-k)(?:/a)?")
+_YEAR_ON_YEAR = re.compile(r"\byear[- ](?:over|on)[- ]year\b|\byoy\b")
 
 
-def segment_qualifier(question: str) -> str | None:
+def segment_qualifier(question: str, *, any_figure: bool = False) -> str | None:
     """The word that makes a metric a product's or segment's own ("iphone" in "Apple's iPhone
     revenue"), or None when the question asks for the company's figure.
 
-    It is looked for directly before each metric, and after it where a product usually stands:
-    "revenue from iPhone", "how much revenue did Services make"."""
+    It is looked for in three places: directly before each metric; after it, where a product
+    usually stands (_AFTER); and as the subject of the question ("how much did iPhone contribute
+    to revenue", "iPhone's share of revenue"). `any_figure` also counts metrics that are not held
+    and words of growth, for the agent (see router.segment_named)."""
     text = _COMPANY.sub(" § ", _spell_out(
         _TICKER.sub(" § ", question.replace("’", "'")).lower()))
     for begin, end, key in reversed(_metric_spans(text)):
         text = f"{text[:begin]} {'¤' if key else '¢'} {text[end:]}"
+    text, marks = _YEAR_ON_YEAR.sub(" ", text), "¤"
+    if any_figure:
+        text, marks = _CHANGE.sub(" ¢ ", text), "¤¢"
     words = [w.removesuffix("'s").strip(".'") for w in _QUESTION_WORD.findall(text)]
-    metrics = [i for i, word in enumerate(words) if word == "¤"]
+    metrics = [i for i, word in enumerate(words) if word in marks]
+    if not metrics and not (any_figure and "how much" in " ".join(words)):
+        return None
     for i in metrics:
         if found := _qualifier(reversed(words[:i]), past_company=False):
             return found
     for i, word in enumerate(words):
-        if metrics and i > metrics[0] and word in _AFTER:
-            if found := _qualifier(iter(words[i + 1:]), past_company=True):
-                return found
+        if word in _PARTS and words[i + 1:i + 2] == ["of"]:
+            while i and words[i - 1] in ("as", "a", "the"):  # "Azure as a percentage of revenue"
+                i -= 1
+            found = _qualifier(reversed(words[:i]), past_company=False)
+        elif _product_may_follow(words, i, bool(metrics) and i > metrics[0]):
+            found = _qualifier(iter(words[i + 1:]), past_company=True)
+        else:
+            continue
+        if found:
+            return found
     return None
+
+
+def _product_may_follow(words: list[str], i: int, after_metric: bool) -> bool:
+    word, before = words[i], words[i - 1] if i else ""
+    if word in ("did", "does", "do"):
+        return True
+    if word in ("was", "were", "is", "are") and "much" in words[max(0, i - 2):i]:  # how much (bigger) was
+        return True
+    if not after_metric:
+        return False
+    if word == "to":
+        return before in ("attributable", "related", "tied")
+    return word in _AFTER and not (word == "of" and before in ("because", "result"))
 
 
 def _qualifier(words: Iterable[str], *, past_company: bool) -> str | None:
     for word in words:
-        if past_company and (word == "§" or word in _SUPERLATIVES):
+        if past_company and (word == "§" or word in _SKIPPED_AFTER):
             continue
         if word in _LOOK_ENDS or not word[:1].isalnum():
             return None
-        if not all(part in _LOOK_PAST or part[:1].isdigit() or re.fullmatch(r"q\d|(?:fy)?\d+", part)
+        if not _FORM.fullmatch(word) and not all(
+                part in _LOOK_PAST or part[:1].isdigit() or re.fullmatch(r"q\d|(?:fy)?\d+", part)
                    for part in word.split("-") if part):
             return word
     return None
