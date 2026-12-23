@@ -1,5 +1,93 @@
 # Evaluation results
 
-Written on 23 December 2026, 20:36 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 23 December 2026, 20:43 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
-No configuration has been evaluated yet.
+## How to read this
+
+- **(n=26)** after a score is the number of questions behind it. With 26 questions, one question
+  moves a score by about 0.04.
+- **Recall@10**: share of the right filing sections among the ten best sections found.
+  **MRR**: 1 divided by the position of the first right section, averaged. **nDCG@10**: are the
+  right sections near the top? **Answer in top 5 / top 10**: does one of the first 5 or 10 pieces
+  of text contain the sentence that answers the question? This is stricter than recall.
+  **Answer in passages used**: the same for the text handed on for writing the answer.
+- **Split answers**: answer sentences that no single piece of text contains. **Look-ahead
+  leaks**: pieces of text newer than the question's date. This must be 0.
+- **Won / lost / tied** compares a row with the row it is based on, question by question. The
+  difference counts as real only if an even split of the changed questions would look this uneven
+  less than 5% of the time (a sign test; for example 6 won and 0 lost). Everything else
+  is **within noise**. With many rows, about one in twenty can still pass by luck, so check
+  a winner on another question set.
+- **Answered when it should** says only that an answer was given, NOT that it is right. Exact
+  numbers are checked by **Exact number**; written text only by the judge (faithfulness: the
+  share of claims that a passage supports; relevance: yes 1, partly 0.5, no 0). **Outcome as
+  expected**: answered, refused or asked back as it should, with the exact number if one is
+  expected.
+- A question that failed with an error counts as 0. The number of failures is shown.
+- **PROVISIONAL**: the answer keys are a draft that the owner has not confirmed.
+
+## Hand-written questions about filing text (golden_text)
+
+### Search only
+
+**PROVISIONAL: these scores use draft answer keys.**
+
+| Configuration | Questions | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages used | Split answers | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.35 (n=26) | 0 of 38 | 0 (n=26) | 0.09 s (p50), 0.76 s (p95) | – (baseline) | 2026-12-23 20:43 | 1e3cd41 |
+| meaning_only (provisional) | 26 | 0.63 (n=26) | 0.32 (n=26) | 0.39 (n=26) | 0.25 (n=26) | 0.37 (n=26) | 0.29 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.07 s (p95) | Recall@10: 0 won, 1 lost, 25 tied: within noise | 2026-12-23 20:43 | 1e3cd41 |
+| keyword_any_words (provisional) | 26 | 0.67 (n=26) | 0.45 (n=26) | 0.48 (n=26) | 0.38 (n=26) | 0.46 (n=26) | 0.46 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.13 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 20:43 | 1e3cd41 |
+| with_decompose (provisional) | 26 | 0.67 (n=26) | 0.47 (n=26) | 0.49 (n=26) | 0.33 (n=26) | 0.38 (n=26) | 0.37 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.13 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 20:43 | 1e3cd41 |
+| with_dedup (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.35 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.08 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 20:43 | 1e3cd41 |
+
+Not tried yet on this set: keyword_learned_sparse, with_rerank, with_multi_query, with_hyde, small_chunks, child_chunks, parent_child, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
+
+**today** (run `20261223T204212Z_today_golden_text`)
+
+- Slowest stages: search 0.08 s (p50), 0.75 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
+
+**meaning_only** (run `20261223T204212Z_meaning_only_golden_text`)
+
+- Against `today` (run `20261223T204212Z_today_golden_text`):
+  - Recall@10: 0 won, 1 lost, 25 tied: within noise (lost F09)
+  - MRR: 0 won, 3 lost, 23 tied: within noise (lost F09, F11, F16)
+  - Answer in top 10: 0 won, 0 lost, 26 tied: no difference
+  - Answer in passages used: 0 won, 2 lost, 24 tied: within noise (lost F11, F16)
+- Slowest stages: search 0.05 s (p50), 0.07 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.50 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
+
+**keyword_any_words** (run `20261223T204212Z_keyword_any_words_golden_text`)
+
+- Against `today` (run `20261223T204212Z_today_golden_text`):
+  - Recall@10: 0 won, 0 lost, 26 tied: no difference
+  - MRR: 9 won, 5 lost, 12 tied: within noise (won F03, F08, F12, F13, F15, F17, F18, F24, F27; lost F06, F09, F19, F23, F28)
+  - Answer in top 10: 5 won, 2 lost, 19 tied: within noise (won F07, F08, F17, F24, F26; lost F06, F19)
+  - Answer in passages used: 5 won, 2 lost, 19 tied: within noise (won F07, F08, F17, F24, F26; lost F06, F19)
+- Slowest stages: search 0.06 s (p50), 0.12 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.25 (n=6); point_in_time 0.88 (n=8); segment 0.38 (n=8)
+
+**with_decompose** (run `20261223T204212Z_with_decompose_golden_text`)
+
+- Against `today` (run `20261223T204212Z_today_golden_text`):
+  - Recall@10: 0 won, 0 lost, 26 tied: no difference
+  - MRR: 4 won, 0 lost, 22 tied: within noise (won F17, F18, F19, F20)
+  - Answer in top 10: 1 won, 0 lost, 25 tied: within noise (won F17)
+  - Answer in passages used: 1 won, 0 lost, 25 tied: within noise (won F17)
+- Slowest stages: search 0.06 s (p50), 0.13 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.25 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
+
+**with_dedup** (run `20261223T204212Z_with_dedup_golden_text`)
+
+- Against `today` (run `20261223T204212Z_today_golden_text`):
+  - Recall@10: 0 won, 0 lost, 26 tied: no difference
+  - MRR: 0 won, 0 lost, 26 tied: no difference
+  - Answer in top 10: 0 won, 0 lost, 26 tied: no difference
+  - Answer in passages used: 0 won, 0 lost, 26 tied: no difference
+- Slowest stages: search 0.05 s (p50), 0.07 s (p95); context 0.00 s (p50), 0.01 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
