@@ -1,5 +1,5 @@
 """Stage 2, search: find candidate chunks by meaning and by words, then fuse (HLD §8.4.2).
-Owner: engineer C. Meaning search and the `all_words` keyword version are complete.
+Meaning search and `all_words` give the same results as before R1; a test holds them there.
 
 The as-of date and the company filter are part of the SQL in every leg, never a filter
 applied afterwards. A leg returns chunk IDs, best first.
@@ -15,7 +15,13 @@ from psycopg import sql
 from us_rag.models.base import Embedding
 from us_rag.query.retrieve import rrf_fuse
 from us_rag.query.stages.types import Candidate, QuestionContext, SearchQuery
-from us_rag.store.chunksets import ChunkSet, load_chunk_set, vector_literal
+from us_rag.store.chunksets import (
+    ChunkSet,
+    ChunkSetError,
+    load_chunk_set,
+    sparse_literal,
+    vector_literal,
+)
 
 # pgvector's defaults look at 40 neighbours and filter afterwards. Measured on our data with
 # the index in use: a search limited to Apple then returned 0 to 5 rows instead of 50. With
@@ -66,23 +72,45 @@ def any_words_leg(ctx: QuestionContext, chunk_set: ChunkSet, query: SearchQuery,
                   vector: Embedding) -> list[int]:
     """Keyword search where a chunk may match on some words and ranks higher on more.
 
-    Build the query in SQL from the text's own lexemes joined with OR, so user text never
-    reaches to_tsquery as syntax. Order by the number of distinct query words present, then
-    ts_rank_cd, then chunk_id. No usable word (only stop words): return [].
+    PostgreSQL splits the text into its own lexemes (word stems, without stop words) and each
+    becomes a quoted word of an OR query, so user text is never read as query syntax. Order:
+    the number of distinct query words present, then ts_rank_cd, then chunk_id. A text with
+    no usable word gives a NULL query, which matches nothing.
     """
-    raise NotImplementedError("engineer C: search any_words")
+    where, values = _filters(ctx, query)
+    statement = sql.SQL(
+        "WITH words AS ("
+        " SELECT array_agg(lexeme) AS lexemes, string_agg("
+        # inside a quoted tsquery word, \ is written \\ and ' is written ''
+        r"  '''' || replace(replace(lexeme, '\', '\\'), '''', '''''') || '''',"
+        "  ' | ')::tsquery AS any_word"
+        " FROM unnest(to_tsvector('english', %(text)s::text)))"
+        " SELECT chunk_id FROM {table}, words WHERE {where} AND tsv @@ any_word"
+        # ts_delete removes the query's words, so the difference is how many were present
+        " ORDER BY length(tsv) - length(ts_delete(tsv, lexemes)) DESC,"
+        " ts_rank_cd(tsv, any_word) DESC, chunk_id LIMIT %(k)s"
+    ).format(table=sql.Identifier(chunk_set.table_name), where=where)
+    return _ids(ctx.conn, statement, values | {"text": query.text, "k": ctx.configuration.leg_k})
 
 
 def learned_sparse_leg(ctx: QuestionContext, chunk_set: ChunkSet, query: SearchQuery,
                        vector: Embedding) -> list[int]:
-    """Keyword search with bge-m3's learned word weights.
+    """Keyword search with bge-m3's learned word weights: the largest inner product first.
 
-    Uses vector.sparse (search() asks the embedder for it) and `sparse <#> %s::sparsevec`,
-    pgvector's NEGATIVE inner product, ascending, keeping only rows below 0 (at least one
-    shared token). Raise ChunkSetError if not chunk_set.has_sparse, naming the command
-    `make index SET=<name> SPARSE=1`. Use store.chunksets.sparse_literal.
+    `<#>` is pgvector's NEGATIVE inner product, so smaller is better, and a value below 0
+    means at least one shared token.
     """
-    raise NotImplementedError("engineer C: search learned_sparse")
+    if not chunk_set.has_sparse:
+        raise ChunkSetError(f"chunk set {chunk_set.name!r} has no sparse vectors; add them with "
+                            f"`make index SET={chunk_set.name} SPARSE=1`")
+    where, values = _filters(ctx, query)
+    statement = sql.SQL(
+        "SELECT chunk_id FROM {table} WHERE {where}"
+        " AND sparse <#> %(weights)s::sparsevec < 0"
+        " ORDER BY sparse <#> %(weights)s::sparsevec, chunk_id LIMIT %(k)s"
+    ).format(table=sql.Identifier(chunk_set.table_name), where=where)
+    return _ids(ctx.conn, statement, values | {"weights": sparse_literal(vector.sparse),
+                                               "k": ctx.configuration.leg_k})
 
 
 VERSIONS = {"off": None, "all_words": all_words_leg, "any_words": any_words_leg,
@@ -95,7 +123,12 @@ def _ids(conn: psycopg.Connection, statement: sql.Composed, values: dict) -> lis
 
 def search(ctx: QuestionContext, queries: Sequence[SearchQuery]) -> list[Candidate]:
     """Run the switched-on legs for every query, fuse all lists with reciprocal rank fusion
-    and return the best `search_top_k` chunks with their text and source."""
+    and return the best `search_top_k` chunks with their text and source.
+
+    Every list has the same weight, and equal scores are ordered by chunk_id. A candidate's
+    dense_rank and keyword_rank are its best positions over all queries; its fused_score is
+    the sum over all lists, so with several queries it can be more than the two ranks give.
+    """
     configuration = ctx.configuration
     embedder = ctx.require_embedder()
     chunk_set = load_chunk_set(ctx.conn, configuration.chunk_set, embedder.identity)
@@ -105,7 +138,9 @@ def search(ctx: QuestionContext, queries: Sequence[SearchQuery]) -> list[Candida
     wants_sparse = configuration.keyword == "learned_sparse"
     vectors: list[Embedding] = [Embedding([])] * len(queries)
     if configuration.meaning or wants_sparse:
-        vectors = embedder.embed([q.text for q in queries], sparse=wants_sparse)
+        texts = list(dict.fromkeys(q.text for q in queries))  # decompose repeats one text
+        by_text = dict(zip(texts, embedder.embed(texts, sparse=wants_sparse)))
+        vectors = [by_text[q.text] for q in queries]
 
     dense_lists, keyword_lists = [], []
     for query, vector in zip(queries, vectors):
