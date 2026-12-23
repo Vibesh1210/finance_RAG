@@ -38,10 +38,12 @@ successful reply (HTTP 200)**, because the system did what it should. The words 
 [answering.md](answering.md#1-the-entry-function-askpy).
 
 **The trace in a reply is not the trace on disk.** Whatever a model wrote and no check accepted is left
-out: raw replies, drafts, the details of failed checks, rewritten queries, and what the agent typed into a
+out: raw replies, drafts, the details of failed checks, rewritten queries, the model router's own words, and what the agent typed into a
 search or a failed call. A fixed note stands in its place, so `agent_steps[].arguments` can be a text
 instead of an object. Reason: a program that shows the trace could otherwise show an unchecked figure. The
 file in `traces/` keeps everything.
+
+Half a character (a lone "surrogate", which cannot be sent as text) is replaced by the sign � in the reply.
 
 | HTTP | `error` | When |
 |---|---|---|
@@ -100,7 +102,9 @@ run on it. The server's instructions ask the application not to calculate and to
 material, but cannot force it.
 
 Control characters in an argument are refused. `net_sales` and `sales` are metrics apart from `revenue`,
-and the tool's description says so. A failed look-up is returned as the tool's error message. Every call, also a failed one, leaves a trace
+and the tool's description says so. The metrics are exactly those of the numbers lane; an unknown one is an
+error that lists them. The server never sees the user's question, so it cannot notice that the other
+application asked for the wrong metric. A failed look-up is returned as the tool's error message. Every call, also a failed one, leaves a trace
 with the tool, its arguments and its results.
 
 ## 3. Tests that pin this

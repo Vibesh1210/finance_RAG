@@ -64,7 +64,7 @@ All paths are under `backend/src/us_rag/` unless they start with a slash, which 
 | Reading numbers in text | `query/numbers_in_text.py` | Complete |
 | Token counts | `tokens.py` | Complete |
 | Router, numbers lane | `query/router.py`, `query/numbers.py`, `query/metrics.py` | Complete |
-| Agent | `agent/` | Complete. Not yet run with a real LLM |
+| Agent | `agent/` | Complete. One trial with a real LLM, no results row |
 | Chunk sets | `store/chunksets.py` (register), `ingest/chunksets.py` (building) | Complete |
 | API and MCP | `serve/` | Complete; shared parts in `serve/common.py` |
 | Evaluation | `eval/results.py`, `question_sets.py`, `scoring.py`, `judge.py`, `runner.py`, `generate_questions.py` | Complete |
@@ -99,7 +99,9 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 | `reason` | Set when |
 |---|---|
 | `None` | A complete answer |
-| `no_llm` | No LLM: the answer is the best passages. `passages_only` gives it too, even when there is an LLM |
+| `no_llm` | The LLM is missing or failed: the answer is the best passages |
+| `passages_only` | The configuration asks for passages only |
+| `groundedness_not_checked` | The LLM check was asked for but could not run; the code check passed |
 | `needs_calculation` | Growth or a difference was asked, and the agent is off |
 | `not_a_company_total` | The question asks for something other than the company's reported total |
 | `unresolved_period` | The period cannot be read, or is not in the calendar |
@@ -332,7 +334,7 @@ Both checks use `query/numbers_in_text.py`, so the text lane and the agent agree
 | `$416.2 billion` | `416,161` | Fail: the LLM rounded, which is arithmetic |
 | `46.9 million` | `46.9%` | Fail: the units disagree |
 
-**Numbers in the agent lane.** Tool results are exact, so correct rounding to at least two significant digits is allowed: `$416.2 billion` passes for 416,161,000,000. A figure must match a number result or passage cited in the same sentence. The direction ("fell") is checked for changes that `calculate` worked out, if the word stands beside the figure. A percentage is compared with a ratio (`46.9%` with 0.4691). Numbers quoted from a passage follow the strict rule.
+**Numbers in the agent lane.** Tool results are exact, so correct rounding to at least two significant digits is allowed: `$416.2 billion` passes for 416,161,000,000. A figure must match a number result or passage cited in the same sentence; a cited calculation stands for its inputs. The direction ("fell") is checked for changes that `calculate` worked out, if the word stands beside the figure. A percentage is compared with a ratio (`46.9%` with 0.4691). Numbers quoted from a passage follow the strict rule.
 
 **Numbers that are not claims**
 
@@ -368,7 +370,7 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number`, `gr
 | `routing` | `version`, `first_route` (the router's choice), `route` (the final lane), `ms`, `reason`, `confidence`, `tickers`, `escalated` if the numbers lane handed over, `missing` for figures not found, `segment` for a product word |
 | `stages[]` | `stage`, `version`, `attempt`, `ms`, `input`, `output`, `error` |
 | `numbers[]` | Each value behind the answer, as `{type, result, query}`; the result holds its source, and `query` names the fixed lookup with its arguments |
-| `llm_calls[]` | `purpose`, `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, `ms`, `finish_reason`, `reply`, `error` |
+| `llm_calls[]` | `purpose`, `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, `ms`, `finish_reason`, `reply`, `error`, `adjustments` |
 | `checks[]` | `lane`, `attempt`, `ok`, `failures`, `numbers_checked`, `numbers_excused` |
 | `agent_steps[]` | `step`, `action`, `arguments`, `result_ids`, `results`, `error`, `ms`, `prompt_version`, `prompt_tokens`, `completion_tokens` |
 | `fallbacks[]` | One sentence for each time the system did less than asked |
@@ -563,7 +565,7 @@ Off by default; built last. `extract_links(conn, llm, tickers, *, max_calls=12, 
 | Reranker unavailable | Fused order, noted in `fallbacks` | Stops |
 | LLM unavailable while rewriting | Plain question, noted | Stops |
 | LLM unavailable while writing | Best passages, reason `no_llm` | Stops |
-| LLM unavailable for the groundedness check | Code checks only, noted | Stops |
+| LLM unavailable for the groundedness check | Code checks only, reason `groundedness_not_checked` | Stops |
 | LLM unavailable while the agent works | The question goes to the text lane, reason `agent_unavailable` | Stops |
 | Model router fails | Rules, noted | Stops |
 | Chunk set missing or incomplete | `ChunkSetError`, with the command to run | Same |

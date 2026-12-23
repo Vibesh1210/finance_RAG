@@ -87,13 +87,13 @@ What should exist on 26 December 2026 (HLD §20.3). State on 24 December; detail
 
 - [x] All lanes and stages, the API, tracing and configurations are built and pass the R1
       gate. Anything cut follows the order above and is recorded. *Nothing was cut. The agent
-      and the written answers have run with stand-in models only.*
+      has run with a real LLM in one trial of two questions only; no results row.*
 - [x] The confirmed numbers-lane defects are fixed. *A later review found further
       phrasings; they are fixed too (commit `f74139f`). status.md lists what is open.*
 - [ ] The chunk sets are built, if embedding time on the GPU server allows. *`standard` is
-      complete, `small` is being built, `parent_child` follows.*
-- [x] The results table has its layout ready. Rows are filled as runs complete. *6 of 17
-      configurations are measured, search only.*
+      and `small` are complete, `parent_child` is being built.*
+- [x] The results table has its layout ready. Rows are filled as runs complete. *9 of 17
+      configurations have a row on at least one question set.*
 
 Two things are expected to be open on that date, and do not hold R1 back:
 

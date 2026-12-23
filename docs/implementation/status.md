@@ -11,16 +11,18 @@ blocker changes (ADR-0007; an ADR is a short numbered record of one decision). L
   (large language model) plans and calls the other lanes as tools. The system as built is
   described in [`docs/production/02_hld.md`](../production/02_hld.md).
 - **It runs without any LLM.** Exact numbers work, and a text question returns the best passages
-  with their sources. No LLM has been chosen yet, so written answers and the agent have only been
-  tested with stand-in models (small fakes that return prepared replies).
-- **Six search configurations are measured**, on 26 questions with draft answer keys. No
-  difference between them passes the significance test. Every score is provisional, and the six
-  rows will be measured again (see "Scores").
-- **Two reviews of the finished code led to three sets of fixes**, all committed on 24 December.
-  A few last points are still being closed.
+  with their sources. The LLM that will do the writing has not been chosen yet.
+- **The agent met a real LLM for the first time, and our own check refused its correct answer.** The
+  check is corrected, but has not been tried live again, because Gemini's free quota for the day was
+  used up. Nobody should rely on the agent lane before it has a real evaluation row.
+- **Nine of the seventeen configurations have a result** on at least one question set. All scores are
+  provisional. One difference passes the significance test: smaller chunks (`small_chunks`) put the
+  right section higher in the list. It needs confirming on a second question set.
+- **Two reviews of the finished code led to four sets of fixes**, and the agent's first real run to one
+  more. All are committed.
 - **Nothing is pushed.** All R1 commits are local, on the branch `r1/target-design`.
-- **Next:** the last fixes, more evaluation rows, your items below, then the cloud step, planned from the night
-  of 26 December 2026.
+- **Next:** the last chunk set and its rows, your items below, then the cloud step, planned from the
+  night of 26 December 2026.
 
 ## What is built, and what shows that it works
 
@@ -33,14 +35,14 @@ still keeps its promises. Counts come from the commit messages on the branch.
 | Text lane: all versions of all six stages | Built | Gate R1 runs every version on a small corpus with stand-in models |
 | Number and citation check on written answers | Built | Gate R1; on real text, 3 of 24,093 sentences with digits were rejected against their own chunk (engineer's measurement, commit `c8ed0ef`) |
 | Numbers lane: answers only when it can account for every word of the question | Built | 197 adversarial questions, written before the code was tried on them: 47 answered, each answer read, no wrong or partial figure found (engineer's measurement, commit `f74139f`) |
-| Agent lane | Built; never run with a real LLM | Gate R1; tests with a stand-in LLM |
+| Agent lane | Built; **one trial of two questions with a real LLM**, no results row | Gate R1; tests with a stand-in LLM (a small fake that returns prepared replies), and tests that replay the two refused answers of the trial |
 | Models in this process: embedder and reranker | Built; run for real | Vectors from `cpu` and `mps` have cosine 1.0 (commit `37875b6`) |
 | Models over HTTP (embedder, reranker, LLM) | Built; **have not met a real server** | Tests against a fake server |
-| Gemini client | Built; run for real | One call (commit `03a28eb`) and 11 graph-extraction calls (commit `1ace9f0`) |
-| Chunk sets (ways of cutting the filings) | Code built. Only `standard` is complete | Database table `chunk_sets` |
+| Gemini client | Built; run for real | About 21 calls: 11 graph extraction (commit `1ace9f0`), 1 client check (`03a28eb`), 4 written answers (`efe8af4`), 5 in the agent trial |
+| Chunk sets (ways of cutting the filings) | `standard` and `small` are complete; `parent_child` is being built | Database table `chunk_sets` |
 | API and container | Built | 70 tests with the MCP server; image built, 247 MB (commit `21e747e`) |
 | MCP server (offers our tools to other LLM applications) | Built | Same tests; gate R1 |
-| Evaluation runner, scoring, report | Built; run for real | Six rows in [`report.md`](../../evaluation_results/report.md) |
+| Evaluation runner, scoring, report | Built; run for real | 12 rows in [`report.md`](../../evaluation_results/report.md) |
 | Judge and question generator | Built; **have only met a stand-in LLM** | 62 tests in the evaluation files (commit `8174d5e`) |
 | Graph example | Built and filled | 139 links between 117 companies, from 7 filings |
 
@@ -48,24 +50,29 @@ still keeps its promises. Counts come from the commit messages on the branch.
 
 | Check | Result | When |
 |---|---|---|
-| Whole test suite, and lint | 1,922 tests pass; lint clean | 24 December, with all three sets of fixes (orchestrator's run; the orchestrator is the agent that coordinates the others) |
-| Gate 0 | 5 of 5 | 24 December, **before** the fixes (orchestrator's run) |
+| Whole test suite, and lint | 2,038 tests pass; lint clean | 24 December, final code (engineer's run, commit `88b8a00`). The orchestrator (the agent that coordinates the others) ran the 1,961 tests that existed before the last fix |
+| Gate R1 | 38 of 38 | Same (engineer's run). The orchestrator's run of the 37 checks before the last fix: 37 of 37 |
+| Gate 0 | 5 of 5 | 24 December (orchestrator's run) |
 | Gate 1 | 8 of 8 | Same |
-| Gate R1 | 24 of 24 | 24 December, with the numbers-lane fix (engineer's run) |
+| Gate 2 | 6 of 10; the four red checks are yours: spot checks, Tiingo key, press-release rows, Johnson & Johnson countersignature | Same |
+| Gate 3 | 4 of 5; the red check is yours: no frozen baseline | Same |
+| Gate 4 | 6 of 6 | Same |
 | Gate 5 | 7 of 7; router 60 of 60 | Same |
-| Gates 2, 3 and 4 | **To be re-run** | Not run since the fixes. Before them: gate 2 was 6 of 10 and gate 3 was 4 of 5, where the red checks are yours; gate 4 was 6 of 6 |
+
+Gates 0 to 5 give the same results as before R1.
 
 ## In progress on 24 December 2026
 
-- **Evaluation rows.** Eleven of the seventeen configurations have no row yet:
-  `keyword_learned_sparse`, `with_multi_query`, `with_hyde`, `small_chunks`, `child_chunks`,
-  `parent_child`, `passages_only`, `with_groundedness`, `with_model_router`, `with_agent`,
-  `with_graph`. Four need vectors that are not stored yet. The others need a working LLM, a full
-  run, or both.
-- **Chunk sets.** `small` is being built now. `parent_child` follows, and then the sparse vectors
-  for `standard` (learned word weights, needed by `keyword_learned_sparse`). No outcome yet.
-- **Last fixes.** An engineer is working on the points marked "in progress" under "Fixed on
-  24 December 2026, and what remains".
+In this order:
+
+1. **Chunk set `parent_child`** is being built. After it, its two rows: `child_chunks` and
+   `parent_child`.
+2. **Sparse vectors for `standard`** (learned word weights), then the row `keyword_learned_sparse`.
+   Not started.
+3. **`with_rerank` again.** Its row comes from earlier code and estimated token counts.
+
+Five more configurations have no row and need a working LLM: `with_multi_query`, `with_hyde`,
+`with_groundedness`, `with_model_router`, `with_agent`.
 
 ## The steps
 
@@ -76,7 +83,7 @@ still keeps its promises. Counts come from the commit messages on the branch.
 | | **I1** | Better section boundaries in the filings | Merged (PR #3) |
 | 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built; checks and evaluation continue** |
 | 2 | **Cloud step** | Move the system to the cloud gradually | From 26 December 2026; needs its own ADR |
-| 3 | **Evaluation runs** | One results row per configuration | 6 of 17 measured, search only |
+| 3 | **Evaluation runs** | One results row per configuration | 9 of 17 have a row on at least one question set |
 | | **M0 sign-off** (yours) | Check the answer key against the filings | 0 of 159 items ticked |
 | | Showcase 1 and 2, E2, E3 | README, demo, evaluation gates in CI, releases | No position in the order yet; yours to decide |
 | | L5 | Monitoring proof of concept | Dropped (ADR-0025) |
@@ -92,6 +99,7 @@ Read from the database on 24 December 2026.
 | Filings | 389 registered; 350 of them downloaded and used, 39 kept as dates only |
 | Facts (tagged numbers) | 41,175 |
 | Chunks (pieces of filing text) in the set `standard` | 7,037, all with a meaning vector and an exact token count (smallest 19, average 710.5, largest 1,632; a token is a piece of a word) |
+| Chunks in the set `small` | 11,932, complete |
 | Metric registry rows (which tag means which metric) | 29 |
 | Graph | 117 companies, 139 links (125 competitor, 14 supplier) |
 | Market prices | None (no Tiingo key) |
@@ -99,34 +107,45 @@ Read from the database on 24 December 2026.
 
 ## Scores (provisional: the answer keys are drafts, do not quote)
 
-Search only, 26 text questions, from
-[`evaluation_results/report.md`](../../evaluation_results/report.md); code `1e3cd41`, and `881dbad`
-for `with_rerank`. **Recall@10** is the share
-of the right filing sections among the ten best sections found. **Answer in top 10** is stricter:
-is the sentence that answers the question inside one of the first ten chunks?
+From [`evaluation_results/report.md`](../../evaluation_results/report.md).
 
-| Configuration | Recall@10 | Answer in top 10 | Compared with `today` on Recall@10 |
-|---|---|---|---|
-| `today` (baseline) | 0.67 | 0.37 | |
-| `meaning_only` | 0.63 | 0.37 | 1 question lost: within noise |
-| `keyword_any_words` | 0.67 | 0.46 | No difference; answer in top 10: 5 won, 2 lost, within noise |
-| `with_decompose` | 0.67 | 0.38 | No difference |
-| `with_dedup` | 0.67 | 0.37 | No difference |
-| `with_rerank` | 0.73 | 0.40 | 2 won, 0 lost: within noise. About 97 seconds per question on this Mac, with both models in one process |
+**Text questions, search only** (26 questions, code `99c7335`; `with_rerank`: code `881dbad`).
+**Recall@10** is the share of the right filing sections among the ten best sections found. **MRR** says
+how high the first right section stands: 1 for first place, 0.5 for second. **Answer in top 10**
+is stricter: is the sentence that answers the question inside one of the first ten chunks?
 
-**These six rows will be measured again.** They were made before the exact token counts were stored.
-Until then a high estimate was used, and only 1 of the 26 questions handed 8 passages to the writer
-(the step that writes the answer). With the real counts 17 do. The six rows can be compared with each
-other. On the column "Answer in passages used" they cannot be compared with rows measured later.
+| Configuration | Recall@10 | MRR | Answer in top 10 | Compared with `today` |
+|---|---|---|---|---|
+| `today` (baseline) | 0.67 | 0.40 | 0.37 | |
+| `meaning_only` | 0.63 | 0.32 | 0.37 | Within noise |
+| `keyword_any_words` | 0.67 | 0.45 | 0.46 | Within noise; answer in top 10: 5 won, 2 lost |
+| `with_decompose` | 0.67 | 0.47 | 0.38 | Within noise |
+| `with_dedup` | 0.67 | 0.40 | 0.37 | No difference |
+| `small_chunks` | 0.69 | **0.49** | 0.40 | Recall: 3 won, 2 lost, within noise. **MRR: 11 won, 2 lost, passes the test** |
+| `with_rerank` | 0.73 | 0.39 | 0.40 | Within noise: 2 won, 0 lost on recall. To be measured again |
 
-Nothing newer than the question's date was found in any run (0 look-ahead leaks). Exact numbers:
-17 of 18 at commit `33296d6`. Written answers are not measured yet.
+**About `small_chunks`.** This is the first difference that passes the sign test (a check whether luck
+alone could explain it). With many rows, about one in twenty passes by luck. It has to be confirmed on
+another question set before it is a reason to change the default.
+
+**Whole answers**
+
+| Questions | Configuration | Result |
+|---|---|---|
+| 20 on exact numbers | `today`, `passages_only` | 19 of 20 as expected, no model used. The miss is Q19, whose key is a rounded figure |
+| 40 of the text set | `passages_only` | 40 of 40 as expected. This says that the right **kind** of reply was given, not that the passages hold the answer |
+| 4 on relationships | `with_graph` | Right lane 4 of 4; named all expected companies; no model used |
+| 4 on relationships | `today` | Text lane; Gemini wrote four answers, all passed the check; named half of the expected companies |
+
+Four questions cannot show a significant difference. Nothing newer than the question's date was found in
+any run (0 look-ahead leaks). The quality of written answers is not measured yet.
 
 ## Fixed on 24 December 2026, and what remains
 
 Two reviewers read the code and the documents. They found no way to see data newer than the
-question's date. What they did find is fixed in three commits: `f74139f` (numbers lane), `c8ed0ef`
-(answer checks) and `c878239` (plumbing).
+question's date. What they did find is fixed in four commits: `f74139f` (numbers lane), `c8ed0ef`
+(answer checks), `c878239` (plumbing) and `3768be7` (closing pass). `88b8a00` follows from the agent's
+first real run.
 
 | What was wrong | What happens now |
 |---|---|
@@ -144,15 +163,25 @@ question's date. What they did find is fixed in three commits: `f74139f` (number
 | **Plumbing.** `standard` could not be built for a second embedder; strict mode let two fallbacks through; a URL beside a provider that ignores it was accepted; no exact token counts; `make gates` left out gate R1; MCP calls left no trace | All fixed |
 | The database port was open to the network | The container was recreated. The port is published on 127.0.0.1 only, and the data is unchanged |
 
-**In progress:**
+| **Closing pass.** With the agent on, growth of net sales could be calculated from total revenue | The agent's tools know `net_sales` and `sales`. A look-up of revenue in their place is refused, unless both are one line in the filing |
+| `groundedness_not_checked` (the LLM check was asked for but could not run) came from the API only | The text lane gives it, so `ask()`, the evaluation and the API all show it |
+| `passages_only` gave `no_llm` even if an LLM existed | It has its own reason, `passages_only` |
+| Gate R1 did not cover the reviewers' cases | 38 checks instead of 24 |
+| The evaluation looked up answer keys without the question's date | It filters by the date. The other reads without a date (loading, index building, the look-ahead check itself, gates) do not feed an answer |
+| **Agent's first real run.** A correct answer was refused twice | See below |
 
-| Point | Today |
-|---|---|
-| Net sales in the agent's metric tools | Seen in the working tree, not committed yet. A look-up of revenue for a net-sales question is refused, unless both are one line in the filing. Before it, growth of net sales could be calculated from total revenue |
-| The reason `groundedness_not_checked` (the LLM check was asked for but could not run) | Added by the API only, not by `ask()` |
-| A reason of its own for `passages_only` | It gives `no_llm`, even if an LLM exists |
-| More checks in gate R1 | 24 today; the number will rise |
-| The as-of condition in `eval/harness.py` (the scorer used by the older gates) | Being added |
+**The agent's first run with a real LLM.** This was a trial of two questions, not a results row.
+
+- *"How fast did NVIDIA's revenue grow in fiscal 2025?"* Gemini looked up two years, had our code
+  calculate the change, and wrote: 114.2%, from $60.92 billion to $130.50 billion. That is correct. It
+  cited only the calculation, `[r3]`, and not the two revenues behind it. Our check refused it twice, and
+  the system abstained. Now a cited calculation stands for the figures it was made from.
+- *"How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?"* went to the text lane and was
+  answered with citations (46.9% against 46.2%). It counts as a miss only because the draft key expects
+  another lane.
+- **What it teaches:** checks that were tuned on prepared replies were too strict for a real model on its
+  first try. The correction is proven by tests that replay the two refused answers and by gate R1, **not
+  by a live run**.
 
 ## Open defects and limits
 
@@ -160,8 +189,10 @@ question's date. What they did find is fixed in three commits: `f74139f` (number
 |---|---|
 | Quarterly cash-flow figures are filed as year-to-date totals | The lane declines, because subtracting one total from the next is not built |
 | Many chunks do not contain their table's "(in millions)" note | A true "$416,161 million" can be rejected: 27.8% of true scale statements in the engineer's measurement. The bare figure still passes. Possible improvement, not built: carry the note into the chunk |
-| The number check does not know what a figure refers to. In the text lane it does not see direction either | "Rose 5%" passes where the filing says "fell 5%". The full list is in [answering.md](../production/lld/answering.md#4-checking-stagescheckpy) |
-| The agent's rounding rule may be too strict | "Grew 6%" for 6.43% fails, and so does "$6 billion" for 6.03 billion. Each costs the one retry. Watch this once a real LLM is connected |
+| **The text lane's check proves that a number stands in a cited passage, not what it means** | "Net income was 416,161 million" (that is revenue) and "Revenue fell to 416,161 million" (it rose) are accepted. The planned answer is a second check by an LLM (`with_groundedness`). It needs a working LLM and is not measured. Full list: [answering.md](../production/lld/answering.md#4-checking-stagescheckpy) |
+| The agent's check does not catch a figure for the wrong company or year, if the citations cover its result | A reader has to compare the sentence with its source |
+| The agent's rounding rule is strict on purpose | "$6 billion" for 6.03 billion is refused. The LLM is told how to write it and has one more try. Watch this in the first real row |
+| Gemini's free quota is small | On 24 December it was used up after about 21 calls (HTTP 429), so the agent could not be tried again that day |
 | Net sales of Costco, Deere and Caterpillar are not held as facts | The lane declines and does not offer total revenue in their place |
 | `all_words` keyword search needs every word of the question in one chunk | It returns rows for 4 of the 26 text questions; `any_words` for all 26 |
 | `cash_and_equivalents` is in the registry, but no question or agent action can reach it | "Cash and equivalents" is answered as not available |
@@ -173,8 +204,8 @@ question's date. What they did find is fixed in three commits: `f74139f` (number
 
 ## Waiting for the owner
 
-1. **Which Gemma model and size to host.** Without an LLM, no written-answer or agent row can be
-   measured beyond a few Gemini calls.
+1. **Which Gemma model and size to host.** Without a real LLM, neither the agent lane nor the quality of
+   written answers can be measured beyond a few Gemini calls.
 2. **Whether to load fiscal 2023.** Without it, growth over several years cannot be answered.
 3. **Review the draft answer keys:** quotes for the 26 text questions, 74 route labels (the right
    lane for each question), 14 multi-step questions, and the new set `relationships`: 4 questions
@@ -207,7 +238,10 @@ question's date. What they did find is fixed in three commits: `f74139f` (number
    - gate 3: freeze the search baselines.
 10. **Push the branch and open a pull request.** None of the R1 commits is on `main`. The branch
    also carries two older commits, `68cc0ea` and `03558ef`.
-11. **`CLAUDE.md` and the learning documents** still describe the older plan, L1 to L5.
+11. **Whether a changed LLM request should stop strict mode.** Some model servers refuse a separate system
+    message or JSON mode. Our client then changes the request and sends it again, at most twice, and the
+    trace records it. Strict mode, used for evaluation, lets this pass today.
+12. **`CLAUDE.md` and the learning documents** still describe the older plan, L1 to L5.
 
 Also yours, from before R1: the `protect-main` rule on GitHub, and a position for the showcases,
 E2 and E3. The cloud plan (`cloud_migration/`) calls itself ADR-0024, a number already taken; it
@@ -215,8 +249,9 @@ needs the next free one.
 
 ## Recent changes
 
-- **2026-12-24**: R1 built by agents on `r1/target-design`; first six results rows; production
-  documents rewritten to match. Two reviews, and three sets of fixes after them.
+- **2026-12-24**: R1 built by agents on `r1/target-design`; first results for nine
+  configurations; production documents rewritten to match. Two reviews and the fixes after them; first
+  trial of the agent with a real LLM.
 - **2026-12-23**: new approach decided (ADR-0025): design, build, then the cloud step. Monitoring
   dropped.
 - **2026-10-24**: order changed (ADR-0024, since superseded). A frontend learning site, Project

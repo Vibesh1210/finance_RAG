@@ -18,8 +18,8 @@ A **gate** is a script that proves a build step still works. All scores in this 
 
 ## 1. Tests
 
-`make test` runs all of them: 1,922 tests, all passing (24 December 2026, after the fixes that followed the
-review).
+`make test` runs all of them: 2,038 tests, all passing (24 December 2026, commit `88b8a00`,
+engineer's run).
 
 | Command | Runs | Needs |
 |---|---|---|
@@ -36,7 +36,8 @@ review).
   from the future that must never appear in an answer.
 
 **Never met for real:** the HTTP clients for embedder, reranker and LLM have only talked to a fake
-server; the judge, the question generator and the agent have only met stand-in models.
+server; the judge and the question generator have only met stand-in models. The agent has met a real LLM
+in one trial of two questions.
 
 ## 2. Gates
 
@@ -48,11 +49,9 @@ server; the judge, the question generator and the agent have only met stand-in m
 | 3 | Search: question bank in order, no look-ahead, combined search not worse than its parts | 4 of 5; the red check waits for a frozen baseline |
 | 4 | The numbers engine: 25 exact lookups, fourth quarter, bank rules | 6 of 6 |
 | 5 | The first working version: exact numbers, sources, refusals, right lane | 7 of 7 |
-| R1 | Every lane, every version and every safety rule of R1 | 24 of 24 |
+| R1 | Every lane, every version and every safety rule of R1 | 38 of 38 |
 
-**When they were run.** Gates 0 and 1: 24 December 2026, before the fixes that followed the review. Gates 5 and
-R1: the same day, with the numbers-lane fix. Gates 2, 3 and 4 are **to be re-run**; the table shows their
-earlier results (3 and 4 at commit `33296d6`, 2 before R1, which did not change ingestion).
+**When they were run.** All on 24 December 2026. Gates 0 to 5 give the same results as before R1.
 
 `make gate PHASE=4` runs one gate, and `make gate PHASE=r1` the last. On a fresh copy of the code, run
 `make sync` first. `make gates` runs 0 to 5 and then R1, and **stops at the first red
@@ -62,8 +61,8 @@ one**, which is gate 2 today, so run the later ones by themselves.
 
 | Group | Checks | Data |
 |---|---|---|
-| Without loaded data | 20 | Builds its own small database and drops it. Runs in CI |
-| With loaded data | 4 | Reads the real database, changes nothing |
+| Without loaded data | 30 | Builds its own small database and drops it. Runs in CI |
+| With loaded data | 8 | Reads the real database, changes nothing |
 
 It covers: each lane answers; without an LLM (large language model) there are passages and no
 guesses; a future filing stays hidden and then appears once public; an invented number or citation
@@ -72,7 +71,24 @@ finishes is stopped; every planned fallback works; every version of every stage 
 the MCP server respond. If someone adds a version without a check, the gate fails. No check in it
 loads a real model.
 
-(More checks are being added to this gate, so the number will rise.)
+**Added after the reviews.** Each new check repeats a case that once went wrong:
+
+| Group | The check |
+|---|---|
+| Without loaded data | A server URL that its provider ignores stops the start |
+| | The agent's figure must be the value of the result it cites |
+| | An invented number in words is stopped in both lanes |
+| | A clarifying question never repeats a figure |
+| | A NUL character (an invisible control sign) in an agent's argument costs a step |
+| | The agent cannot use revenue for net sales |
+| | A filing from the future is not fetched even by its ID |
+| | Strict mode stops at a rewrite reply without a use |
+| | The API's trace holds no rejected draft |
+| | A cited calculation stands for its inputs, and one input for nothing else |
+| With loaded data | Net sales and total revenue are not mixed up |
+| | A period named by its last day is that period or none |
+| | A company not covered is named, and no lone figure given |
+| | A company total never answers for a part or a change |
 
 ## 3. CI
 
@@ -181,7 +197,7 @@ A judge can be wrong too. So the owner first grades about 20 answers by hand, wi
 judge's grades. The report then shows how often both agree. **With fewer than 10 hand grades, every
 judge score is stored and shown as `UNCALIBRATED`** and must not be quoted.
 
-State: built, tested with a stand-in LLM. There are no written answers to grade yet, and
+State: built, tested with a stand-in LLM. Nothing has been graded yet, and
 `golden/graded_answers_v0.yaml` is empty.
 
 ---
@@ -208,51 +224,68 @@ is not committed. The table itself, `results.jsonl`, is.
 
 ## 9. First results
 
-Search only, 26 hand-written text questions, run on 23 December 2026: the first five rows at 20:43 UTC with
-code `1e3cd41`, `with_rerank` at 21:33 UTC with code `881dbad`.
-**Provisional: draft answer keys.** A configuration is a named choice of one version per step;
-`today` searches as the system did before R1.
+**Provisional: draft answer keys.** A configuration is a named choice of one version per step; `today`
+searches as the system did before R1.
+
+### Search, 26 text questions
+
+Run on 23 December 2026 at 22:27 UTC with code `99c7335`; `with_rerank` at 21:33 UTC with code `881dbad`.
 
 | Configuration | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages |
 |---|---|---|---|---|---|---|
-| `today` (baseline) | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.35 |
-| `meaning_only` | 0.63 | 0.32 | 0.39 | 0.25 | 0.37 | 0.29 |
+| `today` (baseline) | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 |
+| `meaning_only` | 0.63 | 0.32 | 0.39 | 0.25 | 0.37 | 0.35 |
 | `keyword_any_words` | 0.67 | 0.45 | 0.48 | 0.38 | 0.46 | 0.46 |
-| `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.37 |
-| `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.35 |
-| `with_rerank` | 0.73 | 0.39 | 0.46 | 0.31 | 0.40 | 0.33 |
+| `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.38 |
+| `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 |
+| `small_chunks` | 0.69 | 0.49 | 0.53 | 0.33 | 0.40 | 0.40 |
+| `with_rerank` (to be measured again) | 0.73 | 0.39 | 0.46 | 0.31 | 0.40 | 0.33 |
 
 No look-ahead leaks and no split answers (0 of 38) in any row.
 
 **What this does and does not say**
 
-- **No difference passes the sign test.** On "answer in top 10", `keyword_any_words` won 5
-  questions and lost 2.
+- **One difference passes the sign test: the MRR of `small_chunks`,** 0.49 against 0.40, with 11 questions
+  won and 2 lost. With chunks of 400 tokens instead of about 800, the first right section stands higher in
+  the list. **Be careful with it.** With many rows, about one in twenty passes by luck, so it needs
+  confirming on another question set.
+- **The same row shows no real gain elsewhere.** Recall@10: 3 won, 2 lost. Answer in top 10: 3 won, 2 lost.
+  Both are within noise.
+- **Everything else is within noise.** On "answer in top 10", `keyword_any_words` won 5 and lost 2.
 - **The reranker** (a second model that reorders the search results) found a right section for two more
-  questions, F19 and F28, and lost none: 0.73 against 0.67. Two against none is within noise. MRR moved the
-  other way: 7 won, 9 lost.
-- **The reranker is slow here:** about 97 seconds per question (median; slow cases 193), on this Mac with
-  both models in one process. That says little about a server with a graphics processor.
-- **The baseline reproduces** the 0.67 measured before R1, so rebuilding the lane did not change
-  search.
+  questions, F19 and F28, and lost none. Two against none is within noise. MRR: 7 won, 9 lost.
+- **The reranker's time says little.** The row took about 97 seconds per question (median), with both models
+  in one process. Search alone took 49 of them, against 0.13 for `today`, which suggests that the laptop was
+  short of memory.
+- **The baseline reproduces** the 0.67 measured before R1, so rebuilding the lane did not change search.
 - **Finding the section is easier than finding the sentence:** 0.67 against 0.37.
-- **It depends on the kind of question.** Recall@10 for `today`: questions about a date 0.88,
-  narrative 0.67, segments 0.62, comparisons between companies 0.38. These groups hold only 4 to 8
-  questions each.
-- **`with_dedup` left "answer in passages" unchanged** on every question, the only score where it
-  could have shown an effect.
+- **It depends on the kind of question.** Recall@10 for `today`: questions about a date 0.88, narrative 0.67,
+  segments 0.62, comparisons between companies 0.38. These groups hold only 4 to 8 questions each.
 
-**These six rows will be measured again.** The number of passages is limited by the token budget (6,000) as
-well as by the maximum of 8. When the rows were made, the chunks had no exact token count, so a deliberately
-high estimate was used, and only 1 of 26 questions got 8 passages. The exact counts are now stored for all
-7,037 chunks, and 17 of 26 questions get 8. So:
+**Why `with_rerank` is measured again.** The number of passages is limited by the token budget (6,000) as well
+as by the maximum of 8. When that row was made, the chunks had no exact token count, and a deliberately high
+estimate was used. The other rows use exact counts. So its "answer in passages" cannot be compared with them.
+Its other scores do not depend on the budget.
 
-- the six rows can be compared with each other;
-- on "answer in passages" they **cannot** be compared with rows measured later. The other scores do not
-  depend on the budget.
+### Whole answers
 
-**Not measured yet:** the other eleven configurations, every written answer, the agent, the judge
-and the graph. Evaluation continues on 24 December 2026; the report always has the newest rows.
+| Questions | Configuration | Result |
+|---|---|---|
+| 20 on exact numbers | `today`, `passages_only` | 19 of 20 as expected, without a model. The miss is Q19: its key is a rounded press-release figure ($16,200 million; the lane computes $16,215 million) |
+| 40 of the text set | `passages_only` | 40 of 40 as expected |
+| 4 on relationships | `with_graph` | Right lane 4 of 4, expected companies named 1.00, no model call |
+| 4 on relationships | `today` | Right lane 0 of 4, expected companies named 0.50. The text lane wrote four answers with Gemini; all passed the check |
+
+- **40 of 40 does not mean 40 right answers.** It means that the right kind of reply came: passages where an
+  answer is due, a refusal or a question back where one is due. Whether the passages hold the answer is what
+  the search rows measure.
+- **The four relationship questions** were chosen because the stored links can answer them, and four questions
+  cannot show a significant difference.
+
+**No row yet:** eight configurations. `child_chunks`, `parent_child` and `keyword_learned_sparse` wait for
+vectors. `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router` and `with_agent` need a
+working LLM. The quality of written answers has not been judged. The agent's one trial with a real LLM is
+described in [agent_lane.md](lld/agent_lane.md#the-first-run-with-a-real-llm).
 
 ## 10. Known weaknesses of the evaluation
 

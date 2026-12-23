@@ -270,8 +270,8 @@ each list, and the sums decide the order.
 passage that the answer cites, with the same digits. If the answer says "million", the passage must
 say so too, beside the number or in the note of its table. Quantities in words ("five billion") are
 checked in the same way. Every citation must point to a supplied passage. The check does **not** see
-what a figure refers to, which of the cited passages it comes from, or whether it rose or fell. Those
-need the optional LLM check, or a careful reader.
+what a figure refers to, which of the cited passages it comes from, or whether it rose or fell: "Net
+income was 416,161 million" passes, although that figure is revenue. Those need the optional LLM check, or a careful reader.
 
 ---
 
@@ -311,6 +311,10 @@ LLM chooses the steps and our code carries them out. It is off by default.
   refused.
 - **A question back to the user holds no figures,** only years and periods. Anything else is replaced by
   a fixed question.
+- **A cited calculation stands for its inputs.** "Grew 114.2%, from $60.92 billion to $130.50 billion [r3]"
+  is accepted, because `r3` was calculated from exactly those two figures.
+- **It has met a real LLM once,** in a trial of two questions. Our check refused a correct answer; the rule
+  above is the correction. It has not been tried live since, and no results row exists.
 - **It cannot swap metrics.** If the question says net sales, a look-up of revenue is refused, unless the
   company's filing has one line for both.
 - **We wrote the loop ourselves,** in plain Python with our own JSON format, so that every line can
@@ -342,7 +346,8 @@ and 14 supplier links. A quote containing money or percentages is rejected, so t
 figures. **It cannot answer the question bank's four graph questions** (F29 to F32), because the
 filings do not name those suppliers and customers. That is the finding of this example: a graph is
 only as good as what the documents state. Four other questions that the links can answer form a draft
-question set of their own (`relationships`); they are not measured yet.
+question set of their own (`relationships`); `with_graph` names all
+expected companies there (provisional; the questions were chosen to fit the links).
 
 ---
 
@@ -410,8 +415,8 @@ One store means that the date filter, the company filter and the vector search a
 | Set | Chunk size | State on 24 December 2026 |
 |---|---|---|
 | `standard` | About 800 tokens | Complete: 7,037 chunks, 710.5 tokens on average |
-| `small` | 400 tokens | Being built |
-| `parent_child` | 200 tokens, inside parents of 1,000 | Follows after `small` |
+| `small` | 400 tokens | Complete: 11,932 chunks |
+| `parent_child` | 200 tokens, inside parents of 1,000 | Being built |
 
 Each set is registered under its name **and** the identity of the embedder that made its vectors.
 Search refuses a set that is unfinished or was made by another embedder.
@@ -496,14 +501,13 @@ results table. Each row is compared with its parent, question by question.
 Arrows: 1 questions with their as-of dates; 2 one question and one configuration; 3 the answer and
 its trace; 4 averages with the number of questions behind them; 5 a page for the reader.
 
-**What is measured so far:** search only, six configurations, 26 questions. Recall@10 (the share of
-right sections among the ten best) is 0.67 for `today`, 0.63 for `meaning_only`, 0.73 for
-`with_rerank`, and 0.67 for the other three. `with_rerank` won two questions and lost none, which is
-within noise, and takes about 97 seconds per question on this laptop. These scores are
-**provisional**, because the owner has not confirmed the answer keys. The rows will be measured again,
-because exact token counts have been stored since.
-**No difference between rows passes the significance test**, so no technique can be called better
-yet. Written answers are not measured. Details:
+**What is measured so far:** nine of the 17 configurations, on at least one question set. In search, with
+26 questions, Recall@10 (the share of right sections among the ten best) is 0.67 for `today` and between
+0.63 and 0.73 for the others, all within noise. **One difference passes the significance test:** with
+smaller chunks (`small_chunks`) the first right section stands higher in the list (MRR 0.49 against 0.40;
+11 questions won, 2 lost). About one row in twenty passes by luck, so this needs confirming on another
+question set. All scores are **provisional**, because the owner has not confirmed the answer keys. The
+quality of written answers is not measured. Details:
 [03_evaluation_and_testing.md](03_evaluation_and_testing.md).
 
 ---
@@ -515,6 +519,7 @@ one is written into the trace.
 
 | What is down | What the user gets |
 |---|---|
+| The LLM that checks claims (`with_groundedness`) | The code check alone, reason `groundedness_not_checked` |
 | Working LLM | Numbers in full; text questions answered with passages, reason `no_llm` |
 | Reranker | The order from search, noted in the trace |
 | Model router | The rules |

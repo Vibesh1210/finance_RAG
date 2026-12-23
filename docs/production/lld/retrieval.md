@@ -111,8 +111,8 @@ tokens are used (`CONTEXT_TOKEN_BUDGET`). One that does not fit is skipped and t
 The budget limits the passages as much as the 8 does. Each chunk of `standard` has an exact token count
 since 24 December 2026 (average 710.5), and with it 17 of the 26 text questions get 8 passages. A chunk
 without a stored count is estimated: `estimate_tokens` divides the characters by 3.5. Our filings average
-4.17 characters per token, so the estimate is high on purpose. The first six measured rows were made with
-estimates, and only 1 of 26 questions got 8 passages.
+4.17 characters per token, so the estimate is high on purpose. The row `with_rerank` was still made with
+estimates; with them only 1 of 26 questions got 8 passages.
 
 **When is a chunk a repeat?** Both must be true, compared with one better chunk of the same company:
 

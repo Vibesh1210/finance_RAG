@@ -98,11 +98,11 @@ The rule: **every wrong answer must be explainable from its trace alone.**
 | `configuration`, `models`, `chunk_set`, `code_version`, `trace_version` | What ran |
 | `routing` | The router's lane (`first_route`) and the final one (`route`), confidence, reason, companies, time (`ms`); the product word (`segment`) and figures not found (`missing`) if any |
 | `stages` | For each stage: version, attempt, time, input, output, error |
-| `numbers` | For each value: `type`, the full `result`, and `query`: which fixed lookup gave it, with its arguments |
-| `llm_calls` | Prompt name and version, model, tokens, time, the full reply, or the kind of error |
+| `numbers` | For each value: `type`, the full `result`, and `query`: which fixed lookup gave it, with its arguments. Never empty; a kind of result it does not know is named `unknown` |
+| `llm_calls` | Prompt name and version, model, tokens, time, the full reply, or the kind of error; `adjustments` if the request had to be changed and sent again |
 | `checks` | Each attempt: passed or not, and why |
 | `agent_steps` | Action, arguments, results, error, time, tokens |
-| `fallbacks` | Each time less was done than the configuration asked |
+| `fallbacks` | Each time less was done than the configuration asked, and each changed LLM request. The latter does not stop strict mode |
 | `outcome` | What the user got |
 
 - Chunks appear as numbers with their filing and section; the text is in the database.

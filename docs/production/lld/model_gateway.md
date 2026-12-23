@@ -47,7 +47,7 @@ with each set of vectors. Vectors are only compared within one identity.
 | `HttpEmbedder` | `http` | `POST /v1/embeddings`, 32 texts at a time |
 | `InProcessReranker` | `RERANK_PROVIDER=in_process` | Question and passage up to 2,048 tokens together. Longer is an error, not a silent cut |
 | `HttpReranker` | `http` | `POST /v1/rerank`; reads the reply formats of vLLM and TEI, two common model servers |
-| `OpenAICompatibleLLM` | `LLM_PROVIDER=openai_compatible` | `POST /v1/chat/completions`. If the server refuses a separate system message or JSON mode, it asks again without it |
+| `OpenAICompatibleLLM` | `LLM_PROVIDER=openai_compatible` | `POST /v1/chat/completions`. If the server refuses a separate system message or JSON mode, it asks again without it, at most twice per call. The change is recorded: `adjustments` in the reply and the trace |
 | `GeminiLLM` | `LLM_PROVIDER=gemini` | One request, no repeat. **Sends filing text to Google** |
 | Stand-ins (`stand_in.py`) | Tests only | Predictable replies without a model |
 
@@ -59,7 +59,8 @@ an address with or without `/v1`, sends each request once, and puts replies back
 texts. If an entry is missing or appears twice, the whole reply is refused: a score on the wrong passage
 would be worse than an error.
 
-**Tried with real models:** both in-process models, and Gemini for the graph extraction. The HTTP
+**Tried with real models:** both in-process models, and Gemini for the graph extraction, four written answers
+and a trial of the agent. The HTTP
 clients have only been tested against imitated replies.
 
 ## 4. Errors
@@ -68,7 +69,7 @@ clients have only been tested against imitated replies.
 |---|---|
 | `ModelUnavailable` | Not configured or not reachable, for example a closed SSH tunnel |
 | `ModelTimeout` | No reply in time: embedder 30 s, reranker 60 s, LLM 120 s |
-| `ModelQuotaExceeded` | HTTP 429, a usage limit. An evaluation stops cleanly and can be continued |
+| `ModelQuotaExceeded` | HTTP 429, a usage limit. Happened with Gemini's free quota on 24 December 2026. An evaluation stops cleanly and can be continued |
 | `ModelBadReply` | A reply that cannot be used, or a refused request |
 
 All are `ModelError(model, address, cause)`. The message names the model, the place and the reason. It

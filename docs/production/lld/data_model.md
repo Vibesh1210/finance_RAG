@@ -141,7 +141,8 @@ right command if there is none.
 **Why one table per set.** Each set then has its own vector index, and a search in one never has to
 filter out the others. `create_chunk_table()` makes the table.
 
-Current: `standard`, complete, 7,037 chunks with token counts, no word weights yet. `small`, being built.
+Current: `standard`, complete, 7,037 chunks with token counts, no word weights yet. `small`, complete,
+11,932 chunks. `parent_child`, being built.
 
 ### parent_passages
 

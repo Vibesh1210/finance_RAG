@@ -204,6 +204,11 @@ make eval-report                                                # show the resul
   `generated` (does not exist yet).
 - `MODE=search_only` (the default) scores search without a written answer. `MODE=full` asks for
   answers.
+- **A full run may call Gemini without you asking for it.** `LLM_PROVIDER` in `.env.dev` decides which LLM
+  writes answers. If it names one, `MODE=full` uses it for every configuration that writes, `today` included.
+  That sends filing text out and uses up the quota. To prevent it, put `LLM_PROVIDER=none` in front of the
+  command (and `LLM_URL` must then be blank), use `CONFIG=passages_only`, or set `MAX_CALLS`.
+- Run evaluations in the foreground, and only one job with a real model at a time.
 - The command first prints the most LLM calls it can make. `MAX_CALLS` stops it cleanly.
 - Something missing gives a row "not run" with the reason. A model that disappears in the middle
   stops the run and prints the `RESUME` value.
@@ -315,6 +320,8 @@ change them. After pulling new code, run `make sync` once.
 | Connected, but tables are missing | Another PostgreSQL answers on port 5432 | This project uses **5433**; check `DATABASE_URL` |
 | 503 `model_unavailable` | A model server is down or the tunnel is closed | `GET /health` names it. Reopen the tunnel, or remove its URL and use `in_process`. Number questions keep working |
 | Answers are only passages, reason `no_llm` | No LLM, or it failed | Look at `fallbacks` in the trace. Without an LLM this is normal |
+| Reason `passages_only` | The configuration asks for passages | Normal; choose another configuration for written answers |
+| Reason `groundedness_not_checked` | The LLM that checks claims could not run | The answer passed the code check only. Look at `fallbacks` |
 | 503 `not_ready` | The chunk set does not exist for this embedder, or is unfinished | Run the `make index` command in the message |
 | "another process has held a model in memory" | The lock (section 9) | Wait for the other job, or stop it |
 | `check_failed: number` | The LLM wrote a number that its passage does not contain, or "million" without support | Correct behaviour. The trace shows the draft and the reason |
@@ -326,7 +333,9 @@ change them. After pulling new code, run `make sync` once.
 | `SettingsError` at the start | A setting has an impossible value; the message names it | Correct `.env.dev` |
 | Embedding or reranking runs out of memory | `mps` shares memory with the display | Use `cpu`, or a smaller `US_RAG_EMBED_BATCH`, `RERANK_BATCH`; repeat the command |
 | Reranker error about a pair that is too long | Question and chunk exceed 2,048 tokens together | On purpose: a silent cut would change the score without a word |
-| Gemini: quota used up | Free daily limit | Repeat the same command the next day; it continues |
+| Gemini: quota used up (HTTP 429) | Free daily limit; reached on 24 December 2026 after about 21 calls | Repeat the same command the next day; it continues |
+| A long job stops without an error of ours | Too little memory: a background evaluation was stopped once for this reason on the 8 GB Mac | Close other programs, run it in the foreground, one model job at a time, and continue with `RESUME=<run id>` |
+| Writing fails, or the database stops: no space | The disk was 98% full on 24 December 2026 (4.9 GB free) | Check with `df -h`. Free space before building another chunk set |
 | `make gates` stops at gate 2 | Four checks wait for the owner | Run later gates by themselves: `make gate PHASE=5` |
 | Import errors for `torch` or `sentence_transformers` | A plain `uv sync` removed them | `make sync` |
 | Gate 1 reports a fiscal date mismatch | A seed and the filing disagree | Check the filing and correct the seed. Never use a formula |

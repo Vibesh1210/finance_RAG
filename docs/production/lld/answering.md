@@ -55,15 +55,16 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 | `reason` | When |
 |---|---|
 | none | A complete answer |
-| `no_llm` | The answer is the best passages. Also given for the configuration `passages_only`, even if an LLM exists |
+| `no_llm` | The LLM is missing or failed; the answer is the best passages |
+| `passages_only` | The configuration asks for passages, so no LLM was wanted |
 | `no_passages` | Nothing was found for that date |
 | `not_in_sources` | The LLM said that the passages do not contain the answer |
 | `check_failed: number, citation, …` | Two drafts failed the check |
 | `needs_calculation` | Growth or a difference was asked, and the agent is off |
 | `not_a_company_total` | The question asks for something other than the reported total |
 | `unresolved_period` | The period cannot be read, or is not in the calendar |
-| `groundedness_not_checked` | The LLM check was asked for but could not run. Added by the API only, not by `ask()`; the trace notes it in both cases |
-| `agent_unavailable; …` | An agent question was answered by the text lane; its own reason may follow |
+| `groundedness_not_checked` | The LLM check was asked for but could not run. The answer passed the code check only |
+| `agent_unavailable; …` | An agent question was answered by the text lane; its own reason may follow, for example `agent_unavailable; passages_only` |
 | `step_budget`, `agent_question` | The agent ran out of steps; the agent asks the user |
 | `no_links` | The graph has no such relationship |
 | other text | From the router or the numbers lane |
@@ -193,6 +194,17 @@ are ordinary prose and are left alone.
 - small number words without a unit: "two";
 - "doubled", "a third of", and a count that looks like a year.
 
+So these three sentences pass, if the cited passage contains the number:
+
+| Sentence | What is wrong |
+|---|---|
+| "Net income was 416,161 million" | That figure is revenue |
+| "Revenue fell to 416,161 million" | It rose |
+| "Apple hired 2025 engineers" | 2025 is a year |
+
+**The check proves that a number is in a cited passage, not what it means.** The planned answer is
+`with_groundedness`. It needs a working LLM and has not been measured.
+
 The agent's check is stricter on the second and third point; see
 [agent_lane.md](agent_lane.md#5-the-final-check).
 
@@ -221,7 +233,7 @@ matches_value(mention, value, unit) -> bool       # for exact results: correct r
 | Failure | Normal use | Strict |
 |---|---|---|
 | LLM fails while writing | Passages, `no_llm` | Error |
-| LLM fails in the groundedness check | The code check alone, noted in the trace | Error |
+| LLM fails in the groundedness check | The code check alone, reason `groundedness_not_checked` | Error |
 | Model router fails | Rules, noted | Error |
 | Agent's LLM fails | Text lane, `agent_unavailable` | Error |
 

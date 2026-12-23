@@ -83,7 +83,9 @@ for them. They ask for things that the filings do not state by name.
 **A set of its own.** `relationships` holds four questions that the stored links can answer: NVIDIA's
 suppliers, NVIDIA's competitors, Costco's named competitors, and who names Costco. The score is the share of
 expected companies that the answer names. The keys are drafts, taken from the same links, so the set cannot
-show what the extraction missed. It is not measured yet.
+show what the extraction missed. First result (provisional):
+`with_graph` chose the right lane 4 of 4 times and named all expected companies without a model; `today`, where
+Gemini wrote from passages, named half.
 
 ## 4. Limits
 
