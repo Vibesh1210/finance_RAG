@@ -16,10 +16,16 @@ from us_rag.ingest.chunksets import (
     build_chunk_set,
     cut_section,
     cut_section_with_parents,
+    fill_token_counts,
 )
 from us_rag.models.base import ModelBadReply, ModelUnavailable
 from us_rag.models.stand_in import StandInEmbedder
-from us_rag.store.chunksets import ChunkSetError, find_chunk_set, load_chunk_set
+from us_rag.store.chunksets import (
+    ChunkSetError,
+    find_chunk_set,
+    load_chunk_set,
+    table_name_for,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -281,11 +287,154 @@ def test_standard_only_ever_gains_sparse_vectors(conn, saved, filings, stand_in_
     assert after == before
 
 
-def test_standard_is_never_built(conn, saved, stand_in_chunks):
+def test_the_original_standard_is_never_rebuilt(conn, saved, stand_in_chunks):
     with pytest.raises(ChunkSetError, match="never rebuilt"):
         build_chunk_set(conn, "standard", StandInEmbedder())
-    with pytest.raises(ChunkSetError, match="never rebuilt"):
-        build_chunk_set(conn, "standard", StandInEmbedder(identity="other"), sparse=True)
+
+
+# ---- `standard` for another embedder: the same chunks, new vectors ----
+
+SERVER = "BAAI/bge-m3/http/2048/normalized"
+COPIED = ("accession, company_id, doc_type, section, fiscal_context, knowledge_time, text,"
+          " token_count")
+
+
+def other_embedder(kind=StandInEmbedder, *arguments):
+    embedder = kind(*arguments)
+    embedder.identity = SERVER
+    return embedder
+
+
+@pytest.fixture
+def original(conn, saved, stand_in_chunks):
+    """Five chunks in three filings, with vectors no stand-in would make. Returns a function
+    that reads the whole original table and its register row."""
+    for n in range(3):
+        stand_in_chunks("AAPL", "Item 1A", f"supply risk number {n}", known="2024-05-01")
+    stand_in_chunks("MSFT", "Item 7", "cloud revenue grew", known="2024-08-01", token_count=3)
+    stand_in_chunks("AAPL", "Item 1A", "supply risk in the future", known="2026-01-01")
+    conn.execute("UPDATE chunks SET fiscal_context = 'FY2024', embedding ="
+                 " (SELECT array_agg(1.0)::vector FROM generate_series(1, 1024))")
+    conn.execute("UPDATE chunk_sets SET chunk_count = 5 WHERE name = 'standard'")
+    conn.commit()
+    return lambda: (
+        conn.execute("SELECT to_jsonb(chunks) FROM chunks ORDER BY chunk_id").fetchall(),
+        conn.execute("SELECT to_jsonb(s) FROM chunk_sets s WHERE table_name = 'chunks'").fetchall())
+
+
+def test_standard_is_copied_for_another_embedder(conn, original):
+    before = original()
+    with pytest.raises(ChunkSetError, match="make index SET=standard"):
+        load_chunk_set(conn, "standard", SERVER)
+    made = build_chunk_set(conn, "standard", other_embedder())
+    assert (made.status, made.chunk_count, made.has_sparse) == ("complete", 5, False)
+    assert made.table_name == table_name_for("standard", SERVER) != "chunks"
+    assert load_chunk_set(conn, "standard", SERVER) == made
+    assert made.chunking_rule == find_chunk_set(conn, "standard", "stand-in").chunking_rule
+    copied = table_rows(conn, made, COPIED)
+    assert copied == conn.execute(f"SELECT {COPIED} FROM chunks ORDER BY chunk_id").fetchall()
+    own = [v.dense for v in StandInEmbedder().embed([row[6] for row in copied])]
+    stored = table_rows(conn, made, "embedding::text")
+    assert [json.loads(v) for v, in stored] == [pytest.approx(v, abs=1e-6) for v in own]
+    assert original() == before  # neither the table nor its registration
+
+
+def test_a_stopped_copy_continues_and_a_finished_one_is_left_alone(conn, saved, original):
+    first = other_embedder(StopsAfter, 1)
+    with pytest.raises(Stop):
+        build_chunk_set(conn, "standard", first)
+    saved()
+    assert find_chunk_set(conn, "standard", SERVER).status == "building"
+    second = other_embedder()
+    made = build_chunk_set(conn, "standard", second)
+    assert made.status == "complete"
+    embedded = [text for call in first.calls + second.calls for text in call]
+    assert sorted(embedded) == sorted(row[0] for row in table_rows(conn, made, "text"))
+    again = other_embedder()
+    assert build_chunk_set(conn, "standard", again, sparse=True).has_sparse  # and sparse later
+    assert build_chunk_set(conn, "standard", again).chunk_count == 5
+
+
+def test_a_copy_for_some_companies_stays_unfinished_and_a_new_filing_reopens_it(
+        conn, original, stand_in_chunks):
+    made = build_chunk_set(conn, "standard", other_embedder(), tickers=["MSFT"])
+    assert made.status == "building" and len(table_rows(conn, made)) == 1
+    assert build_chunk_set(conn, "standard", other_embedder()).status == "complete"
+    stand_in_chunks("MSFT", "Item 1A", "a new filing", known="2026-02-01")
+    conn.commit()
+    with pytest.raises(Stop):
+        build_chunk_set(conn, "standard", other_embedder(StopsAfter, 0))
+    assert find_chunk_set(conn, "standard", SERVER).status == "building"
+    assert build_chunk_set(conn, "standard", other_embedder()).chunk_count == 6
+
+
+def test_search_under_the_second_identity_reads_the_new_table(conn, original, monkeypatch):
+    from datetime import date
+
+    from us_rag.models.base import ModelSet
+    from us_rag.query.ask import ask
+    from us_rag.query.stages import search
+    from us_rag.settings import Settings
+    from us_rag.trace import NullTraceWriter
+
+    made = build_chunk_set(conn, "standard", other_embedder())
+    ids = {row[0] for row in table_rows(conn, made, "chunk_id")}
+    statements, run = [], search._ids
+
+    def spy(conn, statement, values):
+        statements.append((statement.as_string(conn), values["as_of"]))
+        return run(conn, statement, values)
+
+    monkeypatch.setattr(search, "_ids", spy)
+    as_of = date(2025, 1, 1)
+    result = ask(conn, "What supply risk did Apple disclose?", as_of=as_of, configuration="today",
+                 settings=Settings(), models=ModelSet(embedder=other_embedder()),
+                 writer=NullTraceWriter())
+    assert result.status == "answered" and result.citations == ["[AAPL-2024-05-01 · Item 1A]"]
+    assert result.trace.chunk_set["table_name"] == made.table_name
+    found = result.trace.as_dict()["stages"][1]["output"]["candidates"]
+    assert len(found) == 3 and {c["chunk_id"] for c in found} <= ids
+    assert len(statements) == 2  # by meaning and by words
+    for statement, day in statements:
+        assert f'"{made.table_name}"' in statement and '"chunks"' not in statement
+        assert "knowledge_time <= %(as_of)s" in statement and day == as_of
+
+
+# ---- exact token counts for `standard` ----
+
+
+def test_token_counts_are_filled_and_nothing_else_changes(conn, saved, original, monkeypatch):
+    without = "to_jsonb(chunks) - 'token_count'"
+    before = conn.execute(f"SELECT {without} FROM chunks ORDER BY chunk_id").fetchall()
+    register = conn.execute("SELECT to_jsonb(s) FROM chunk_sets s ORDER BY table_name").fetchall()
+    counted = []
+
+    def stops(text):
+        if len(counted) == 3:
+            raise Stop
+        counted.append(text)
+        return len(text.split())
+
+    monkeypatch.setattr(chunksets, "COUNT_BATCH", 2)
+    monkeypatch.setattr(chunksets, "count_tokens", stops)
+    with pytest.raises(Stop):
+        fill_token_counts(conn)
+    saved()
+    assert conn.execute("SELECT count(token_count) FROM chunks").fetchone()[0] == 3  # 2 + the old 1
+    monkeypatch.setattr(chunksets, "count_tokens", lambda text: len(text.split()))
+    assert fill_token_counts(conn) == 2
+    assert fill_token_counts(conn) == 0
+    assert conn.execute("SELECT array_agg(token_count ORDER BY chunk_id) FROM chunks"
+                        ).fetchone()[0] == [4, 4, 4, 3, 5]
+    assert conn.execute(f"SELECT {without} FROM chunks ORDER BY chunk_id").fetchall() == before
+    assert conn.execute("SELECT to_jsonb(s) FROM chunk_sets s ORDER BY table_name"
+                        ).fetchall() == register
+
+
+def test_token_counts_also_reach_a_copy_made_earlier(conn, original):
+    made = build_chunk_set(conn, "standard", other_embedder())
+    assert fill_token_counts(conn) == 8  # four in each table; the fifth had one
+    assert None not in {row[0] for row in table_rows(conn, made, "token_count")}
 
 
 def test_an_unknown_set_is_refused(conn, saved):
@@ -295,8 +444,6 @@ def test_an_unknown_set_is_refused(conn, saved):
 
 def test_two_builds_of_one_set_cannot_run_together(conn, saved, filings, db_url):
     import psycopg
-
-    from us_rag.store.chunksets import table_name_for
 
     with psycopg.connect(db_url) as other:
         other.execute("SELECT pg_advisory_lock(hashtext(%s))", (table_name_for("small", "stand-in"),))
@@ -328,3 +475,15 @@ def test_main_reports_problems_without_a_stack_trace(monkeypatch, capsys):
     error = KeyboardInterrupt()
     assert chunksets.main(arguments) == 130
     assert "continue" in capsys.readouterr().err
+
+
+def test_the_token_count_command_builds_no_embedder(conn, monkeypatch, capsys):
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(chunksets, "connect", lambda: nullcontext(conn))
+    monkeypatch.setattr(chunksets, "fill_token_counts", lambda c: 7)
+    monkeypatch.setattr("us_rag.models.factory.build_embedder", None)  # calling it would fail
+    assert chunksets.main(["standard", "--token-counts"]) == 0
+    assert "7" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        chunksets.main(["small", "--token-counts"])

@@ -1,4 +1,4 @@
-"""New scores computed by code (R1_lld.md §14). Owner: engineer H.
+"""New scores computed by code (R1_lld.md §14).
 
 Recall, MRR and nDCG already exist in eval/metrics.py and are reused. Everything here is a
 pure function, so it is tested without a database or a model.
@@ -130,6 +130,20 @@ def _is_present(expected: ExpectedNumber, results: Sequence[object]) -> bool:
         if value == wanted or (expected.either_sign and value == -wanted):
             return True
     return False
+
+
+def entities_found(expected: Sequence[str], result: AskResult) -> float:
+    """Share of the expected companies that the answer names. The graph lane states its result
+    first and then repeats filing sentences; only the result counts, because a sentence also
+    names companies that were not found as an answer."""
+    if not expected:
+        raise ValueError("entities_found needs at least one expected company")
+    stated = result.text.partition("\n\n")[0] if result.route == "graph" else result.text
+    # "Companies that name Costco ...: Walmart" - the part before the colon repeats the question
+    if result.route == "graph":
+        stated = "\n".join(line.rpartition(": ")[2] for line in stated.splitlines())
+    text = normalized(stated)
+    return sum(contains_normalized(text, normalized(e)) for e in expected) / len(expected)
 
 
 def route_matches(label: str, actual: str) -> bool:

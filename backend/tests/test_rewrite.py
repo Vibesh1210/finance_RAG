@@ -14,7 +14,7 @@ from us_rag.query.stages import rerank, rewrite
 from us_rag.query.stages.context import top_results
 from us_rag.query.stages.pipeline import retrieve_passages
 from us_rag.query.stages.registry import select_stages
-from us_rag.query.stages.types import QuestionContext, SearchQuery
+from us_rag.query.stages.types import QuestionContext, SearchQuery, StrictModeError
 from us_rag.settings import Settings
 from us_rag.trace import Trace
 
@@ -63,14 +63,6 @@ def test_multi_query_cleans_the_reply(reply, kept):
     assert [q.text for q in rewrite.multi_query(_ctx(reply))] == [QUESTION, *kept]
 
 
-@LLM_VERSIONS
-@pytest.mark.parametrize("reply", ["", "  \n\n ", "---\n***\n1.\n```"])
-def test_an_unusable_reply_leaves_the_question_and_says_so(version, reply):
-    ctx = _ctx(reply)
-    assert rewrite.VERSIONS[version](ctx) == [ORIGINAL]
-    assert len(ctx.trace.fallbacks) == 1 and version in ctx.trace.fallbacks[0]
-
-
 # ---- hyde ----
 
 
@@ -117,6 +109,42 @@ def test_a_failing_llm_leaves_the_plain_question(version, error):
     ctx = _ctx(error("m", "http://localhost:1", "broken"), configuration=f"with_{version}")
     assert _retrieve(ctx).queries == [ORIGINAL]
     assert "broken" in ctx.trace.fallbacks[0]
+
+
+UNUSABLE = pytest.mark.parametrize("reply", ["", "  \n\n ", "---\n***\n1.\n```", "..."])
+
+
+@LLM_VERSIONS
+@UNUSABLE
+def test_an_unusable_reply_leaves_the_question_and_says_so(version, reply):
+    ctx = _ctx(reply, configuration=f"with_{version}")
+    assert _retrieve(ctx).queries == [ORIGINAL]
+    (note,) = ctx.trace.fallbacks
+    assert note.startswith(f"rewrite: {version} -> off")
+    assert [s.version for s in ctx.trace.stages if s.stage == "rewrite"] == [version, "off"]
+
+
+@pytest.mark.parametrize("version", rewrite.VERSIONS)
+@UNUSABLE
+def test_strict_mode_never_searches_the_plain_question_under_another_name(version, reply):
+    """An evaluation row would hold the baseline's results. The two versions without an LLM
+    have no reply to misread."""
+    configuration = "today" if version == "off" else f"with_{version}"
+    ctx = _ctx(reply, configuration=configuration, strict=True, companies=(3, 7))
+    if version in ("off", "decompose"):
+        assert _retrieve(ctx).queries and ctx.models.llm.prompts == []
+    else:
+        with pytest.raises(ModelBadReply, match=f"rewrite_{version}"):
+            _retrieve(ctx)
+    assert ctx.trace.fallbacks == []
+
+
+def test_in_strict_mode_a_fallback_can_never_be_recorded():
+    """The last guard, for a stage or lane that forgets to ask `ctx.strict` first."""
+    ctx = _ctx(strict=True)
+    with pytest.raises(StrictModeError, match="did less"):
+        ctx.fallback("agent: did less -> text lane")
+    assert ctx.trace.fallbacks == []
 
 
 @LLM_VERSIONS

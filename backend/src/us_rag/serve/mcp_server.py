@@ -1,5 +1,4 @@
 """The MCP server: the agent's tools for other LLM applications (R1_lld.md §13).
-Owner: engineer I.
 
 The installed library is mcp 2.x: `from mcp.server import MCPServer`, `@server.tool()`,
 `server.run("stdio")`. Examples written for 1.x (`FastMCP`) do not apply.
@@ -7,9 +6,11 @@ The installed library is mcp 2.x: `from mcp.server import MCPServer`, `@server.t
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 import psycopg
@@ -29,7 +30,7 @@ from us_rag.query.stages.types import QuestionContext
 from us_rag.serve.common import DATABASE_DOWN, AsOf, clean, describe_model_error
 from us_rag.settings import Settings, load_settings
 from us_rag.store.chunksets import ChunkSetError
-from us_rag.trace import Trace
+from us_rag.trace import NullTraceWriter, Trace, TraceWriter
 
 INSTRUCTIONS = """\
 Exact figures and text passages from the SEC filings of ten US companies. Every tool needs
@@ -73,8 +74,27 @@ class PassageResult(BaseModel):
     citation: str
 
 
+# PostgreSQL cannot store or search for a NUL, and half a surrogate pair cannot be encoded.
+# Tabs and line breaks are ordinary in a pasted question.
+_UNREADABLE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff]")
+
+
+def _unreadable(arguments: dict) -> str | None:
+    """The name of the first argument with a character that is not text."""
+    return next((name for name, value in arguments.items() if _has_unreadable(value)), None)
+
+
+def _has_unreadable(value: object) -> bool:
+    if isinstance(value, str):
+        return _UNREADABLE.search(value) is not None
+    if isinstance(value, dict):
+        value = list(value.values())
+    return isinstance(value, list) and any(map(_has_unreadable, value))
+
+
 def create_server(settings: Settings | None = None, models: ModelSet | None = None,
-                  connect: Callable[[], psycopg.Connection] = connect_ro) -> MCPServer:
+                  connect: Callable[[], psycopg.Connection] = connect_ro,
+                  writer: TraceWriter | NullTraceWriter | None = None) -> MCPServer:
     """Five tools with the names and arguments of agent/actions.py, plus a required
     `as_of` (YYYY-MM-DD), calling agent/tools.py on a read-only connection.
 
@@ -82,17 +102,54 @@ def create_server(settings: Settings | None = None, models: ModelSet | None = No
     are two lookups, [{"company", "metric", "period"}, ...]. The server looks both up and
     calculates, so a caller still cannot type in a number. A ToolError is returned as the
     tool's error message.
+
+    Every call leaves one trace, like a question to the API (`writer`; None: TRACE_DIR). Its
+    `routing` holds the tool and its arguments, and its question is the search text, or the call
+    itself for the four tools that take no question.
     """
     settings = settings or load_settings()
     models = models or build_models(settings)
+    writer = writer or TraceWriter(settings.trace_dir)  # one writer: its lock is shared
     configuration = get_configuration(settings.configuration)
     server = MCPServer("us-filings", instructions=INSTRUCTIONS, log_level="WARNING")
     read_only = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
     @contextmanager
-    def connection() -> Iterator[psycopg.Connection]:
-        """One connection per call, and only messages that are safe to send out. The library
-        hides the text of any other exception and logs it to stderr."""
+    def call(tool: str, as_of: date, **arguments) -> Iterator[tuple[psycopg.Connection, Trace]]:
+        """One connection and one trace per call. The trace is written also if the call fails."""
+        question = arguments.get("query") or f"{tool} {json.dumps(arguments, ensure_ascii=False)}"
+        trace = Trace(question, as_of, configuration=configuration.as_dict(), models=models.names())
+        trace.routing = {"version": "mcp", "route": tool, "arguments": arguments}
+        status, reason = "error", None
+        try:
+            with connection(arguments) as conn:
+                yield conn, trace
+            status = "searched" if tool == "search_filings" else "answered"
+        except Exception as error:
+            # the kind of the first error, and only words that were cleared to be sent out
+            reason = type(error.__cause__ or error).__name__
+            if isinstance(error, McpToolError):
+                reason += f": {error}"
+            raise
+        finally:
+            results = [n["result"] for n in trace.numbers]
+            trace.finish(
+                status=status, route=tool, reason=reason,
+                text="; ".join(f"{r.label} = {r.value} {r.unit}" for r in results),
+                citations=list(dict.fromkeys(c for r in results for c in r.citations)))
+            writer.write(trace)
+
+    def found(trace: Trace, numbers: list[NumberResult]) -> list[NumberResult]:
+        trace.numbers = [{"type": type(n).__name__, "result": n} for n in numbers]
+        return numbers
+
+    @contextmanager
+    def connection(arguments: dict) -> Iterator[psycopg.Connection]:
+        """Only messages that are safe to send out. The library hides the text of any other
+        exception and logs it to stderr."""
+        if name := _unreadable(arguments):
+            raise McpToolError(f"{name} contains a control character or half a character; send "
+                               "plain text")
         try:
             with closing(connect()) as conn:
                 yield conn
@@ -107,35 +164,37 @@ def create_server(settings: Settings | None = None, models: ModelSet | None = No
     def lookup_metric(company: Company, metric: Metric, period: Period,
                       as_of: AsOfDate) -> NumberResult:
         """One exact figure for one company and fiscal period."""
-        with connection() as conn:
-            return tools.lookup_metric(conn, company, metric, period, as_of=as_of)
+        with call("lookup_metric", as_of, company=company, metric=metric,
+                  period=period) as (conn, trace):
+            return found(trace, [tools.lookup_metric(conn, company, metric, period,
+                                                     as_of=as_of)])[0]
 
     @server.tool(annotations=read_only)
     def get_series(company: Company, metric: Metric, last_n: Annotated[int, Field(ge=2, le=5)],
                    as_of: AsOfDate) -> list[NumberResult]:
         """A metric over the last n fiscal years (2 to 5), oldest first."""
-        with connection() as conn:
-            return tools.get_series(conn, company, metric, last_n, as_of=as_of)
+        with call("get_series", as_of, company=company, metric=metric,
+                  last_n=last_n) as (conn, trace):
+            return found(trace, tools.get_series(conn, company, metric, last_n, as_of=as_of))
 
     @server.tool(annotations=read_only)
     def compare_metrics(companies: Annotated[list[Company], Field(min_length=1, max_length=20)],
                         metric: Metric, period: Period, as_of: AsOfDate) -> list[NumberResult]:
         """One metric for several companies in the same fiscal period."""
-        with connection() as conn:
-            return tools.compare_metrics(conn, companies, metric, period, as_of=as_of)
+        with call("compare_metrics", as_of, companies=companies, metric=metric,
+                  period=period) as (conn, trace):
+            return found(trace, tools.compare_metrics(conn, companies, metric, period, as_of=as_of))
 
     @server.tool(annotations=read_only)
     def search_filings(query: Annotated[str, Field(min_length=1, max_length=2000)],
                        companies: Annotated[list[Company], Field(max_length=20)],
                        as_of: AsOfDate) -> list[PassageResult]:
         """Passages from the filings about a topic. An empty list of companies searches all."""
-        with connection() as conn:
-            trace = Trace(query, as_of, configuration=configuration.as_dict(),
-                          models=models.names())
+        with call("search_filings", as_of, query=query, companies=companies) as (conn, trace):
             ctx = QuestionContext(conn=conn, question=query, as_of=as_of, settings=settings,
                                   configuration=configuration, models=models, trace=trace)
-            found = tools.search_filings(ctx, query, companies)
-            return [PassageResult.model_validate(passage) for passage in found]
+            passages = tools.search_filings(ctx, query, companies)
+            return [PassageResult.model_validate(passage) for passage in passages]
 
     @server.tool(annotations=read_only)
     def calculate(operation: Operation,
@@ -144,10 +203,13 @@ def create_server(settings: Settings | None = None, models: ModelSet | None = No
         """Exact arithmetic on two figures, which the server looks up itself:
         difference (second - first), percent_change (from first to second),
         ratio (first / second), growth_rate (average per year, from first to second)."""
-        with connection() as conn:
+        with call("calculate", as_of, operation=operation,
+                  inputs=[x.model_dump() for x in inputs]) as (conn, trace):
             first, second = (tools.lookup_metric(conn, x.company, x.metric, x.period, as_of=as_of)
                              for x in inputs)
-            return tools.calculate(operation, first, second)
+            result = tools.calculate(operation, first, second)
+            found(trace, [first, second, result])
+            return result
 
     return server
 

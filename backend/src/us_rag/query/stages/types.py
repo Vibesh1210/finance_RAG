@@ -20,6 +20,10 @@ from us_rag.settings import Settings
 from us_rag.trace import Trace
 
 
+class StrictModeError(RuntimeError):
+    """Something fell back to less than the configuration asked for during an evaluation."""
+
+
 @dataclass(frozen=True)
 class SearchQuery:
     """One text to search with."""
@@ -145,5 +149,8 @@ class QuestionContext:
         return self.models.llm
 
     def fallback(self, note: str) -> None:
-        """Record that the system did less than the configuration asked for."""
+        """Record that the system did less than the configuration asked for. In strict mode that
+        is an error: an evaluation row must never hold another configuration's results."""
+        if self.strict:
+            raise StrictModeError(f"strict mode allows no fallback: {note}")
         self.trace.fallbacks.append(note)

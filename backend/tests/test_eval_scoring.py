@@ -165,6 +165,7 @@ def test_faithfulness_of_the_worked_example():
 
 
 @pytest.mark.parametrize("reply", [
+    pytest.param("[" * 100_000, id="nested too deeply"),
     "not json", "[]", json.dumps(REPLY | {"relevance": "maybe"}), json.dumps(REPLY | {"claims": []}),
     json.dumps(REPLY | {"claims": [{"claim": "x", "supported": "yes"}]})])
 def test_an_unusable_judge_reply_is_an_error_and_never_a_score(reply):
@@ -186,3 +187,17 @@ def test_the_call_limit_is_never_passed():
     with pytest.raises(ModelQuotaExceeded, match="--max-calls 2"):
         capped.complete("x")
     assert len(real.prompts) == 2
+
+
+def test_expected_companies_count_only_in_the_result_of_the_graph_lane():
+    from types import SimpleNamespace
+
+    from us_rag.eval.scoring import entities_found
+
+    text = ("Competitors of Costco, in filings public by 2026-03-01: BJ’s Wholesale Club, Target\n\n"
+            "- Costco's 10-K names them: “Target and Kroger compete with us”")
+    graph = SimpleNamespace(route="graph", text=text)
+    assert entities_found(["BJ's Wholesale Club", "Target"], graph) == 1.0
+    assert entities_found(["Target", "Kroger"], graph) == 0.5   # Kroger: only in the sentence
+    assert entities_found(["Costco"], graph) == 0.0             # only repeated from the question
+    assert entities_found(["Kroger"], SimpleNamespace(route="narrative", text=text)) == 1.0

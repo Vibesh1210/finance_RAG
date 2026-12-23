@@ -6,7 +6,7 @@ network, no GPU, no real model.
 
 The checks without loaded data build a database of their own from the migrations, the seeds and
 backend/tests/small_corpus.py, and drop it at the end. The checks on the loaded database only
-read, over the read-only connection. Not part of run_all.py, which runs gates 0 to 5.
+read, over the read-only connection. `make gates` runs this gate after gates 0 to 5.
 """
 
 from __future__ import annotations
@@ -372,7 +372,8 @@ def check_mcp(conn) -> None:
     from us_rag.serve.mcp_server import create_server
 
     async def run():
-        server = create_server(Settings(), ModelSet(embedder=StandInEmbedder()), lambda: _Shared(conn))
+        server = create_server(Settings(), ModelSet(embedder=StandInEmbedder()),
+                               lambda: _Shared(conn), NullTraceWriter())
         async with Client(server) as client:
             return (await client.list_tools()).tools, await client.call_tool("lookup_metric", {
                 "company": "AAPL", "metric": "revenue", "period": "FY2025",

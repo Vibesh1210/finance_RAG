@@ -1,11 +1,13 @@
 """Build a chunk set: cut every filing a certain way, embed it, register it (R1_lld.md §7).
-Owner: engineer B.
 
-    make index SET=small            build or continue a set
+    make index SET=small              build or continue a set
+    make index SET=standard           for an embedder without it: copy the chunks, new vectors
     make index SET=standard SPARSE=1  add sparse vectors to an existing set
+    make token-counts                 store the exact token count of every `standard` chunk
 
 Two steps, each saved as it goes, so a run can be stopped at any moment and started again:
-1. cut: the text of one filing at a time (no model, a few minutes in all);
+1. cut: the text of one filing at a time (no model, a few minutes in all); `standard` is
+   copied from the original table `chunks` instead, so its chunks are the same for every embedder;
 2. embed: vectors for BATCH chunks at a time, for every chunk that still lacks them.
 """
 
@@ -41,6 +43,7 @@ from us_rag.store.chunksets import (
 from us_rag.tokens import count_tokens
 
 BATCH = 16  # chunks embedded and saved together: at most this much work is lost by stopping
+ORIGINAL_TABLE = "chunks"  # the first `standard`, built before R1. Its text and vectors never change
 PROGRESS_SECONDS = 10
 
 
@@ -58,7 +61,7 @@ class ChunkingRule:
         return {**rule, "token_counter": "bge-m3"}
 
 
-RULES = {  # `standard` is not here: its 7,037 chunks exist and are never rebuilt
+RULES = {  # `standard` is not here: its 7,037 chunks exist and are copied, never cut again
     "small": ChunkingRule(target_tokens=400, overlap_tokens=50),
     "parent_child": ChunkingRule(target_tokens=200, overlap_tokens=25, parent_tokens=1000),
 }
@@ -251,10 +254,7 @@ def _cut_filings(conn: psycopg.Connection, made: ChunkSet, rule: ChunkingRule,
         fiscal = _fiscal_context(conn, company_id, form, report_dates[cik].get(accession))
         added += _insert_filing(conn, made.table_name, rule, sections,
                                 (accession, company_id, form, fiscal, known))
-        # a finished set that receives a new filing is unfinished again
-        conn.execute("UPDATE chunk_sets SET status = 'building', completed_at = NULL,"
-                     " has_sparse = FALSE WHERE table_name = %s AND (status = 'complete')",
-                     (made.table_name,))
+        _reopen(conn, made)
         conn.commit()
         if time.monotonic() - last_print >= PROGRESS_SECONDS:
             last_print = time.monotonic()
@@ -262,6 +262,30 @@ def _cut_filings(conn: psycopg.Connection, made: ChunkSet, rule: ChunkingRule,
     print(f"cutting done: {len(already)} filings were in already, {len(filings)} looked at,"
           f" {added} chunks added, {empty} filings have no text to index", flush=True)
     return problems
+
+
+def _copy_original(conn: psycopg.Connection, made: ChunkSet, company_ids: list[int]) -> None:
+    """The chunks of every filing not yet in the new table, exactly as the original has them:
+    same text, same knowledge_time. One statement and one commit, so a filing is never half in."""
+    added = conn.execute(sql.SQL(
+        "INSERT INTO {new} (accession, company_id, doc_type, section, fiscal_context,"
+        " knowledge_time, text, token_count)"
+        " SELECT accession, company_id, doc_type, section, fiscal_context, knowledge_time, text,"
+        " token_count FROM {original} WHERE company_id = ANY(%s)"
+        " AND accession NOT IN (SELECT accession FROM {new}) ORDER BY chunk_id"
+    ).format(new=sql.Identifier(made.table_name), original=sql.Identifier(ORIGINAL_TABLE)),
+        (company_ids,)).rowcount
+    if added:
+        _reopen(conn, made)
+    conn.commit()
+    print(f"copying done: {added} chunks added from the original set", flush=True)
+
+
+def _reopen(conn: psycopg.Connection, made: ChunkSet) -> None:
+    """A finished set that receives a new filing is unfinished again."""
+    conn.execute("UPDATE chunk_sets SET status = 'building', completed_at = NULL,"
+                 " has_sparse = FALSE WHERE table_name = %s AND status = 'complete'",
+                 (made.table_name,))
 
 
 # ---------- step 2: vectors ----------
@@ -275,9 +299,9 @@ def _duration(seconds: float) -> str:
 def _embed_missing(conn: psycopg.Connection, made: ChunkSet, embedder: Embedder,
                    company_ids: list[int], *, sparse: bool) -> None:
     """Fill the empty vector columns; one commit per batch. A vector that exists is never
-    written again, and for `standard` the dense column is not even mentioned."""
+    written again, and for the original table the dense column is not even mentioned."""
     table = sql.Identifier(made.table_name)
-    dense = made.name in RULES
+    dense = made.table_name != ORIGINAL_TABLE
     empty = " OR ".join([*(["embedding IS NULL"] if dense else []),
                          *(["sparse IS NULL"] if sparse else [])])
     if not empty:
@@ -366,32 +390,40 @@ def build_chunk_set(conn: psycopg.Connection, name: str, embedder: Embedder, *,
     that have their vectors. Marked complete (chunk_count, completed_at) only when every
     document of all ten companies is in and every chunk has its vector; with `tickers` it
     therefore stays `building`. `sparse=True` also fills `sparse` for all chunks, then sets
-    has_sparse; for `standard` that is the only change allowed, and its embedding column is
-    never written.
+    has_sparse.
+
+    `standard` is not cut again. For an embedder that has none, the original's chunks are copied
+    to a table of its own and get new vectors. The original table itself only ever gains sparse
+    vectors here; its embedding column is never written.
 
     Commits. A second run on the same set is refused until this connection is closed.
     """
     if sparse and not embedder.supports_sparse:
         raise ModelBadReply(embedder.name, "indexing", "cannot produce sparse vectors")
-    rule = RULES.get(name)
-    if rule is None:
-        made = find_chunk_set(conn, name, embedder.identity)
-        if name != "standard":
-            raise ChunkSetError(f"unknown chunk set {name!r}; known: standard, {', '.join(RULES)}")
-        if made is None or not sparse:
-            raise ChunkSetError(
-                "the set 'standard' exists and is never rebuilt; the only thing to add is sparse "
-                "vectors, with the embedder that built it: `make index SET=standard SPARSE=1`")
+    if name != "standard" and name not in RULES:
+        raise ChunkSetError(f"unknown chunk set {name!r}; known: standard, {', '.join(RULES)}")
+    made = find_chunk_set(conn, name, embedder.identity)
+    is_original = made is not None and made.table_name == ORIGINAL_TABLE
+    if is_original and not sparse:
+        raise ChunkSetError(
+            f"the set 'standard' of {embedder.identity} is complete and never rebuilt; the only "
+            "thing to add is sparse vectors: `make index SET=standard SPARSE=1`. To build it for "
+            "another embedder, select that one: `EMBED_PROVIDER=http EMBED_URL=<the model server> "
+            "make index SET=standard`")
     company_ids = _company_ids(conn, tickers)
-    table_name = table_name_for(name, embedder.identity) if rule else made.table_name
+    table_name = made.table_name if made else table_name_for(name, embedder.identity)
     if not conn.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (table_name,)).fetchone()[0]:
         raise ChunkSetError(f"another run is already working on chunk set {name!r}")
 
     problems: list[str] = []
-    if rule is not None:
-        made = register_chunk_set(conn, name, embedder.identity, rule.as_saved())
+    if name in RULES:
+        made = register_chunk_set(conn, name, embedder.identity, RULES[name].as_saved())
         conn.commit()
-        problems = _cut_filings(conn, made, rule, company_ids)
+        problems = _cut_filings(conn, made, RULES[name], company_ids)
+    elif not is_original:
+        made = register_chunk_set(conn, name, embedder.identity, _original_rule(conn))
+        conn.commit()
+        _copy_original(conn, made, company_ids)
     _embed_missing(conn, made, embedder, company_ids, sparse=sparse)
     made = find_chunk_set(conn, name, embedder.identity)
     _finish(conn, made, every_filing_in=tickers is None and not problems)
@@ -403,14 +435,61 @@ def build_chunk_set(conn: psycopg.Connection, name: str, embedder: Embedder, *,
     return find_chunk_set(conn, name, embedder.identity)
 
 
+def _original_rule(conn: psycopg.Connection) -> dict:
+    row = conn.execute("SELECT chunking_rule FROM chunk_sets WHERE table_name = %s",
+                       (ORIGINAL_TABLE,)).fetchone()
+    if row is None:
+        raise ChunkSetError(f"the original set 'standard' (table {ORIGINAL_TABLE}) is not registered")
+    return row[0]
+
+
+# ---------- exact token counts for `standard` ----------
+
+COUNT_BATCH = 200
+
+
+def fill_token_counts(conn: psycopg.Connection) -> int:
+    """`token_count` for every `standard` chunk without one, in the original table and in the
+    copies for other embedders, counted as for the other sets. No other column is touched, and
+    the register is not either. Loads the tokenizer only, never the embedding model. Commits
+    after every batch, so it can be stopped and run again. Returns how many were filled."""
+    filled = 0
+    tables = [row[0] for row in conn.execute(
+        "SELECT table_name FROM chunk_sets WHERE name = 'standard' ORDER BY created_at, table_name")]
+    for name in tables:
+        table = sql.Identifier(name)
+        while rows := conn.execute(sql.SQL(
+                "SELECT chunk_id, text FROM {} WHERE token_count IS NULL ORDER BY chunk_id LIMIT %s")
+                .format(table), (COUNT_BATCH,)).fetchall():
+            conn.commit()  # no transaction stays open while counting
+            counts = [count_tokens(text) for _, text in rows]
+            conn.execute(sql.SQL(
+                "UPDATE {} SET token_count = new.tokens"
+                " FROM unnest(%s::bigint[], %s::int[]) AS new (id, tokens)"
+                " WHERE chunk_id = new.id AND token_count IS NULL").format(table),
+                ([chunk_id for chunk_id, _ in rows], counts))
+            conn.commit()
+            filled += len(rows)
+        print(f"{name}: every chunk has its token count ({filled} filled so far)", flush=True)
+    return filled
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """Arguments: SET name, --sparse, --tickers AAPL,MSFT. Prints progress and the time
-    left, because a full in-process run takes hours on the laptop."""
+    """Arguments: SET name, --sparse, --tickers AAPL,MSFT, or `standard --token-counts`. Prints
+    progress and the time left, because a full in-process run takes hours on the laptop."""
     parser = argparse.ArgumentParser(description="Build or continue a chunk set")
     parser.add_argument("name", metavar="SET", help="standard | " + " | ".join(RULES))
     parser.add_argument("--sparse", action="store_true", help="also store sparse vectors")
     parser.add_argument("--tickers", help="only these companies, for example AAPL,MSFT")
+    parser.add_argument("--token-counts", action="store_true",
+                        help="only store the missing token counts of `standard`; loads no model")
     args = parser.parse_args(argv)
+    if args.token_counts:
+        if args.name != "standard" or args.sparse or args.tickers:
+            parser.error("--token-counts is for the whole set `standard`: the others have theirs")
+        with connect() as conn:
+            print(f"{fill_token_counts(conn)} token counts stored")
+        return 0
     tickers = [t.strip().upper() for t in args.tickers.split(",") if t.strip()] if args.tickers else None
 
     from us_rag.models.factory import build_embedder

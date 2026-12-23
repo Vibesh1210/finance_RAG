@@ -19,7 +19,9 @@ from us_rag.models.stand_in import StandInEmbedder
 from us_rag.store.chunksets import load_chunk_set, vector_literal
 
 # A test that forgets to pass stand-in models must not reach a real one through .env.dev.
-os.environ.update(LLM_PROVIDER="none", RERANK_PROVIDER="none", AGENT_ENABLED="false")
+# The URLs are blanked with it: a URL that its provider does not use stops the start.
+os.environ.update(EMBED_PROVIDER="in_process", RERANK_PROVIDER="none", LLM_PROVIDER="none",
+                  EMBED_URL="", RERANK_URL="", LLM_URL="", AGENT_ENABLED="false")
 
 
 @pytest.fixture(scope="session")

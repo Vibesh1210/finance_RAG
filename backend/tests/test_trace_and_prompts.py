@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import us_rag.prompts as prompts
+from us_rag.models.base import ModelBadReply, ModelQuotaExceeded, ModelTimeout, ModelUnavailable
 from us_rag.models.stand_in import StandInLLM
 from us_rag.trace import Trace, TraceWriter
 
@@ -32,6 +33,18 @@ def test_a_trace_is_one_json_line_with_exact_decimals(tmp_path):
     assert saved["stages"][0]["ms"] >= 0 and saved["total_ms"] >= 0
     assert saved["outcome"]["text"] == "line one\nline two"
     assert not [key for key in saved if key.startswith("_")]
+
+
+def test_no_text_can_stop_a_trace_from_being_written(tmp_path):
+    """Half a surrogate pair cannot be encoded, and readers split a file at U+2028."""
+    odd = "a \ud800 b \x00 c \u2028 d \\\udfff — é"
+    trace = Trace(odd, date(2026, 3, 1))
+    prompts.run_prompt(StandInLLM([odd]), trace, "rewrite_hyde", question=odd)
+    trace.finish(status="answered", route="narrative", text=odd, citations=[odd], reason=odd)
+    (line,) = TraceWriter(tmp_path).write(trace).read_text(encoding="utf-8").splitlines()
+    saved = json.loads(line)
+    assert saved["question"] == saved["llm_calls"][0]["reply"] == saved["outcome"]["text"] == odd
+    assert "\\ud800" in line and "\\u0000" in line and "— é" in line
 
 
 def test_a_failing_stage_is_recorded_and_raised():
@@ -76,4 +89,45 @@ def test_run_prompt_records_the_call():
     assert reply.text == "draft" and "why?" in llm.prompts[0]
     call = trace.llm_calls[0]
     assert (call["purpose"], call["prompt_version"]) == ("rewrite_hyde", "rewrite_hyde.v1")
-    assert call["reply"] == "draft"
+    assert call["reply"] == "draft" and call["error"] is None
+
+
+@pytest.mark.parametrize("error", [ModelTimeout, ModelUnavailable, ModelQuotaExceeded, ModelBadReply])
+def test_a_failed_call_is_recorded_too_with_its_kind(error):
+    trace = Trace("q", date(2026, 3, 1))
+    llm = StandInLLM([error("gemma", "http://x", "HTTP 500: SECRET words of the server")])
+    with pytest.raises(error):
+        prompts.run_prompt(llm, trace, "rewrite_hyde", question="why?")
+    (call,) = trace.llm_calls
+    assert (call["purpose"], call["prompt_version"], call["model"], call["error"]) == (
+        "rewrite_hyde", "rewrite_hyde.v1", "stand-in-llm", error.__name__)
+    assert (call["prompt_tokens"], call["completion_tokens"], call["reply"]) == (0, 0, None)
+    assert call["ms"] >= 0 and "SECRET" not in str(call)
+
+
+def test_a_number_carries_the_fixed_query_behind_it(conn):
+    import small_corpus
+
+    from us_rag.models.base import ModelSet
+    from us_rag.query.ask import ask
+    from us_rag.settings import Settings
+    from us_rag.trace import NullTraceWriter
+
+    small_corpus.load(conn)
+
+    def queries(question):
+        result = ask(conn, question, as_of=small_corpus.AS_OF, configuration="today",
+                     settings=Settings(), models=ModelSet(), writer=NullTraceWriter())
+        assert result.status == "answered", result.text
+        return [n["query"] for n in result.trace.as_dict()["numbers"]]
+
+    def query(template, **parameters):
+        return {"template": template, "parameters": parameters | {"as_of": "2026-03-01"}}
+
+    assert queries("What was Apple's total net sales for fiscal year 2025?") == [
+        query("metric_value", ticker="AAPL", metric_key="revenue", period="FY2025")]
+    assert queries("What was Apple's gross margin for fiscal year 2025?") == [
+        query("derived_margin", ticker="AAPL", period="FY2025")]
+    assert queries("What was the revenue of Apple and Microsoft for fiscal year 2025?") == [
+        query("metric_value", ticker=t, metric_key="revenue", period="FY2025")
+        for t in ("AAPL", "MSFT")]

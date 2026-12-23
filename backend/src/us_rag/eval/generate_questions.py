@@ -1,4 +1,4 @@
-"""Make the generated question set (HLD §12.1, R1_lld.md §14). Owner: engineer H.
+"""Make the generated question set (HLD §12.1, R1_lld.md §14).
 
 Run by hand; the result is spot-checked by a person and then frozen as
 golden/generated_v1.yaml. Rejected questions are kept, each with its reason.

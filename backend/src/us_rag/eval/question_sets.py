@@ -1,4 +1,4 @@
-"""The question sets of R1 as one type (R1_lld.md §14). Owner: engineer H.
+"""The question sets of R1 as one type (R1_lld.md §14).
 
 The existing files factual_v0.yaml and quant_v0.yaml stay as they are. New facts about the
 same questions (quotes, routes) live in new files that refer to the question's id.
@@ -26,8 +26,8 @@ QUESTION_SETS = {  # name -> files in golden/ that make it up
     "golden_numbers": ("quant_v0.yaml", "routes_v0.yaml"),
     "multi_step": ("multi_step_v0.yaml",),
     "generated": ("generated_v1.yaml",),
+    "relationships": ("relationships_v0.yaml",),
 }
-SIDE_FILES = ("quotes_v0.yaml", "routes_v0.yaml")  # facts about questions of another file
 
 _EXPECTED = {"retrieve": "answered", "answer": "answered", "abstain": "abstained",
              "typed_refusal": "refused", "clarify": "clarify"}
@@ -59,6 +59,7 @@ class EvalQuestion:
     sections: tuple[tuple[str, str], ...] = ()  # right (accession, section) pairs
     quotes: tuple[Quote, ...] = ()
     numbers: tuple[ExpectedNumber, ...] = ()
+    entities: tuple[str, ...] = ()             # companies the answer must name
     route: str | None = None                   # None: not labelled, so not scored
     route_without_agent: str | None = None     # the right lane when the agent is switched off
     confirmed: bool = False                    # True only if the owner confirmed every key
@@ -159,7 +160,8 @@ def _question(set_name: str, entry: dict, quotes: dict | None, routes: dict | No
         id=qid, question=entry["question"], as_of=as_of,
         group=entry.get("group") or entry.get("category") or "all",
         expected_status=_EXPECTED[expected], sections=tuple(dict.fromkeys(sections)),
-        quotes=keys, numbers=tuple(numbers), route=labels.get("route"),
+        quotes=keys, numbers=tuple(numbers),
+        entities=tuple(entry.get("entities", [])), route=labels.get("route"),
         route_without_agent=labels.get("route_without_agent"),
         confirmed=all(e.get("status") == "confirmed" for e in used))
 

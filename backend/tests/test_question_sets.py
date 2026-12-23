@@ -36,18 +36,21 @@ def test_the_hand_written_sets_load_with_their_keys():
     numbers = load_question_set("golden_numbers")
     assert len(numbers) == 20 and sum(bool(q.numbers) for q in numbers) == 18
     steps = load_question_set("multi_step")
+    links = load_question_set("relationships")
+    assert len(links) == 4 and all(q.entities and q.quotes and q.route == "graph" for q in links)
     assert 10 <= len(steps) <= 15 and {q.route for q in steps} == {"agent"}
 
 
 def test_every_question_has_a_route_label_and_nothing_is_confirmed_yet():
-    for name in ("golden_text", "golden_numbers", "multi_step"):
+    for name in ("golden_text", "golden_numbers", "multi_step", "relationships"):
         for q in load_question_set(name):
             assert q.route in ROUTES - {"hybrid"}, q.id
             assert not q.confirmed, f"{q.id}: only the owner may confirm a key"
 
 
 def test_every_new_entry_says_draft():
-    for file in ("quotes_v0.yaml", "routes_v0.yaml", "multi_step_v0.yaml"):
+    for file in ("quotes_v0.yaml", "routes_v0.yaml", "multi_step_v0.yaml",
+                 "relationships_v0.yaml"):
         entries = yaml.safe_load((golden_folder() / file).read_text())
         assert {e["status"] for e in entries} <= {"draft", "confirmed"}
 

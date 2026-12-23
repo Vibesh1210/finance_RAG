@@ -1,5 +1,4 @@
 """Run configurations over a question set and add rows to the results table (R1_lld.md §14).
-Owner: engineer H.
 
     make eval CONFIG="today with_rerank" SET=golden_text MODE=search_only
     make eval-report
@@ -13,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -53,6 +51,7 @@ from us_rag.eval.scoring import (
     answer_hit_at_k,
     compare,
     contains_normalized,
+    entities_found,
     is_correct,
     normalized,
     percentile,
@@ -67,7 +66,7 @@ from us_rag.query.stages.registry import StageSet
 from us_rag.query.types import POSTURE
 from us_rag.settings import Settings, load_settings
 from us_rag.store.chunksets import ChunkSetError, load_chunk_set
-from us_rag.trace import Trace, TraceWriter, code_version
+from us_rag.trace import Trace, TraceWriter, code_version, json_line
 
 MODES = ("search_only", "full")
 # compared with the parent question by question; the first one with data heads the row
@@ -75,7 +74,6 @@ COMPARED = {"search_only": ("recall_at_10", "mrr", "answer_hit_at_10", "answer_i
             "full": ("as_expected",)}
 # the row cannot run at all; a failure of one question is anything else
 _CANNOT_RUN = (NotImplementedError, NotReadyError, ChunkSetError, ConfigurationError)
-_PRICES = ("LLM_PRICE_PROMPT_PER_MILLION", "LLM_PRICE_COMPLETION_PER_MILLION")  # USD
 
 
 class RunStopped(RuntimeError):
@@ -212,7 +210,7 @@ def _run_one(job: _Job) -> ResultRow:
         except _CANNOT_RUN as error:
             return _not_run(job, f"{type(error).__name__}: {error}")
         with (job.folder / "questions.jsonl").open("a", encoding="utf-8") as out:
-            out.write(json.dumps(record, ensure_ascii=False) + "\n")
+            out.write(json_line(record))
         done[question.id] = record
         what = f"FAILED: {record['error']}" if record["error"] else _short(record)
         print(f"  {i}/{len(job.questions)} {question.id}: {what}", flush=True)
@@ -372,6 +370,8 @@ def _answer_score_names(job: _Job, question: EvalQuestion) -> list[str]:
     names = []
     if question.numbers:
         names.append("exact_match")
+    if question.entities:
+        names.append("entities_found")
     if question.expected_status in DECLINED:
         names.append("refusal_correct")
     elif question.expected_status == "clarify":
@@ -396,6 +396,8 @@ def _score_answer(job: _Job, question: EvalQuestion, result) -> tuple[dict, dict
     status = float(status_matches(question.expected_status, result.status))
     values = {"exact_match": correct, "refusal_correct": status, "clarify_correct": status,
               "answered_when_expected": status}
+    if question.entities:
+        values["entities_found"] = entities_found(question.entities, result)
     if label := _route_label(job, question):
         values["router_accuracy"] = float(route_matches(label, result.trace.routing["route"]))
     scores = {"as_expected": correct} | {n: values[n] for n in _answer_score_names(job, question)}
@@ -527,12 +529,13 @@ def _cost(settings: Settings, prompt: int, completion: int) -> tuple[float | Non
     nothing per token; for an outside service without a price the cost is unknown, not 0."""
     if prompt + completion == 0:
         return 0.0, ""
-    prices = [os.environ.get(name, "").strip() for name in _PRICES]
-    if not all(prices):
+    per_prompt, per_completion = settings.llm_price_prompt, settings.llm_price_completion
+    if per_prompt is None or per_completion is None:
         if settings.llm_provider == "gemini":
-            return None, f"cost not known: set {' and '.join(_PRICES)}"
+            return None, ("cost not known: set LLM_PRICE_PROMPT_PER_MILLION and"
+                          " LLM_PRICE_COMPLETION_PER_MILLION")
         return 0.0, "the LLM is counted as our own, at no cost per token"
-    return prompt / 1e6 * float(prices[0]) + completion / 1e6 * float(prices[1]), ""
+    return prompt / 1e6 * per_prompt + completion / 1e6 * per_completion, ""
 
 
 def _against_parent(job: _Job, records: list[dict]) -> tuple[str | None, dict[str, dict]]:

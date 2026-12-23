@@ -34,8 +34,12 @@ def test_existing_chunks_are_the_standard_set_of_the_in_process_embedder(conn):
 
 
 def test_another_embedder_is_refused(conn):
-    with pytest.raises(ChunkSetError, match="make index SET=standard"):
+    """The command in the message must select the embedder that is missing the set: plain
+    `make index` may select the one that has it."""
+    with pytest.raises(ChunkSetError, match="EMBED_PROVIDER=http EMBED_URL=.* make index SET=standard"):
         load_chunk_set(conn, "standard", "BAAI/bge-m3/http/2048/normalized")
+    with pytest.raises(ChunkSetError, match="`make index SET=small`"):
+        load_chunk_set(conn, "small", InProcessEmbedder().identity)
 
 
 def test_register_creates_a_table_and_resumes(conn):

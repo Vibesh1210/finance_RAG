@@ -84,14 +84,14 @@ def test_a_limited_run_adds_no_row(setup):
 def test_a_version_that_does_not_exist_yet_is_not_run_and_the_next_one_is(setup):
     def unfinished(ctx, queries):
         if ctx.configuration.name == "today":
-            raise NotImplementedError("engineer C: search")
+            raise NotImplementedError("not built: search")
         return search.search(ctx, queries)
 
     first, second = setup(["today", "meaning_only"], stages=_stages(search=unfinished))
-    assert (first.status, first.scores) == ("not_run", {}) and "engineer C" in first.reason
+    assert (first.status, first.scores) == ("not_run", {}) and "not built" in first.reason
     assert second.status == "complete" and second.comparisons == {}
     report = render_report(read_rows(setup.results))
-    assert "**not run**: NotImplementedError: engineer C: search" in report
+    assert "**not run**: NotImplementedError: not built: search" in report
 
 
 def test_missing_models_and_chunk_sets_give_a_reason_before_any_question(setup):
@@ -200,6 +200,17 @@ def test_whole_answers_are_scored_and_saved_for_the_judge(setup):
     assert "investment advice" not in answers[0]["answer"]
 
 
+def test_expected_companies_are_scored(setup):
+    (setup.golden / "factual_v0.yaml").write_text(yaml.safe_dump(
+        [{"id": "F1", "question": QUESTIONS[0][1], "as_of": "2025-06-01",
+          "entities": ["Risk", "Fabrinet"], "gold": [{"accession": "A1", "section": "Item 1A"}]}]))
+    (setup.golden / "quotes_v0.yaml").write_text("[]")
+    (setup.golden / "routes_v0.yaml").write_text("[]")
+    row = _full(setup)
+    assert (row.scores["entities_found"].value, row.scores["entities_found"].n) == (0.5, 1)
+    assert "Expected companies named" in render_report([row])
+
+
 def test_judge_scores_stay_uncalibrated_until_the_owner_has_graded(setup, monkeypatch):
     row = _full(setup)
     llm = StandInLLM([VERDICT, VERDICT, "broken"])
@@ -237,14 +248,17 @@ def test_judge_scores_stay_uncalibrated_until_the_owner_has_graded(setup, monkey
 
 
 def test_the_cost_of_an_outside_service_is_unknown_until_a_price_is_set(monkeypatch):
-    for name in runner._PRICES:
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LLM_PRICE_PROMPT_PER_MILLION", "99")  # only the settings object counts
+    monkeypatch.setenv("LLM_PRICE_COMPLETION_PER_MILLION", "99")
     assert runner._cost(Settings(), 0, 0)[0] == 0.0
     assert runner._cost(Settings(llm_provider="openai_compatible"), 10, 10)[0] == 0.0
     assert runner._cost(Settings(llm_provider="gemini"), 10, 10)[0] is None
-    for name in runner._PRICES:
-        monkeypatch.setenv(name, "2.0")
-    assert runner._cost(Settings(llm_provider="gemini"), 1_000_000, 500_000)[0] == 3.0
+    one_missing = Settings(llm_provider="gemini", llm_price_prompt=2.0)
+    assert runner._cost(one_missing, 10, 10)[0] is None
+    priced = replace(one_missing, llm_price_completion=4.0)
+    assert runner._cost(priced, 1_000_000, 500_000)[0] == 4.0
+    free = Settings(llm_provider="gemini", llm_price_prompt=0.0, llm_price_completion=0.0)
+    assert runner._cost(free, 10, 10) == (0.0, "")  # 0 is a price, not a missing one
 
 
 def _row(**changes) -> ResultRow:

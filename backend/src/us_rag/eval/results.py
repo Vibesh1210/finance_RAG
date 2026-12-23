@@ -29,6 +29,7 @@ SCORES = (
     "exact_match", "refusal_correct", "clarify_correct", "router_accuracy", "rejection_rate",
     "answered_when_expected",  # a system that refuses everything scores 0 here
     "agent_steps_mean",
+    "entities_found",       # share of the expected companies that the answer names
     # answers, from the judge; only once it has been calibrated
     "faithfulness", "relevance",
 )
@@ -60,7 +61,6 @@ class ResultRow:
     cost_usd_estimate: float | None = None
     judge_agreement: str | None = None  # "17 of 20"; None: judge scores must be absent
     notes: str = ""
-    # ---- added by engineer H ----
     status: str = "complete"      # complete | not_run
     reason: str = ""              # why it did not run
     finished_at: str = ""         # UTC, ISO format
@@ -134,6 +134,7 @@ _SET_TITLES = {
     "golden_numbers": "Hand-written questions about exact numbers (golden_numbers)",
     "multi_step": "Hand-written multi-step questions (multi_step)",
     "generated": "Questions written by a model (generated)",
+    "relationships": "Hand-written questions about suppliers and competitors (relationships)",
 }
 _NAMES = {
     "recall_at_10": "Recall@10", "mrr": "MRR", "ndcg_at_10": "nDCG@10",
@@ -143,6 +144,7 @@ _NAMES = {
     "refusal_correct": "Refused when it should", "clarify_correct": "Asked when it should",
     "answered_when_expected": "Answered when it should", "router_accuracy": "Right lane",
     "rejection_rate": "Drafts rejected", "agent_steps_mean": "Agent steps (mean)",
+    "entities_found": "Expected companies named",
     "faithfulness": "Faithfulness", "relevance": "Relevance", "as_expected": "Outcome as expected",
 }
 _COUNTS = ("answers_in_no_chunk", "lookahead_leaks")
@@ -150,7 +152,8 @@ _COLUMNS = {
     "search_only": ("recall_at_10", "mrr", "ndcg_at_10", "answer_hit_at_5", "answer_hit_at_10",
                     "answer_in_passages", "answers_in_no_chunk", "lookahead_leaks"),
     "full": ("exact_match", "answered_when_expected", "refusal_correct", "clarify_correct",
-             "router_accuracy", "rejection_rate", "agent_steps_mean", "lookahead_leaks",
+             "router_accuracy", "rejection_rate", "agent_steps_mean", "entities_found",
+             "lookahead_leaks",
              "faithfulness", "relevance"),
 }
 

@@ -53,8 +53,7 @@ class Settings:
     llm_api_key: str | None = field(default=None, repr=False)
     llm_timeout: float = 120.0
     llm_max_output_tokens: int = 1024
-    # USD per million tokens, for the cost of a run; None = not known (eval/runner.py reads the
-    # same two names from the environment, they are here to be checked at start-up)
+    # USD per million tokens, for the cost of an evaluation run; None = not known
     llm_price_prompt: float | None = None
     llm_price_completion: float | None = None
     # judge (grades answers; always Gemini)
@@ -170,6 +169,15 @@ class Settings:
         for missing, name, because in needed:
             if missing:
                 raise SettingsError(f"{name} is required when {because}")
+        # a URL nobody uses means the person expected a server and would get something else
+        for url, name, provider, uses_it in (
+                (self.embed_url, "EMBED", self.embed_provider, "http"),
+                (self.rerank_url, "RERANK", self.rerank_provider, "http"),
+                (self.llm_url, "LLM", self.llm_provider, "openai_compatible")):
+            if url and provider != uses_it:
+                raise SettingsError(
+                    f"{name}_URL is set, but {name}_PROVIDER={provider} does not use it. Remove "
+                    f"{name}_PROVIDER (a URL alone selects {uses_it}), or leave {name}_URL blank")
 
     def public_dict(self) -> dict:
         """The settings without secrets, safe to write into a trace or a results folder."""

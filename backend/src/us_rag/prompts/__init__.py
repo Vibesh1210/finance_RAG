@@ -15,12 +15,13 @@ wording must raise the version number, because the version is written to every t
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from string import Template
 
-from us_rag.models.base import LLM, LLMReply
+from us_rag.models.base import LLM, LLMReply, ModelError
 from us_rag.trace import Trace
 
 _FILE = re.compile(r"version: (?P<version>\S+)\n--- system ---\n(?P<system>.*?)"
@@ -52,10 +53,16 @@ def load_prompt(name: str) -> Prompt:
 def run_prompt(llm: LLM, trace: Trace, name: str, *, json_mode: bool = False,
                max_tokens: int | None = None, temperature: float = 0.0,
                **values: object) -> LLMReply:
-    """Fill in a prompt, send it, and record the call in the trace. Every LLM call in the
-    answering path goes through here; ModelError passes through to the caller."""
+    """Fill in a prompt, send it, and record the call in the trace, also if it fails. Every
+    LLM call in the answering path goes through here; ModelError passes through to the caller."""
     prompt = load_prompt(name)
-    reply = llm.complete(prompt.render(**values), system=prompt.system or None,
-                         json_mode=json_mode, max_tokens=max_tokens, temperature=temperature)
+    text, start = prompt.render(**values), time.perf_counter()
+    try:
+        reply = llm.complete(text, system=prompt.system or None, json_mode=json_mode,
+                             max_tokens=max_tokens, temperature=temperature)
+    except ModelError as error:
+        trace.failed_llm_call(name, prompt.version, llm.name,
+                              (time.perf_counter() - start) * 1000, error)
+        raise
     trace.llm_call(name, prompt.version, reply)
     return reply

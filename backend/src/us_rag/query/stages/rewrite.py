@@ -1,12 +1,14 @@
 """Stage 1, rewrite: turn the question into one or more search texts (HLD §8.4.1).
 
 The question as typed is always searched too, so a bad rewrite cannot lose what it finds. A
-missing or failing LLM raises ModelError, and the pipeline then runs `off`."""
+missing or failing LLM, or a reply without usable text, raises ModelError. The pipeline then
+runs `off` and records it; in strict mode it stops."""
 
 from __future__ import annotations
 
 import re
 
+from us_rag.models.base import ModelBadReply
 from us_rag.prompts import run_prompt
 from us_rag.query.stages.types import QuestionContext, SearchQuery
 
@@ -23,11 +25,12 @@ def off(ctx: QuestionContext) -> list[SearchQuery]:
 
 def multi_query(ctx: QuestionContext) -> list[SearchQuery]:
     """The original question first, then up to 3 paraphrases written by the LLM."""
-    reply = run_prompt(ctx.require_llm(), ctx.trace, "rewrite_multi_query",
+    llm = ctx.require_llm()
+    reply = run_prompt(llm, ctx.trace, "rewrite_multi_query",
                        question=ctx.question, count=PARAPHRASES)
     phrasings = _phrasings(reply.text, ctx.question)[:PARAPHRASES]
     if not phrasings:
-        ctx.fallback("rewrite: multi_query -> plain question (no usable line in the reply)")
+        raise ModelBadReply(llm.name, "prompt rewrite_multi_query", "no usable line in the reply")
     return [SearchQuery(ctx.question), *(SearchQuery(p, "paraphrase") for p in phrasings)]
 
 
@@ -50,11 +53,11 @@ def _has_words(text: str) -> bool:
 def hyde(ctx: QuestionContext) -> list[SearchQuery]:
     """The original question, then one imagined answer used only as search text, and only for
     meaning search. It is never shown to the user and never becomes a Passage."""
-    reply = run_prompt(ctx.require_llm(), ctx.trace, "rewrite_hyde", question=ctx.question)
+    llm = ctx.require_llm()
+    reply = run_prompt(llm, ctx.trace, "rewrite_hyde", question=ctx.question)
     imagined = " ".join(reply.text.split())
     if not _has_words(imagined):
-        ctx.fallback("rewrite: hyde -> plain question (the reply has no text)")
-        return off(ctx)
+        raise ModelBadReply(llm.name, "prompt rewrite_hyde", "the reply has no text")
     return [SearchQuery(ctx.question), SearchQuery(imagined, "hypothetical", keyword=False)]
 
 

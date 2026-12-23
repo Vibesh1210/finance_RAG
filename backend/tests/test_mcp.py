@@ -1,9 +1,11 @@
-"""The MCP server, called through the library's own client. The five tool functions are fakes."""
+"""The MCP server, called through the library's own client. The first part uses fakes for the
+five tool functions; the last part runs the real ones on a small database."""
 
 from __future__ import annotations
 
 import asyncio
 import dataclasses
+import json
 import os
 import sys
 from datetime import date, datetime, timezone
@@ -11,6 +13,7 @@ from decimal import Decimal
 
 import psycopg
 import pytest
+import small_corpus
 from mcp.client.client import Client
 from mcp.client.stdio import StdioServerParameters
 
@@ -19,9 +22,11 @@ from us_rag.agent.actions import ACTIONS
 from us_rag.agent.types import NumberResult, ToolError
 from us_rag.db import database_url_ro
 from us_rag.models.base import ModelSet, ModelUnavailable
+from us_rag.models.stand_in import StandInEmbedder
 from us_rag.query.stages.types import Passage
 from us_rag.serve.mcp_server import PassageResult, create_server
 from us_rag.settings import Settings
+from us_rag.trace import NullTraceWriter, TraceWriter
 
 AS_OF = "2026-03-01"
 LOOKUP = {"company": "AAPL", "metric": "revenue", "period": "FY2025"}
@@ -51,7 +56,7 @@ def _number(company, metric, period):
 
 @pytest.fixture
 def calls(monkeypatch):
-    """Fakes for engineer G's functions. Each call is recorded with its connection and date."""
+    """Fakes for the functions of agent/tools.py. Each call is recorded with its connection and date."""
     seen = []
 
     def lookup_metric(conn, company, metric, period, *, as_of):
@@ -80,9 +85,10 @@ def calls(monkeypatch):
     return seen
 
 
-def _with_client(action, *, connect=FakeConnection, **settings):
+def _with_client(action, *, connect=FakeConnection, models=ModelSet(), writer=NullTraceWriter(),
+                 **settings):
     async def run():
-        async with Client(create_server(Settings(**settings), ModelSet(), connect)) as client:
+        async with Client(create_server(Settings(**settings), models, connect, writer)) as client:
             return await action(client)
 
     return asyncio.run(run())
@@ -188,7 +194,8 @@ def test_the_default_connection_is_the_read_only_role(db_url, monkeypatch):
     monkeypatch.setattr(tools, "lookup_metric", write)
 
     async def run():
-        async with Client(create_server(Settings(), ModelSet())) as client:
+        async with Client(create_server(Settings(), ModelSet(),
+                                        writer=NullTraceWriter())) as client:
             return await client.call_tool("lookup_metric", LOOKUP | {"as_of": AS_OF})
 
     assert "the write was refused" in _message(asyncio.run(run()))
@@ -204,3 +211,140 @@ def test_it_starts_over_stdio_and_prints_only_protocol_messages():
             return await client.list_tools()
 
     assert len(asyncio.run(asyncio.wait_for(run(), 60)).tools) == 5
+
+
+# ---- the real tools, on the small corpus and a stand-in embedder ----
+
+
+class Shared:
+    """The test's own connection, which the server must not close."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def real(conn, tmp_path):
+    """call(tool, as_of=..., **arguments) -> the result; `call.traces()` -> what was written."""
+    small_corpus.load(conn)
+    models = ModelSet(embedder=StandInEmbedder())
+
+    def call(name, *, as_of=AS_OF, **arguments):
+        return _call(name, arguments | {"as_of": as_of}, connect=lambda: Shared(conn),
+                     models=models, writer=TraceWriter(tmp_path))
+
+    def traces():
+        return [json.loads(line) for file in tmp_path.glob("*.jsonl")
+                for line in file.read_text().splitlines()]
+
+    call.traces = traces
+    return call
+
+
+def _content(result):
+    assert not result.is_error, result.content
+    data = result.structured_content
+    return data["result"] if set(data) == {"result"} else data
+
+
+AFTER_THE_LEAK = "2027-02-01"
+
+
+def test_real_lookup_gives_the_cited_figure_known_on_the_date(real):
+    found = _content(real("lookup_metric", **LOOKUP))
+    assert (found["value"], found["unit"]) == ("416161000000", "USD")
+    assert found["citations"] == [f"[{small_corpus.APPLE} · FY2025 · as-of 2026-03-01]"]
+    assert _content(real("lookup_metric", as_of=AFTER_THE_LEAK, **LOOKUP))["value"] == "999999000000"
+    assert "no revenue for AAPL FY2025" in _message(real("lookup_metric", as_of="2025-10-01", **LOOKUP))
+
+
+def test_real_series_is_oldest_first(real):
+    found = _content(real("get_series", company="Apple", metric="revenue", last_n=2))
+    assert [(n["period"], n["value"]) for n in found] == [
+        ("FY2024", "391035000000"), ("FY2025", "416161000000")]
+    assert all(small_corpus.APPLE in n["citations"][0] for n in found)
+
+
+def test_real_comparison_cites_each_companys_own_filing(real):
+    found = _content(real("compare_metrics", companies=["AAPL", "MSFT"], metric="revenue",
+                          period="FY2025"))
+    assert {n["ticker"]: n["value"] for n in found} == {
+        "AAPL": "416161000000", "MSFT": "281724000000"}
+    assert small_corpus.APPLE in found[0]["citations"][0]
+    assert small_corpus.MICROSOFT in found[1]["citations"][0]
+
+
+def test_real_calculation_looks_its_inputs_up(real):
+    found = _content(real("calculate", operation="percent_change", inputs=[
+        {"company": "NVDA", "metric": "revenue", "period": f"FY{year}"} for year in (2024, 2025)]))
+    assert found["value"].startswith("1.1420") and found["unit"] == "ratio"
+    assert found["computation"].startswith("(130497000000 - 60922000000) / 60922000000")
+    assert found["citations"] and all(small_corpus.NVIDIA in c for c in found["citations"])
+
+
+def test_real_search_respects_the_date_and_the_company(real):
+    search = {"query": "supply chain risk", "companies": ["AAPL"]}
+    found = _content(real("search_filings", **search))
+    assert found and {p["accession"] for p in found} == {small_corpus.APPLE}
+    assert "supply chain" in found[0]["text"]
+    assert found[0]["citation"] == f"[{small_corpus.APPLE} · Item 1A]"
+    later = _content(real("search_filings", as_of=AFTER_THE_LEAK, **search))
+    assert small_corpus.LEAK in {p["accession"] for p in later}
+    everyone = _content(real("search_filings", query="artificial intelligence", companies=[]))
+    assert small_corpus.MICROSOFT in {p["accession"] for p in everyone}
+
+
+# ---- traces and unreadable text ----
+
+
+def test_every_call_leaves_a_trace(real):
+    real("lookup_metric", **LOOKUP)
+    real("search_filings", query="supply chain risk", companies=["AAPL"])
+    real("calculate", **ARGUMENTS["calculate"])
+    real("lookup_metric", **LOOKUP | {"period": "FY1990"})
+    number, search, calculation, failed = real.traces()
+    assert number["routing"] == {"version": "mcp", "route": "lookup_metric", "arguments": LOOKUP}
+    assert number["outcome"]["status"] == "answered" and "416161000000" in number["outcome"]["text"]
+    assert small_corpus.APPLE in number["outcome"]["citations"][0]
+    assert number["numbers"][0]["query"] == {
+        "template": "lookup_metric", "parameters": LOOKUP | {"as_of": AS_OF}}
+    assert search["question"] == "supply chain risk" and search["outcome"]["status"] == "searched"
+    assert [s["stage"] for s in search["stages"]] == ["rewrite", "search", "rerank", "context"]
+    assert search["chunk_set"]["name"] == "standard" and search["models"]["embedder"] == "stand-in"
+    assert [n["query"]["template"] for n in calculation["numbers"]] == [
+        "lookup_metric", "lookup_metric", "calculate"]
+    assert failed["outcome"]["status"] == "error" and "ToolError" in failed["outcome"]["reason"]
+
+
+@pytest.mark.parametrize("name, change", [
+    ("search_filings", {"query": "gross\x00margin"}), ("search_filings", {"query": "bell \x07"}),
+    ("search_filings", {"companies": ["AA\x00PL"]}), ("lookup_metric", {"company": "AA\x00PL"}),
+    ("get_series", {"metric": "reve\x00nue"}), ("compare_metrics", {"period": "FY\x002025"}),
+    ("calculate", {"inputs": [LOOKUP, LOOKUP | {"company": "\x00"}]})])
+def test_a_control_character_is_a_clear_error(calls, name, change):
+    message = _message(_call(name, ARGUMENTS[name] | {"as_of": AS_OF} | change))
+    assert f"{next(iter(change))} contains a control character" in message
+    assert calls == []
+
+
+def test_a_trace_of_a_failed_call_has_no_words_of_the_server_or_the_database(tmp_path):
+    def down():
+        raise psycopg.OperationalError("connection to host 10.0.0.7 user SECRET failed")
+
+    _call("lookup_metric", LOOKUP | {"as_of": AS_OF}, connect=down, writer=TraceWriter(tmp_path))
+    (file,) = tmp_path.glob("*.jsonl")
+    trace = json.loads(file.read_text())
+    assert trace["outcome"]["status"] == "error"
+    assert trace["outcome"]["reason"].startswith("OperationalError: ")
+    assert "SECRET" not in file.read_text() and "10.0.0.7" not in file.read_text()
+
+
+def test_a_question_over_two_lines_is_not_a_control_character(calls):
+    assert not _call("search_filings", {"query": "gross\n\tmargin", "companies": [],
+                                        "as_of": AS_OF}).is_error

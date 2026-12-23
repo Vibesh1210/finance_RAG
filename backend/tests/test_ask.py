@@ -76,6 +76,13 @@ def test_the_agent_runs_only_with_switch_setting_and_llm(run, monkeypatch, stand
     assert run(configuration="with_agent", llm=llm, agent_enabled=True).route == "agent"
     result = run(configuration="with_agent", llm=None, agent_enabled=True)
     assert result.route == "narrative" and result.reason == "agent_unavailable; no_llm"
+    # an LLM is there, but AGENT_ENABLED is false: the agent must not start
+    monkeypatch.setattr("us_rag.agent.loop.run_agent",
+                        lambda ctx: pytest.fail("the agent ran although it is switched off"))
+    passages = replace(get_configuration("with_agent"), generate="passages")
+    result = run(configuration=passages, llm=llm, agent_enabled=False)
+    assert result.route == "narrative" and result.reason.startswith("agent_unavailable")
+    assert llm.prompts == [] and result.trace.agent_steps == []
 
 
 def test_an_llm_that_fails_during_the_agent_leads_to_the_text_lane(

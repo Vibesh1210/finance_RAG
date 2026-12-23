@@ -48,6 +48,13 @@ services:
       LLM_API_KEY: ${DOCKER_LLM_API_KEY:-}
       RAG_CONFIGURATION: ${RAG_CONFIGURATION:-today}
       AGENT_ENABLED: ${AGENT_ENABLED:-false}
+      # blank: the defaults of settings.py
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-}
+      CONTEXT_TOKEN_BUDGET: ${CONTEXT_TOKEN_BUDGET:-}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-}
+      EMBED_TIMEOUT_SECONDS: ${EMBED_TIMEOUT_SECONDS:-}
+      RERANK_TIMEOUT_SECONDS: ${RERANK_TIMEOUT_SECONDS:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"  # built into Docker Desktop; needed on Linux
     volumes:

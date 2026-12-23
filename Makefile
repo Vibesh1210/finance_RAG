@@ -1,7 +1,8 @@
-.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index graph-extract eval eval-report judge questions serve mcp
+.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index token-counts graph-extract eval check-quotes eval-report judge questions serve mcp
 
 PHASE ?= 0
-PHASE_PADDED = $(shell printf '%02d' $(PHASE))
+# PHASE=3 -> phase_03.py, PHASE=r1 -> r1.py
+GATE = $(if $(filter r1 R1,$(PHASE)),r1,phase_$(shell printf '%02d' $(PHASE)))
 CONFIG ?= today
 MODE ?= search_only
 
@@ -40,10 +41,11 @@ lint:
 check: lint test-unit
 
 gate:
-	uv run python backend/gates/phase_$(PHASE_PADDED).py
+	uv run --no-sync python backend/gates/$(GATE).py
 
+# Gates 0 to 5, then R1; stops at the first one that fails.
 gates:
-	uv run python backend/gates/run_all.py
+	uv run --no-sync python backend/gates/run_all.py
 
 # Stand-in models only. CI runs the part that needs no loaded data: r1.py --no-data
 gate-r1:
@@ -53,21 +55,32 @@ verify-live:
 	uv run python backend/scripts/verify_live.py
 
 # make index SET=small [SPARSE=1] [TICKERS=AAPL,MSFT]
+# The set is built for the embedder that the settings select. For a model server:
+# EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard
 index:
 	uv run --no-sync python -m us_rag.ingest.chunksets $(SET) $(if $(SPARSE),--sparse) $(if $(TICKERS),--tickers $(TICKERS))
 
+# Stores the exact token count of every `standard` chunk. Loads the tokenizer, not the model.
+token-counts:
+	uv run --no-sync python -m us_rag.ingest.chunksets standard --token-counts
+
 # Finds supplier, customer and competitor links in filings with the working LLM, so the number of
 # calls must be given. LIST=1 only shows the passages it would read.
-# make graph-extract TICKERS=CAT,DE MAX_CALLS=20 | LIST=1
+# make graph-extract TICKERS=CAT,DE MAX_CALLS=20 | LIST=1  [CHUNKS=5524,899: only these passages]
 comma := ,
 graph-extract:
 	$(if $(TICKERS),,$(error TICKERS is required, for example TICKERS=CAT,DE))
 	$(if $(MAX_CALLS)$(LIST),,$(error MAX_CALLS is required: the most LLM calls this run may make))
-	uv run --no-sync python -m us_rag.graph.extract --tickers $(subst $(comma), ,$(TICKERS)) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(LIST),--list)
+	uv run --no-sync python -m us_rag.graph.extract --tickers $(subst $(comma), ,$(TICKERS)) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(LIST),--list) $(if $(CHUNKS),--chunks $(subst $(comma), ,$(CHUNKS)))
 
 # make eval SET=golden_text [CONFIG="today with_rerank"] [MODE=full] [LIMIT=5] [MAX_CALLS=100] [RESUME=<run id>]
 eval:
 	uv run --no-sync python -m us_rag.eval.runner --set $(SET) --config $(CONFIG) --mode $(MODE) $(if $(LIMIT),--limit $(LIMIT)) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(RESUME),--resume $(RESUME))
+
+# Is every answer key in the stored filing text, word for word? Runs no model.
+# make check-quotes SET=golden_text
+check-quotes:
+	uv run --no-sync python -m us_rag.eval.runner --set $(SET) --check-quotes
 
 eval-report:
 	uv run --no-sync python -m us_rag.eval.runner --report

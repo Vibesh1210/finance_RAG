@@ -1,4 +1,4 @@
-"""Stage 5, generate: write the answer from the passages (HLD §8.4.5). Owner: engineer E."""
+"""Stage 5, generate: write the answer from the passages (HLD §8.4.5)."""
 
 from __future__ import annotations
 

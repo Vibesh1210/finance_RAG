@@ -50,11 +50,20 @@ def load_chunk_set(conn: psycopg.Connection, name: str, embedder_identity: str) 
     if found is None:
         raise ChunkSetError(
             f"no chunk set {name!r} built with embedder {embedder_identity!r}; "
-            f"build it with `make index SET={name}`")
+            f"build it with {_build_command(name, embedder_identity)}")
     if found.status != "complete":
         raise ChunkSetError(f"chunk set {name!r} is still being built; "
-                            f"resume with `make index SET={name}`")
+                            f"resume with {_build_command(name, embedder_identity)}")
     return found
+
+
+def _build_command(name: str, embedder_identity: str) -> str:
+    """`make index` builds for the embedder its own settings select. That may be another one
+    than the caller's (the API container has its own), so a served one is named."""
+    if "/http/" in embedder_identity:
+        return (f"`EMBED_PROVIDER=http EMBED_URL=<the model server> make index SET={name}`"
+                " (on the machine with the filings)")
+    return f"`make index SET={name}`"
 
 
 def table_name_for(name: str, embedder_identity: str) -> str:

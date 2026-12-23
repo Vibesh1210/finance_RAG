@@ -1,5 +1,4 @@
-"""Stage 3, rerank: re-read the best results with a slower, more accurate model (HLD §8.4.3).
-Owner: engineer D."""
+"""Stage 3, rerank: re-read the best results with a slower, more accurate model (HLD §8.4.3)."""
 
 from __future__ import annotations
 
