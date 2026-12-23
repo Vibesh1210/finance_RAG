@@ -10,8 +10,10 @@ services:
       POSTGRES_DB: usrag
     ports:
       # host 5433: a pre-existing local postgres owns 127.0.0.1:5432 on this machine,
-      # and macOS resolves `localhost` to it ahead of Docker's 0.0.0.0 proxy.
-      - "5433:5432"
+      # and macOS resolves `localhost` to it ahead of Docker's proxy.
+      # KEEP THE 127.0.0.1: without it the database, with the owner's login written above,
+      # is open to every machine on the network.
+      - "127.0.0.1:5433:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./backend/db/init:/docker-entrypoint-initdb.d:ro
