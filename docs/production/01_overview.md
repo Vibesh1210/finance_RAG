@@ -1,100 +1,116 @@
-# 01 · Overview — problem, users, requirements, scope
+# 01 · Overview: problem, users, scope, requirements
 
-## 1. Problem
+The system answers questions about ten US companies from their SEC filings, with a source for every
+claim and nothing that was unknown on the date asked about. This document says what problem that
+solves, for whom, what is inside the scope, and what counts as success. How it works is in
+[02_hld.md](02_hld.md).
 
-Answer questions about ten US public companies from their SEC filings, correctly and with
-a source for every claim.
+## 1. The problem
 
-A plain "search the documents, let an LLM answer" system is dangerous on financial
-filings, for five concrete reasons:
+**RAG** (retrieval-augmented generation) means: search the documents first, then let a language
+model answer from what was found. Done naively, this is dangerous with financial filings, because
+a wrong number looks exactly like a right one. Five failures, each with an example from our data:
 
-| # | Failure of a naive system | Real example from this corpus |
+| # | What a naive system does | Example |
 |---|---|---|
-| 1 | **The model does arithmetic** and gets it silently wrong | NVIDIA never files a standalone Q4; it must be computed: 130,497 − 26,044 − 30,040 − 35,082 = 39,331 ($M) |
-| 2 | **It uses information from the future** (look-ahead) | A question dated 2024-04-28 must not see Caterpillar's 10-Q accepted 2024-05-01 |
-| 3 | **It assumes the past never changes** | JNJ H1 2023 revenue: $50,276M as first reported, $42,413M after the Kenvue restatement |
-| 4 | **It computes things that don't exist** | JPMorgan is a bank: it has no "gross profit", so "gross margin" must be refused |
-| 5 | **It treats "FY2025" as one calendar period** | Microsoft's FY2025 ends June 2025, Apple's Sep 2025, NVIDIA's Jan 2025 |
+| 1 | The model does arithmetic and gets it silently wrong | NVIDIA never files its fourth quarter alone. It must be computed: 130,497 − 26,044 − 30,040 − 35,082 = 39,331 (million dollars) |
+| 2 | It uses information from the future | A question dated 28 April 2024 must not see the report Caterpillar filed on 1 May 2024 |
+| 3 | It assumes the past never changes | Johnson & Johnson's revenue for the first half of 2023: $50,276M as first reported, $42,413M after a restatement |
+| 4 | It computes things that do not exist | JPMorgan is a bank and has no gross profit, so "gross margin" must be declined |
+| 5 | It treats "fiscal 2025" as one period | Microsoft's ends in June 2025, Apple's in September 2025, NVIDIA's in January 2025 |
+
+The answer to all five is the same idea: **let code do what must be exact, let a model do only the
+reading and writing, and check what it wrote.**
 
 ## 2. Users
 
-One person in two modes (design §1.1):
-- **Trader:** fast fact lookups that are honest about *when* something was known.
-- **Researcher:** comparisons across periods and companies, and what filings *say*.
+One person in two roles:
 
-Posture (hard rule): decision support, **not investment advice**. Every answer ends with a
-posture line; no recommendations, targets or predictions.
+- **Trader:** quick figures that are honest about when they became known.
+- **Researcher:** comparisons between periods and companies, and what the filings say.
+
+The system supports decisions. It does not give investment advice, and every answer says so.
 
 ## 3. Scope
 
-**Companies (pin U1):** AAPL, CAT, COST, DE, JNJ, JPM, MSFT, NVDA, WMT, XOM — picked to
-stress the system: five different fiscal year-ends, four 52/53-week calendars, a bank
-(JPM), a 10-for-1 stock split in the window (NVDA), a restatement (JNJ).
+**Companies:** Apple, Caterpillar, Costco, Deere, Johnson & Johnson, JPMorgan, Microsoft, NVIDIA,
+Walmart, ExxonMobil. They were chosen to be difficult: five different year-ends, calendars of 52 or
+53 weeks, a bank, a stock split and a restatement.
 
-**Time window (pin U2):** each company's own fiscal 2024 and 2025, plus 8-Ks in that span.
+**Time:** each company's fiscal years 2024 and 2025.
 
-**Sources:** SEC EDGAR only — 10-K, 10-Q, 8-K (Item 2.02 earnings releases, Ex-99.1), and
-the SEC `companyfacts` XBRL feed. Market prices from Tiingo are designed but **not loaded**
-(no API key yet).
+**Sources:** only the SEC. Annual reports (10-K), quarterly reports (10-Q), earnings press releases
+(attached to form 8-K), and the SEC's feed of tagged numbers (XBRL).
 
-**Current corpus:** 389 filings registered (350 downloaded, 39 metadata-only baselines),
-41,175 numeric facts, 405 restatement links, 100 fiscal-calendar rows, 7,033 text chunks,
-all embedded.
+**Loaded on 24 December 2026** (read from the database): 389 filings, of which 350 are used and 39
+only provide dates; 41,175 facts; 7,037 chunks (pieces of filing text), all with a vector for
+meaning search. No market prices.
 
-## 4. Functional requirements
+## 4. What it can do
 
-| ID | Requirement | Status |
+| ID | Requirement | State |
 |---|---|---|
-| FR1 | Answer single-company metric questions for a fiscal period with an exact number and a citation | Built |
-| FR2 | Compare one metric across companies, flagging non-comparable legs | Built |
-| FR3 | Derive Q4, YoY, CAGR, margin, TTM in code, with a computation record | Built |
-| FR4 | Answer "as of date X" using only what was public at X | Built (numbers and text) |
-| FR5 | Return both the as-reported and the restated value of a restated fact, depending on as-of | Built in the store; no dedicated answer template |
-| FR6 | Find the filing passages that answer a qualitative question | Built |
-| FR7 | Write a prose answer over those passages | Built, **opt-in** (Gemini); off by default |
-| FR8 | Refuse, with a reason, questions the data can't answer (CUSIP, intraday price, analyst targets, call Q&A, geo segments, companies outside the 10) | Built |
-| FR9 | Ask back when a question is ambiguous (fiscal vs calendar period, basis, mixed coverage) | Built |
-| FR10 | Segment figures (e.g. NVIDIA Data Center revenue) as exact numbers | **Deferred** (ADR-0013); answered via text search instead |
-| FR11 | Preliminary figures from earnings releases before the 10-Q lands | Extracted, **awaiting human verification**, not loaded |
-| FR12 | Split-adjusted price answers | **Not loaded** (no Tiingo key) |
+| FR1 | Answer a question about one figure with the exact value and its source | Built |
+| FR2 | Compare one figure across companies, and say when they are not comparable | Built |
+| FR3 | Answer several periods and several figures named in one question | Built |
+| FR4 | Compute fourth quarters and gross margins in code | Built |
+| FR5 | Compute growth, differences and ratios on request | Built in the agent lane; needs an LLM |
+| FR6 | Answer as of any date, from what was public then | Built, for numbers, text and graph |
+| FR7 | Find the passages that answer a question about words | Built |
+| FR8 | Write an answer from those passages, with every number and citation checked | Built; needs an LLM. Not yet run with the planned one |
+| FR9 | Work without any LLM: exact numbers, and passages with sources | Built |
+| FR10 | Answer questions that need several steps | Built (agent lane), off by default |
+| FR11 | Refuse what the data cannot answer, and ask back when a question is ambiguous | Built |
+| FR12 | Offer all this to other programs | Built: HTTP API, container, MCP server (a standard way to offer tools to LLM applications) |
+| FR13 | Record every question so that its answer can be explained | Built (traces) |
+| FR14 | Compare different techniques on the same questions | Built; five configurations measured so far |
+| FR15 | Answer who competes with or supplies whom, from stored links | Small example, off by default |
+| FR16 | Exact figures for segments and products | Not built; answered from filing text (ADR-0013) |
+| FR17 | Quarterly cash-flow figures | Not built; companies file running totals, so the system declines |
+| FR18 | Preliminary figures from press releases | Extracted for three companies; waiting for a human check |
+| FR19 | Share prices | Not loaded |
 
-## 5. Non-functional requirements (the hard rules)
+"ADR-0013" is an architecture decision record, a short note with one decision and its reasons. The
+list is in [adr/](adr/README.md).
 
-These are enforced by code and checked by gates; breaking one fails a gate.
+## 5. Hard rules
 
-| Rule | Where it's enforced |
-|---|---|
-| **No LLM arithmetic** — every number comes from SQL or deterministic code | `query/metrics.py`, `query/verify.py`, `backend/gates/phase_04.py` |
-| **Point-in-time** — nothing newer than `as_of` is ever read | `store/asof.py`, `query/retrieve.py`, look-ahead checks in gates 3 and 5 |
-| **Append-only facts** — corrections are new rows, never edits | DB trigger `facts_append_only`, lint in `backend/gates/phase_01.py` (ADR-0005) |
-| **Fiscal periods are looked up, never computed** (U8) | `fiscal.py`, lint in `backend/gates/phase_01.py` |
-| **Fail closed** — unknown scale, period, company or mapping → refuse, don't guess | `units.py`, `fiscal.py`, `entities.py`, `metrics.py` |
-| **EDGAR fair access** — ≤10 req/s, contact email in User-Agent | `ingest/edgar.py`, `backend/gates/phase_02.py` |
-| **Offline checks** — gates never call external data APIs | all `backend/gates/`; CI config |
-| **Nothing unverified in the database** — model-extracted figures wait for human sign-off | `ingest/headline.py` (refuses to insert unverified rows) |
-| **Read-only answering** — the numbers path runs as a role that cannot write | `usrag_ro` role (`backend/db/migrations/003_metrics.sql`), `db.connect_ro` |
+Breaking one of these fails a **gate** (a script that proves the system still keeps a promise).
 
-Performance targets are informal: seconds per question on a laptop (8 GB Apple M2). Cost
-target: zero (local embeddings, free-tier Gemini — ADR-0008).
-
-## 6. Non-goals
-
-Web API, answer cache, conversation memory, news feeds, embedding fine-tuning, a
-multi-step research agent, real-time market data, production hardening, earnings-call
-transcripts, CUSIP/ISIN identifiers. Why each is parked and what would bring it back:
-`docs/implementation/future_scope.md`.
-
-## 7. Success metrics (the M0 bar)
-
-| Metric | Target | Current (provisional*) |
+| Rule | Why | Enforced in |
 |---|---|---|
-| Quant exact-match on answerable number questions | ≥ 90% | 17/18 = 94% |
-| Typed refusal on unanswerable questions | 100% | 100% (10/10) |
-| Every emitted number cited | 100% | 100% |
-| Look-ahead leaks | 0 | 0 |
-| Text-search recall@10 (fused) | ≥ frozen baseline | 0.71 on 26 questions (no baseline frozen yet) |
-| Router accuracy | recorded | 60/60 against gate-derived labels |
+| No model does arithmetic | A wrong digit is invisible | `query/metrics.py`, `agent/tools.py`, number checks |
+| A number written by a model must stand in a cited source | Models invent and round | `query/stages/check.py`, `agent/loop.py` |
+| Nothing newer than the as-of date is read | Otherwise results look better than they could have been | In every SQL query; gates 3, 5 and R1 |
+| Facts are only added, never changed | History must stay reproducible | A database trigger; gate 1 |
+| Fiscal periods are looked up, never calculated | Companies' years differ | `fiscal.py`; gate 1 |
+| When in doubt, decline | A refusal costs less than a wrong number | All lanes |
+| At most ten requests per second to the SEC, with a contact address | The SEC's rules | `ingest/edgar.py`; gate 2 |
+| Automatic checks never call outside services | They must give the same result every time | All gates and tests |
+| Answering cannot write to the database | Limits the damage of any mistake | Role `usrag_ro` |
 
-\* Provisional: the answer key was drafted by the AI and has not been checked by a human.
-No number here may be quoted as a result until M0 sign-off
-(`docs/implementation/m0_signoff_checklist.md`).
+## 6. Success measures
+
+| Measure | Target | Now |
+|---|---|---|
+| Exact numbers right | At least 90% | 17 of 18, provisional |
+| Unanswerable questions declined | 100% | 10 of 10, provisional |
+| Numbers with a source | 100% | 100% |
+| Text newer than the as-of date | 0 | 0 |
+| Right lane chosen | Recorded | 60 of 60, against labels taken from the gate itself |
+| Right section among the ten best (recall@10) | Not below a frozen baseline | 0.67 on 26 questions, provisional; no baseline frozen |
+| Quality of written answers | Recorded | Not measured yet |
+
+**Provisional** means that the answer keys were drafted by an AI and nobody has checked them
+against the filings yet. None of these figures may be quoted as a result until that is done
+([checklist](../implementation/m0_signoff_checklist.md)). Sources: the gate runs named in commit
+`33296d6`, and [`evaluation_results/report.md`](../../evaluation_results/report.md) for recall.
+
+There is no speed target. Measured on the development laptop, search alone takes 0.06 to 0.09
+seconds for a typical question (median, same report). Written answers have not been timed.
+
+## 7. Not in scope
+
+Logins, an answer cache, queues, live monitoring, conversation memory, news, training our own
+models, real-time prices and call transcripts. Each is described with a reason in
+[future_scope.md](../implementation/future_scope.md).

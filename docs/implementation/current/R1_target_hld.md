@@ -2,22 +2,24 @@
 
 ## 1. Document control
 
-This section says what this document is, what state it is in, and how it relates to the other documents. Read the status line first: nothing marked "new" here has been built.
+This section says what this document is, what state it is in, and how it relates to the other documents. Read the status line first.
+
+> **This is the design as it was approved, kept as a record. R1 has since been built.** The finished system is described in [`docs/production/02_hld.md`](../../production/02_hld.md), which also lists where it differs from this design. The text below was not changed, so "today" means before R1, and "new" means what R1 was going to add.
 
 | Item | Value |
 |---|---|
-| **Status** | **Proposed target design; not yet built** |
+| **Status** | **Approved and built.** See [`status.md`](../status.md) for what is still open |
 | **Date** | 23 December 2026 |
 | **Step name** | R1 (the first redesign step) |
 | **Audience** | Anyone who wants to understand this project, including readers new to it and new to RAG |
-| **System as built** | [`docs/production/02_hld.md`](../../production/02_hld.md). It stays the description of what runs today |
-| **What this document describes** | The system we intend to build. When R1 is built and passes its checks, the as-built documents are updated |
-| **Decision record** | ADR-0025 will record this redesign. **It has not been written yet** |
+| **System as built** | [`docs/production/02_hld.md`](../../production/02_hld.md). It describes what runs today |
+| **What this document describes** | The system we intended to build. The as-built documents have been updated |
+| **Decision record** | [ADR-0025](../../production/adr/ADR-0025-staged-text-lane-and-agent-lane.md) |
 | **Next documents** | Low-level designs (LLDs): the detailed design of each part, with tables, function signatures and edge cases |
 
 An **ADR** (architecture decision record) is a short numbered note that records one decision and its reasons. A **high-level design (HLD)** shows the parts of a system and how they work together.
 
-**What R1 supersedes, once ADR-0025 is accepted**
+**What R1 supersedes (ADR-0025)**
 
 | Earlier decision | What changes |
 |---|---|
@@ -28,7 +30,7 @@ An **ADR** (architecture decision record) is a short numbered note that records 
 | ADR-0008: Gemini's free tier for every model call | Gemini becomes the judge. Gemma writes answers. The press-release extraction step is untouched |
 | Roadmap step L5 (monitoring) | Dropped. Evaluation takes its place |
 
-Until ADR-0025 exists and [`roadmap.md`](../roadmap.md) is updated, the roadmap remains the project's official plan and this document is a proposal.
+ADR-0025 is written and [`roadmap.md`](../roadmap.md) is updated.
 
 **How to read the tags.** `[today]` means it exists and runs now. `[changed]` means it exists and R1 modifies it. `[new]` means R1 adds it. Names of new files, settings and tables are proposals for the LLDs to confirm.
 
@@ -2442,7 +2444,7 @@ Where a public page was read on 23 December 2026, the finding is noted. It is st
 
 ## 23. Decision summary
 
-This section lists the decisions ADR-0025 will record. It has not been written yet.
+This section lists the decisions that ADR-0025 records.
 
 | # | Decision | Main reason |
 |---|---|---|

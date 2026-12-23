@@ -1,5 +1,11 @@
 # Future scope — parked work
 
+> **Note, 24 December 2026.** This list was written before R1, the step that rebuilt the answering
+> side. R1 has built these entries: the numeric check on prose, the LLM router (as an option), the web
+> API (without the cache), a multi-step agent in the shape of section C, "B", and a small graph example.
+> The rest of the list has not been reviewed since and is to be planned again with the owner. What exists
+> today: [`docs/production/02_hld.md`](../production/02_hld.md).
+
 Everything designed or considered but **not** on the roadmap. Nothing here is committed.
 Each entry says what it is, why it's parked, and what would bring it back. Reviving one
 means an ADR and a roadmap entry.

@@ -1,7 +1,12 @@
 # LLD · Ingestion
 
-Everything that moves data from the SEC (and Tiingo) into the database. Offline; never
-runs in gates. Order matters:
+Ingestion moves data from the SEC (and later Tiingo, for prices) into the database. This low-level
+design (LLD) describes each step. Ingestion is run by hand, before any question is asked, and never by a
+gate (a script that proves a build step still works). The order matters.
+
+Labels: `[human]` marks a task only a person may do; an ADR is a short record of one decision
+([list](../adr/README.md)); "U13", "I1" and "design §" point into the original design and earlier
+steps. XBRL is the format in which companies tag each number they file.
 
 ```
 1 backfill ──► 2 facts_load ──► 3 narrative (+ embed) ──► 4 headline (U13) ──► 5 prices
@@ -9,6 +14,9 @@ runs in gates. Order matters:
    blobs/          fiscal_calendars chunks.embedding         [human] → facts        corporate_actions
                    supersession links
 ```
+
+Each arrow means "must be finished before". Below each step stands what it writes. Section 8, further
+chunk sets, comes after step 3.
 
 ## 1. EDGAR client — `ingest/edgar.py`
 
@@ -83,7 +91,8 @@ embed_missing ─────────► bge-m3 vectors for chunks with embe
 | 8-K | EX-99.* exhibit bodies, whole (never the 8-K boilerplate) |
 
 Not kept: 10-K Item 8 and 10-Q Part I Item 1 (financial statements and notes). Their
-numbers come from XBRL facts; the notes' text is deferred to L2 (ADR-0023).
+numbers come from XBRL facts. The text of the notes is not loaded, and no step is planned for it at
+present (ADR-0023).
 
 **Caption fallback (P-US-2).** JPM, DE and XOM list Items 7/7A with only a page
 reference, so the Item pass finds no body. The section is then located by its caption
@@ -111,10 +120,11 @@ a rule: JPM's MD&A is legitimately long.
 **Chunker:** greedy packing of paragraphs up to `TARGET_TOKENS = 800`; an oversized
 paragraph is split into sentences; on overflow, the last ~`OVERLAP_TOKENS = 100` of the
 previous chunk is carried into the next. Token count is **estimated** as `len(text)//4`,
-so real chunks (bge-m3 tokenizer) reach 1,634 tokens — L2 measures this (ADR-0016).
+so real chunks (bge-m3 tokenizer) reach 1,634 tokens (ADR-0016). This is the chunk set `standard`;
+the newer sets count tokens exactly (section 8).
 
 **Embeddings:** `BAAI/bge-m3` (1024-d, normalised), CPU by default, batch 8, max 2,048
-tokens so no chunk is truncated (ADR-0011). Env overrides: `US_RAG_EMBED_DEVICE`,
+tokens, so no chunk is cut short (ADR-0011). Env overrides: `US_RAG_EMBED_DEVICE`,
 `US_RAG_EMBED_BATCH`, `US_RAG_EMBED_MAXLEN`.
 
 Idempotent per accession (already-chunked filings are skipped); empty 10-K/10-Q section
@@ -163,3 +173,45 @@ Used by U13 and for any text quantity:
 | `"1,240"` with no scale anywhere | **rejected** (`UnitError`) |
 
 Inline scale beats header scale. All arithmetic in `Decimal`.
+
+## 8. Chunk sets — `ingest/chunksets.py`
+
+A chunk set is all filings cut into pieces by one rule. Several can exist side by side, so that the
+evaluation can compare them. `make index` builds them.
+
+| Set | Chunk size, overlap | Parents |
+|---|---|---|
+| `standard` | 800, 100 estimated tokens | None. Built by section 4 above |
+| `small` | 400, 50 exact tokens | None |
+| `parent_child` | 200, 25 exact tokens | 1,000 tokens; a search finds the small chunk, the answer may use the parent |
+
+```python
+build_chunk_set(conn, name, embedder, *, sparse=False, tickers=None) -> ChunkSet
+```
+
+```text
+ stored filings ─1─► CUT, one filing at a time ─2─► chunk table ─3─► EMBED, 16 at a time ─4─► complete
+```
+
+Arrows: 1 the sections, found by the same code as in section 4; 2 chunks without vectors; 3 chunks that
+still lack a vector; 4 the mark in `chunk_sets`, set only when nothing is missing.
+
+**Rules**
+
+- **It can stop at any moment.** Each filing and each batch is saved. A second run continues.
+- **Unfinished sets cannot be searched.** A set stays `building` if a filing had a problem or if only
+  some companies were asked for (`TICKERS=`). A finished set that receives a new filing is `building`
+  again.
+- **One builder at a time** per table, held by a database lock.
+- **The original `standard` table is never cut again and its vectors are never written.** Only word
+  weights and token counts can be added. For another embedder, its chunks are **copied** into a new
+  table and get new vectors, so every embedder sees the same text.
+- **Exact token counts** for `standard` come from `make token-counts`. It loads the tokenizer, not the
+  model.
+
+The exit code is 0 for complete, 1 for unfinished, 130 for stopped by hand.
+
+## 9. Tests that pin this
+
+`test_ingest_edgar.py`, `test_facts_load.py`, `test_narrative.py`, `test_section_audit.py`,
+`test_headline.py`, `test_prices.py`, `test_units.py`, `test_build_chunksets.py`, and gates 1 to 3.

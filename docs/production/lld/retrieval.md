@@ -1,57 +1,150 @@
-# LLD · Retrieval
+# LLD · Retrieval: stages 1 to 4 of the text lane
 
-`backend/src/us_rag/query/retrieve.py`. Hybrid search over `chunks`, point-in-time by
-construction.
+Retrieval finds the passages an answer may use. It is the first four of the six stages of the text
+lane (the path that answers from filing text): rewrite, search, rerank, context. This low-level
+design (LLD) gives the functions, rules and failure behaviour. Stages 5 and 6 are in
+[answering.md](answering.md).
 
-## 1. Pipeline
+Code: `backend/src/us_rag/query/stages/`.
 
-```
-query text, as_of, [company_ids]
-   │
-   ├─ embed_query ── bge-m3 (same config as ingestion, ADR-0011) ──► 1024-d vector
-   │
-   ├─ dense_leg ─── ORDER BY embedding <=> :vec, chunk_id          ─┐
-   │                WHERE knowledge_time <= :as_of [AND company]     │  top-50 each
-   │                                                                 │
-   ├─ sparse_leg ── WHERE tsv @@ websearch_to_tsquery(:q)           │
-   │                ORDER BY ts_rank_cd DESC, chunk_id               │
-   │                WHERE knowledge_time <= :as_of [AND company]    ─┘
-   │
-   ├─ rrf_fuse ──── score(chunk) = Σ over legs 1 / (60 + rank)  → sort, ties by chunk_id → top_k (default 20)
-   │
-   └─ hydrate ───── Hit(chunk_id, accession, company_id, doc_type, section,
-                        knowledge_time, text, rrf_score, dense_rank, sparse_rank)
+## 1. The flow
+
+```text
+ question + as-of date + companies
+      │ 1
+      ▼
+ REWRITE ──2──► SEARCH ──3──► RERANK ──4──► CONTEXT ──5──► passages
+                 │  ▲
+                 ▼  │ 6
+              PostgreSQL
 ```
 
-`answer()` asks for `top_k=8`.
+Arrows: 1 the `QuestionContext`; 2 a list of `SearchQuery`; 3 at most 20 `Candidate`, best first; 4 the
+same candidates, reordered or not; 5 `Passage` objects labelled `p1`, `p2` and so on; 6 chunk IDs, then
+their text.
 
-## 2. Point-in-time guarantee
+```python
+# pipeline.py
+retrieve_passages(ctx, stages=None) -> Retrieved(queries, candidates, ranked, passages)
 
-The as-of filter is a **pushdown** inside both SQL queries, not a filter applied to
-results afterwards, so a future chunk can never be ranked, fused or returned. `as_of` is a
-required keyword argument with no default.
+# one function per version; each module lists its own in VERSIONS
+rewrite: (ctx) -> list[SearchQuery]
+search:  search(ctx, queries) -> list[Candidate]
+rerank:  (ctx, candidates) -> list[Candidate]
+context: (ctx, candidates) -> list[Passage]
+```
 
-A `date` as-of is compared as that date at 00:00 UTC (Postgres casting); the look-ahead
-scan (`eval/lookahead.py:to_cutoff`) mirrors that exactly.
+`QuestionContext` (in `types.py`) carries everything a stage may need: connection, question, `as_of`,
+companies, configuration, settings, models, trace, and `strict` (used by evaluation: any fallback is
+an error). `registry.py` turns the names in a configuration into functions.
 
-## 3. Parameters
+## 2. Rewrite (`rewrite.py`)
 
-| Constant | Value | Source |
+| Version | Queries it returns | LLM |
 |---|---|---|
-| `LEG_K` | 50 | design §6.1 |
-| `RRF_K` | 60 | design §6.1 |
-| `DEFAULT_TOP_K` | 20 | design §6.1 |
-| Distance | cosine (`<=>`, HNSW `vector_cosine_ops`) | design §6.1 |
-| Text search config | `english`, `websearch_to_tsquery`, `ts_rank_cd` | design §6.1 |
+| `off` | The question | No |
+| `multi_query` | The question and up to 3 paraphrases | Yes |
+| `hyde` | The question and an imagined answer, which is used for meaning search only | Yes |
+| `decompose` | One query per company, each with the full question text and limited to that company | No |
 
-## 4. Known behaviour
+- `multi_query` and `hyde` always keep the original question, so a bad rewrite cannot lose what the
+  plain question finds.
+- `decompose` works when the question names two or more companies. It **replaces** the search over all
+  of them together; that is its purpose, because one company's filings can otherwise crowd out the
+  other's.
 
-- **Sparse leg is weak.** `websearch_to_tsquery` ANDs every word, so long natural
-  questions often match nothing. Measured (provisional): sparse recall@10 0.15 vs dense
-  0.63 vs fused 0.71. Pivot P-US-8 (a BM25 engine) exists if it drags fusion below dense.
-  Not tuned until the golden bank is frozen.
-- **No reranker yet.** A cross-encoder over the fused top-20 is L3.
-- **Grading granularity.** The eval collapses hits to `(accession, section)`, so any chunk
-  in the right section scores (ADR-0016; fixed by L2).
-- **Company filter** comes from the router's detected tickers; a question naming no
-  company searches all ten.
+## 3. Search (`search.py`)
+
+Up to two lists per query, 50 chunks each, merged into one.
+
+| Leg | Order | Rule |
+|---|---|---|
+| Meaning (`dense_leg`) | Smallest cosine distance between vectors | |
+| `all_words_leg` | PostgreSQL's text rank | Every word must be present. Finds rows for 4 of the 26 text questions |
+| `any_words_leg` | Number of different query words present, then text rank | One word is enough. Finds rows for all 26 |
+| `learned_sparse_leg` | Largest inner product of word weights | Needs a chunk set with `has_sparse`, and the in-process embedder |
+
+Equal scores are ordered by `chunk_id`, so a repeated search gives the same result.
+
+**Merging: reciprocal rank fusion (RRF).** The score of a chunk is the sum of 1 / (60 + position)
+over all lists. Example: position 1 in one list and 3 in the other gives 1/61 + 1/63 = 0.0323. The
+best 20 are kept.
+
+**The as-of rule.** `_filters()` puts `knowledge_time <= as_of` and the company filter into the SQL of
+every leg. A later chunk is never ranked, so it cannot push another one out. A date means midnight
+UTC at the start of that day.
+
+**The vector index.** An HNSW index is a shortcut that looks at only some neighbours and applies the
+filters afterwards, which can leave almost nothing. Each search therefore sets `hnsw.ef_search = 200`
+and `hnsw.iterative_scan = strict_order` for its own transaction. Measured with the index forced on
+and a filter for Apple: 0 to 5 rows of 50 with the defaults, 50 of 50 with these two settings. Today
+PostgreSQL compares all rows for our queries, which is exact.
+
+**The right vectors.** The chunk set is loaded by name and by the embedder's identity (see
+[data_model.md](data_model.md#chunk_sets)). That is why even a keyword-only search needs an embedder
+to be configured.
+
+## 4. Rerank (`rerank.py`)
+
+| Version | Does |
+|---|---|
+| `off` | Nothing |
+| `cross_encoder` | bge-reranker-v2-m3 reads the original question together with each chunk and gives a score |
+
+- It returns all candidates, not only the best eight, so that recall@10 can still be computed.
+- Equal scores keep the order from search.
+- Question and chunk may have 2,048 tokens together. A longer pair is an **error**, because a silent
+  cut would change the score.
+- A wrong number of scores, or one that is not a number, is a `ModelBadReply`.
+
+## 5. Context (`context.py`)
+
+| Version | Does |
+|---|---|
+| `top_results` | The best 8 chunks |
+| `parent_expansion` | Replaces each of the best 8 small chunks by its larger parent; several children of one parent give one passage |
+| `dedup` | Drops a chunk that repeats a better one, then takes the best 8 |
+
+**The budget.** Every version ends in `fit_budget`. Passages are taken whole, best first, until 6,000
+tokens are used (`CONTEXT_TOKEN_BUDGET`). One that does not fit is skipped and the next is tried.
+
+The budget is what really limits the passages, not the 8. The chunks of the set `standard` have no
+stored token count, so `estimate_tokens` divides the characters by 3.5. Our filings average 4.17
+characters per token, so the estimate is high on purpose. In the first measured run 25 of 26
+questions got fewer than 8 passages.
+
+**When is a chunk a repeat?** Both must be true, compared with one better chunk of the same company:
+
+1. at least 80% of the 5-word sequences of the smaller chunk are also in the other;
+2. every number in it is also in the other.
+
+Condition 2 matters in finance: the same table for another quarter has the same words and different
+figures. On our data, condition 1 alone would mark 20,539 pairs of chunks; both together mark 4,545
+(commit `bea83d7`).
+
+## 6. When something fails
+
+| Failure | Normal use | Strict |
+|---|---|---|
+| LLM fails while rewriting | The plain question, noted in the trace | Error |
+| Reranker fails | Order from search, noted | Error |
+| Embedder fails | `ModelError`; there is no fallback | Same |
+| Chunk set missing or unfinished | `ChunkSetError` with the command to run | Same |
+| A child chunk without its parent | `ChunkSetError` | Same |
+| Nothing found | An empty list; the lane abstains with `no_passages` | Same |
+
+## 7. The older module
+
+`query/retrieve.py` is the search of M0, the first working version. `answer()` and gate 3 still use it,
+and `search.py` takes `rrf_fuse` from it. A test holds the new `today` search to the same results.
+
+## 8. Tests that pin this
+
+| File | Pins |
+|---|---|
+| `test_search_stage.py` | Same results as before R1; date filter; index settings |
+| `test_keyword_legs.py` | Both new keyword versions, odd characters in questions |
+| `test_rewrite.py` | Each rewrite version and bad replies |
+| `test_rerank_context.py` | Order, parents, budget, repeats |
+| `test_pipeline.py` | The order of stages and each fallback |
+| Gate R1 | Every version runs; a future filing never appears |

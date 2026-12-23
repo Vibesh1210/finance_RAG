@@ -1,149 +1,206 @@
-# Status — where the project is right now
+# Status: where the project is right now
 
-State only; never an authority on design or plan. Updated at every step change and
-whenever a blocker changes (ADR-0007). Last updated: **2026-12-24**.
+State only; never an authority on design or plan. Updated at every step change and whenever a
+blocker changes (ADR-0007; an ADR is a short numbered record of one decision). Last updated:
+**2026-12-24**.
 
 ## Now, in short
 
-- **The current step is R1**: rebuild the text lane (the path that answers from the
-  filings' text) as six switchable stages, and add an agent lane, where an LLM (large
-  language model) plans and calls the other lanes as tools. You decided this on 2026-12-23.
-  The reasons are in
-  [ADR-0025](../production/adr/ADR-0025-staged-text-lane-and-agent-lane.md) (an ADR is a
-  short record of one decision).
-- **The design is approved** ([high-level design](current/R1_target_hld.md)), and **the
-  build started on 2026-12-24**, by agents, on branch `r1/target-design`. The
-  [low-level design](current/R1_lld.md) and the [build plan](current/R1_build_plan.md) are
-  being written.
-- **What runs today is still M0**, the first working version, plus the ingestion fixes
-  (I1). It is described in `docs/production/`. Until a part of R1 is listed here as built,
-  treat it as planned.
-- **At the start of the build:** lint (the code-style check) clean; 107 unit tests and 37
-  integration tests passing.
-- **Next after R1:** the cloud step, from the night of 26 December 2026.
+- **R1 is built and is being checked.** R1 is the step that rebuilt the text lane (the path that
+  answers from the filings' text) as six switchable stages and added an agent lane, where an LLM
+  (large language model) plans and calls the other lanes as tools. The system as built is
+  described in [`docs/production/02_hld.md`](../production/02_hld.md).
+- **It runs without any LLM.** Exact numbers work, and a text question returns the best passages
+  with their sources. No LLM has been chosen yet, so written answers and the agent have only been
+  tested with stand-in models (small fakes that return prepared replies).
+- **Five search configurations are measured**, on 26 questions with draft answer keys. No
+  difference between them passes the significance test. Every score is provisional.
+- **Nothing is pushed.** All R1 commits are local, on the branch `r1/target-design`.
+- **Next:** more evaluation rows, your items below, then the cloud step, planned from the night
+  of 26 December 2026.
+
+## What is built, and what shows that it works
+
+"Tests" are automatic checks of small pieces. A **gate** is a script that proves a build step
+still keeps its promises. Counts come from the commit messages on the branch.
+
+| Part | State | Shown by |
+|---|---|---|
+| Entry function, settings, configurations, traces | Built | Gate R1; tests |
+| Text lane: all versions of all six stages | Built | Gate R1 runs every version on a small corpus with stand-in models |
+| Number and citation check on written answers | Built | Gate R1; on real text, 0 of 5,025 sentences copied from their own chunk were rejected (engineer's measurement, commit `1e3cd41`) |
+| Numbers lane fixes: margins, several periods and metrics, no relabelled year-to-date value | Built | 208 tests in the router and numbers files (commit `33296d6`) |
+| Agent lane | Built; never run with a real LLM | Gate R1; tests with a stand-in LLM |
+| Models in this process: embedder and reranker | Built; run for real | Vectors from `cpu` and `mps` have cosine 1.0 (commit `37875b6`) |
+| Models over HTTP (embedder, reranker, LLM) | Built; **have not met a real server** | Tests against a fake server |
+| Gemini client | Built; run for real | One call (commit `03a28eb`) and 11 graph-extraction calls (commit `1ace9f0`) |
+| Chunk sets (ways of cutting the filings) | Code built. Only `standard` is complete | Database table `chunk_sets` |
+| API and container | Built | 70 tests with the MCP server; image built, 247 MB (commit `21e747e`) |
+| MCP server (offers our tools to other LLM applications) | Built | Same tests; gate R1 |
+| Evaluation runner, scoring, report | Built; run for real | Five rows in [`report.md`](../../evaluation_results/report.md) |
+| Judge and question generator | Built; **have only met a stand-in LLM** | 62 tests in the evaluation files (commit `8174d5e`) |
+| Graph example | Built and filled | 139 links between 117 companies, from 7 filings |
+
+**Last full checks**
+
+| Check | Result | When |
+|---|---|---|
+| Whole test suite | 1,504 tests pass | At commit `8736831` (engineer's run) |
+| Gate R1 | 20 of 20 without loaded data | At commit `8736831`. The checks on loaded data last ran at `f8f98fd`, all green |
+| Gates 0 and 1 | Green | At commit `f8f98fd` (engineer's run) |
+| Gate 3 | 4 of 5; the red check is yours (no frozen baseline) | At commit `33296d6`; **not re-run since** |
+| Gate 4 | 6 of 6 | Same |
+| Gate 5 | 7 of 7; router 60 of 60 | Same |
+| Gate 2 | 6 of 10; the red checks are yours | Before R1; R1 did not change ingestion |
+
+**Since then, in the working tree but in no commit when this was written:** the fixes under "Being
+fixed" below. The suite and gate R1 have to be run again with them.
+
+## In progress on 24 December 2026
+
+- **Evaluation rows.** Twelve of the seventeen configurations have no row yet:
+  `keyword_learned_sparse`, `with_rerank`, `with_multi_query`, `with_hyde`, `small_chunks`,
+  `child_chunks`, `parent_child`, `passages_only`, `with_groundedness`, `with_model_router`,
+  `with_agent`, `with_graph`. `with_rerank` needs only the reranker. Four need vectors that are
+  not stored yet. The others need a working LLM, a full run, or both.
+- **Chunk set `small`.** Started for Apple only: 499 chunks, status `building`. `parent_child` is
+  not started. `standard` has no sparse vectors yet (learned word weights, needed by
+  `keyword_learned_sparse`).
+- **Review.** Two reviewers read the code and the documents. Their findings are under "Being fixed".
+  They found no way to see data newer than the question's date.
 
 ## The steps
 
 | # | Step | What it is | Status |
 |---|---|---|---|
-| — | **M0** (phases 0–5) | The first working version: data, search, numbers, answering | ✅ built; gates 0, 1, 4, 5 green; 2 at 6/10, 3 at 4/5 (human items) |
-| — | **E1** — branches, pull requests, four-job CI | Engineering foundation (ADR-0021) | ✅ merged (PR #1, #2); two leftovers parked by you (below) |
-| — | **I1** — ingestion quality (section boundaries) | Fix JPM/DE/XOM section boundaries; audit every filing | ✅ merged into `main` (PR #3); ADR-0023: Item 8 notes deferred |
-| 1 | **R1** — staged text lane and agent lane | Six text stages, agent lane, API, traces, results table. Includes the old B1 fixes and the content of L1 to L4 | 🔨 **now** — design approved, build started 2026-12-24 |
-| 2 | **Cloud step** | Move the system to the cloud gradually | ⏳ from 26 December 2026; needs its own ADR (note below) |
-| 3 | **Evaluation runs** | Fill the results table, one row per configuration | ⏳ continue after the build |
-| — | **M0 sign-off** (yours, any time) | You check the answer key against the filings; Tiingo key; freeze baselines; tag `v0.1.0` | ⏳ 0 / 159 checklist items ticked; scores stay provisional until done |
-| — | Showcase 1 (README), Showcase 2 (demo and video), E2 (evaluation gates in CI), E3 (releases) | Were due "after L5" (ADR-0024) | ⏸ no position in the new order yet; yours to decide |
-| — | L5 — monitoring proof of concept | Alerts on new filings | ✖ dropped (ADR-0025); evaluation takes its place |
+| | **M0** (phases 0 to 5) | The first working version: data, search, numbers, answering | Built |
+| | **E1** | Branches, pull requests and four automatic checks (CI) | Merged (PR #1, #2) |
+| | **I1** | Better section boundaries in the filings | Merged (PR #3) |
+| 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built; checks and evaluation continue** |
+| 2 | **Cloud step** | Move the system to the cloud gradually | From 26 December 2026; needs its own ADR |
+| 3 | **Evaluation runs** | One results row per configuration | 5 of 17 measured, search only |
+| | **M0 sign-off** (yours) | Check the answer key against the filings | 0 of 159 items ticked |
+| | Showcase 1 and 2, E2, E3 | README, demo, evaluation gates in CI, releases | No position in the order yet; yours to decide |
+| | L5 | Monitoring proof of concept | Dropped (ADR-0025) |
 
-The earlier order (B1, then L1 to L5 one at a time) is superseded; the roadmap keeps it as
-history.
+Specifications: [roadmap.md](roadmap.md).
 
-Plan and specs: [roadmap.md](roadmap.md). What M0 contains: [completed/m0_phases_0-5.md](completed/m0_phases_0-5.md).
+## What is loaded
 
-## What's loaded
+Read from the database on 24 December 2026.
 
-389 filings (350 downloaded, 39 metadata-only baselines) · 41,175 facts · 405 restatement
-links · 100 fiscal-calendar rows · 7,037 chunks, all embedded · prices: none ·
-press-release (U13) rows: 63 staged (AAPL, CAT, COST), 0 loaded.
+| Data | Amount |
+|---|---|
+| Filings | 389 registered; 350 of them downloaded and used, 39 kept as dates only |
+| Facts (tagged numbers) | 41,175 |
+| Chunks (pieces of filing text) in the set `standard` | 7,037, all with a meaning vector |
+| Metric registry rows | 22 |
+| Graph | 117 companies, 139 links (125 competitor, 14 supplier) |
+| Market prices | None (no Tiingo key) |
+| Press-release figures | 63 staged, 0 loaded (they wait for your check) |
 
-## Scores (provisional — answer key not yet human-checked; do not quote)
+## Scores (provisional: the answer keys are drafts, do not quote)
 
-Quant exact-match 17/18 (the miss: CAT Q4 — derived exact value vs rounded press-release
-gold) · refusals 10/10 · numbers cited 100% · look-ahead leaks 0 · router 60/60 ·
-retrieval recall@10, on 26 questions: fused 0.6731 after I1 (0.7115 before it), dense 0.63,
-sparse 0.15. No R1 configuration has been measured yet.
+Search only, 26 text questions, code `1e3cd41`, from
+[`evaluation_results/report.md`](../../evaluation_results/report.md). **Recall@10** is the share
+of the right filing sections among the ten best sections found. **Answer in top 10** is stricter:
+is the sentence that answers the question inside one of the first ten chunks?
 
-## Blockers and open items
+| Configuration | Recall@10 | Answer in top 10 | Compared with `today` on Recall@10 |
+|---|---|---|---|
+| `today` (baseline) | 0.67 | 0.37 | |
+| `meaning_only` | 0.63 | 0.37 | 1 question lost: within noise |
+| `keyword_any_words` | 0.67 | 0.46 | No difference; answer in top 10: 5 won, 2 lost, within noise |
+| `with_decompose` | 0.67 | 0.38 | No difference |
+| `with_dedup` | 0.67 | 0.37 | No difference |
 
-**Yours (all in [m0_signoff_checklist.md](m0_signoff_checklist.md)):**
-- 20 spot-check figures → `fixtures/spot_checks.json` (gate 2 check 2)
-- Verify the staged U13 rows, then they're loaded (gate 2 check 7)
-- Countersign the JNJ/Kenvue restatement (gate 2 check 9)
-- Tiingo key in `.env` (gate 2 check 5)
-- Review the metric registry; confirm the golden bank
+Nothing newer than the question's date was found in any run (0 look-ahead leaks). Exact numbers:
+17 of 18 at commit `33296d6`. Written answers are not measured yet.
 
-**Yours, for R1 (HLD §22.2):**
-- Which Gemma version and size (it also sets how much text the LLM can be given)
-- Whether to add fiscal 2023 calendar rows, so growth over more years works
-- Who writes the route labels (the correct lane for each test question), and how they are
-  checked
-- Later: grade about 20 answers by hand, before any judge score is quoted
+## Being fixed on 24 December 2026
 
-**Known correctness bugs (found 2026-09-27; to be fixed inside R1, which absorbed B1):**
-- **Margin rendered as dollars, uncited.** "What was Apple's gross margin for fiscal year
-  2025?" routes to the numbers lane; `derived_margin` returns a ratio (0.469…), which
-  `_as_reported` formats as `$0 million`, and the answer carries no citation (derived
-  results have none). Confirmed by running `_as_reported(Decimal("0.4690516"), "ratio")`.
-  Not caught by gate 5 (no golden question asks a margin through `answer()`).
-- **Unsupported intent answered as a different question.** "Apple's revenue *growth* for
-  FY2025" routes to the numbers lane and returns total revenue — `extract_metric_key`
-  ignores "growth". Confirmed via `classify` + `extract_metric_key`.
-- **To confirm with the database** (from `frontend/docs/interview_ui_design.md` §14):
-  `metric_value`'s `exact or rows` fallback can return a year-to-date value under a quarter
-  label; Q4 answers cite only the FY filing, not all four inputs; a comparison whose every
-  leg abstains still returns status `answered`.
+Found by the reviewers. "In the code" means that the change was seen in the working tree when this
+was written; it was not yet committed, and its tests were not run by the author of this page.
 
-**Engineering housekeeping (mine):**
-- 2026-10-23: 144 tests pass (107 unit, 37 integration); gate 2 check 4b passes; gates 2 and 3 red on human items only.
-- **Not yet on `main`:** the I1 pull request (#3) is merged, but two later commits are only
-  on the branch: `68cc0ea` (the ADR-0024 roadmap change) and `03558ef` (a `.gitignore`
-  change). The R1 work sits on top of them, so they will reach `main` with it.
-- **Cloud plan, ADR number:** `cloud_migration/RAG_AWS_Deployment_Plan.md` claims the number
-  ADR-0024, which is already taken. It will need the next free number when the cloud step
-  starts.
-- CI: E1 merged (PR #1, #2); four jobs green on `main`. Parked by you: the `protect-main`
-  ruleset + squash-only setting, and moving the E1 plan to `completed/`. Gates 2–5 were to
-  join CI in E2, which has no position in the new order yet.
-- U13 extraction covers only 3 of 10 companies (free-tier quota).
+| Defect | State |
+|---|---|
+| **Numbers lane.** A date range that ends in the middle of a year ("the 13 weeks ended June 28, 2025") gets the full fiscal year | **Open** |
+| "And the prior year" answers one year only | **Open** |
+| A company we do not cover is dropped from a comparison without a word | **Open** |
+| "Net sales" gets total revenue where the two differ (Walmart, Deere) | **Open** |
+| Change words outside the list ("climb", "surge") get the level instead of the change | **Open** |
+| A qualifier after the metric ("excluding iPhone", "on a non-GAAP basis", "guidance") is ignored | **Open** |
+| **Agent's final check.** Accepts loose rounding ("about $1 trillion" for $619 billion) and a number that matches another result than the one cited | **Open** |
+| A question back to the user can repeat an unsupported figure from the user's own question | **Open** |
+| Odd model replies (a NUL character, deeply nested JSON) stop the question with an error | **Open** |
+| **Plumbing.** `standard` could not be built for a second embedder | In the code |
+| Strict mode let two rewrite fallbacks through | In the code |
+| `.env.dev.example` set providers that overrode a filled-in URL | In the code: a contradiction now stops the start |
+| `standard` has no real token counts | Command in the code (`make token-counts`); not run yet |
+| `make gates` left out gate R1 | In the code |
+| MCP calls left no trace | In the code |
+
+## Open defects and limits
+
+| Item | Effect today |
+|---|---|
+| Quarterly cash-flow figures are filed as year-to-date totals | The lane declines, because subtracting one total from the next is not built |
+| Many chunks do not contain their table's "(in millions)" note | A true "$416,161 million" can be rejected: 27.8% of true scale statements in the engineer's measurement. The bare figure still passes. Possible improvement, not built: carry the note into the chunk |
+| The number check does not see the sign or direction of a figure, numbers written as words, or what a figure refers to | "Rose 5%" passes where the filing says "fell 5%" |
+| `all_words` keyword search needs every word of the question in one chunk | It returns rows for 4 of the 26 text questions; `any_words` for all 26 |
+| `cash_and_equivalents` is in the registry, but no question or agent action can reach it | "Cash and equivalents" is answered as not available |
+| Graph names are not merged | Google and Alphabet are two companies; a few parent companies are listed as competitors |
+| The old entry point `answer()` still sends text to Gemini without checking the numbers in the reply | Only for callers that choose it; `ask()` and the API do not use it |
+| The container cannot answer text questions yet | It gets 503 `not_ready` until a chunk set is built through the HTTP embedder, which needs a model server |
+| Database passwords are defaults written in the repository | Acceptable on this laptop only. Commit `741899d` publishes the port on 127.0.0.1 only, **but the running container is older and is still open to the network** (seen on 24 December). `make down` and `make up` apply it; the data is kept. See [the runbook](../production/04_runbook.md#8-before-this-leaves-the-laptop) |
+| Product growth cannot be calculated | The agent may repeat a growth rate that a filing states, but not work one out |
+
+## Waiting for the owner
+
+1. **Which Gemma model and size to host.** Without an LLM, no written-answer or agent row can be
+   measured beyond a few Gemini calls.
+2. **Whether to load fiscal 2023.** Without it, growth over several years cannot be answered.
+3. **Review the draft answer keys:** quotes for the 26 text questions, 74 route labels (the right
+   lane for each question), 14 multi-step questions. Four existing keys look wrong to the
+   engineer: F07, F08, F09 and F18. Question Q19's key is a rounded press-release figure
+   ($16,200 million; the lane computes $16,215 million).
+4. **Grade about 20 written answers by hand**, to calibrate the judge (the LLM that grades
+   answers), once written answers exist. Also spot-check the generated questions once they exist.
+5. **Check the four metric-registry rows added in R1:** cost of revenue and net income for
+   Caterpillar, cost of revenue for Walmart and for NVIDIA. They are marked `r1-auto` in
+   `fixtures/metric_mappings.yaml`. The other 18 rows still wait for your first review too.
+   Fifteen company and metric pairs have no annual figure under the registry's tag, so the lane
+   declines them; [numbers_engine.md](../production/lld/numbers_engine.md#2-the-metric-registry)
+   lists them. Some may need a row of their own (for example Caterpillar's equity).
+6. **Whether to build the year-to-date subtraction**, so that quarterly cash-flow items can be
+   answered.
+7. **What to do with graph questions F29 to F32.** The filings do not name those suppliers and
+   customers, so they cannot be answered from our data. With the graph on, the system abstains
+   (`no_links`), while the question bank expects a refusal.
+8. **The older gate items**, all in [m0_signoff_checklist.md](m0_signoff_checklist.md):
+   - gate 2: 20 spot checks, the Tiingo key, the staged press-release rows, and your
+     countersignature on the Johnson & Johnson restatement;
+   - gate 3: freeze the search baselines.
+9. **Push the branch and open a pull request.** None of the R1 commits is on `main`. The branch
+   also carries two older commits, `68cc0ea` and `03558ef`.
+10. **`CLAUDE.md` and the learning documents** still describe the older plan, L1 to L5.
+
+Also yours, from before R1: the `protect-main` rule on GitHub, and a position for the showcases,
+E2 and E3. The cloud plan (`cloud_migration/`) calls itself ADR-0024, a number already taken; it
+needs the next free one.
 
 ## Recent changes
 
-- **2026-12-24** — R1 build started, by agents, on `r1/target-design`. You allowed the
-  agents to make local commits without waiting. ADR-0025 written; roadmap and status
-  brought in line with it.
+- **2026-12-24**: R1 built by agents on `r1/target-design`; first five results rows; production
+  documents rewritten to match.
+- **2026-12-23**: new approach decided (ADR-0025): design, build, then the cloud step. Monitoring
+  dropped.
+- **2026-10-24**: order changed (ADR-0024, since superseded). A frontend learning site, Project
+  Explorer, was committed unfinished on its own branch `px1/sources-preview` and parked.
+- **2026-10-23**: I1 finished. Financial-statement notes measured (about 2,500 more chunks) and
+  left out (ADR-0023).
+- **2026-09-26 to 28**: code moved under `backend/` (ADR-0022), documents into three sections
+  (ADR-0019), UI proposals written in `frontend/docs/`.
+- **2026-08-16**: M0 gate green, 7 of 7.
 
-- **2026-12-23** — You changed the approach (ADR-0025): design first, then agents build,
-  then the cloud step, with evaluation continuing afterwards. R1 replaces the L1-to-L5
-  order; monitoring is dropped.
-
-- **2026-10-24** — Order changed (ADR-0024): M0 sign-off + B1, then L1–L5; README, demo,
-  E2 and E3 after L5. Pull-request workflow kept. Project Explorer Phase 1 committed
-  (unfinished, unreviewed) on its own branch `px1/sources-preview`; parked.
-
-- **2026-10-23** — I1 finished: Item 8 (financial-statement notes) measured at ~2,500 more
-  chunks (+35%); you chose not now — ADR-0023, future scope, revisit in L2. Ingestion LLD,
-  HLD §8 and the roadmap updated; I1 plan moved to `completed/`. Project Explorer Phase 1
-  (frontend) is half-built.
-
-- **2026-09-28** — I1: caption-fallback section boundaries fixed (11 filings rebuilt: JPM MD&A
-  now complete, DE/JPM runaway "Item 7A" gone, XOM contents list removed); new section audit
-  (gate 2 check 4b) passes on all 80 filings. Provisional fused recall@10 0.7115 → 0.6731, all
-  from F14, whose old hit came from mislabelled text — F14's answer key flagged for sign-off.
-
-- **2026-09-28** — Project Explorer delivery split into five reviewable phases at the
-  user's request. First preview: shared layout and one complete Sources lesson;
-  review before expanding. Planning only; no application code changed.
-- **2026-09-27** — [Project Explorer learning-website plan](../../frontend/docs/project_explorer_design.md)
-  added for review: source-to-answer lessons, worked examples, HLD/LLDs, and a complete
-  documentation/diagram library. Proposed as a static local site, separately from the
-  live interview demo; no application code changed and backend roadmap unchanged.
-- **2026-09-27** — UI review incorporated into a [reduced v1 proposal](../../frontend/docs/interview_ui_v1.md):
-  three simple pages, a curated J&J comparison, and video backup. Extended design retained
-  as reference; Streamlit preferred but framework choice remains open. Known numeric
-  answer defects documented in the answering LLD; application code unchanged.
-- **2026-09-26** — backend code, tests, database definitions, gates, and scripts moved
-  under `backend/`; UI design moved to `frontend/docs/`. Root commands/configuration and
-  shared datasets retained; path updates recorded in ADR-0022. No frontend implemented.
-- **2026-09-26** — [Interview UI design proposal](../../frontend/docs/interview_ui_design.md)
-  prepared for review: three core pages (Query & Evidence, Metrics & Evaluations,
-  Architecture with HLD/LLD) plus Data Explorer and Time Travel. No UI implemented;
-  stack and scope expansion remain proposed, and the roadmap order is unchanged.
-- **2026-09-26** — docs restructured into `docs/production`, `docs/learning_docs`,
-  `docs/implementation` (ADR-0019); `DECISIONS.md` became ADRs; the never-written corpus
-  selection decision recorded as ADR-0020.
-- 2026-09-17 — doc consolidation (ADR-0018); chunking eval and answer grading added to
-  the roadmap (ADR-0016, ADR-0017).
-- 2026-08-16 — M0 gate green (7/7).
-
-Full build history: `git log`, and the archived execution plan.
+Older history: `git log`.

@@ -1,7 +1,7 @@
 # Learning roadmap — beyond M0
 
 *This file says WHICH work is committed, in WHAT order, and what each step must deliver.
-**The current step is R1** (decided 2026-12-23,
+**The current step is R1: built, with a few items open** (decided 2026-12-23,
 [ADR-0025](../production/adr/ADR-0025-staged-text-lane-and-agent-lane.md)). An ADR
 (architecture decision record) is a short numbered note holding one decision and its
 reasons.*
@@ -18,7 +18,7 @@ superseded. How the system is built today: `docs/production/`. Original design i
 | Order | Step | Build | Done when |
 |---|---|---|---|
 | ✅ | **M0** (first working version), **E1** (branches and automatic checks), **I1** (ingestion quality) | Built | See [status.md](status.md) |
-| **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met |
+| **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met. Built on 2026-12-24; one box is open |
 | Next, from 26 December 2026 | **Cloud step** | Move the system to the cloud, a little at a time | Set in its own plan and ADR |
 | Continuing | **Evaluation runs** | Fill the results table, one row per configuration | Every planned row is measured |
 | Yours, any time | **M0 sign-off** | Check the answer key against the filings ([checklist](m0_signoff_checklist.md), 159 items) | Every item is ticked. Until then, scores stay provisional |
@@ -30,8 +30,9 @@ The short specification. The design is the authority on detail:
 | Document | What it holds |
 |---|---|
 | [R1_target_hld.md](current/R1_target_hld.md) | The approved high-level design (HLD): the parts and how they work together |
-| [R1_lld.md](current/R1_lld.md) | The low-level design (LLD): tables, function signatures and edge cases. *Being written as of 2026-12-24* |
-| [R1_build_plan.md](current/R1_build_plan.md) | The build plan. *Being written as of 2026-12-24* |
+| [R1_lld.md](current/R1_lld.md) | The low-level design (LLD): tables, function signatures and edge cases |
+| [R1_build_plan.md](current/R1_build_plan.md) | The build plan: who built what, and how it was checked |
+| [production/02_hld.md](../production/02_hld.md) | The system as it was built |
 
 **Goal.** Cover the main RAG concepts used in industry, each one built, measured and
 explainable by the owner, without weakening the finance guarantees. RAG
@@ -81,13 +82,18 @@ and the baseline row of the results table.
 
 ### Definition of done for R1
 
-What should exist on 26 December 2026 (HLD §20.3):
+What should exist on 26 December 2026 (HLD §20.3). State on 24 December; details in
+[status.md](status.md):
 
-- [ ] All lanes and stages, the API, tracing and configurations are built and pass the R1
-      gate. Anything cut follows the order above and is recorded.
-- [ ] The confirmed numbers-lane defects are fixed.
-- [ ] The chunk sets are built, if embedding time on the GPU server allows.
-- [ ] The results table has its layout ready. Rows are filled as runs complete.
+- [x] All lanes and stages, the API, tracing and configurations are built and pass the R1
+      gate. Anything cut follows the order above and is recorded. *Nothing was cut. The agent
+      and the written answers have run with stand-in models only.*
+- [x] The confirmed numbers-lane defects are fixed. *A later review found further
+      phrasings; status.md lists what is open.*
+- [ ] The chunk sets are built, if embedding time on the GPU server allows. *`standard` is
+      complete, `small` is unfinished, `parent_child` has not been started.*
+- [x] The results table has its layout ready. Rows are filled as runs complete. *5 of 17
+      configurations are measured, search only.*
 
 Two things are expected to be open on that date, and do not hold R1 back:
 

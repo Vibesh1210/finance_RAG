@@ -1,7 +1,17 @@
 # LLD · Data model
 
-Source of truth: `backend/db/migrations/001_core.sql`, `002_ingest.sql`, `003_metrics.sql`
-(applied in order by `store/migrate.py`, tracked by filename in `schema_migrations`).
+This low-level design (LLD) lists the database tables, what each column means, and the one rule for
+reading them "as of" a date: a row counts only if it was public by then.
+
+Everything is in one PostgreSQL 16 database with the extension pgvector, which stores and compares
+vectors. The source of truth is `backend/db/migrations/`: `001_core.sql`, `002_ingest.sql`,
+`003_metrics.sql`, `004_r1_chunk_sets_and_graph.sql`. `store/migrate.py` applies them in order and
+records each in `schema_migrations`. Migration 004 belongs to R1, the step that rebuilt the answering
+side; it only added things.
+
+Labels such as "U11" and "design §4.2" point into the original design in
+`docs/implementation/archive/`. An ADR is a short record of one decision ([list](../adr/README.md)).
+Counts are from 24 December 2026.
 
 ## 1. Entity map
 
@@ -12,10 +22,16 @@ Source of truth: `backend/db/migrations/001_core.sql`, `002_ingest.sql`, `003_me
             ├─< fiscal_calendars   (FY + Q1..Q4 per fiscal year — the only source of period dates)
             ├─< documents ─┬─< facts   (numbers; bitemporal; append-only)
             │              └─< chunks  (text; knowledge_time; tsvector; vector(1024))
+            ├─< parent_passages ─< chunks_…  (large passages; small chunks point to them)
+            ├─< graph_nodes ─< graph_links   (names and stated relationships; only 10 are ours)
             ├─< metric_mappings    (company_id NULL = default row)
             ├─< prices             (unadjusted daily closes)          [empty]
             └─< corporate_actions  (splits, dividends)                [empty]
+
+ chunk_sets ──► one chunk table per row: `chunks`, `chunks_small_…`, …
 ```
+
+`A ─< B` means: one row of A has many rows of B. `──►` means: the row names a table.
 
 ## 2. Tables
 
@@ -65,7 +81,7 @@ Indexes: `facts_asof_idx (company_id, concept, period_end, knowledge_time)`,
 
 **Append-only trigger** (`facts_append_only`, ADR-0005): DELETE always raises; UPDATE
 raises unless it sets `superseded_by` from NULL exactly once with every other column
-unchanged. TRUNCATE is banned from `backend/src/` by the Phase 1 lint.
+unchanged. Emptying the whole table at once is banned from `backend/src/` by a check in gate 1.
 
 Current: 41,175 rows, 405 supersession links, 0 preliminary rows.
 
@@ -84,6 +100,8 @@ FY label convention: a fiscal year is named for the calendar year it **ends** in
 
 ### chunks (design §4.5)
 
+The table of the chunk set `standard`. Every other set has a table of its own with the same columns.
+
 | Column | Meaning |
 |---|---|
 | `chunk_id` BIGSERIAL PK | |
@@ -94,18 +112,60 @@ FY label convention: a fiscal year is named for the calendar year it **ends** in
 | `text` | The chunk |
 | `tsv` | Generated: `to_tsvector('english', text)` — keyword search |
 | `embedding` vector(1024) | bge-m3, normalised — meaning search |
+| `token_count` | Exact tokens (R1). Empty for `standard` until `make token-counts` has run |
+| `sparse` sparsevec(250002) | Learned word weights (R1). Empty until added with `SPARSE=1` |
+| `parent_id` → `parent_passages` | Only in the set `parent_child` (R1) |
 
 Indexes: GIN on `tsv`; `chunks_asof_idx (company_id, knowledge_time)`; HNSW on
-`embedding` with `vector_cosine_ops`. Current: 7,033 rows, all embedded.
+`embedding` with `vector_cosine_ops`. `sparse` has no index and is searched row by row.
+Current: 7,037 rows, all embedded.
+
+### chunk_sets
+
+The register of chunk sets: one row for each pair of set name and embedder identity.
+
+| Column | Meaning |
+|---|---|
+| `name` | `standard`, `small`, `parent_child` |
+| `embedder_identity` | How the vectors were made: model, in-process or HTTP, token limit, normalised |
+| `table_name` | The table with the chunks: `chunks`, or `chunks_<name>_<8 characters of a hash of the identity>` |
+| `chunking_rule` | The rule as JSON: target size, overlap, how tokens were counted |
+| `has_sparse` | True once every chunk has word weights |
+| `status` | `building` or `complete`. Only a complete set can be searched |
+| `chunk_count`, `created_at`, `completed_at` | |
+
+**Why the identity is part of the key.** Vectors from two models, or from the same model served in two
+ways, must not be compared. A search asks for the set that fits its embedder and gets an error with the
+right command if there is none.
+
+**Why one table per set.** Each set then has its own vector index, and a search in one never has to
+filter out the others. `create_chunk_table()` makes the table.
+
+Current: `standard`, complete, 7,037 chunks, no word weights and no token counts yet. `small`, unfinished.
+
+### parent_passages
+
+The larger passages of the set `parent_child`: `parent_id`, `chunk_table`, `accession`, `company_id`,
+`doc_type`, `section`, `fiscal_context`, `knowledge_time`, `text`, `token_count`. Current: empty.
+
+### graph_nodes · graph_links
+
+The small relationship example ([graph_example.md](graph_example.md)).
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `graph_nodes` | `name`, `normalized_name` UNIQUE, `company_id` | `company_id` is set only for our ten companies |
+| `graph_links` | `source_node`, `relation`, `target_node`, `quote`, `accession`, `section`, `knowledge_time`, `extracted_by` | `relation` is `supplier_of`, `customer_of` or `competitor_of`. `quote` is the sentence from the filing. No figures are stored |
+
+Current: 117 nodes, 139 links.
 
 ### metric_mappings (design §6.2)
 
 `metric_key`, `company_id` (NULL = default), `us_gaap_tag` (**NULL = typed abstention**),
 `unit`, `comparable`, `provenance`, `verified_by`, `valid_from`. Unique: one default per
 metric; one override per (metric, company). Loaded (replace-all) from
-`fixtures/metric_mappings.yaml` by `metrics.seed_metric_mappings`. 12 metrics; overrides
-for AAPL/MSFT/JNJ revenue; JPM revenue `comparable=false`; JPM gross profit and cost of
-revenue NULL.
+`fixtures/metric_mappings.yaml` by `metrics.seed_metric_mappings`. 22 rows for 12 metrics; the
+full list is in [numbers_engine.md](numbers_engine.md#2-the-metric-registry).
 
 ### prices · corporate_actions (design §3.5, §4.7) — empty
 
@@ -143,6 +203,9 @@ as_of 2025-01-01 → sees B; A is hidden (its successor known) → $42,413M
 
 Chains compose: if C later supersedes B, each as-of sees exactly one of A/B/C.
 
+Chunks, parent passages and graph links have a `knowledge_time` too. They are never superseded, so for
+them the rule is only `knowledge_time <= T`. A date without a time means midnight UTC at its start.
+
 Writes: `insert_fact()` appends; `supersede(old, new)` sets the link after checking both
 rows describe the same fact (company, concept, axis, member, unit, period) and the new one
 is not known earlier.
@@ -152,6 +215,13 @@ is not known earlier.
 | Role | Rights | Used by |
 |---|---|---|
 | `usrag` | Owner | Migrations, ingestion, tests |
-| `usrag_ro` | `pg_read_all_data` — read everything, write nothing | Numbers engine and gate 5 (`db.connect_ro`) |
+| `usrag_ro` | `pg_read_all_data` — read everything, write nothing | Everything that answers: `ask()` in the API, the MCP server, the evaluation, gate 5 (`db.connect_ro`) |
 
-Connection strings: `DATABASE_URL` / `DATABASE_URL_RO` (defaults to localhost:5433).
+Connection strings: `DATABASE_URL` / `DATABASE_URL_RO` (defaults to localhost:5433). Both default
+passwords are written in the repository. They are for this laptop only; see
+[the runbook](../04_runbook.md#8-before-this-leaves-the-laptop).
+
+## 5. Tests that pin this
+
+`test_facts_asof.py` (as-of reads, append-only), `test_chunksets.py` (register, table names, vector
+formats), `test_fiscal.py` (calendars), `test_graph.py` (graph tables), gate 1.

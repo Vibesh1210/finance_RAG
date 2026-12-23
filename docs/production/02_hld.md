@@ -1,185 +1,577 @@
-# 02 · High-level design
+# 02 · High-level design, as built
 
-Repository layout (ADR-0022): `backend/` owns Python source, migrations, tests, gates,
-and scripts. `frontend/` owns the UI design and future browser code. Shared configuration,
-datasets, and this architecture documentation remain at the repository root. The UI is
-currently a design proposal; no frontend or HTTP adapter has been implemented.
+This document explains the whole system: its parts, how a question travels through them, and why it
+is built this way. A high-level design (HLD) stops at the level of parts and flows. For function
+signatures and exact rules, follow the links to the low-level designs (LLDs) in `lld/`.
 
-## 1. The system on one page
+It describes the code on branch `r1/target-design` on 24 December 2026. **R1** is the project step
+that rebuilt the answering side; its original plan is kept in
+[`R1_target_hld.md`](../implementation/current/R1_target_hld.md). Where that plan and this document
+differ, this document is right.
 
-Two pipelines share one database. The **offline pipeline** (ingestion) runs once, or when
-new filings appear, and fills the stores. The **online pipeline** (answering) runs per
-question and only reads.
+**Contents:** 1 The system in one page · 2 The ideas everything rests on · 3 Parts · 4 The router ·
+5 The numbers lane · 6 The text lane · 7 The agent lane · 8 The graph example · 9 Models ·
+10 Storage and the as-of rule · 11 Configurations and settings · 12 Ways in: API, container, MCP ·
+13 Traces · 14 Evaluation · 15 When something fails · 16 Security and compliance · 17 Limits ·
+18 Differences from the original designs
 
+---
+
+## 1. The system in one page
+
+The system answers questions about ten US companies from their SEC filings (the reports that listed
+companies must publish). Every answer names its source, and uses only what was public on a date the
+caller gives. This is **RAG**, retrieval-augmented generation: find the relevant source first, then
+answer from it.
+
+There are two halves that share one database. **Ingestion** runs rarely and fills the database.
+**Answering** runs for every question and only reads.
+
+```text
+ INGESTION (offline)                                ANSWERING (per question)
+
+ SEC filings                                        question + as-of date
+     │ 1                                                   │ 4
+     ▼                                                     ▼
+ download ──► raw files                                 ROUTER
+     │ 2                                        ┌──────────┼───────────┐
+     ├──► tagged numbers ─► facts               │ 5        │ 6         │ 7
+     │                        │                 ▼          ▼           ▼
+     └──► text ─► chunks ─► vectors          NUMBERS     TEXT        AGENT
+                      │ 3     │ 3             LANE       LANE         LANE
+                      ▼       ▼                 ▲ 8        ▲ 8         │ 9
+                 ┌───────────────────┐          │          │           │
+                 │    PostgreSQL     │──────────┴──────────┘◄──────────┘
+                 │   with pgvector   │                 │ 10
+                 └───────────────────┘                 ▼
+                                             answer + sources + trace
 ```
- OFFLINE — ingestion (backend/src/us_rag/ingest/)                     ONLINE — answering (backend/src/us_rag/query/)
- ─────────────────────────────────────────                    ──────────────────────────────────────
 
-  SEC EDGAR ──(rate-limited client)──┐                          question + as_of date
-                                     │                                   │
-          ┌──────────────────────────┼───────────────┐                   ▼
-          ▼                          ▼               ▼            ┌─────────────┐
-   companyfacts.json          10-K/10-Q HTML    8-K Ex-99.1       │   ROUTER    │ rules, no model
-   (tagged numbers)           (filing text)     (press release)   │ company +   │
-          │                          │               │            │ period first│
-          ▼                          ▼               ▼            └──────┬──────┘
-    facts load               sections → chunks   headline extract        │
-    + fiscal calendars        → embeddings       (LLM reads, human       │
-    + restatement links                           verifies) [pending]    │
-          │                          │               │         ┌─────────┼──────────┬──────────┐
-          ▼                          ▼               ▼         ▼         ▼          ▼          ▼
-   ┌─────────────────────────────────────────────────────┐  metric   narrative   refuse    clarify
-   │  PostgreSQL 16 + pgvector (one database)            │     │         │
-   │   facts · fiscal_calendars · metric_mappings        │◄────┘         │  read-only role
-   │   documents · companies/tickers/aliases             │               │  as_of filter in
-   │   chunks (text + tsvector + 1024-d vector)          │◄──────────────┘  every query
-   └─────────────────────────────────────────────────────┘
-                                                            metric  → exact value + citation → verifier
-   blobs/ (raw downloaded files, by accession, gitignored)  narrative → top passages → [Gemini, opt-in]
-                                                            → Answer(status, text, citations)
-```
+| Arrow | What moves along it |
+|---|---|
+| 1 | Filing documents, and the SEC's file of tagged numbers |
+| 2 | The same data, split into numbers and text |
+| 3 | Facts, text chunks (pieces of a filing) and their vectors, each with the time it became public |
+| 4 | The question and the **as-of date**: "answer as if today were this date" |
+| 5 | A question about a reported number |
+| 6 | A question about what a filing says |
+| 7 | A question that needs several steps (only when the agent is switched on) |
+| 8 | Rows from the database, already limited to the as-of date |
+| 9 | Calls to the other two lanes, used as tools |
+| 10 | The answer, its citations, and a **trace**: a record of everything that happened |
 
-## 2. The three ideas everything hangs on
+A **lane** is one complete way from question to answer. Besides the three lanes, the router can
+refuse a question or ask the user for a missing detail.
 
-1. **Two lanes.** Numbers are *looked up* (SQL over tagged XBRL facts). Words are
-   *searched* (hybrid search over chunks). A number never comes from text search or from
-   a model.
-2. **Two clocks.** Every fact and every chunk carries the period it describes *and* the
-   moment it became public (`knowledge_time` = SEC acceptance timestamp). Every read is
-   filtered to `knowledge_time <= as_of`.
-3. **One "no".** Anything the system can't answer exactly — unknown period, missing
-   mapping, ambiguous company, out-of-scope data — becomes a typed refusal or a
-   clarifying question, never a guess.
+**What works without a language model.** An LLM (large language model) is optional. Without one,
+the numbers lane works in full, the text lane returns the best passages with their sources, and the
+agent is off.
 
-## 3. Components
+---
 
-| Component | Code | Responsibility | LLD |
+## 2. The ideas everything rests on
+
+Financial questions punish the usual RAG mistakes: a wrong digit looks exactly like a right one.
+Five ideas guard against that, and each is enforced by code, not by asking a model nicely.
+
+1. **Numbers are looked up, words are searched.** A reported figure comes from a database of
+   tagged facts. It is never picked out of text by a model, and no model does arithmetic.
+2. **Two clocks.** Every fact and every chunk stores the period it describes and the moment it
+   became public. Every query is limited to what was public on the as-of date. Using later
+   information by mistake is called **look-ahead**.
+3. **Check, then answer.** A sentence written by a model is a draft. Code compares its numbers and
+   citations with the sources before anyone sees it. A draft that fails twice is thrown away.
+4. **"I don't know" is a real answer.** There are four outcomes: `answered`, `abstained` (tried,
+   but the sources do not support an answer), `refused` (out of scope) and `clarify` (a detail is
+   missing).
+5. **Every step can be swapped and measured.** Each step of the text lane has several versions. A
+   named configuration picks one version of each, so two approaches can be compared on the same
+   questions.
+
+---
+
+## 3. Parts
+
+Code paths are under `backend/src/us_rag/`.
+
+| Part | Code | Job | LLD |
 |---|---|---|---|
-| Security master | `entities.py`, `universe.py`, `store/seed.py` | Company / ticker / alias → one company, or "ambiguous" | [data_model](lld/data_model.md) |
-| Fiscal resolver | `fiscal.py` | "Q3 FY2025", "FY2024", "2024" → exact dates from `fiscal_calendars` | [data_model](lld/data_model.md) |
-| Units normaliser | `units.py` | Text quantities → exact Decimals; refuses when scale is unknown | [ingestion](lld/ingestion.md) |
-| Bitemporal store | `store/asof.py`, `backend/db/migrations/` | The as-of read rule; append-only writes | [data_model](lld/data_model.md) |
-| EDGAR client + backfill | `ingest/edgar.py`, `ingest/backfill.py` | Polite download of filings into `blobs/` + `documents` | [ingestion](lld/ingestion.md) |
-| Facts loader | `ingest/facts_load.py` | XBRL → `facts`, `fiscal_calendars`, restatement links | [ingestion](lld/ingestion.md) |
-| Narrative pipeline | `ingest/narrative.py` | HTML → sections → chunks → embeddings | [ingestion](lld/ingestion.md) |
-| Headline extractor (U13) | `ingest/headline.py` | Press-release revenue / net income / EPS, human-gated | [ingestion](lld/ingestion.md) |
-| Prices | `ingest/prices.py` | Tiingo daily prices + split/dividend table (not yet run) | [ingestion](lld/ingestion.md) |
-| Numbers engine | `query/metrics.py` | Metric registry, exact lookup, compare, series, derived values, Q4 | [numbers_engine](lld/numbers_engine.md) |
-| Retriever | `query/retrieve.py` | Dense + keyword search, RRF fusion, as-of pushdown | [retrieval](lld/retrieval.md) |
-| Router | `query/router.py` | Question → typed route + confidence + reason | [answering](lld/answering.md) |
-| Answer pipeline | `query/generate.py` | `answer()`: route → fetch → write → verify | [answering](lld/answering.md) |
-| Verifier | `query/verify.py` | Number/citation/comparability checks | [answering](lld/answering.md) |
-| Evaluation | `eval/`, `golden/`, `backend/gates/` | Test questions, retrieval metrics, look-ahead scan, phase gates | [03](03_evaluation_and_testing.md) |
+| Entry function | `query/ask.py` | The one way in: question in, answer and trace out | [answering](lld/answering.md) |
+| Router | `query/router.py` | Chooses the lane, finds the companies | [answering](lld/answering.md) |
+| Numbers lane | `query/numbers.py`, `query/metrics.py` | Exact figures, with sources | [numbers_engine](lld/numbers_engine.md) |
+| Text lane | `query/stages/` | Six stages from question to checked answer | [retrieval](lld/retrieval.md) (stages 1 to 4), [answering](lld/answering.md) (5 and 6) |
+| Agent lane | `agent/` | Plans several steps and calls the other lanes | [agent_lane](lld/agent_lane.md) |
+| Graph example | `graph/` | Who supplies, buys from or competes with whom | [graph_example](lld/graph_example.md) |
+| Model gateway | `models/` | The only code that talks to a model | [model_gateway](lld/model_gateway.md) |
+| API and MCP server | `serve/` | Ways in for other programs | [api_and_mcp](lld/api_and_mcp.md) |
+| Configurations, settings, traces | `configurations.py`, `settings.py`, `trace.py`, `prompts/` | What runs, where, and what happened | [configurations_and_tracing](lld/configurations_and_tracing.md) |
+| Evaluation | `eval/` | Runs question sets and writes the results table | [evaluation_harness](lld/evaluation_harness.md) |
+| Ingestion | `ingest/` | From the SEC into the database | [ingestion](lld/ingestion.md) |
+| Database | `store/`, `backend/db/migrations/` | Tables, the as-of rule, chunk sets | [data_model](lld/data_model.md) |
 
-## 4. Key flows
+`frontend/` holds UI proposals and an unfinished learning site. There is no user interface for
+asking questions yet.
 
-### 4.1 A number question
+---
 
-```
-"What was Apple's total net sales for fiscal year 2025?"   as_of = 2026-03-01
-  │
-  ├─ router.scan_entities ........ "Apple" → AAPL
-  ├─ router.classify ............. metric words + company + period → route = metric
-  ├─ generate.extract_metric_key . "net sales" → revenue
-  ├─ generate.extract_period ..... "fiscal year 2025" → FY2025
-  ├─ metrics.metric_value
-  │     ├─ fiscal.resolve ........ AAPL FY2025 → 2024-09-29 … 2025-09-27 (table lookup)
-  │     ├─ resolve_mapping ....... revenue + AAPL → RevenueFromContractWithCustomer…  (override beats default)
-  │     └─ AsOfContext.facts ..... rows known by as_of, not yet superseded → latest one
-  ├─ verify ...................... value / citation / comparability checks
-  └─ Answer: "AAPL's revenue for FY2025 was $416,161 million
-             [0000320193-25-000079 · FY2025 · as-of 2026-03-01]. This is sourced
-             information for decision support, not investment advice."
-```
+## 4. The router
 
-### 4.2 A text question
+The router decides which lane a question needs, and it does so with rules by default. Rules are
+free, instant and can be read line by line.
 
-```
-"What risks did Apple disclose about its supply chain?"    as_of = 2026-03-01
-  │
-  ├─ router ...................... narrative words → route = narrative
-  ├─ retrieve (company = AAPL)
-  │     ├─ dense leg ............. bge-m3 query vector, cosine, top-50, knowledge_time <= as_of
-  │     ├─ sparse leg ............ Postgres full-text rank, top-50, knowledge_time <= as_of
-  │     └─ RRF fusion ............ score = Σ 1/(60 + rank) → top-8 to the answer step
-  ├─ no model (default) → "Relevant disclosure is in Item 1A of … (as of …)"
-  │  Gemini (opt-in)   → prose over the top-6 passages, told to cite and add no numbers
-  └─ Answer: text + top-3 citations [accession · section]
-```
+It works in this order, and the first match wins:
 
-### 4.3 Refusals and clarifications
-
-```
-"What is Apple's CUSIP?"               → refused  (identifier not stored, U7)
-"What was Tesla's revenue in FY2025?"  → refused  (outside the 10 companies)
-"Which of Walmart's suppliers …?"      → refused  (relational/graph — not built)
-"What was Apple's Q3 2024 revenue?"    → clarify  (fiscal Q3 or calendar Q3?)
-"JPMorgan gross margin vs Apple?"      → clarify  (a bank has no gross margin)
+```text
+ question
+    │ find the companies by name or ticker
+    ▼
+ out of scope? ──yes──► REFUSE    CUSIP numbers, share prices, analysts' targets,
+    │ no                          earnings calls, figures by country, other companies
+    ▼
+ several steps? ─yes──► AGENT     only when the configuration has the agent on
+    │ no
+    ▼
+ about words? ───yes──► TEXT      risks, strategy, "what did they say about"
+    │ no
+    ▼
+ about links? ───yes──► GRAPH     refused unless the graph is on
+    │ no
+    ▼
+ ambiguous? ─────yes──► CLARIFY   "Q3 2024": fiscal or calendar?
+    │ no
+    ▼
+ one product or  yes──► TEXT      "iPhone revenue": we hold company totals only
+ segment? ───────┘
+    │ no
+    ▼
+ a metric and a  yes──► NUMBERS
+ company? ───────┘
+    │ no
+    ▼
+ TEXT (or AGENT, when it is on)
 ```
 
-### 4.4 Ingestion, end to end
+The arrows carry the question itself; the only things added are the companies found and the reason
+for the choice, which goes into the trace.
 
+- **Products and segments.** The facts table holds whole-company figures. "Apple's iPhone revenue"
+  must therefore never be answered with Apple's total, so it goes to the filing text. The same
+  happens with a metric that has an unknown qualifier, such as "adjusted operating income".
+- **With the graph on**, clear relationship questions ("Who are Apple's competitors?") are
+  recognised early, before the rule about companies we do not cover.
+- **A second version, `model`,** asks an LLM for the lane. Companies are still found by code. A
+  reply that cannot be used falls back to the rules. It has not been measured.
+
+---
+
+## 5. The numbers lane
+
+This lane answers "What was X's revenue in fiscal 2025?" with an exact value and its filing. No
+model is involved at any point.
+
+```text
+ question ──1──► metrics and periods named ──2──► dates of each period
+                                                        │ 3
+ answer ◄──5── checked value + filing ◄──4── facts public on the as-of date
 ```
-backfill ──► documents + blobs/ ──► facts_load ──► facts, fiscal_calendars, supersession links
-                                 └─► narrative ──► chunks ──► embed_missing ──► chunks.embedding
-                                 └─► headline extract ──► fixtures/u13_staged.json ──[human verifies]──► facts (preliminary)
-prices (Tiingo) ──► prices, corporate_actions            [not yet run]
+
+| Arrow | What moves along it |
+|---|---|
+| 1 | The words of the question; every metric and every period it names is read |
+| 2 | Labels such as `Q3 FY2025` |
+| 3 | Exact start and end dates, looked up in a calendar table, never calculated |
+| 4 | The matching fact, found through the **metric registry** (a reviewed list saying which SEC tag means "revenue" for which company) |
+| 5 | The value formatted by code, with its citation |
+
+The rules that matter most:
+
+- **Every metric and period named gets an answer** or a plain reason why it has none. None is left
+  out in silence.
+- **A fourth quarter is calculated by code** as the year minus three quarters, because companies
+  do not file it. It cites all four inputs.
+- **Gross margin is calculated by code** and cites both inputs.
+- **Growth and other calculations are not done here.** With the agent available, the question goes
+  there. With `today`, the lane abstains with the reason `needs_calculation`. If the configuration
+  has the agent on but there is no LLM, the text lane shows passages instead.
+- **A year-to-date total is never shown as a quarter.** Companies file quarterly cash flow as
+  totals since the start of the year, so most quarterly cash-flow questions are declined.
+- **A bank has no gross profit.** For JPMorgan the registry says so, and the lane declines.
+
+---
+
+## 6. The text lane
+
+This lane answers from the words of the filings, in six stages. Each stage has a fixed input and
+output, so one version can be replaced without touching the others.
+
+```text
+ question
+    │ 1
+    ▼
+ 1 REWRITE ──2──► 2 SEARCH ──3──► 3 RERANK ──4──► 4 CONTEXT
+                                                      │ 5
+                                                      ▼
+ answer ◄──7── 6 CHECK ◄──────────6────────────── 5 GENERATE
+                  │                                   ▲
+                  └──8── reasons, one more try ───────┘
 ```
 
-## 5. Storage
+| Arrow | What moves along it |
+|---|---|
+| 1 | The question, the as-of date and the companies found by the router |
+| 2 | One or more search queries |
+| 3 | Up to 20 candidate chunks, best first |
+| 4 | The same candidates, possibly in a better order |
+| 5 | The passages for the answer: whole chunks, at most 8, within a budget of 6,000 tokens (a token is a piece of a word). In practice the budget is the limit: 6 or 7 passages for most questions |
+| 6 | A draft whose sentences carry labels such as `[p2]` |
+| 7 | A draft that passed, with labels replaced by real sources |
+| 8 | What was wrong with the draft. A second failure ends in `abstained` |
 
-- **PostgreSQL 16 + pgvector** in Docker (`pgvector/pgvector:pg16`, host port 5433 —
-  ADR-0002). One database holds everything: facts, calendars, registry, documents, chunks,
-  their full-text index (GIN on `tsv`) and vector index (HNSW, cosine).
-- **Blob store:** `blobs/<TICKER>/<accession>/…` on local disk, gitignored, ~477 MB.
-  Raw files are never modified; everything can be rebuilt from them.
-- **Fixtures:** frozen, committed inputs for offline checks (`fixtures/`), and the
-  answer keys (`golden/`).
+**The versions of each stage.** The first one is the default.
 
-Full schema: [lld/data_model.md](lld/data_model.md).
+| Stage | Versions | What they do |
+|---|---|---|
+| 1 Rewrite | `off` | Search with the question as it is |
+| | `multi_query` | Also search with up to three paraphrases written by an LLM |
+| | `hyde` | Also search with an imagined answer written by an LLM (HyDE: hypothetical document embeddings) |
+| | `decompose` | One search per company named, when there are two or more; needs no LLM |
+| 2 Search | meaning `on` | Compare vectors: finds text with a similar meaning |
+| | keyword `all_words` | Chunks containing every word of the question |
+| | keyword `any_words` | Chunks containing some of the words, those with most first |
+| | keyword `learned_sparse` | Word weights produced by the embedding model |
+| 3 Rerank | `off` | Keep the order |
+| | `cross_encoder` | A second model reads question and chunk together and scores the pair |
+| 4 Context | `top_results` | The best chunks that fit |
+| | `parent_expansion` | Search small chunks, hand on the larger passage around each |
+| | `dedup` | Drop a chunk that repeats one already kept |
+| 5 Generate | `written` | An LLM writes the answer |
+| | `passages` | No LLM; the best passages are the answer |
+| 6 Check | `standard` | Code checks citations and numbers |
+| | `with_groundedness` | Then an LLM checks that a passage supports each claim |
 
-## 6. External services
+**How two search lists become one.** Meaning search and keyword search give scores that cannot be
+compared. Reciprocal rank fusion (RRF) uses only positions: a chunk earns 1 / (60 + position) from
+each list, and the sums decide the order.
 
-| Service | Used for | Called when | Key |
+**What the check guarantees, and what it does not.** Every number in the answer must stand in a
+passage that the answer cites, with the same digits. If the answer says "million", the passage must
+say so too, beside the number or in the note of its table. Every citation must point to a supplied
+passage. The check does **not** see whether a figure rose or fell, a number written as a word, or
+what a figure refers to. Those need the optional LLM check, or a careful reader.
+
+---
+
+## 7. The agent lane
+
+Some questions need several steps: "How fast did NVIDIA's revenue grow, and why?" In this lane an
+LLM chooses the steps and our code carries them out. It is off by default.
+
+```text
+              ┌──────────────2── one action ──────────────┐
+              │                                           ▼
+ question ─1─► LLM                                     OUR CODE ──3──► numbers lane
+              ▲                                           │            text search
+              │                                           │            exact arithmetic
+              └──────4── results with IDs: r1, p1 ────────┘
+              │
+              └──5── "finish" ──► CHECK ──6──► answer
+```
+
+| Arrow | What moves along it |
+|---|---|
+| 1 | The question, the list of tools and the companies covered |
+| 2 | One small JSON object, for example "look up revenue, NVDA, FY2025" |
+| 3 | The call, with the as-of date added by code. The LLM cannot set or change it |
+| 4 | Results. A number is `r1`, `r2`; a passage is `p1`, `p2` |
+| 5 | A final text that cites those IDs |
+| 6 | The text with real sources, if every number in it matches a result |
+
+- **The LLM never calculates.** It asks for "percent change from r1 to r2" and gets the result.
+  It cannot type a number into a calculation, only result IDs.
+- **It is bounded.** Six steps by default. Then it stops and says what it found.
+- **A question about one product or segment gets no metric tools,** because those return company
+  totals. The agent must use the filing text for such a figure.
+- **It uses the same number reader as the text lane.** Exact results may be rounded ("$130.5
+  billion"); numbers taken from a passage may not.
+- **We wrote the loop ourselves,** in plain Python with our own JSON format, so that every line can
+  be explained and any LLM that writes JSON will do.
+
+---
+
+## 8. The graph example
+
+A graph stores companies as points and relationships as lines between them. This small example
+answers "Which competitors does Caterpillar name?" by following stored links. It is off by default.
+
+```text
+ filing passage ─1─► LLM proposes links ─2─► code checks the quote ─3─► nodes and links
+                                                                             │ 4
+ answer with quotes ◄──────────5── follow links public on the date ◄─────────┘
+```
+
+| Arrow | What moves along it |
+|---|---|
+| 1 | A passage that seems to name other companies |
+| 2 | Proposed links: a relation, names, and the sentence that states it |
+| 3 | Only links whose sentence stands in the passage word for word and names the company |
+| 4 | Links already public on the as-of date |
+| 5 | Names, the quoted sentences and their filings, put together by code without an LLM |
+
+It holds 139 links between 117 companies, taken from 11 passages of 7 filings: 125 competitor links
+and 14 supplier links. A quote containing money or percentages is rejected, so the graph holds no
+figures. **It cannot answer the question bank's four graph questions** (F29 to F32), because the
+filings do not name those suppliers and customers. That is the finding of this example: a graph is
+only as good as what the documents state.
+
+---
+
+## 9. Models
+
+Up to four models have a role, and only the first is needed for text questions.
+
+| Role | Model | Job | State |
 |---|---|---|---|
-| SEC EDGAR (data.sec.gov, sec.gov) | Filings, submissions index, companyfacts | Ingestion only | none (User-Agent with email required) |
-| Gemini API (free tier) | Press-release extraction; optional prose answers | Ingestion (U13); answers only if `generate_fn=gemini_generate` | `GEMINI_API_KEY` |
-| Tiingo | Daily prices, split/dividend factors | Price backfill (not yet run) | `TIINGO_API_KEY` (empty) |
-| Hugging Face (model download) | `BAAI/bge-m3` weights, first use only | First embedding call | none |
+| Embedder | bge-m3 | Turns text into vectors (lists of 1,024 numbers), so that similar meanings lie close together | Works in this process |
+| Reranker | bge-reranker-v2-m3 | Scores a question and a chunk read together | Works in this process |
+| Working LLM | Gemma planned, size not chosen | Writes, rewrites, plans | Not hosted yet |
+| Judge | Gemini | Grades written answers during evaluation | Client works; no answers to grade yet |
 
-Gates and tests never call any of these (the bge-m3 model runs locally).
+All model calls go through one **gateway** (`models/`). The rest of the code does not know whether
+a model runs in the same process or on a server. The plan is to run the first three on a GPU server
+and reach them over HTTP. The HTTP clients are built and tested against a fake server, but **have
+not met a real one**.
 
-## 7. Security and compliance
+```text
+                     ┌─ in this process ─► bge-m3, bge-reranker-v2-m3   (works today)
+ our code ─1─► GATEWAY
+                     ├─ HTTP ─2─► embedder :8001, reranker :8002, LLM :8003   (not tried for real)
+                     └─ Google's service ─2─► Gemini   (judge; or LLM, if chosen)
+```
 
-- **Not investment advice:** posture line on every answered response (`generate.POSTURE`).
-- **EDGAR fair access:** hard-coded 8 req/s pacing under the SEC's 10 req/s cap, measured
-  by a sliding-window counter; the client refuses to start without a contact email.
-- **Licensing:** CUSIP/ISIN deliberately not stored (licensed identifiers); vendor price
-  data not redistributed; no scraping of transcript sites.
-- **Secrets:** `.env` is gitignored; `.env.example` lists the keys.
-- **Least privilege:** the numbers path runs as `usrag_ro` (read-only). Note: text
-  retrieval in `answer()` uses whatever connection the caller passes; gate 5 passes a
-  read-only one.
+Arrows: 1 texts or a prompt, always through the same interface; 2 the same content, sent to another
+program. The settings decide which branch is used.
 
-## 8. Where the build differs from the original design
+Whether a model answers is checked when someone asks `GET /health` and before each evaluation run.
+Starting the API does not check it.
 
-The original design (`docs/implementation/archive/design_us.md`) remains the statement of
-intent. The table below is the complete list of material differences in what is built.
+Three rules shape this part:
 
-| Area | Original design | As built | Why |
+- **An embedder has an identity**, made of its name, how it runs and its input limit. Vectors from
+  two identities are never compared.
+- **Only one process may hold a real model** on the laptop, which has 8 GB of memory. A lock file
+  makes a second one wait.
+- **A Gemini key alone never makes Gemini the working LLM,** because that would send filing text to
+  an outside service without anyone choosing it.
+
+Learned word weights (`learned_sparse`) come only from the embedder in this process. The HTTP
+embedder does not offer them yet.
+
+---
+
+## 10. Storage and the as-of rule
+
+One PostgreSQL 16 database holds everything, including the vectors, through the extension pgvector.
+One store means that the date filter, the company filter and the vector search are one query.
+
+| Content | Table |
+|---|---|
+| Filings, with the exact time each became public | `documents` |
+| Tagged numbers, append-only | `facts` |
+| Fiscal periods of each company | `fiscal_calendars` |
+| Which tag means which metric | `metric_mappings` |
+| Pieces of text with vectors | `chunks`, and one table per further chunk set |
+| The list of chunk sets | `chunk_sets` |
+| Larger passages around small chunks | `parent_passages` |
+| The graph | `graph_nodes`, `graph_links` |
+
+**Chunk sets.** A chunk set is all filings cut in one particular way. Three are defined:
+
+| Set | Chunk size | State on 24 December 2026 |
+|---|---|---|
+| `standard` | About 800 tokens | Complete: 7,037 chunks |
+| `small` | 400 tokens | Started: 499 chunks of Apple only |
+| `parent_child` | 200 tokens, inside parents of 1,000 | Not started |
+
+Each set is registered under its name **and** the identity of the embedder that made its vectors.
+Search refuses a set that is unfinished or was made by another embedder.
+
+**The as-of rule.** A row is visible on a date only if it was public by then, and, for a fact, if
+no later correction was public yet. Example: Johnson & Johnson's revenue for the first half of 2023
+is $50,276 million on 1 January 2024, and $42,413 million a year later, after a restatement. The
+filter is part of every SQL query, so a later chunk is never found and then removed; it is never
+found at all.
+
+Raw files stay on disk in `blobs/`, so everything can be rebuilt.
+
+---
+
+## 11. Configurations and settings
+
+Two kinds of choice are kept apart, because they change for different reasons.
+
+| | Configuration | Setting |
+|---|---|---|
+| Question it answers | Which version of each step runs? | Where are things, and how strong is this machine? |
+| File | `configurations.yaml` | `.env.dev` |
+| Same on laptop and cloud? | Yes | No |
+| Example | `rerank: cross_encoder` | `RERANK_URL=http://localhost:8002` |
+
+There are 17 configurations. Every one except the baseline is a parent plus **exactly one change**,
+and a test enforces that. If a result differs, there is only one possible cause.
+
+The baseline is called `today`. It means "the same **search** as before R1", not "the same system".
+Some R1 behaviour applies in every configuration: product questions go to the text, the numbers lane
+is fixed, passages are whole instead of cut at 1,500 characters, written answers are always checked,
+and a Gemini key no longer switches writing on.
+
+`today` stays the default until measurements justify something else.
+
+---
+
+## 12. Ways in
+
+| Way in | For | Start |
+|---|---|---|
+| Python: `ask(conn, question, as_of=…)` | Tests, evaluation, scripts | |
+| HTTP API: `POST /query`, `GET /health` | Other programs | `make serve` |
+| Container | The same API, packaged | `docker compose --profile api up -d --build --wait` |
+| MCP server: five tools | Other LLM applications. MCP (Model Context Protocol) is a standard way to offer them tools | `make mcp` |
+
+- `as_of` is required everywhere. There is no default date, because a silent default would hide
+  look-ahead.
+- All four outcomes, refusals included, are HTTP 200. A missing model, chunk set or database is
+  503 and says which.
+- The API has no login. It listens on this machine only.
+- The container has no embedding model inside. Until a chunk set is built through the HTTP
+  embedder, it answers number questions, and text questions get 503 `not_ready`.
+- The older function `answer()` in `query/generate.py` is still there, because gate 5 (the check of
+  the first working version) uses it. New code uses `ask()`.
+
+---
+
+## 13. Traces
+
+Every question asked through `ask()` leaves one line of JSON in `traces/`. It records the
+configuration, the code version, the models, the lane and the reason for it, the input and output
+of each stage, every LLM call, every check and every fallback, with times.
+
+With it, "why did it say that?" is answered by reading, not by guessing or running again. Search
+scores can also be computed from it. Keys are never recorded; questions are, so the folder is not
+committed.
+
+---
+
+## 14. Evaluation
+
+Evaluation runs a set of questions with known answers through a configuration and adds one row to a
+results table. Each row is compared with its parent, question by question.
+
+```text
+ question set ─1─► runner ─2─► ask() or search only ─3─► scores ─4─► results table ─5─► report
+```
+
+Arrows: 1 questions with their as-of dates; 2 one question and one configuration; 3 the answer and
+its trace; 4 averages with the number of questions behind them; 5 a page for the reader.
+
+**What is measured so far:** search only, five configurations, 26 questions. Recall@10 (the share of
+right sections among the ten best) is 0.67 for `today`, 0.63 for `meaning_only`, and 0.67 for the
+other three. These scores are **provisional**, because the owner has not confirmed the answer keys.
+**No difference between rows passes the significance test**, so no technique can be called better
+yet. Written answers are not measured. Details:
+[03_evaluation_and_testing.md](03_evaluation_and_testing.md).
+
+---
+
+## 15. When something fails
+
+The rule is: do less, say so, and never pretend. A **fallback** is a planned lesser answer, and each
+one is written into the trace.
+
+| What is down | What the user gets |
+|---|---|
+| Working LLM | Numbers in full; text questions answered with passages, reason `no_llm` |
+| Reranker | The order from search, noted in the trace |
+| Model router | The rules |
+| LLM while the agent works | The text lane, reason `agent_unavailable` |
+| Embedder | An error for text questions, naming the model. Numbers still work |
+| Chunk set missing or unfinished | An error with the command that builds it |
+| Database | An error |
+
+There is no switch to keyword-only search when the embedder is down. The answers would look normal
+and be worse.
+
+During evaluation the system runs in **strict** mode: every fallback is an error. Otherwise a row
+could silently measure something else than its name says.
+
+---
+
+## 16. Security and compliance
+
+- **Not investment advice.** Every answered response ends with that statement.
+- **Look-ahead, reviewed on 24 December 2026.** No leak was found. Every search statement carries the
+  date filter in its SQL, and no way was found for the agent, the API or the MCP server to move the
+  date.
+- **Read-only answering.** The API and the evaluation use a database role that cannot write.
+- **Default passwords: fine on a laptop, not beyond it.** The read-only role's password is written in
+  a migration, in `db.py` and in `docker-compose.yml`; the owner's is in `docker-compose.yml` and
+  `db.py`. The database port is published to this machine only. What to change before the system
+  leaves the laptop is in the [runbook](04_runbook.md#8-before-this-leaves-the-laptop).
+- **Filing text is data, not instructions.** Every prompt says so, passages are marked as quoted
+  material, and an LLM reply is never run as code. The as-of date and the arithmetic stay outside
+  the LLM's reach whatever a filing says.
+- **Keys** live in `.env` and `.env.dev`, which are never committed. They are left out of traces,
+  errors and API replies. API messages also hide addresses and file paths.
+- **SEC fair access.** The download client stays below the SEC's ten requests per second and always
+  identifies itself.
+- **Licences.** CUSIP and ISIN identifiers are not stored.
+
+---
+
+## 17. Limits
+
+| Limit | Consequence |
+|---|---|
+| Two fiscal years, ten companies | Growth over several years cannot be answered |
+| Company totals only | Product and segment figures come from text, not from tagged facts |
+| Quarterly cash flow is not derived | Most such questions are declined |
+| Many chunks lack their table's "(in millions)" note | A correct "$416,161 million" can be rejected; the bare figure passes |
+| `all_words` keyword search is strict | It finds rows for 4 of the 26 text questions |
+| Hybrid questions, needing number and text | Only the text lane runs, unless the agent is on |
+| Financial-statement notes are not loaded | Questions about accounting details may find nothing |
+| No prices, no analyst estimates, no call transcripts | Refused |
+| One machine, no login, no cache, no queue | Not ready for many users |
+
+---
+
+## 18. Differences from the original designs
+
+The first design (`docs/implementation/archive/design_us.md`) and the R1 design are kept as records
+of intent.
+
+**From the R1 target design**
+
+| Area | Planned | Built | Why |
 |---|---|---|---|
-| Router | LLM classifier (§6.0) | Keyword/pattern rules | ADR-0014 |
-| LLM provider | Anthropic Claude (§4.1) | Gemini free tier | ADR-0008 |
-| Metric/period extraction | LLM binds template parameters (§6.2) | Keyword tables + regex in `generate.py` | Follows from ADR-0014 |
-| Answer checking | Verifier extracts numbers from the model's draft; mismatch → regenerate once → abstain (§6.4) | Number answers are filled in by code, so no model touches them; `verify()` re-checks the executor's own value. No regenerate loop. Numbers inside Gemini prose are **not** checked | Simpler, but see the gap below |
-| Text answers | LLM writes the answer | Off by default: returns pointers to the passages; Gemini is opt-in | Offline gates (fixtures-only rule) |
-| `hybrid` route | Runs both lanes and merges | Goes to the text lane only | Not yet built |
-| Segment numbers | Exact from XBRL dimensions (§3.2) | Not loaded; segment questions go to text search | ADR-0013 |
-| Sections extracted | Items 1, 1A, 7, 7A **and Item 8 notes** (§3) | Items 1, 1A, 7, 7A only; financial-statement notes not chunked | ADR-0023 |
-| Preliminary (8-K) figures | Loaded as `preliminary` rows | 63 rows staged (AAPL, CAT, COST); none loaded until human verification | U13, ADR-0005 |
-| Prices / split adjustment | `price()` template (§6.2) | Tables empty; price questions refused | No Tiingo key |
-| Chunk size | ≤ ~800 tokens (§4.5) | Token count is estimated (chars/4); real chunks reach 1,634 tokens | Measured in L2 (ADR-0016) |
+| Later rows of the results table | Built on the reranker row | All built on `today` | The reranker is the slowest step; every row would wait for it |
+| Parent-child comparison | Against small chunks | An extra row, `child_chunks` | Otherwise two things change at once |
+| Models | On a GPU server | In this process so far; HTTP clients ready | The server was not reachable |
+| Dropping repeated chunks | By word overlap | Overlap of at least 80% **and** every number also in the kept chunk | Two years of the same table look alike but hold different figures. Overlap alone would have dropped 20,539 pairs; the rule drops 4,545 |
+| Number check | The digits must match | Digits and scale word must match; a reply cut off by the length limit fails | "$416,161 billion" against a table in millions passed before |
+| Model servers checked | When the program starts | On `GET /health` and before each evaluation run | Exact numbers still work without any model |
+| Trace of an exact number | With the SQL query used | The result, and the name of the fixed lookup with its arguments | The SQL never depends on the question, so the name is enough to run it again |
+| Agent on product questions | Not foreseen | Metric tools withheld | They hold company totals only |
+| Graph questions F29 to F32 | Expected to be answerable | Not answerable from the filings | The filings do not name those companies |
+| Cost of LLM calls | In the trace | Tokens in the trace, cost in the report | Prices change |
 
-**Known gap to close in L1:** prose written by Gemini can contain numbers that nothing
-verifies. The prompt forbids it, but no code checks it. L1's answer grading measures
-faithfulness; a numeric check on prose is a candidate addition.
+**From the first design**
+
+| Area | Planned | Built | Decision |
+|---|---|---|---|
+| Router | LLM | Rules by default; LLM as an option | ADR-0014 |
+| Segment figures | From tagged data | From filing text | ADR-0013 |
+| Financial-statement notes | Indexed | Left out | ADR-0023 |
+| Prices | Loaded | Tables empty | No Tiingo key |
+| Press-release figures | Loaded as preliminary | 63 rows wait for a human check | ADR-0005 |
+
+An ADR (architecture decision record) is a short note with one decision and its reasons; see
+[adr/](adr/README.md).

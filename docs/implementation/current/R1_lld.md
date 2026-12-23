@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Skeleton built and tested; versions marked "stub" are being built |
+| **Status** | Built. This was the design the engineers worked from; it is corrected where the code came out differently. The description of the finished system, one file per component, is in [`docs/production/lld/`](../../production/lld/) |
 | **Date** | 24 December 2026 |
 | **Implements** | [`R1_target_hld.md`](R1_target_hld.md) (the "HLD": what is built and why) |
 | **Work split** | [`R1_build_plan.md`](R1_build_plan.md) (who builds what, and how it is checked) |
@@ -20,7 +20,7 @@ An HLD says what the parts are. An LLD (low-level design, this document) fixes t
               │                                                        │
               ▼                                                        ▼
    ask()  query/ask.py                                     answer()  query/generate.py
-   settings + configuration + models + trace               unchanged since M0
+   settings + configuration + models + trace               same text path as in M0
               │                                                        │
               ▼                                                        │
        router  query/router.py ◄───────────────────────────────────────┤
@@ -58,21 +58,21 @@ All paths are under `backend/src/us_rag/` unless they start with a slash, which 
 | Entry function | `query/ask.py`, `query/types.py` | Complete |
 | Settings | `settings.py`, `env.py`, `/.env.dev.example` | Complete |
 | Configurations | `configurations.py`, `/configurations.yaml` | Complete |
-| Model gateway | `models/` | Interfaces, stand-ins, in-process embedder complete; five clients stubbed |
+| Model gateway | `models/` | Complete. The HTTP clients have not yet run against real servers |
 | Trace, prompts | `trace.py`, `prompts/` | Complete |
-| Stages | `query/stages/` | Runner complete; versions as listed in section 8 |
+| Stages | `query/stages/` | Complete |
 | Reading numbers in text | `query/numbers_in_text.py` | Complete |
 | Token counts | `tokens.py` | Complete |
-| Router, numbers lane | `query/router.py`, `query/numbers.py`, `query/metrics.py` | Work as in M0; R1 additions stubbed |
-| Agent | `agent/` | Types complete; rest stubbed |
-| Chunk sets | `store/chunksets.py` (register), `ingest/chunksets.py` (building) | Register complete; building stubbed |
-| API and MCP | `serve/` | Request and response shapes complete; rest stubbed |
-| Evaluation | `eval/results.py`, `question_sets.py`, `scoring.py`, `judge.py`, `runner.py`, `generate_questions.py` | Results row complete; rest stubbed |
-| Graph | `graph/` | Stubbed |
+| Router, numbers lane | `query/router.py`, `query/numbers.py`, `query/metrics.py` | Complete |
+| Agent | `agent/` | Complete. Not yet run with a real LLM |
+| Chunk sets | `store/chunksets.py` (register), `ingest/chunksets.py` (building) | Complete |
+| API and MCP | `serve/` | Complete; shared parts in `serve/common.py` |
+| Evaluation | `eval/results.py`, `question_sets.py`, `scoring.py`, `judge.py`, `runner.py`, `generate_questions.py` | Complete |
+| Graph | `graph/` | Complete |
 | Database | `/backend/db/migrations/004_r1_chunk_sets_and_graph.sql` | Applied |
-| Gate | `/backend/gates/r1.py` | Runs; grows with each finished version |
+| Gate | `/backend/gates/r1.py` | Complete |
 
-A stub raises `NotImplementedError` and its docstring is the specification. The pipeline never catches that error, so an unfinished version cannot pass unnoticed as a fallback.
+During the build, each unfinished function raised `NotImplementedError`, which the pipeline never catches, so it could not pass unnoticed as a fallback. None is left.
 
 ---
 
@@ -99,7 +99,8 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 | `reason` | Set when |
 |---|---|
 | `None` | A complete answer |
-| `no_llm` | No LLM: the answer is the best passages |
+| `no_llm` | No LLM: the answer is the best passages. `passages_only` gives it too, even when there is an LLM |
+| `needs_calculation` | Growth or a difference was asked, and the agent is off |
 | `no_passages` | Nothing was found for that date |
 | `not_in_sources` | The LLM said the passages do not contain the answer |
 | `check_failed: <kinds>` | The answer failed its check twice |
@@ -117,7 +118,7 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 - Callers pass a read-only connection (`db.connect_ro()`).
 - `search_only` finds the companies with the router and then runs stages 1 to 4, whatever lane the question belongs to. It lets search be scored without an answering LLM.
 
-**How `answer()` relates to `ask()`.** `answer()` stays as the M0 entry point, because gate 5 and earlier callers depend on it. It does not call `ask()`. They share the router and the numbers lane, so a defect in the numbers lane is fixed once for both. `query/generate.py` gets no further changes. Its old text answer goes away when gate 5 moves to `ask()`, which is after R1.
+**How `answer()` relates to `ask()`.** `answer()` stays as the M0 entry point, because gate 5 and earlier callers depend on it. It does not call `ask()`. They share the router and the numbers lane, and both of those changed in R1, so a fix helps both. Only its text path is still that of M0; numbers in a text answer from that path are not checked. That path goes away when gate 5 moves to `ask()`, which is after R1.
 
 ---
 
@@ -129,14 +130,14 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 |---|---|
 | Embedder | `EMBED_PROVIDER` (`in_process`; or `http`), `EMBED_URL`, `EMBED_MODEL` (`BAAI/bge-m3`), `US_RAG_EMBED_MAXLEN` (2048), `US_RAG_EMBED_DEVICE` (`cpu`), `US_RAG_EMBED_BATCH` (8), `EMBED_TIMEOUT_SECONDS` (30) |
 | Reranker | `RERANK_PROVIDER` (`none`; or `in_process`, `http`), `RERANK_URL`, `RERANK_MODEL` (`BAAI/bge-reranker-v2-m3`), `RERANK_MAX_TOKENS` (2048), `RERANK_DEVICE` (`cpu`), `RERANK_BATCH` (4), `RERANK_TIMEOUT_SECONDS` (60) |
-| Working LLM | `LLM_PROVIDER` (`none`; or `openai_compatible`, `gemini`), `LLM_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_TIMEOUT_SECONDS` (120), `LLM_MAX_OUTPUT_TOKENS` (1024) |
+| Working LLM | `LLM_PROVIDER` (`none`; or `openai_compatible`, `gemini`), `LLM_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_TIMEOUT_SECONDS` (120), `LLM_MAX_OUTPUT_TOKENS` (1024), `LLM_PRICE_PROMPT_PER_MILLION` and `LLM_PRICE_COMPLETION_PER_MILLION` (blank: cost not known) |
 | All three | `MODEL_TIMEOUT_SECONDS`: a shared time limit, overridden by the three above |
 | Judge | `JUDGE_MODEL` (`GEMINI_MODEL`, else `gemini-2.5-flash-lite`), `GEMINI_API_KEY` |
 | Behaviour | `RAG_CONFIGURATION` (`today`), `AGENT_ENABLED` (`false`), `AGENT_MAX_STEPS` (6), `CONTEXT_TOKEN_BUDGET` (6000) |
 | Folders | `TRACE_DIR` (`traces`), `EVAL_DIR` (`evaluation_results`) |
-| Read elsewhere | `DATABASE_URL`, `DATABASE_URL_RO` (`db.py`); `API_HOST`, `API_PORT` (`serve/api.py`); `CODE_VERSION` (`trace.py`, for containers, which have no git) |
+| Read elsewhere | `DATABASE_URL`, `DATABASE_URL_RO` (`db.py`); `API_HOST`, `API_PORT` (`serve/api.py`); `CODE_VERSION` (`trace.py`, for containers, which have no git); `MODEL_LOCK` (`on`) and `MODEL_LOCK_WAIT_SECONDS` (1800) (`models/process_lock.py`: one process at a time holds a real model) |
 
-- A URL alone implies the HTTP provider. The URL has no `/v1` at the end.
+- A URL alone implies the HTTP provider, and a provider that contradicts a URL is an error at the start. Write URLs without `/v1` at the end.
 - **A Gemini key alone never switches on Gemini as the working LLM.** That would send filing text to an outside service without anyone choosing it.
 - `Settings.public_dict()` leaves out the keys. Only this form may be written to a file.
 
@@ -215,17 +216,18 @@ all:       health() -> Health(name, address, ok, detail)
 build_models(settings) -> ModelSet(embedder, reranker, llm, judge)   # None = not configured
 ```
 
-| Class | File | State |
+| Class | File | Note |
 |---|---|---|
-| `InProcessEmbedder` | `in_process_embedder.py` | Complete |
-| `HttpEmbedder` | `http_embedder.py` | Stub |
-| `InProcessReranker`, `HttpReranker` | `in_process_reranker.py`, `http_reranker.py` | Stub |
-| `OpenAICompatibleLLM`, `GeminiLLM` | `openai_llm.py`, `gemini_llm.py` | Stub |
-| `StandInEmbedder`, `StandInReranker`, `StandInLLM` | `stand_in.py` | Complete; for tests |
+| `InProcessEmbedder` | `in_process_embedder.py` | The only one with sparse vectors |
+| `HttpEmbedder` | `http_embedder.py` | `supports_sparse` is false |
+| `InProcessReranker`, `HttpReranker` | `in_process_reranker.py`, `http_reranker.py` | In-process: 2,048 tokens for question and passage together; longer is an error |
+| `OpenAICompatibleLLM`, `GeminiLLM` | `openai_llm.py`, `gemini_llm.py` | |
+| `StandInEmbedder`, `StandInReranker`, `StandInLLM` | `stand_in.py` | For tests |
+| `ModelServer` | `model_server.py` | The one place that sends HTTP requests to model servers |
 
 **`identity`** names everything that affects the vectors, for example `BAAI/bge-m3/in-process/2048/normalized`. Vectors may only be compared within one identity. Search refuses a chunk set built with another one.
 
-**Errors.** Every failure is a `ModelError(model, address, cause)`: `ModelUnavailable`, `ModelTimeout`, `ModelQuotaExceeded` or `ModelBadReply`. Its text names the model and the address, and never a key. There are no hidden retries.
+**Errors.** Every failure is a `ModelError(model, address, cause)`: `ModelUnavailable`, `ModelTimeout`, `ModelQuotaExceeded` or `ModelBadReply`. Its text names the model and the address, and never a key. There are no hidden retries. One exception: the OpenAI-style client asks once more, without the refused part, if a server rejects a separate system message or JSON mode.
 
 **Server software (HLD question 2): provisionally vLLM for all three models.** It is the only candidate whose documentation covers bge-m3's sparse vectors, and one product is easier to run than three. It is not confirmed, because the GPU server was not reachable. The clients use only the common request formats (`/v1/embeddings`, `/v1/rerank`, `/v1/chat/completions`), so another server means another URL.
 
@@ -257,7 +259,7 @@ load_chunk_set(conn, name, embedder_identity) -> ChunkSet      # must be complet
 register_chunk_set(conn, name, embedder_identity, rule) -> ChunkSet  # creates the table; no commit
 vector_literal(values) -> str        sparse_literal(weights) -> str   # Python values -> SQL values
 
-# ingest/chunksets.py (stub)
+# ingest/chunksets.py
 build_chunk_set(conn, name, embedder, *, sparse=False, tickers=None) -> ChunkSet
 ```
 
@@ -286,14 +288,14 @@ build_chunk_set(conn, name, embedder, *, sparse=False, tickers=None) -> ChunkSet
 
 All shapes are in `query/stages/types.py`. Every stage takes the `QuestionContext` first: connection, question, `as_of`, companies, configuration, settings, models, trace and `strict`.
 
-| Stage | Function | Versions: complete | Versions: stub |
-|---|---|---|---|
-| 1 Rewrite | `(ctx) -> list[SearchQuery]` | `off` | `multi_query`, `hyde`, `decompose` |
-| 2 Search | `search(ctx, queries) -> list[Candidate]` | meaning, `all_words` | `any_words`, `learned_sparse` |
-| 3 Rerank | `(ctx, candidates) -> list[Candidate]` | `off` | `cross_encoder` |
-| 4 Context | `(ctx, candidates) -> list[Passage]` | `top_results` | `parent_expansion`, `dedup` |
-| 5 Generate | `(ctx, passages, feedback) -> Draft` | `passages` | `written` |
-| 6 Check | `(ctx, draft, passages) -> CheckResult` | none | `standard`, `with_groundedness` |
+| Stage | Function | Versions |
+|---|---|---|
+| 1 Rewrite | `(ctx) -> list[SearchQuery]` | `off`, `multi_query`, `hyde`, `decompose` |
+| 2 Search | `search(ctx, queries) -> list[Candidate]` | meaning on or off; `off`, `all_words`, `any_words`, `learned_sparse` |
+| 3 Rerank | `(ctx, candidates) -> list[Candidate]` | `off`, `cross_encoder` |
+| 4 Context | `(ctx, candidates) -> list[Passage]` | `top_results`, `parent_expansion`, `dedup` |
+| 5 Generate | `(ctx, passages, feedback) -> Draft` | `written`, `passages` |
+| 6 Check | `(ctx, draft, passages) -> CheckResult` | `standard`, `with_groundedness` |
 
 Each stage module has a `VERSIONS` dictionary, and `registry.py` reads it. The runner, `pipeline.py`, is complete:
 
@@ -304,10 +306,10 @@ run_text_lane(ctx, stages=None) -> LaneResult                                   
 
 **Decisions**
 
-- **Rewrite.** The original question is always searched too, so a bad rewrite cannot lose what the plain question finds. `decompose` needs no LLM (HLD question 5): it makes one search per company the router found, with the full question text. An imagined answer (HyDE) is used for meaning search only.
+- **Rewrite.** `multi_query` and `hyde` always search the original question too, so a bad rewrite cannot lose what the plain question finds. `decompose` needs no LLM (HLD question 5): with two or more companies it makes one search per company, with the full question text, **instead of** the search over all of them. An imagined answer (HyDE) is used for meaning search only.
 - **Search.** The date and company filters are in the SQL of every list. Lists are merged with reciprocal rank fusion (each list gives a chunk 1 / (60 + rank); the sums decide). Meaning search sets `hnsw.ef_search = 200` and `hnsw.iterative_scan = strict_order` for its own transaction; section 18 shows why.
 - **Rerank** returns all candidates, not only the best eight. Otherwise recall@10 could not be computed for it.
-- **Context** keeps or drops whole passages. A passage that does not fit the token budget is skipped and the next is tried. Kept passages are labelled `p1`, `p2` and so on.
+- **Context** keeps or drops whole passages. A passage that does not fit the token budget is skipped and the next is tried. `dedup` drops a chunk when 80% of its 5-word sequences **and all its numbers** are in a better chunk of the same company. Kept passages are labelled `p1`, `p2` and so on.
 - **Generate.** The LLM cites labels (`[p2]`), because it copies a short label more reliably than a 20-character filing ID. After the check, code replaces each label with `[accession · section]`. If the passages do not contain the answer, the LLM must reply `NOT_IN_SOURCES`, and the lane abstains.
 
 ---
@@ -322,7 +324,8 @@ Both checks use `query/numbers_in_text.py`, so the text lane and the agent agree
 
 | Written in the answer | In the passage | Result |
 |---|---|---|
-| `$416,161 million` | `416,161` in a table | Pass: same digits; the table does not state its unit in the cell |
+| `$416,161 million` | `416,161` in a table that says "(in millions)" | Pass: same digits, and the passage states the scale |
+| `$416,161 million` | `416,161`, no scale stated in the passage | Fail: nothing supports "million". The bare `416,161` passes |
 | `46.9%` | `46.9 %` | Pass |
 | `$416.2 billion` | `416,161` | Fail: the LLM rounded, which is arithmetic |
 | `46.9 million` | `46.9%` | Fail: the units disagree |
@@ -338,9 +341,9 @@ Both checks use `query/numbers_in_text.py`, so the text lane and the agent agree
 | Any other year | Must appear in some supplied passage or tool result |
 | An amount repeated from the question | **Not** excused: "yes, it was $500 billion" is a claim |
 
-Known limit: numbers written as words ("two") are not seen.
+Known limits: numbers written as words ("two") are not seen, signs are not compared, and nothing knows what a figure refers to. An engineer measured the scale rule on our own chunks (commit `1e3cd41`): copied sentences rejected 0 of 5,025; wrong scale accepted 0.5%; true scale rejected 27.8%, because the chunk lacks its table's note.
 
-A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number` or `groundedness`. The details are sent back to the LLM once. `with_groundedness` adds an LLM that reads each claim against the passages, after the code checks pass.
+A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number`, `groundedness` or `cut_off` (the reply stopped at the length limit). The details are sent back to the LLM once. `with_groundedness` adds an LLM that reads each claim against the passages, after the code checks pass.
 
 ---
 
@@ -358,12 +361,12 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number` or `
 |---|---|
 | `trace_version`, `trace_id`, `started_at`, `question`, `as_of` | The request |
 | `configuration`, `code_version`, `models`, `chunk_set` | Everything needed to repeat it; `configuration` is the full contents, not only the name |
-| `routing` | `version`, `route`, `reason`, `confidence`, `tickers`, and `escalated` if the numbers lane handed over |
+| `routing` | `version`, `route`, `reason`, `confidence`, `tickers`, `escalated` if the numbers lane handed over, `missing` for figures not found, `segment` for a product word |
 | `stages[]` | `stage`, `version`, `attempt`, `ms`, `input`, `output`, `error` |
-| `numbers[]` | Each value behind the answer, with its source |
+| `numbers[]` | Each value behind the answer, as `{type, result, query}`; the result holds its source, and `query` names the fixed lookup with its arguments |
 | `llm_calls[]` | `purpose`, `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, `ms`, `finish_reason`, `reply` |
 | `checks[]` | `lane`, `attempt`, `ok`, `failures`, `numbers_checked`, `numbers_excused` |
-| `agent_steps[]` | `step`, `action`, `arguments`, `result_ids`, `error`, `ms` |
+| `agent_steps[]` | `step`, `action`, `arguments`, `result_ids`, `results`, `error`, `ms`, `prompt_version`, `prompt_tokens`, `completion_tokens` |
 | `fallbacks[]` | One sentence for each time the system did less than asked |
 | `outcome`, `total_ms` | `status`, `route`, `text`, `citations`, `reason` |
 
@@ -377,13 +380,13 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number` or `
 
 ## 11. Router and numbers lane
 
-**Router** (`query/router.py`). `classify(question, tickers)` is unchanged, because gate 5 checks its 60 routes. R1 adds `VERSIONS = {"rules": …, "model": …}`, each `(ctx) -> RouteDecision`.
+**Router** (`query/router.py`). `classify(question, tickers, *, multi_step=False, links=False)` keeps the 60 routes that gate 5 checks. New for everyone is the rule that a question about one product or segment ("iPhone revenue") goes to the text lane, never to the numbers lane. `links=True` adds the graph route. R1 also adds `VERSIONS = {"rules": …, "model": …}`, each `(ctx) -> RouteDecision`.
 
-- `classify(…, multi_step=True)` adds the route `agent`. It is tested after the out-of-scope rules and before the ambiguity rules, using `multi_step_reason(question, tickers) -> str | None` (stub).
-- This happens only when the configuration has `agent: on`. Otherwise every question keeps the lane it has today, and `today` really is today's behaviour.
+- `classify(…, multi_step=True)` adds the route `agent`. It is tested after the out-of-scope rules and before the ambiguity rules, using `multi_step_reason(question, tickers) -> str | None`.
+- This happens only when the configuration has `agent: on`. Otherwise no question is sent to the agent.
 - With the agent on, unclear questions go to it instead of `hybrid`. Without it, `hybrid` runs the text lane, as now.
 
-**Numbers lane** (`query/numbers.py`). `answer_metric(conn, question, decision, as_of) -> NumbersOutcome(answer, escalate)`. If `escalate` holds a reason, `ask()` passes the question to the agent when it is available, at most once. Otherwise the abstention in `answer` is returned.
+**Numbers lane** (`query/numbers.py`). `answer_metric(conn, question, decision, as_of) -> NumbersOutcome(answer, escalate, missing)`. It reads every metric and period in the question and names each figure it could not find. If `escalate` holds a reason, `ask()` passes the question to the agent when it is available, at most once. Otherwise the abstention in `answer` is returned.
 
 | Defect (HLD 3.4) | What the fix must do |
 |---|---|
@@ -437,6 +440,10 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number` or `
 - The LLM cannot type a number into a calculation, only result IDs.
 - The same call is not run twice.
 - A failed tool (`ToolError`) is reported to the LLM and does not end the question.
+- For a question about one product or segment, the three metric tools are left out of the prompt and refused in code. The system holds company totals only.
+- A `clarify` question is checked for unsupported figures too (`check_clarifying_question`). Failed checks of both kinds are counted together; the second ends in `abstained`.
+- `parse_action` accepts one code fence and one leading `<think>` block around the JSON, nothing else.
+- All number results are always shown to the LLM. Passage texts are limited to twice the token budget, newest first.
 
 Functions: `parse_action(text) -> Action`; the five tools in `agent/tools.py`; `run_agent(ctx) -> LaneResult`; `check_agent_answer(answer, citations, results, question, as_of) -> CheckResult`.
 
@@ -449,12 +456,14 @@ Functions: `parse_action(text) -> Action`; the five tools in `agent/tools.py`; `
 | Request | Reply |
 |---|---|
 | `POST /query` `{question, as_of, configuration?, include_trace?}` | 200 `{status, route, text, citations, reason, trace_id, trace?}` |
-| `GET /health` | 200 `{database, models: [{role, name, ok, detail}]}` |
+| `GET /health` | 200 `{database, models: [{role, name, ok, detail}]}`; only configured models are listed |
 
 | Situation | HTTP status |
 |---|---|
 | Any of the four answer statuses, refusals included | 200 |
 | Missing date, unknown field | 422 |
+| Request larger than 64 KiB | 413 |
+| Unexpected error; details only in the log | 500 |
 | Unknown configuration name | 400 |
 | Model, chunk set or database unavailable | 503, naming what is missing |
 
@@ -520,7 +529,10 @@ An answer key is always a quote with its filing and section, never a chunk ID. A
 | `scores` | Name → `{value, n}`; the number of questions is always next to the score |
 | `versus_parent` | `{better, worse, same}`, counted question by question |
 | `latency_ms`, `tokens`, `cost_usd_estimate` | Time per stage (p50 and p95), and use |
-| `judge_agreement` | For example `17 of 20`. A row with judge scores is refused without it |
+| `judge_agreement` | For example `17 of 20`. Without it, the judge's scores are stored apart as `uncalibrated_scores` |
+| `status`, `reason`, `finished_at` | Finished or not run, and why |
+| `questions`, `errors`, `answer_keys` | How many were asked, how many failed, draft or confirmed keys |
+| `compared_run_id`, `comparisons`, `by_group` | The parent's run; won, lost, tied for each score; scores by kind of question |
 
 Traces and per-question scores go to `evaluation_results/runs/<run_id>/`, which is not committed. Sets are never mixed in one row.
 
@@ -528,7 +540,7 @@ Traces and per-question scores go to `evaluation_results/runs/<run_id>/`, which 
 
 ## 15. Graph example
 
-Off by default; built last. `extract_links(conn, llm, tickers)` reads business and risk sections and stores links (`supplier_of`, `customer_of`, `competitor_of`). A link is kept only if its quote appears word for word in the passage and names the company. `run_graph(ctx)` answers from the stored links, filtered by date, without an LLM. It stores no financial figures.
+Off by default; built last. `extract_links(conn, llm, tickers, *, max_calls=12, log=None) -> int` reads business and risk sections and stores links (`supplier_of`, `customer_of`, `competitor_of`). A link is kept only if its quote appears word for word in the passage and names the company. `run_graph(ctx)` answers from the stored links, filtered by date, without an LLM. It stores no financial figures.
 
 ---
 
@@ -561,6 +573,13 @@ There is no switch to keyword-only search when the embedder is down. Its recall 
 | Multi-step questions are routed to the agent lane | Only when the configuration has the agent on | Keeps `today` equal to today, and gate 5 valid |
 | Trace includes a cost estimate per call | Tokens in the trace, cost in the report | Prices change |
 | MCP publishes the same tools | `calculate` takes lookups | No result list between calls |
+| Repeated chunks are dropped when their words overlap | Their numbers must match as well | The same table for another quarter has the same words. Without the rule 20,539 pairs would count as repeats, with it 4,545 (commit `bea83d7`) |
+| The number check compares numbers and units | A scale word must be stated by the cited passage | A wrong "million" is a wrong answer |
+| A trace holds the SQL query behind a direct number | It names the fixed lookup and its arguments | The SQL never depends on the question |
+| Model servers are checked at the start | On `GET /health` and before an evaluation run | Exact numbers work without any model |
+| Server embeddings may include sparse vectors | In-process only | The common request format has no field for them |
+| Decompose adds searches per company | It replaces the common search | One company can otherwise crowd out the other |
+| The numbers lane only gets its confirmed defects fixed | It also reads several metrics and periods, and has 4 new registry rows | Found while fixing. The rows wait for the owner's review |
 
 ---
 

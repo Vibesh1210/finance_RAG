@@ -1,110 +1,256 @@
 # 03 · Evaluation and testing
 
-Three layers, from fastest to slowest:
+There are two different questions, and they need different tools. **Testing** asks: does the code do
+what it promises? The answer is yes or no. **Evaluation** asks: how good are the answers? The answer
+is a score, and a score needs care before it means anything.
 
+```text
+ tests        small pieces, seconds           "does each piece behave?"          yes / no
+ gates        one script per build step       "is each promise still kept?"      yes / no
+ evaluation   questions with known answers    "how good is it, and is A          scores
+                                               better than B?"
 ```
-unit tests (pytest)      pure functions + a throwaway test DB      "does each piece behave?"
-phase gates (backend/gates/)     the promises of each build step            "is each step still done?"
-golden bank (golden/)    60 + 25 questions with known answers       "is the system any good?"
-```
 
-## 1. Unit tests
+A **gate** is a script that proves a build step still works. All scores in this document are
+**provisional**: the answer keys are drafts that the owner has not confirmed.
 
-- `backend/tests/` — 136 test functions in 16 files (units, fiscal, entities, as-of facts, facts
-  load, EDGAR client, narrative, headline, prices, metrics, retrieve, router, verify,
-  generate, eval, look-ahead). Includes a property test (hypothesis): printing then
-  parsing any amount returns the original.
-- `backend/tests/conftest.py` drops and rebuilds a database `usrag_test` from the migrations and
-  seeds at the start of every session, so every run also tests the migrations. Each test's
-  connection rolls back, which keeps tests isolated without breaking the append-only
-  trigger.
-- Tests are split automatically (`backend/tests/conftest.py`): a test that uses the `db_url`
-  fixture — directly or via `conn` / `company_id` — is marked `integration`.
-  `make test-unit` runs the 99 unit tests with no services; `make test-integration` runs the
-  37 database tests (needs `make up`); `make test` runs both; `make check` = lint + unit.
+---
 
-## 2. Phase gates
+## 1. Tests
 
-A gate is a plain script, `backend/gates/phase_NN.py`; exit code 0 = pass. It prints a checklist.
-`make gate PHASE=N` runs one; `make gates` runs all in order and **stops at the first
-red one** (`backend/gates/run_all.py`).
+`make test` runs all of them; at commit `f8f98fd` that was 1,444 tests, all passing.
 
-| Gate | Checks | Current |
+| Command | Runs | Needs |
 |---|---|---|
-| phase_00 · scaffold | required files present; User-Agent has an email; Postgres + pgvector reachable; `universe.json` byte-identical to its derivation; 10 companies with 10-digit CIKs | green |
-| phase_01 · data spine | migrations apply and re-apply; seeds idempotent; lint: no period formulas in `fiscal.py`; lint: no UPDATE/DELETE/TRUNCATE on facts outside `supersede`; live trigger probe; fiscal seed sanity (83–111-day quarters, ADR-0010); canary (NVDA Q3 FY2025 ends 2024-10-27; XOM → predecessor CIK); pytest suite | green |
-| phase_02 · ingestion | 1 registry counts · 2 **20 spot-checks [HUMAN]** · 3 fiscal calendars complete, DE FY2025 53-week · 4 section boundaries on 3 filings, Ex-99 chunked · 4b section audit on every 10-K/10-Q (I1) · 5 **prices [KEY]** · 6 zero fair-access violations · 7 **U13 rows verified [HUMAN]** · 8 fy/fp independence · 9 **JNJ supersession countersigned [HUMAN]** | 6/10 — the 4 red are human/key items |
-| phase_03 · eval + retrieval | bank schema and distribution; leakage lint (no question contains its own answer); **look-ahead: zero future chunks** across all 60 questions, with ≥3 questions that have future chunks to exclude; fused recall ≥ each single leg; **recall ≥ frozen baseline [HUMAN]** | 4/5 — baseline not frozen |
-| phase_04 · numbers | registry seeded incl. JPM abstentions; `execution_v0` exact-match 25/25; NVDA Q4 derivation; JPM behaviours; derived values carry a computation record; segment abstains cleanly | green |
-| phase_05 · M0 | quant exact-match ≥ 90%; every answered number cited; 100% refusal on unanswerables; clarify questions clarified; zero look-ahead; JPM revenue caveated / gross margin not answered; router accuracy ≥ 0.85 | green (7/7) |
+| `make test-unit` | Tests without a database | Nothing |
+| `make test-integration` | Tests with a database | `make up` |
+| `make check` | Code style (lint) and unit tests | Nothing |
 
-Because `make gates` stops at phase_02, run `make gate PHASE=3`, `4`, `5` directly until
-the human items close.
+- **A database of its own.** The test database is dropped and rebuilt from the migrations at the
+  start of every session, so the migrations are tested too. Your data is never touched.
+- **No real model.** Models are replaced by **stand-ins**: small fakes that return prepared
+  replies or simple vectors (`models/stand_in.py`). They prove that the machinery works. They say
+  nothing about quality.
+- **A small corpus** (`backend/tests/small_corpus.py`) holds a few invented filings, including one
+  from the future that must never appear in an answer.
 
-Gate 3 runs the real bge-m3 model (local compute). Gate 5 is model-free: its look-ahead
-check uses a constant dummy vector, because the as-of filter doesn't depend on the vector.
+**Never met for real:** the HTTP clients for embedder, reranker and LLM have only talked to a fake
+server; the judge, the question generator and the agent have only met stand-in models.
 
-## 3. The golden bank
+## 2. Gates
 
-| File | Size | What each question carries | Scored by |
-|---|---|---|---|
-| `golden/factual_v0.yaml` | 40 | `as_of`, category, expected behaviour, gold passages (accession + section) | recall@10 / MRR / nDCG@10 on the 26 with gold passages; behaviour on the other 14 |
-| `golden/quant_v0.yaml` | 20 | `as_of`, gold value + provenance (accession, concept, period_end) | exact match (18 answerable, 2 clarify) |
-| `golden/execution_v0.yaml` | 25 | template + parameters → exact value/accession or expected abstention | exact match through the numbers engine |
-| `golden/thresholds.yaml` | — | frozen baselines, ratchet-up only | **empty** until sign-off |
+| Gate | Proves | Result |
+|---|---|---|
+| 0 | The project is set up: files, database, ten companies | 5 of 5 |
+| 1 | The data rules: facts are append-only, fiscal periods are looked up, all tests pass | 8 of 8 |
+| 2 | Ingestion: filings, calendars, section boundaries, fair access to the SEC | 6 of 10; the four red checks wait for the owner |
+| 3 | Search: question bank in order, no look-ahead, combined search not worse than its parts | 4 of 5; the red check waits for a frozen baseline |
+| 4 | The numbers engine: 25 exact lookups, fourth quarter, bank rules | 6 of 6 |
+| 5 | The first working version: exact numbers, sources, refusals, right lane | 7 of 7 |
+| R1 | Every lane, every version and every safety rule of R1 | Green |
 
-Distribution (factual): point-in-time 8, segment 8, cross-company 6, narrative 6, graph 4,
-unanswerable 6, fiscal traps 2. Quant: direct metric 12, fiscal traps 8.
+Gates 0 and 1 were last run at commit `f8f98fd`, gates 3 to 5 at `33296d6`. Gate R1 was run in full at
+`f8f98fd` (23 of 23) and, without loaded data, at `8736831` (20 of 20). Gate 2 was not run
+again during R1, which did not change ingestion.
 
-**Status: provisional.** Values and passages were drafted by the AI from the loaded data;
-a human has not checked them. Quant golds drawn from the same database they grade can only
-catch plumbing bugs (the "gold-answer independence rule", design §10.1). The router's
-expected routes in gate 5 come from `_expected_route()` in the gate, not from human labels.
-Sign-off: `docs/implementation/m0_signoff_checklist.md`.
+`make gate PHASE=4` runs one gate. `make gates` runs 0 to 5 and then R1, and **stops at the first red
+one**, which is gate 2 today, so run the later ones by themselves.
 
-## 4. Retrieval metrics (`eval/metrics.py`, `eval/harness.py`)
+**Gate R1** (`make gate-r1`) has two groups:
 
-Scored on distinct `(accession, section)` keys in rank order:
-- **recall@10** — share of gold passages in the top 10.
-- **MRR** — 1 / rank of the first gold passage.
-- **nDCG@10** — rewards gold passages ranked higher (binary relevance, log2 discount).
+| Group | Checks | Data |
+|---|---|---|
+| Without loaded data | 20 | Builds its own small database and drops it. Runs in CI |
+| With loaded data | 4 | Reads the real database, changes nothing |
 
-Harness runners: `fused_retriever`, `dense_retriever`, `sparse_retriever`. Ratchet: a
-score below a recorded baseline fails gate 3.
+It covers: each lane answers; without an LLM (large language model) there are passages and no
+guesses; a future filing stays hidden and then appears once public; an invented number or citation
+is stopped; the agent cannot give a company total as a product's figure; an agent that never
+finishes is stopped; every planned fallback works; every version of every stage runs; the API and
+the MCP server respond. If someone adds a version without a check, the gate fails. No check in it
+loads a real model.
 
-Provisional results: fused recall@10 **0.71**, dense 0.63, sparse 0.15 (26 questions).
-Weakest categories: cross-company 0.38, narrative 0.67.
+(The check about product figures came with commit `8736831`; before it, the gate had 23 checks.)
 
-## 5. Look-ahead scan (`eval/lookahead.py`)
+## 3. CI
 
-For each question, run both retrieval legs at its `as_of` across all companies and report
-any chunk with `knowledge_time > as_of`. Also counts how many questions have future chunks
-to exclude, so the test fails if it ever becomes vacuous. Current: 0 leaks.
-
-## 6. CI (`.github/workflows/ci.yml`) — ADR-0021
-
-Runs on every pull request and every push to `main`. Four independent jobs, each on a fresh
-runner with `uv sync --locked` (fails if `pyproject.toml` and `uv.lock` disagree):
+CI (continuous integration) means the checks that GitHub runs on every pull request. There are four
+jobs (`.github/workflows/ci.yml`):
 
 | Job | Runs |
 |---|---|
-| `lint` | `ruff check backend/src backend/gates backend/scripts backend/tests` |
-| `unit` | `pytest -m "not integration"` — 99 tests, no services |
-| `integration` | Postgres 16 + pgvector service, `CREATE EXTENSION vector`, `pytest -m integration` (37), then gates 0 and 1 |
-| `secrets` | gitleaks: on a pull request or push, the new commits; on the weekly schedule (Mon 06:00 UTC) or a manual run, the full history. Two prose false positives in old commits ignored by fingerprint in `.gitleaksignore` |
+| `lint` | Code style |
+| `unit` | Unit tests |
+| `integration` | Database tests, gates 0 and 1, and gate R1 with `--no-data` |
+| `secrets` | A search for passwords and keys in new commits; weekly in the full history |
 
-A newer push to the same branch cancels the older run. The workflow's token is read-only.
-Once the repository is public (or on GitHub Pro), a GitHub ruleset on `main` requires a pull
-request and these four checks; on a private Free repo that rule cannot be enforced.
+Gates 2 to 5 need the loaded filings, so they run on the laptop only. **The R1 branch has not been
+pushed yet, so CI has not run on it.**
 
-**Not in CI yet:** gates 2–5 need the loaded corpus (41,175 facts, 7,033 embedded chunks)
-and the bge-m3 model. E2 adds a frozen database snapshot and pre-computed question
-embeddings so gates 3–5 can run on every pull request. Until then, run them locally
-(`make gate PHASE=N`); the pull-request template reminds you.
+---
 
-## 7. Not measured yet
+## 4. Question sets
 
-- Quality of written (prose) answers — L1 adds an LLM judge, calibrated on ~20
-  hand-graded answers.
-- Latency and cost per stage — L1.
-- Whether the answer *sentence* was retrieved (not just the section) — L2.
+| Set | Questions | Asks about | Answer key |
+|---|---|---|---|
+| `golden_text` | 40, of which 26 can be scored for search | What filings say | Sections and quotes |
+| `golden_numbers` | 20 | Exact figures | Values |
+| `multi_step` | 14 | Growth, margins, reasons | Values and quotes |
+| `generated` | None yet | Written by an LLM from a passage | Quotes |
+
+There is also `execution_v0.yaml`: 25 direct lookups for the numbers engine, used by gate 4.
+
+**An answer key is a quote, never a chunk number.** (A chunk is a piece of a filing, the unit that
+search returns.) The key names the filing, the section and the sentence that answers the question.
+Chunk numbers change whenever the text is cut differently; the sentence does not. All 38 quotes for
+the 26 questions were found word for word in the stored text (commit `8174d5e`).
+
+**Every key is a draft** until the owner changes `status: draft` to `status: confirmed`. Each run
+records whether all its keys were confirmed; if not, its row says "provisional".
+
+**Generated questions** share words with the passage they came from, which makes them easier to find.
+They are therefore never mixed with the hand-written ones, and serve only to compare
+configurations. Code filters them: the quote must exist, the question must not contain it, and near
+duplicates are dropped.
+
+## 5. The scores
+
+**Search** (computed by code)
+
+| Score | Question it answers | Computed as |
+|---|---|---|
+| Recall@10 | Did we find the right sections? | Right sections among the ten best sections found, divided by all right sections |
+| MRR (mean reciprocal rank) | How far down is the first right one? | 1 divided by its position, averaged |
+| nDCG@10 | Are the right ones near the top? | Points for each right section, fewer for lower positions, divided by the best possible total |
+| Answer in top 5, top 10 | Did we find the sentence itself? | Share of the quotes that stand in one of the first 5 or 10 chunks |
+| Answer in passages used | Did the sentence reach the writer? | The same, for the passages handed on |
+| Split answers | Did cutting break a sentence? | Number of quotes that stand in no single chunk |
+| Look-ahead leaks | Did anything newer than the date get in? | A count. It must be 0 |
+
+*Example.* A question has one right section, and it is third in the list. Recall@10 is 1.0, because
+it was found. MRR is 1/3 = 0.33. If the first ten chunks come from that section but miss the
+sentence, "answer in top 10" is 0. This is why recall alone flatters a system.
+
+**Which score can see which change?** All scores except "answer in passages used" are computed on
+the ranked list, before passages are chosen. `with_dedup` acts after ranking, so only "answer in
+passages used" can ever show its effect.
+
+**Answers** (mode `full`)
+
+| Score | Computed as |
+|---|---|
+| Exact number | The status is as expected, and every expected value is among the results, exactly |
+| Answered, refused, asked when it should | Status compared with the expected one. "Answered" does **not** mean "right" |
+| Right lane | Lane compared with the route label |
+| Drafts rejected | Share of checked answers with at least one failed check |
+| Faithfulness | From the judge: supported claims divided by all claims |
+| Relevance | From the judge: does it answer the question? Yes 1, partly 0.5, no 0 |
+
+A question that ends in an error scores 0, and the report shows how many did. Median and slow times
+(p50, p95) are recorded per stage, and so are tokens. A cost appears if you set the two price
+settings.
+
+## 6. Is a difference real?
+
+With 26 questions, one question moves an average by about 0.04. So a small gain may be luck. Each row
+is compared with its parent, question by question, and only the questions that changed count.
+
+**The sign test** asks: if both versions were equally good, how often would chance alone split the
+changed questions this unevenly? Below 5% we call the difference real.
+
+| Won | Lost | Chance | Verdict |
+|---|---|---|---|
+| 6 | 0 | 3% | Real |
+| 5 | 0 | 6% | Within noise |
+| 5 | 2 | 45% | Within noise |
+
+If you compare many rows, about one in twenty passes by luck. A winner should therefore be checked
+on a second question set before it becomes the default.
+
+## 7. The judge
+
+Code can check a number, but not whether a sentence is a fair summary. For that, a second LLM
+(Gemini) reads the question, the passages and the answer, and marks each claim. The writer is planned
+to be a different model (Gemma), because a model tends to be lenient with its own work.
+
+A judge can be wrong too. So the owner first grades about 20 answers by hand, without seeing the
+judge's grades. The report then shows how often both agree. **With fewer than 10 hand grades, every
+judge score is stored and shown as `UNCALIBRATED`** and must not be quoted.
+
+State: built, tested with a stand-in LLM. There are no written answers to grade yet, and
+`golden/graded_answers_v0.yaml` is empty.
+
+---
+
+## 8. Reading `evaluation_results/report.md`
+
+```bash
+make eval SET=golden_text CONFIG="today keyword_any_words"     # run; the report is rewritten
+make eval-report                                               # only rewrite and show it
+```
+
+Read it in this order:
+
+1. **Which table?** One per question set and mode. Never compare numbers from two tables.
+2. **Is it provisional?** Today, always.
+3. **Look-ahead leaks:** anything but 0 makes the row worthless.
+4. **"Compared with its parent".** "Within noise" and "no difference" mean: do not claim anything.
+5. **The details below the table** name the questions won and lost. Reading three of them teaches
+   more than the average does.
+6. **"Not run"** with a reason is honest: the row needed something that was missing.
+
+Every run also leaves traces and per-question scores in `evaluation_results/runs/<run id>/`, which
+is not committed. The table itself, `results.jsonl`, is.
+
+## 9. First results
+
+Search only, 26 hand-written text questions, code `1e3cd41`, run on 23 December 2026 at 20:43 UTC.
+**Provisional: draft answer keys.** A configuration is a named choice of one version per step;
+`today` searches as the system did before R1.
+
+| Configuration | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages |
+|---|---|---|---|---|---|---|
+| `today` (baseline) | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.35 |
+| `meaning_only` | 0.63 | 0.32 | 0.39 | 0.25 | 0.37 | 0.29 |
+| `keyword_any_words` | 0.67 | 0.45 | 0.48 | 0.38 | 0.46 | 0.46 |
+| `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.37 |
+| `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.35 |
+
+No look-ahead leaks and no split answers (0 of 38) in any row.
+
+**What this does and does not say**
+
+- **No difference passes the sign test.** On "answer in top 10", `keyword_any_words` won 5
+  questions and lost 2.
+- **The baseline reproduces** the 0.67 measured before R1, so rebuilding the lane did not change
+  search.
+- **Finding the section is easier than finding the sentence:** 0.67 against 0.37.
+- **It depends on the kind of question.** Recall@10 for `today`: questions about a date 0.88,
+  narrative 0.67, segments 0.62, comparisons between companies 0.38. These groups hold only 4 to 8
+  questions each.
+- **`with_dedup` left "answer in passages" unchanged** on every question, the only score where it
+  could have shown an effect.
+
+**Caution with "answer in passages".** The number of passages is limited by the token budget (6,000),
+not by the configured maximum of 8. In the saved `today` run, 25 of 26 questions got fewer than 8
+passages: 14 got 6, 10 got 7 and one got 5. The chunks of the set `standard` had no stored token
+count at that time, so a deliberately high estimate was used. `make token-counts` stores the real counts. Until it
+has run and `today` is measured again, this score is not a like-for-like comparison between chunk sizes.
+
+**Not measured yet:** the other twelve configurations, every written answer, the agent, the judge
+and the graph. Evaluation continues on 24 December 2026; the report always has the newest rows.
+
+## 10. Known weaknesses of the evaluation
+
+- The keys are drafts, written by an AI. Four look wrong to the engineer who collected the quotes:
+  F07, F08, F09 and F18.
+- The number keys come from the same database that is being tested. They find mistakes in the
+  machinery, not wrong source data.
+- Route labels in gate 5 come from the gate itself, not from a person.
+- Several narrative questions are open. Other sentences could answer them as well, but only the
+  quoted one counts.
+- 26 questions are few. Only large differences can be proven with them.
+- `with_agent` can only show an effect on questions that reach the agent. By the current rules that
+  is 11 of the 14 multi-step questions.
+- `with_model_router` runs with the agent off, so a reply of "agent" from the model is treated as
+  "unclear" and goes to the text lane.
