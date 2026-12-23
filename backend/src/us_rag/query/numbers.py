@@ -16,6 +16,7 @@ import psycopg
 
 from us_rag.query.metrics import (
     Abstention,
+    _to_dt,
     derived_margin,
     metric_compare,
     metric_value,
@@ -46,7 +47,8 @@ _CALCULATION = re.compile(
     r"|\b(?:chang|increas|decreas|declin|improv)(?:e|es|ed|ing)?\b"
     r"|\b(?:rise|rose|risen|fall|fell|fallen|drop(?:ped)?)\b"
     r"|\b(?:difference|ratio|average)\b"
-    r"|\b(?:what|which) (?:percent(?:age)?|share|fraction) of\b|\bas a (?:percent(?:age)?|share) of\b"
+    r"|\b(?:what|which) (?:percent(?:age)?|share|fraction) of\b|\bas a (?:percent(?:age)?|share|fraction|proportion) of\b"
+    r"|\b(?:minus|less)\b|\bdivided by\b|\brelative to\b"
     r"|\bhow (?:much|many times) (?:more|less|higher|lower|larger|bigger|smaller|greater)\b"
     # margins other than gross margin, which the lane has: "operating margin", "net income margin"
     r"|(?<!gross )\b(?:net|operating|profit|income|pre-?tax|ebitda) (?:income |profit )?margins?\b"
@@ -56,7 +58,7 @@ _CALCULATION = re.compile(
 def calculation_requested(question: str) -> bool:
     """Does the question ask for growth, a change, a difference or a ratio, rather than for a
     figure as reported?"""
-    return bool(_CALCULATION.search(question.lower()))
+    return bool(_CALCULATION.search(_spell_out(question.lower())))
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ class NumbersOutcome:
 
     answer: Answer
     escalate: str | None = None
+    missing: tuple[Abstention, ...] = ()  # each figure not found, in the original wording
 
 
 def extract_metric_key(question: str) -> str | None:
@@ -76,6 +79,77 @@ def extract_metric_key(question: str) -> str | None:
         if keyword in q:
             return key
     return None
+
+
+# ---- every metric a question names ----
+
+_PER_SHARE = r"(?:earnings|(?:net )?income) per (?:diluted )?(?:common )?share|eps"
+_METRIC_NAMES: list[tuple[str | None, str]] = [
+    ("revenue", r"(?:total )?(?:net )?(?:revenues?|sales)"),
+    ("cost_of_revenue", r"costs? of (?:net )?(?:revenues?|sales|goods sold)|cogs"),
+    ("gross_profit", r"gross profits?"),
+    ("gross_margin", r"gross (?:profit )?margins?"),
+    ("operating_income", r"operating (?:income|profits?)|income from operations"),
+    ("net_income", r"net (?:income|profits?|earnings)"),
+    ("diluted_eps", rf"(?:diluted )?(?:{_PER_SHARE})"),
+    ("total_assets", r"total assets"),
+    ("total_liabilities", r"total liabilities"),
+    ("stockholders_equity", r"(?:total )?(?:stock|share)holders?'?s?'? equity"),
+    ("operating_cash_flow", r"operating cash flows?|cash flows? from operat(?:ions|ing activities)"
+                            r"|(?:net )?cash (?:provided by|from) operating activities"),
+    ("capital_expenditure", r"capital expenditures?|capex"),
+    # Not held, or too vague to mean one metric. They are read so that they can be named, and so
+    # that "deferred revenue" is never answered with revenue.
+    (None, r"free cash flows?|cash flows?|cash and (?:cash )?equivalents"
+           r"|(?:deferred|unearned) revenues?|(?:comparable|same-store) (?:store )?sales"
+           r"|(?:revenues?|sales) per \w+"
+           rf"|basic (?:{_PER_SHARE})"
+           r"|(?:net )?interest (?:income|expenses?)|comprehensive income|gross income"
+           r"|pre-?tax (?:income|profits?)|income before (?:income )?tax(?:es)?|income tax(?:es)?"
+           r"|return on \w+|(?:(?:total )?(?:current|net|intangible|other|fixed) )?(?:assets|liabilities)"
+           r"|ebitda|operating expenses?|research and development(?: expenses?)?|r&d|sg&a"
+           r"|(?:total |long-term )?debt|dividends?|inventor(?:y|ies)|book value"
+           r"|(?:(?:operating|net|profit) )?margins?|profits?|income|earnings|equity"),
+    ("", r"income statements?|earnings (?:release|report|call|statement)s?|sales tax(?:es)?"),
+]
+_METRIC_PATTERNS = [(key, re.compile(rf"\b(?:{names})\b")) for key, names in _METRIC_NAMES]
+_SHARED_NOUN = re.compile(  # "operating and net income"
+    r"\b((?:gross|operating|net)(?:(?:\s*,\s*|\s+)(?:(?:and|or|&)\s+)?(?:gross|operating|net)\b)+)"
+    r"\s+(profits?|income|margins?)\b")
+
+
+def _spell_out(text: str) -> str:
+    """"operating and net income" -> "operating income, net income"."""
+    text = _SHARED_NOUN.sub(
+        lambda m: ", ".join(f"{word} {m[2]}" for word in re.findall(r"gross|operating|net", m[1])),
+        text)
+    return re.sub(r"\btotal (assets|liabilities) (and|or|&) (assets|liabilities)\b",
+                  r"total \1 \2 total \3", text)
+
+
+def read_metrics(question: str) -> list[tuple[str | None, str]]:
+    """Every metric the question names, once each and in the order asked, as (key, name). The
+    key is None for a metric that cannot be looked up.
+
+    Where names overlap, the one that starts first counts, and of those the longest: "cost of
+    revenue" is not also "revenue"."""
+    text = _spell_out(question.lower().replace("’", "'"))
+    matches = sorted(((m.start(), -m.end(), key or "", key is None, m[0])
+                      for key, pattern in _METRIC_PATTERNS for m in pattern.finditer(text)))
+    found, reached = [], 0
+    for begin, minus_end, key, not_held, name in matches:
+        if begin < reached:
+            continue
+        reached = -minus_end
+        if not_held:
+            found.append((None, name))
+        elif key:
+            found.append((key, _label(key)))
+    return list(dict.fromkeys(found))
+
+
+def _label(key: str) -> str:
+    return key.replace("_", " ")
 
 
 def extract_period(question: str) -> str | None:
@@ -283,22 +357,36 @@ def answer_metric(conn: psycopg.Connection, question: str, decision,
                    "I can't provide that: it needs a calculation from several figures, and only "
                    "figures as reported can be looked up here.", reason="needs_calculation"),
             escalate="needs_calculation")
-    return NumbersOutcome(_metric_answer(conn, question, decision, as_of))
+    missing: list[Abstention] = []
+    answer = _metric_answer(conn, question, decision, as_of, missing)
+    return NumbersOutcome(answer, missing=tuple(missing))
 
 
-def _metric_answer(conn, question, decision, as_of) -> Answer:
-    """One sentence per period named, in the order asked. A period without a figure is named
-    with its reason; it is never left out in silence."""
-    mk = extract_metric_key(question)
+def _metric_answer(conn, question, decision, as_of, missing: list[Abstention]) -> Answer:
+    """One sentence for each metric and period named, in the order asked. One without a figure
+    is named with its reason; it is never left out in silence."""
+    metrics = read_metrics(question)
     periods, unclear = read_periods(question)
     if unclear:
         return Answer("clarify", decision.route, f"That's ambiguous: {unclear}. Could you specify?",
                       reason=unclear)
-    if mk is None or not periods or not decision.tickers:
+    if not metrics or not periods or not decision.tickers:
         return Answer("abstained", decision.route, "Couldn't pin down the metric, period, or company precisely.",
                       reason="unresolved metric/period/entity")
 
-    answers = [(period, _period_answer(conn, decision, mk, period, as_of)) for period in periods]
+    answers: list[tuple[str, Answer]] = []
+    for key, name in metrics:
+        if key is None:
+            answers.append((name, _cannot(decision, f"{name if len(metrics) == 1 else 'it'} is not"
+                                          " one of the figures that can be looked up here",
+                                          "unmapped_metric")))
+            missing.append(Abstention(name, ", ".join(decision.tickers), "unmapped_metric",
+                                      f"{name!r} is not a metric of this lane"))
+            continue
+        for period in periods:
+            heading = period if len(metrics) == 1 else f"{name} for {period}"
+            answers.append((heading, _period_answer(conn, decision, key, period, as_of, missing)))
+
     found = [a for _, a in answers if a.status == "answered"]
     if len(answers) == 1:
         (_, only), = answers
@@ -306,10 +394,10 @@ def _metric_answer(conn, question, decision, as_of) -> Answer:
             only.text = f"{only.text} {POSTURE}"
         return only
     sentences = [a.text if a.status == "answered"
-                 else f"{period}: no figure, because {a.text.removeprefix(_CANNOT)}"
-                 for period, a in answers]
-    reasons = [a.reason if a.status == "answered" else f"{period} {a.reason}"
-               for period, a in answers if a.reason]
+                 else f"{heading}: no figure, because {a.text.removeprefix(_CANNOT)}"
+                 for heading, a in answers]
+    reasons = [a.reason if a.status == "answered" else f"{heading.replace(' for ', ' ')} {a.reason}"
+               for heading, a in answers if a.reason]
     return Answer("answered" if found else "abstained", decision.route,
                   " ".join(sentences + [POSTURE] if found else sentences),
                   list(dict.fromkeys(c for a in found for c in a.citations)),
@@ -320,27 +408,33 @@ def _metric_answer(conn, question, decision, as_of) -> Answer:
 _CANNOT = "I can't provide that: "
 
 
-def _period_answer(conn, decision, mk: str, period: str, as_of) -> Answer:
+def _cannot(decision, why: str, reason: str) -> Answer:
+    return Answer("abstained", decision.route, f"{_CANNOT}{why}.", reason=reason)
+
+
+def _period_answer(conn, decision, mk: str, period: str, as_of,
+                   missing: list[Abstention]) -> Answer:
     """One metric for one period, for one company or several."""
     if len(decision.tickers) >= 2:
         res = metric_compare(conn, decision.tickers, mk, period, as_of=as_of)
-        parts, cites, backing = [], [], []
+        parts, cites, backing, reasons = [], [], [], []
         for leg in res.results:
             if isinstance(leg, Abstention):
-                parts.append(f"{leg.ticker}: no data")
+                why = plain_reason(conn, leg, mk, period, as_of)
+                parts.append(f"{leg.ticker}: no data, because {why}")
+                reasons.append(why)
+                missing.append(leg)
                 continue
             if not verify(leg, claimed_value=leg.value).ok:
-                return Answer("abstained", decision.route, "A number failed verification.", reason="verify failed")
+                return _cannot(decision, _FAILED, "verify failed")
             parts.append(f"{leg.ticker} {as_reported(leg.value, leg.unit)}")
             cites.append(cite(leg))
             backing.append(leg)
         if not backing:
-            details = "; ".join(f"{leg.ticker}: {leg.detail}" for leg in res.results)
-            reasons = "; ".join(dict.fromkeys(leg.reason for leg in res.results))
-            return Answer("abstained", decision.route, f"{_CANNOT}{details}.",
-                          reason=reasons)
-        note = f" ({res.caveat})" if res.caveat else ""
-        text = f"{mk.replace('_', ' ').title()} for {period} — " + "; ".join(parts) + note + "."
+            return _cannot(decision, "; ".join(dict.fromkeys(reasons)),
+                           "; ".join(dict.fromkeys(leg.reason for leg in res.results)))
+        note = " (not every company has a comparable figure, so compare with care)" if res.caveat else ""
+        text = f"{_label(mk).title()} for {period} — " + "; ".join(parts) + note + "."
         return Answer("answered", decision.route, text, cites, backing, res.caveat)
 
     tk = decision.tickers[0]
@@ -352,12 +446,58 @@ def _period_answer(conn, decision, mk: str, period: str, as_of) -> Answer:
         res = metric_value(conn, tk, mk, period, as_of=as_of)
 
     if isinstance(res, Abstention):
-        return Answer("abstained", decision.route, f"{_CANNOT}{res.detail}.", reason=res.reason)
+        missing.append(res)
+        return _cannot(decision, plain_reason(conn, res, mk, period, as_of), res.reason)
     if not verify(res, claimed_value=res.value).ok:
-        return Answer("abstained", decision.route, "A number failed verification; withholding it.", reason="verify failed")
+        return _cannot(decision, _FAILED, "verify failed")
 
     citations = cite_all(res)
-    caveat = f" ({res.caveat})" if getattr(res, "caveat", None) else ""
-    label = mk.replace("_", " ")
-    text = f"{tk}'s {label} for {period} was {as_reported(res.value, getattr(res, 'unit', 'USD'))}{caveat} {' '.join(citations)}."
+    # `reason` keeps the registry's own wording of the caveat; the user reads a plain one
+    caveat = " (not directly comparable with other companies)" if getattr(res, "caveat", None) else ""
+    text = f"{tk}'s {_label(mk)} for {period} was {as_reported(res.value, getattr(res, 'unit', 'USD'))}{caveat} {' '.join(citations)}."
     return Answer("answered", decision.route, text, citations, [res], getattr(res, "caveat", None))
+
+
+_FAILED = "the figure failed its check, so it is withheld"
+
+
+def _company_name(conn, ticker: str) -> str:
+    row = conn.execute(
+        "SELECT a.alias FROM name_aliases a JOIN tickers t USING (company_id) WHERE t.ticker = %s"
+        " ORDER BY length(a.alias), a.alias COLLATE \"C\" LIMIT 1", (ticker,)).fetchone()
+    return row[0] if row else ticker
+
+
+def plain_reason(conn, missing: Abstention, metric: str, period: str, as_of) -> str:
+    """Why there is no figure, for the user: no table names, tags or rule numbers. The original
+    wording stays in `missing.detail`."""
+    company, name = _company_name(conn, missing.ticker), _label(metric)
+    when = f"{period[:2]} of fiscal {period[-4:]}" if period[0] == "Q" else f"fiscal {period[-4:]}"
+    known = f"filings known as of {_to_dt(as_of).date()}"
+    match missing.reason:
+        case "unresolved_period":
+            return f"{when} is not in the loaded calendar for {company}, so it cannot be answered"
+        case "no_comparable_mapping":
+            return f"{company} does not report a comparable {name}"
+        case "unmapped_metric" if metric == "gross_margin":
+            return f"{name} can be looked up for one company at a time only"
+        case "unmapped_metric":
+            return f"{name} is not one of the figures that can be looked up here"
+        case "no_data_as_of" if metric == "gross_margin":
+            return (f"{name} needs both gross profit and revenue, and the data loaded from {known}"
+                    f" does not have both for {company} for {when}")
+        case "no_data_as_of" if missing.reported:
+            spans = ", ".join(f"{first} to {last}" for first, last in missing.reported)
+            return f"the {known} give {company}'s {name} only for {spans}, not for {when} alone"
+        case "no_data_as_of":
+            return f"the data loaded from {known} has no {name} for {company} for {when}"
+        case "non_additive":
+            return (f"{company}'s {name} for {when} is not reported on its own in the loaded data,"
+                    " and a per-share figure cannot be computed from the other quarters")
+        case "insufficient_data":
+            return (f"{company}'s {name} for {when} is not reported on its own, and the data loaded"
+                    f" from {known} lacks a figure needed to compute it")
+        case "no_calendar" | "non_tiling_periods":
+            return (f"{company}'s {name} for {when} is not reported on its own, and its quarters do"
+                    " not add up to the fiscal year in the loaded calendar")
+    return f"there is no {name} for {company} for {when}"

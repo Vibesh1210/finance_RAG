@@ -119,18 +119,18 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> 
 
     # ---- 1. unanswerable classes (specific, high confidence) ----
     if re.search(r"\bcusip\b", q):
-        return RouteDecision("unanswerable", 0.98, tickers, "CUSIP/identifier not stored (U7)")
+        return RouteDecision("unanswerable", 0.98, tickers, "security identifiers such as the CUSIP are not held here")
     if re.search(r"price target|analyst|intraday|\d\s*(a|p)\.?m\b|stock price|share price", q):
-        return RouteDecision("unanswerable", 0.9, tickers, "price / analyst-estimate data out of scope")
+        return RouteDecision("unanswerable", 0.9, tickers, "stock prices and analyst estimates are not covered")
     if re.search(r"earnings call|q ?& ?a|conference call|ceo (say|said)|analyst q", q):
-        return RouteDecision("unanswerable", 0.9, tickers, "earnings-call Q&A / transcript not ingested (U5)")
+        return RouteDecision("unanswerable", 0.9, tickers, "earnings-call transcripts are not held here")
     if re.search(rf"\bin ({'|'.join(COUNTRIES)})\b", q) and re.search(_METRIC, q):
-        return RouteDecision("unanswerable", 0.85, tickers, "geographic sub-segment not modeled (U10)")
+        return RouteDecision("unanswerable", 0.85, tickers, "figures by country are not covered")
     out = [w for w in OUT_OF_UNIVERSE if re.search(rf"\b{re.escape(w)}\b", q)]
     if out:
         if tickers:  # comparing an in-universe company against one we don't cover
-            return RouteDecision("clarify", 0.8, tickers, f"{out[0].title()} is out of coverage; can address the covered leg only")
-        return RouteDecision("unanswerable", 0.9, tickers, f"{out[0].title()} is outside the 10-company universe")
+            return RouteDecision("clarify", 0.8, tickers, f"{out[0].title()} is not one of the companies covered, so only the other can be answered")
+        return RouteDecision("unanswerable", 0.9, tickers, f"{out[0].title()} is not one of the 10 companies covered")
 
     # ---- 1b. several steps → agent (before the ambiguity rules, HLD §8.2) ----
     if multi_step and (why := multi_step_reason(question, tickers)):
@@ -145,7 +145,7 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> 
 
     # ---- 3. graph (relational) ----
     if re.search(_GRAPH, q):
-        return RouteDecision("graph", 0.85, tickers, "relational/graph query — unanswerable until M2")
+        return RouteDecision("graph", 0.85, tickers, "relationships between companies are not covered yet")
 
     # ---- 4. clarify (ambiguity — design §4.6/§6.6) ----
     if re.search(r"q[1-4]\s*20\d\d", q) and "fy" not in q:

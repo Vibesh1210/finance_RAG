@@ -3,6 +3,7 @@ Figures are the companies' own; the rows are made here, in the test database."""
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -20,6 +21,7 @@ from us_rag.query.numbers import (
     calculation_requested,
     extract_metric_key,
     extract_period,
+    read_metrics,
     read_periods,
 )
 from us_rag.query.router import RouteDecision, classify, scan_entities
@@ -36,6 +38,7 @@ CALENDAR = {  # Apple, fiscal year 2025
 }
 MAPPINGS = {"revenue": (REVENUE, "USD"), "gross_profit": ("GrossProfit", "USD"),
             "operating_cash_flow": (CASH_FLOW, "USD"), "total_assets": ("Assets", "USD"),
+            "net_income": ("NetIncomeLoss", "USD"),
             "diluted_eps": ("EarningsPerShareDiluted", "USD/shares")}
 
 
@@ -207,7 +210,7 @@ def test_a_comparison_without_any_data_abstains(add, ask_lane):
     answer = ask_lane("Compare Apple's and Microsoft's total revenue for fiscal year 2025.",
                       ("AAPL", "MSFT")).answer
     assert (answer.status, answer.reason) == ("abstained", "no_data_as_of")
-    assert "AAPL" in answer.text and "MSFT" in answer.text
+    assert "for Apple" in answer.text and "for Microsoft" in answer.text
     assert answer.numbers == [] and answer.citations == []
 
 
@@ -357,14 +360,15 @@ def test_a_missing_period_is_named_with_its_reason(add, ask_lane):
     assert answer.status == "answered" and len(answer.numbers) == 1
     assert "$124,300 million" in answer.text
     for period in ("Q2 FY2025", "Q3 FY2025"):
-        assert f"{period}: no figure, because no {REVENUE} for AAPL {period}" in answer.text
+        plain = f"{period}: no figure, because the data loaded from filings known as of 2026-03-01"
+        assert plain in answer.text
         assert f"{period} no_data_as_of" in answer.reason
 
 
 def test_no_period_with_data_abstains_and_names_each(add, ask_lane):
     answer = ask_lane("What was Apple's revenue for Q1 and Q2 of fiscal 2025?").answer
     assert (answer.status, answer.numbers, answer.citations) == ("abstained", [], [])
-    assert "Q1 FY2025" in answer.text and "Q2 FY2025" in answer.text
+    assert "Q1 of fiscal 2025" in answer.text and "Q2 of fiscal 2025" in answer.text
     assert answer.reason == "Q1 FY2025 no_data_as_of; Q2 FY2025 no_data_as_of"
 
 
@@ -407,3 +411,189 @@ def test_the_apple_question_on_the_real_database():
         answer = answer_metric(real, question, decision, AS_OF).answer
     assert [str(n.value) for n in answer.numbers] == ["391035000000", "416161000000"]
     assert (answer.status, len(answer.citations)) == ("answered", 2)
+
+
+# ---- several metrics in one question: only one was answered ----
+
+
+@pytest.mark.parametrize("words, names", [
+    ("revenue and net income", ["revenue", "net_income"]),
+    ("net income and revenue", ["net_income", "revenue"]),  # the order asked
+    ("total net sales, gross profit and diluted EPS", ["revenue", "gross_profit", "diluted_eps"]),
+    ("gross margin and gross profit", ["gross_margin", "gross_profit"]),
+    ("total assets and liabilities", ["total_assets", "total_liabilities"]),
+    ("operating and net income", ["operating_income", "net_income"]),
+    ("gross, operating and net profit", ["gross_profit", "operating_income", "net_income"]),
+    ("total assets and stockholders' equity", ["total_assets", "stockholders_equity"]),
+    # a name inside a longer name counts once, as the longer one
+    ("cost of revenue", ["cost_of_revenue"]),
+    ("cost of sales and sales", ["cost_of_revenue", "revenue"]),
+    ("gross profit margin", ["gross_margin"]),
+    ("diluted net income per share", ["diluted_eps"]),
+    # two names for one metric count once
+    ("total net sales and revenues", ["revenue"]),
+    ("total revenue (sales to customers)", ["revenue"]),
+])
+def test_every_named_metric_is_read(words, names):
+    assert [key for key, _ in read_metrics(f"What were Apple's {words} for fiscal 2025?")] == names
+
+
+@pytest.mark.parametrize("words, expected", [
+    ("revenue and free cash flow", [("revenue", "revenue"), (None, "free cash flow")]),
+    ("deferred revenue", [(None, "deferred revenue")]),
+    ("revenue and profit", [("revenue", "revenue"), (None, "profit")]),
+    ("net income and basic earnings per share",
+     [("net_income", "net income"), (None, "basic earnings per share")]),
+])
+def test_a_metric_that_is_not_held_is_read_as_such(words, expected):
+    assert read_metrics(f"What were Apple's {words} for fiscal 2025?") == expected
+
+
+def test_words_that_only_contain_a_metric_name_are_not_metrics():
+    question = "What was Apple's revenue on its income statement, in the earnings release?"
+    assert read_metrics(question) == [("revenue", "revenue")]
+
+
+def test_two_metrics_give_two_values_each_with_its_citation(add, ask_lane):
+    add(REVENUE, "FY", "416161000000", "A-10K")
+    add("NetIncomeLoss", "FY", "112010000000", "A-10K")
+    outcome = ask_lane("What were Apple's revenue and net income for fiscal 2025?")
+    answer, cite = outcome.answer, "[A-10K · FY2025 · as-of 2026-03-01]"
+    assert outcome.escalate is None and (answer.status, answer.reason) == ("answered", None)
+    assert answer.text.startswith(f"AAPL's revenue for FY2025 was $416,161 million {cite}. "
+                                  f"AAPL's net income for FY2025 was $112,010 million {cite}. ")
+    assert answer.citations == [cite]
+    assert [n.metric_key for n in answer.numbers] == ["revenue", "net_income"]
+
+
+def test_metrics_and_periods_give_every_combination_metric_by_metric(add, ask_lane):
+    for concept in (REVENUE, "NetIncomeLoss"):
+        for period in ("Q1", "Q2"):
+            add(concept, period, "1000000000", f"A-{period}")
+    answer = ask_lane("What were Apple's revenue and net income for Q1 and Q2 of fiscal 2025?").answer
+    assert [(n.metric_key, n.citation.period) for n in answer.numbers] == [
+        ("revenue", "Q1 FY2025"), ("revenue", "Q2 FY2025"),
+        ("net_income", "Q1 FY2025"), ("net_income", "Q2 FY2025")]
+
+
+def test_a_metric_without_data_is_named_with_its_reason(add, ask_lane):
+    add(REVENUE, "FY", "416161000000", "A-10K")
+    outcome = ask_lane("What were Apple's revenue, net income and free cash flow for fiscal 2025?")
+    answer = outcome.answer
+    assert answer.status == "answered" and len(answer.numbers) == 1
+    assert "net income for FY2025: no figure, because the data loaded from" in answer.text
+    assert "free cash flow: no figure, because it is not one of the figures" in answer.text
+    assert answer.reason == "net income FY2025 no_data_as_of; free cash flow unmapped_metric"
+
+
+def test_no_metric_with_data_abstains_and_names_each(add, ask_lane):
+    answer = ask_lane("What were Apple's revenue and net income for fiscal 2025?").answer
+    assert (answer.status, answer.numbers, answer.citations) == ("abstained", [], [])
+    assert "revenue for FY2025: no figure" in answer.text
+    assert "net income for FY2025: no figure" in answer.text
+
+
+def test_a_metric_that_is_not_held_is_never_answered_with_another(add, ask_lane):
+    add(REVENUE, "FY", "416161000000", "A-10K")
+    answer = ask_lane("What was Apple's deferred revenue for fiscal 2025?").answer
+    assert (answer.status, answer.reason) == ("abstained", "unmapped_metric")
+    assert "deferred revenue" in answer.text and "416" not in answer.text
+
+
+@pytest.mark.parametrize("words", [
+    "net income as a share of revenue", "net income as a fraction of revenue",
+    "revenue minus cost of revenue", "revenue less cost of revenue", "net income divided by revenue",
+    "ratio of net income to revenue", "difference between revenue and net income",
+    "net income margin"])
+def test_a_relationship_between_metrics_is_still_a_calculation(words, ask_lane):
+    outcome = ask_lane(f"What was Apple's {words} for fiscal 2025?")
+    assert outcome.escalate == "needs_calculation" and outcome.answer.numbers == []
+
+
+def test_golden_number_questions_name_the_same_metric_as_before(conn):
+    for name in ("factual", "quant"):
+        for q in load_bank(repo_root() / "golden" / f"{name}_v0.yaml", name):
+            if classify(q.question, scan_entities(conn, q.question)).route == "metric":
+                assert [k for k, _ in read_metrics(q.question)] == [extract_metric_key(q.question)]
+
+
+def test_several_metrics_stay_in_the_numbers_lane_with_the_agent_on():
+    question = "What were Apple's revenue and net income for fiscal 2025?"
+    assert classify(question, ["AAPL"], multi_step=True).route == "metric"
+
+
+# ---- reasons in plain words ----
+
+INTERNAL = ("fiscal_calendars", "U8", "U13", "_", "mapping", "company 1", "GrossProfit",
+            "NetIncome", "NetCash", "abstain", "legs", "preliminary/")
+
+
+@pytest.mark.parametrize("question, tickers, reason, plain", [
+    ("What was Apple's revenue for fiscal 2031?", ["AAPL"], "unresolved_period",
+     "fiscal 2031 is not in the loaded calendar for Apple"),
+    ("What was Apple's revenue for Q4 FY2031?", ["AAPL"], "unresolved_period",
+     "Q4 of fiscal 2031 is not in the loaded calendar for Apple"),
+    ("What was Apple's net income for fiscal 2025?", ["AAPL"], "no_data_as_of",
+     "the data loaded from filings known as of 2026-03-01 has no net income for Apple for"
+     " fiscal 2025"),
+    ("What was Apple's operating cash flow for Q2 FY2025?", ["AAPL"], "no_data_as_of",
+     "filings known as of 2026-03-01 give Apple's operating cash flow only for 2024-09-29 to"
+     " 2025-03-29, not for Q2 of fiscal 2025 alone"),
+    ("What was Apple's operating cash flow for Q4 FY2025?", ["AAPL"], "insufficient_data",
+     "Q4 of fiscal 2025 is not reported on its own"),
+    ("What was Apple's diluted EPS for Q4 FY2025?", ["AAPL"], "non_additive",
+     "cannot be computed from the other quarters"),
+    ("What was Apple's gross margin for fiscal 2025?", ["AAPL"], "no_data_as_of",
+     "gross margin needs both gross profit and revenue"),
+    ("What was JPMorgan's gross profit for fiscal 2025?", ["JPM"], "no_comparable_mapping",
+     "JPMorgan does not report a comparable gross profit"),
+    ("What was Apple's operating income for fiscal 2025?", ["AAPL"], "unmapped_metric",
+     "operating income is not one of the figures"),
+    ("Compare Apple's and Microsoft's gross margin for fiscal 2025.", ["AAPL", "MSFT"],
+     "unmapped_metric", "gross margin can be looked up for one company at a time only"),
+    ("Compare Apple's and Microsoft's revenue for fiscal 2031.", ["AAPL", "MSFT"],
+     "unresolved_period", "fiscal 2031 is not in the loaded calendar for Microsoft"),
+])
+def test_reasons_are_plain_and_the_original_is_kept(
+        add, conn, company_id, ask_lane, question, tickers, reason, plain):
+    add(CASH_FLOW, "Q2", "53887000000", "A-Q2", start=CALENDAR["FY"][0])
+    conn.execute("INSERT INTO metric_mappings (metric_key, company_id, us_gaap_tag, unit,"
+                 " comparable, provenance) VALUES ('gross_profit', %s, NULL, 'USD', false,"
+                 " 'banks have no gross profit — abstain, never compute')", (company_id("JPM"),))
+    for period, (start, end) in CALENDAR.items():
+        conn.execute("INSERT INTO fiscal_calendars (company_id, fiscal_year, fiscal_period,"
+                     " period_start, period_end) VALUES (%s, 2025, %s, %s, %s)"
+                     " ON CONFLICT DO NOTHING", (company_id("JPM"), period, start, end))
+    outcome = ask_lane(question, tickers)
+    assert (outcome.answer.status, outcome.answer.reason) == ("abstained", reason)
+    assert plain in outcome.answer.text
+    assert not [word for word in INTERNAL if word in outcome.answer.text]
+    assert outcome.missing and {m.reason for m in outcome.missing} == {reason}
+    if reason == "unresolved_period":
+        assert "fiscal_calendars" in outcome.missing[0].detail  # for the trace
+
+
+def test_caveats_are_plain_and_a_missing_company_has_its_reason(add, conn, company_id, ask_lane):
+    add(REVENUE, "FY", "416161000000", "A-10K")
+    question = "Compare Apple's and Microsoft's revenue for fiscal 2025."
+    answer = ask_lane(question, ("AAPL", "MSFT")).answer
+    assert "MSFT: no data, because the data loaded from filings" in answer.text
+    assert "not every company has a comparable figure" in answer.text
+    conn.execute("INSERT INTO metric_mappings (metric_key, company_id, us_gaap_tag, unit,"
+                 " comparable, provenance) VALUES ('revenue', %s, %s, 'USD', false,"
+                 " 'JPM total net revenue; answer must caveat')", (company_id("AAPL"), REVENUE))
+    answer = ask_lane("What was Apple's revenue for fiscal 2025?").answer
+    assert "not directly comparable with other companies" in answer.text
+    assert "must caveat" not in answer.text and "must caveat" in answer.reason
+
+
+def test_the_routers_reasons_carry_no_internal_codes():
+    for question, tickers in [
+            ("What is Apple's CUSIP number?", ["AAPL"]), ("What is Apple's stock price?", ["AAPL"]),
+            ("What did Apple say on its earnings call?", ["AAPL"]),
+            ("What was Apple's revenue in Germany?", ["AAPL"]),
+            ("What was Tesla's revenue?", []), ("Compare Apple's revenue to Tesla's.", ["AAPL"]),
+            ("Which of Walmart's suppliers also supply Costco?", ["WMT", "COST"])]:
+        decision = classify(question, tickers)
+        assert decision.route in ("unanswerable", "clarify", "graph")
+        assert not re.search(r"\bU\d|\bM\d|\blegs?\b|ingested|modeled|_", decision.reason)

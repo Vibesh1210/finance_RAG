@@ -121,6 +121,8 @@ class Abstention:
     ticker: str
     reason: str  # unmapped_metric | no_comparable_mapping | no_data_as_of | unresolved_period
     detail: str
+    # the periods the filings do give, when they end on the same day but are not the one asked for
+    reported: tuple[tuple[date, date], ...] = ()
 
 
 def _to_dt(as_of: date | datetime) -> datetime:
@@ -174,11 +176,12 @@ def metric_value(
     near = [f for f in rows if f["period_start"] is not None
             and abs((f["period_start"] - fr.period_start).days) <= _START_TOLERANCE_DAYS]
     if not (exact or near):
-        reported = ", ".join(sorted({f"{f['period_start']} to {f['period_end']}" for f in rows}))
+        spans = tuple(sorted({(f["period_start"], f["period_end"]) for f in rows}))
+        reported = ", ".join(f"{first} to {last}" for first, last in spans)
         return Abstention(
             metric_key, ticker, "no_data_as_of",
             f"the filings known as of {as_of_date} give {mapping.us_gaap_tag} for {ticker} only"
-            f" for {reported}, not for {_period_label(fr)} alone",
+            f" for {reported}, not for {_period_label(fr)} alone", spans,
         )
     rows = exact or near
     # citation precedence (§4.2): the latest authoritative row known by as_of
