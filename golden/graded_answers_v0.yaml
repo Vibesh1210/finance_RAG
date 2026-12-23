@@ -1,0 +1,6 @@
+# Hand grades for calibrating the judge (HLD §12.4). Empty: no answers have been written yet,
+# because that needs a working LLM. After the first full run, this command fills the file with
+# about 20 answers for the owner to grade, BEFORE anyone looks at a grade from the judge:
+#     python -m us_rag.eval.judge --make-sheet <run id>
+# Until at least 10 answers are graded here, every judge score is shown as UNCALIBRATED.
+[]

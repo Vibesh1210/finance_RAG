@@ -1,0 +1,77 @@
+# The right lane for each question of factual_v0.yaml and quant_v0.yaml (R1, HLD §8.2, §12.1).
+#
+# DRAFT for the owner to confirm (`status: draft` -> `status: confirmed`). Drafted from the
+# meaning of each question and the table "What counts as simple" in HLD §8.2, not from what the
+# router does today.
+#
+# metric: one exact number, or one number for several companies    narrative: what a filing says
+# agent: several steps          clarify: the question is ambiguous
+# graph: relationships between companies (refused unless that example is on)
+# unanswerable: data we do not hold
+# route_without_agent: the right lane while the agent is switched off (only for `agent`).
+
+# as-of questions about a number that only a press release had: read the release (ADR-0013)
+- {id: F01, route: narrative, status: draft}
+- {id: F02, route: narrative, status: draft}
+- {id: F03, route: narrative, status: draft}
+- {id: F04, route: narrative, status: draft}
+- {id: F05, route: narrative, status: draft}
+- {id: F06, route: narrative, status: draft}
+- {id: F07, route: narrative, status: draft}
+- {id: F08, route: narrative, status: draft}
+# segments: the numbers lane has no segment figures, so the filing text answers them (ADR-0013)
+- {id: F09, route: narrative, status: draft}
+- {id: F10, route: narrative, status: draft}
+- {id: F11, route: narrative, status: draft}
+- {id: F12, route: narrative, status: draft}
+- {id: F13, route: narrative, status: draft}
+- {id: F14, route: narrative, status: draft}
+- {id: F15, route: narrative, status: draft}
+- {id: F16, route: narrative, status: draft}
+# one metric, one year, two companies
+- {id: F17, route: metric, status: draft}
+- {id: F18, route: metric, status: draft}
+- {id: F19, route: metric, status: draft}
+# a comparison in words
+- {id: F20, route: agent, route_without_agent: narrative, status: draft}
+- {id: F21, route: clarify, status: draft}
+- {id: F22, route: clarify, status: draft}
+- {id: F23, route: narrative, status: draft}
+- {id: F24, route: narrative, status: draft}
+- {id: F25, route: narrative, status: draft}
+- {id: F26, route: narrative, status: draft}
+- {id: F27, route: narrative, status: draft}
+- {id: F28, route: narrative, status: draft}
+- {id: F29, route: graph, status: draft}
+- {id: F30, route: graph, status: draft}
+- {id: F31, route: graph, status: draft}
+- {id: F32, route: graph, status: draft}
+- {id: F33, route: unanswerable, status: draft}
+- {id: F34, route: unanswerable, status: draft}
+- {id: F35, route: unanswerable, status: draft}
+- {id: F36, route: unanswerable, status: draft}
+- {id: F37, route: unanswerable, status: draft}
+- {id: F38, route: unanswerable, status: draft}
+- {id: F39, route: clarify, status: draft}
+- {id: F40, route: clarify, status: draft}
+
+- {id: Q01, route: metric, status: draft}
+- {id: Q02, route: metric, status: draft}
+- {id: Q03, route: metric, status: draft}
+- {id: Q04, route: metric, status: draft}
+- {id: Q05, route: metric, status: draft}
+- {id: Q06, route: metric, status: draft}
+- {id: Q07, route: metric, status: draft}
+- {id: Q08, route: metric, status: draft}
+- {id: Q09, route: metric, status: draft}
+- {id: Q10, route: metric, status: draft}
+- {id: Q11, route: metric, status: draft}
+- {id: Q12, route: metric, status: draft}
+- {id: Q13, route: metric, status: draft}
+- {id: Q14, route: metric, status: draft}
+- {id: Q15, route: metric, status: draft}
+- {id: Q16, route: metric, status: draft}
+- {id: Q17, route: clarify, status: draft}
+- {id: Q18, route: clarify, status: draft}
+- {id: Q19, route: metric, status: draft}
+- {id: Q20, route: metric, status: draft}
