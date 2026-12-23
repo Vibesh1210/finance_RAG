@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (layout amended by ADR-0018, ADR-0019) |
+| **Status** | Accepted (layout amended by ADR-0018, ADR-0019; timing for R1 amended by ADR-0025) |
 | **Date** | 2026-07-12 |
 | **Type** | Process |
 

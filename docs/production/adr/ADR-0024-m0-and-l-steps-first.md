@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Order superseded by ADR-0025 |
 | **Date** | 2026-10-24 |
 | **Type** | Scope |
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted (amended by ADR-0025) |
 | **Date** | 2026-09-17 |
 | **Type** | Scope |
 

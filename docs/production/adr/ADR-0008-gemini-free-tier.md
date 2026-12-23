@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (amended same day) |
+| **Status** | Accepted (amended same day, and by ADR-0025) |
 | **Date** | 2026-07-19 |
 | **Type** | Architecture |
 
