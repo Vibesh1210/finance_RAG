@@ -70,6 +70,7 @@ them competitors from 7 filings and 14 suppliers from 2 filings.
 
 - Only links public on the as-of date count. If several filings say the same, the newest is quoted.
 - Relations are read from both ends: if A supplies B, then B is a customer of A.
+- A company outside our ten is written as a quote in the answer spells it.
 - The answer lists the names and then the sentence from each filing, with its citation.
 - Questions about size ("how much revenue comes from …") are declined: the graph holds no figures.
 - Nothing found: `abstained`, reason `no_links`. That means "no filing read so far says so", not "there
@@ -78,6 +79,11 @@ them competitors from 7 filings and 14 suppliers from 2 filings.
 **A known mismatch.** The evaluation's four relationship questions (F29 to F32) expect a refusal,
 because they were written before the graph existed. The graph lane returns `abstained` with `no_links`
 for them. They ask for things that the filings do not state by name.
+
+**A set of its own.** `relationships` holds four questions that the stored links can answer: NVIDIA's
+suppliers, NVIDIA's competitors, Costco's named competitors, and who names Costco. The score is the share of
+expected companies that the answer names. The keys are drafts, taken from the same links, so the set cannot
+show what the extraction missed. It is not measured yet.
 
 ## 4. Limits
 

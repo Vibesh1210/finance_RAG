@@ -96,7 +96,7 @@ The rule: **every wrong answer must be explainable from its trace alone.**
 |---|---|
 | `question`, `as_of`, `trace_id`, `started_at`, `total_ms` | |
 | `configuration`, `models`, `chunk_set`, `code_version`, `trace_version` | What ran |
-| `routing` | Lane, confidence, reason, companies; the product word (`segment`) and figures not found (`missing`) if any |
+| `routing` | The router's lane (`first_route`) and the final one (`route`), confidence, reason, companies, time (`ms`); the product word (`segment`) and figures not found (`missing`) if any |
 | `stages` | For each stage: version, attempt, time, input, output, error |
 | `numbers` | For each value: `type`, the full `result`, and `query`: which fixed lookup gave it, with its arguments |
 | `llm_calls` | Prompt name and version, model, tokens, time, the full reply, or the kind of error |
@@ -114,6 +114,8 @@ The rule: **every wrong answer must be explainable from its trace alone.**
 **Where.** `traces/<UTC date>.jsonl`; an evaluation run keeps its own `traces.jsonl`. The files stay on
 this machine and are not in git. They contain questions and model replies and grow without limit; there
 is no automatic clean-up. The older entry point `answer()` writes no trace.
+Every call to the MCP server (tools for other LLM applications) writes one, with `routing.version` = `mcp`.
+The copy that the API returns leaves out unchecked model text; see [api_and_mcp.md](api_and_mcp.md).
 
 **Example: why was an answer wrong?** Look at `routing` (right lane?), then `stages`: is the right filing
 in the search output? In the rerank output? In the context? Then `llm_calls` (what was written) and

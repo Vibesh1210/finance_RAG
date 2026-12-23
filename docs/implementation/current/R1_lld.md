@@ -101,6 +101,8 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 | `None` | A complete answer |
 | `no_llm` | No LLM: the answer is the best passages. `passages_only` gives it too, even when there is an LLM |
 | `needs_calculation` | Growth or a difference was asked, and the agent is off |
+| `not_a_company_total` | The question asks for something other than the company's reported total |
+| `unresolved_period` | The period cannot be read, or is not in the calendar |
 | `no_passages` | Nothing was found for that date |
 | `not_in_sources` | The LLM said the passages do not contain the answer |
 | `check_failed: <kinds>` | The answer failed its check twice |
@@ -330,7 +332,7 @@ Both checks use `query/numbers_in_text.py`, so the text lane and the agent agree
 | `$416.2 billion` | `416,161` | Fail: the LLM rounded, which is arithmetic |
 | `46.9 million` | `46.9%` | Fail: the units disagree |
 
-**Numbers in the agent lane.** Tool results are exact, so ordinary rounding is allowed: `$416.2 billion` passes for 416,161,000,000. A percentage is compared with a ratio (`46.9%` with 0.4691). Numbers quoted from a passage follow the strict rule.
+**Numbers in the agent lane.** Tool results are exact, so correct rounding to at least two significant digits is allowed: `$416.2 billion` passes for 416,161,000,000. A figure must match a number result or passage cited in the same sentence. The direction ("fell") is checked for changes that `calculate` worked out, if the word stands beside the figure. A percentage is compared with a ratio (`46.9%` with 0.4691). Numbers quoted from a passage follow the strict rule.
 
 **Numbers that are not claims**
 
@@ -341,7 +343,9 @@ Both checks use `query/numbers_in_text.py`, so the text lane and the agent agree
 | Any other year | Must appear in some supplied passage or tool result |
 | An amount repeated from the question | **Not** excused: "yes, it was $500 billion" is a claim |
 
-Known limits: numbers written as words ("two") are not seen, signs are not compared, and nothing knows what a figure refers to. An engineer measured the scale rule on our own chunks (commit `1e3cd41`): copied sentences rejected 0 of 5,025; wrong scale accepted 0.5%; true scale rejected 27.8%, because the chunk lacks its table's note.
+**Numbers in words.** Quantities ("five billion", "twenty percent") are converted and checked. Small number words without a unit ("two") are not.
+
+Known limits: nothing knows what a figure refers to. In the text lane, signs and direction are not compared, and neither is which cited passage a figure comes from. Engineers measured the check on our own chunks: 3 of 24,093 copied sentences rejected (commit `c8ed0ef`); wrong scale accepted 0.5%; true scale rejected 27.8%, because the chunk lacks its table's note (commit `1e3cd41`).
 
 A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number`, `groundedness` or `cut_off` (the reply stopped at the length limit). The details are sent back to the LLM once. `with_groundedness` adds an LLM that reads each claim against the passages, after the code checks pass.
 
@@ -361,10 +365,10 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number`, `gr
 |---|---|
 | `trace_version`, `trace_id`, `started_at`, `question`, `as_of` | The request |
 | `configuration`, `code_version`, `models`, `chunk_set` | Everything needed to repeat it; `configuration` is the full contents, not only the name |
-| `routing` | `version`, `route`, `reason`, `confidence`, `tickers`, `escalated` if the numbers lane handed over, `missing` for figures not found, `segment` for a product word |
+| `routing` | `version`, `first_route` (the router's choice), `route` (the final lane), `ms`, `reason`, `confidence`, `tickers`, `escalated` if the numbers lane handed over, `missing` for figures not found, `segment` for a product word |
 | `stages[]` | `stage`, `version`, `attempt`, `ms`, `input`, `output`, `error` |
 | `numbers[]` | Each value behind the answer, as `{type, result, query}`; the result holds its source, and `query` names the fixed lookup with its arguments |
-| `llm_calls[]` | `purpose`, `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, `ms`, `finish_reason`, `reply` |
+| `llm_calls[]` | `purpose`, `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, `ms`, `finish_reason`, `reply`, `error` |
 | `checks[]` | `lane`, `attempt`, `ok`, `failures`, `numbers_checked`, `numbers_excused` |
 | `agent_steps[]` | `step`, `action`, `arguments`, `result_ids`, `results`, `error`, `ms`, `prompt_version`, `prompt_tokens`, `completion_tokens` |
 | `fallbacks[]` | One sentence for each time the system did less than asked |
@@ -386,7 +390,7 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number`, `gr
 - This happens only when the configuration has `agent: on`. Otherwise no question is sent to the agent.
 - With the agent on, unclear questions go to it instead of `hybrid`. Without it, `hybrid` runs the text lane, as now.
 
-**Numbers lane** (`query/numbers.py`). `answer_metric(conn, question, decision, as_of) -> NumbersOutcome(answer, escalate, missing)`. It reads every metric and period in the question and names each figure it could not find. If `escalate` holds a reason, `ask()` passes the question to the agent when it is available, at most once. Otherwise the abstention in `answer` is returned.
+**Numbers lane** (`query/numbers.py`). `answer_metric(conn, question, decision, as_of) -> NumbersOutcome(answer, escalate, missing)`. It answers only if it can account for every word of the question (`read_question`): what is not a company, a metric, a period or a word on the closed list `_HARMLESS` stops the plain figure. It reads every metric and period in the question and names each figure it could not find. `net_sales` and `sales` are metrics separate from `revenue`. Details: [`numbers_engine.md`](../../production/lld/numbers_engine.md). If `escalate` holds a reason, `ask()` passes the question to the agent when it is available, at most once. Otherwise the abstention in `answer` is returned.
 
 | Defect (HLD 3.4) | What the fix must do |
 |---|---|
@@ -441,7 +445,9 @@ A failure is a `CheckFailure(kind, detail)`, with kind `citation`, `number`, `gr
 - The same call is not run twice.
 - A failed tool (`ToolError`) is reported to the LLM and does not end the question.
 - For a question about one product or segment, the three metric tools are left out of the prompt and refused in code. The system holds company totals only.
-- A `clarify` question is checked for unsupported figures too (`check_clarifying_question`). Failed checks of both kinds are counted together; the second ends in `abstained`.
+- A `clarify` question may hold only years and period labels (`check_clarifying_question`). Anything else is replaced at once by a fixed question. This is not a failed check.
+- A failed final check is retried once; the second failure ends in `abstained`.
+- If the question names net sales, a look-up of `revenue` is refused, unless both are one line in that company's filing.
 - `parse_action` accepts one code fence and one leading `<think>` block around the JSON, nothing else.
 - All number results are always shown to the LLM. Passage texts are limited to twice the token budget, newest first.
 
@@ -461,11 +467,14 @@ Functions: `parse_action(text) -> Action`; the five tools in `agent/tools.py`; `
 | Situation | HTTP status |
 |---|---|
 | Any of the four answer statuses, refusals included | 200 |
+| Unreadable body, unknown path | 400, 404; same error shape |
 | Missing date, unknown field | 422 |
 | Request larger than 64 KiB | 413 |
 | Unexpected error; details only in the log | 500 |
 | Unknown configuration name | 400 |
 | Model, chunk set or database unavailable | 503, naming what is missing |
+
+The returned trace leaves out model text that no check accepted; the file on disk keeps it.
 
 The server listens on `127.0.0.1` only, unless `API_HOST` says otherwise, because it has no login. The database role is read-only.
 
@@ -518,7 +527,9 @@ questions: [{id: G001, question: …, as_of: …, group: plain, quotes: […]}]
 - {id: A01, question: …, answer: …, passages: […], all_claims_supported: true, relevance: yes}
 ```
 
-An answer key is always a quote with its filing and section, never a chunk ID. A quote counts as found when one chunk contains it word for word, ignoring spacing, case and typographic quotation marks.
+A further set, `relationships_v0.yaml`, holds four questions for the graph lane. Its key is a list of company names, scored by `entities_found`.
+
+For questions about text, an answer key is always a quote with its filing and section, never a chunk ID. A quote counts as found when one chunk contains it word for word, ignoring spacing, case and typographic quotation marks.
 
 **Results table:** `evaluation_results/results.jsonl`, committed, one line per run (`ResultRow` in `eval/results.py`):
 
@@ -579,7 +590,7 @@ There is no switch to keyword-only search when the embedder is down. Its recall 
 | Model servers are checked at the start | On `GET /health` and before an evaluation run | Exact numbers work without any model |
 | Server embeddings may include sparse vectors | In-process only | The common request format has no field for them |
 | Decompose adds searches per company | It replaces the common search | One company can otherwise crowd out the other |
-| The numbers lane only gets its confirmed defects fixed | It also reads several metrics and periods, and has 4 new registry rows | Found while fixing. The rows wait for the owner's review |
+| The numbers lane only gets its confirmed defects fixed | It also reads several metrics and periods, must account for every word, and has 11 new registry rows | Found while fixing and in the review. The rows wait for the owner's review |
 
 ---
 

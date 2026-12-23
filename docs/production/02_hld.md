@@ -128,6 +128,10 @@ It works in this order, and the first match wins:
  out of scope? ──yes──► REFUSE    CUSIP numbers, share prices, analysts' targets,
     │ no                          earnings calls, figures by country, other companies
     ▼
+ a company we ───yes──► CLARIFY   "Compare Apple and Netflix": says which one is missing
+ do not cover?
+    │ no
+    ▼
  several steps? ─yes──► AGENT     only when the configuration has the agent on
     │ no
     ▼
@@ -156,7 +160,7 @@ for the choice, which goes into the trace.
 
 - **Products and segments.** The facts table holds whole-company figures. "Apple's iPhone revenue"
   must therefore never be answered with Apple's total, so it goes to the filing text. The same
-  happens with a metric that has an unknown qualifier, such as "adjusted operating income".
+  happens with any other word that changes what is measured: "adjusted", "excluding", "guidance".
 - **With the graph on**, clear relationship questions ("Who are Apple's competitors?") are
   recognised early, before the rule about companies we do not cover.
 - **A second version, `model`,** asks an LLM for the lane. Companies are still found by code. A
@@ -185,6 +189,15 @@ model is involved at any point.
 
 The rules that matter most:
 
+- **Every word of the question must be accounted for.** Companies, metrics and periods are marked;
+  each word left over must be on a short list of harmless words. One unknown word is enough to
+  withhold the plain figure. A list of *dangerous* words would never be complete; with a list of
+  *harmless* ones, a gap costs an answer instead of giving a wrong one.
+- **Net sales is not revenue.** Walmart reports both for fiscal 2025: $674,538 million and $680,985
+  million. They are separate metrics. Where only the filing text gives net sales (Costco, Deere,
+  Caterpillar), the lane declines.
+- **A period given by its last day is looked up.** "The 13 weeks ended June 28, 2025" is Apple's third
+  quarter. If no period of the company ends on that day, the lane declines and names the nearest ones.
 - **Every metric and period named gets an answer** or a plain reason why it has none. None is left
   out in silence.
 - **A fourth quarter is calculated by code** as the year minus three quarters, because companies
@@ -222,7 +235,7 @@ output, so one version can be replaced without touching the others.
 | 2 | One or more search queries |
 | 3 | Up to 20 candidate chunks, best first |
 | 4 | The same candidates, possibly in a better order |
-| 5 | The passages for the answer: whole chunks, at most 8, within a budget of 6,000 tokens (a token is a piece of a word). In practice the budget is the limit: 6 or 7 passages for most questions |
+| 5 | The passages for the answer: whole chunks, at most 8, within a budget of 6,000 tokens (a token is a piece of a word). With the exact token counts, 17 of the 26 test questions get all 8 |
 | 6 | A draft whose sentences carry labels such as `[p2]` |
 | 7 | A draft that passed, with labels replaced by real sources |
 | 8 | What was wrong with the draft. A second failure ends in `abstained` |
@@ -255,9 +268,10 @@ each list, and the sums decide the order.
 
 **What the check guarantees, and what it does not.** Every number in the answer must stand in a
 passage that the answer cites, with the same digits. If the answer says "million", the passage must
-say so too, beside the number or in the note of its table. Every citation must point to a supplied
-passage. The check does **not** see whether a figure rose or fell, a number written as a word, or
-what a figure refers to. Those need the optional LLM check, or a careful reader.
+say so too, beside the number or in the note of its table. Quantities in words ("five billion") are
+checked in the same way. Every citation must point to a supplied passage. The check does **not** see
+what a figure refers to, which of the cited passages it comes from, or whether it rose or fell. Those
+need the optional LLM check, or a careful reader.
 
 ---
 
@@ -284,15 +298,21 @@ LLM chooses the steps and our code carries them out. It is off by default.
 | 3 | The call, with the as-of date added by code. The LLM cannot set or change it |
 | 4 | Results. A number is `r1`, `r2`; a passage is `p1`, `p2` |
 | 5 | A final text that cites those IDs |
-| 6 | The text with real sources, if every number in it matches a result |
+| 6 | The text with real sources, if every number in it matches a source cited in the same sentence |
 
 - **The LLM never calculates.** It asks for "percent change from r1 to r2" and gets the result.
   It cannot type a number into a calculation, only result IDs.
 - **It is bounded.** Six steps by default. Then it stops and says what it found.
 - **A question about one product or segment gets no metric tools,** because those return company
   totals. The agent must use the filing text for such a figure.
-- **It uses the same number reader as the text lane.** Exact results may be rounded ("$130.5
-  billion"); numbers taken from a passage may not.
+- **Its final text is checked by the same number reader as the text lane.** A figure must match a source
+  cited in the same sentence. Exact results may be rounded, correctly and to at least two significant
+  digits ("$130.5 billion"); numbers taken from a passage may not. "Fell" beside a calculated rise is
+  refused.
+- **A question back to the user holds no figures,** only years and periods. Anything else is replaced by
+  a fixed question.
+- **It cannot swap metrics.** If the question says net sales, a look-up of revenue is refused, unless the
+  company's filing has one line for both.
 - **We wrote the loop ourselves,** in plain Python with our own JSON format, so that every line can
   be explained and any LLM that writes JSON will do.
 
@@ -321,7 +341,8 @@ It holds 139 links between 117 companies, taken from 11 passages of 7 filings: 1
 and 14 supplier links. A quote containing money or percentages is rejected, so the graph holds no
 figures. **It cannot answer the question bank's four graph questions** (F29 to F32), because the
 filings do not name those suppliers and customers. That is the finding of this example: a graph is
-only as good as what the documents state.
+only as good as what the documents state. Four other questions that the links can answer form a draft
+question set of their own (`relationships`); they are not measured yet.
 
 ---
 
@@ -388,9 +409,9 @@ One store means that the date filter, the company filter and the vector search a
 
 | Set | Chunk size | State on 24 December 2026 |
 |---|---|---|
-| `standard` | About 800 tokens | Complete: 7,037 chunks |
-| `small` | 400 tokens | Started: 499 chunks of Apple only |
-| `parent_child` | 200 tokens, inside parents of 1,000 | Not started |
+| `standard` | About 800 tokens | Complete: 7,037 chunks, 710.5 tokens on average |
+| `small` | 400 tokens | Being built |
+| `parent_child` | 200 tokens, inside parents of 1,000 | Follows after `small` |
 
 Each set is registered under its name **and** the identity of the embedder that made its vectors.
 Search refuses a set that is unfinished or was made by another embedder.
@@ -442,6 +463,8 @@ and a Gemini key no longer switches writing on.
 - All four outcomes, refusals included, are HTTP 200. A missing model, chunk set or database is
   503 and says which.
 - The API has no login. It listens on this machine only.
+- A trace returned by the API leaves out every text that a model wrote and no check accepted. The file on
+  disk keeps it.
 - The container has no embedding model inside. Until a chunk set is built through the HTTP
   embedder, it answers number questions, and text questions get 503 `not_ready`.
 - The older function `answer()` in `query/generate.py` is still there, because gate 5 (the check of
@@ -451,7 +474,7 @@ and a Gemini key no longer switches writing on.
 
 ## 13. Traces
 
-Every question asked through `ask()` leaves one line of JSON in `traces/`. It records the
+Every question asked through `ask()`, and every call to the MCP server, leaves one line of JSON in `traces/`. It records the
 configuration, the code version, the models, the lane and the reason for it, the input and output
 of each stage, every LLM call, every check and every fallback, with times.
 
@@ -473,9 +496,12 @@ results table. Each row is compared with its parent, question by question.
 Arrows: 1 questions with their as-of dates; 2 one question and one configuration; 3 the answer and
 its trace; 4 averages with the number of questions behind them; 5 a page for the reader.
 
-**What is measured so far:** search only, five configurations, 26 questions. Recall@10 (the share of
-right sections among the ten best) is 0.67 for `today`, 0.63 for `meaning_only`, and 0.67 for the
-other three. These scores are **provisional**, because the owner has not confirmed the answer keys.
+**What is measured so far:** search only, six configurations, 26 questions. Recall@10 (the share of
+right sections among the ten best) is 0.67 for `today`, 0.63 for `meaning_only`, 0.73 for
+`with_rerank`, and 0.67 for the other three. `with_rerank` won two questions and lost none, which is
+within noise, and takes about 97 seconds per question on this laptop. These scores are
+**provisional**, because the owner has not confirmed the answer keys. The rows will be measured again,
+because exact token counts have been stored since.
 **No difference between rows passes the significance test**, so no technique can be called better
 yet. Written answers are not measured. Details:
 [03_evaluation_and_testing.md](03_evaluation_and_testing.md).
@@ -514,7 +540,7 @@ could silently measure something else than its name says.
 - **Read-only answering.** The API and the evaluation use a database role that cannot write.
 - **Default passwords: fine on a laptop, not beyond it.** The read-only role's password is written in
   a migration, in `db.py` and in `docker-compose.yml`; the owner's is in `docker-compose.yml` and
-  `db.py`. The database port is published to this machine only. What to change before the system
+  `db.py`. The database port is published to this machine only (`127.0.0.1`). What to change before the system
   leaves the laptop is in the [runbook](04_runbook.md#8-before-this-leaves-the-laptop).
 - **Filing text is data, not instructions.** Every prompt says so, passages are marked as quoted
   material, and an LLM reply is never run as code. The as-of date and the arithmetic stay outside
@@ -536,6 +562,8 @@ could silently measure something else than its name says.
 | Quarterly cash flow is not derived | Most such questions are declined |
 | Many chunks lack their table's "(in millions)" note | A correct "$416,161 million" can be rejected; the bare figure passes |
 | `all_words` keyword search is strict | It finds rows for 4 of the 26 text questions |
+| A question with a word that the numbers lane does not know gets no plain figure | Some fair questions get passages instead, or a refusal |
+| Net sales of Costco, Deere and Caterpillar are not held as facts | Declined; total revenue is not given in their place |
 | Hybrid questions, needing number and text | Only the text lane runs, unless the agent is on |
 | Financial-statement notes are not loaded | Questions about accounting details may find nothing |
 | No prices, no analyst estimates, no call transcripts | Refused |
@@ -558,6 +586,7 @@ of intent.
 | Dropping repeated chunks | By word overlap | Overlap of at least 80% **and** every number also in the kept chunk | Two years of the same table look alike but hold different figures. Overlap alone would have dropped 20,539 pairs; the rule drops 4,545 |
 | Number check | The digits must match | Digits and scale word must match; a reply cut off by the length limit fails | "$416,161 billion" against a table in millions passed before |
 | Model servers checked | When the program starts | On `GET /health` and before each evaluation run | Exact numbers still work without any model |
+| Agent's figures | Match any result | Match a source cited in the same sentence | A right number beside the wrong source misleads |
 | Trace of an exact number | With the SQL query used | The result, and the name of the fixed lookup with its arguments | The SQL never depends on the question, so the name is enough to run it again |
 | Agent on product questions | Not foreseen | Metric tools withheld | They hold company totals only |
 | Graph questions F29 to F32 | Expected to be answerable | Not answerable from the filings | The filings do not name those companies |

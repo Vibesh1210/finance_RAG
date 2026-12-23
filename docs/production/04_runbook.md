@@ -37,7 +37,8 @@ make migrate                      # create the tables
 make seed                         # companies, tickers, names, fiscal periods
 ```
 
-Use `make sync`, not a plain `uv sync`: the plain one removes the model libraries again.
+Use `make sync`, not a plain `uv sync`: the plain one removes the model libraries again. Run it before the
+first `make gate`: the gates use the installed packages and do not install any.
 
 ## 2. Settings
 
@@ -132,6 +133,8 @@ curl -s http://127.0.0.1:8000/health
   `DOCKER_EMBED_URL`, `DOCKER_RERANK_URL`, `DOCKER_LLM_URL`, `DOCKER_LLM_MODEL`,
   `DOCKER_LLM_API_KEY`. Inside a container this laptop is called `host.docker.internal`, not
   `localhost`.
+- `RAG_CONFIGURATION`, `AGENT_ENABLED`, `AGENT_MAX_STEPS`, `CONTEXT_TOKEN_BUDGET` and the time limits are
+  handed to the container in the same way.
 - `API_PUBLISHED_PORT` changes the port on the laptop.
 - **Number questions work. Text questions return 503 `not_ready`** until a chunk set has been built
   through the HTTP embedder (section 5), because stored vectors may only be compared with vectors from
@@ -148,11 +151,12 @@ speaks over standard input and output, so the application starts it itself:
 ```
 
 It offers five tools: one figure, a series, a comparison, a text search and a calculation. Each one
-needs `as_of`. Each call leaves a trace, like a question to the API.
+needs `as_of`. Net sales, sales and revenue are three different metrics there. Each call leaves a trace, like a question to the API.
 
 ## 5. Chunk sets
 
-A chunk set is all filings cut into pieces in one particular way. `standard` exists.
+A chunk set is all filings cut into pieces in one particular way. `standard` is complete, with its token
+counts.
 
 ```bash
 make index SET=small                        # 400 tokens per chunk
@@ -196,7 +200,8 @@ make check-quotes SET=golden_text                               # are all expect
 make eval-report                                                # show the results table again
 ```
 
-- Question sets: `golden_text`, `golden_numbers`, `multi_step`, `generated` (does not exist yet).
+- Question sets: `golden_text`, `golden_numbers`, `multi_step`, `relationships` (4 questions for `with_graph`),
+  `generated` (does not exist yet).
 - `MODE=search_only` (the default) scores search without a written answer. `MODE=full` asks for
   answers.
 - The command first prints the most LLM calls it can make. `MAX_CALLS` stops it cleanly.
@@ -233,6 +238,7 @@ This fills the small map of suppliers, customers and competitors. It needs an LL
 ```bash
 make graph-extract TICKERS=CAT,DE LIST=1          # which passages would be read; no calls
 make graph-extract TICKERS=CAT,DE MAX_CALLS=20    # read them
+make graph-extract TICKERS=CAT CHUNKS=<numbers from the list> MAX_CALLS=5   # only these passages
 ```
 
 `MAX_CALLS` is required. Passages already read are skipped, according to
@@ -244,8 +250,14 @@ the configuration `with_graph`.
 The passwords in this repository are **local defaults, not secrets**. The read-only login
 `usrag_ro` / `usrag_ro` is written in `003_metrics.sql`, `db.py` and `docker-compose.yml`, and the
 owner's login in `docker-compose.yml` and `db.py`. That is acceptable only because the database is
-published on `127.0.0.1`. (An existing container keeps its old port rule until it is created again
-with `make down` and `make up`.)
+published on `127.0.0.1`: other machines in the network cannot reach it. To check:
+
+```bash
+docker port us_rag_db            # must show 127.0.0.1:5433
+```
+
+If it shows `0.0.0.0`, the container was made with an old rule. `make down` and `make up` create it again;
+the data is kept.
 
 Before running it anywhere else:
 
@@ -307,6 +319,9 @@ change them. After pulling new code, run `make sync` once.
 | "another process has held a model in memory" | The lock (section 9) | Wait for the other job, or stop it |
 | `check_failed: number` | The LLM wrote a number that its passage does not contain, or "million" without support | Correct behaviour. The trace shows the draft and the reason |
 | Growth question abstains, `needs_calculation` | The agent is off | Section 2, "The agent" |
+| `clarify`: a company is not covered | The question names a company outside our ten | Correct behaviour. If the word is not a company, the question can be worded without it |
+| A simple number question gets passages, or `not_a_company_total` | It holds a word that the numbers lane cannot account for; `routing.reason` in the trace quotes it | Ask without that word. If it is truly harmless, add it to `_HARMLESS` in `query/numbers.py`, with a test |
+| `unresolved_period` | The company has no period that ends on that day, or the year is not loaded | Use one of the periods that the answer names |
 | Quarterly cash flow is declined | Companies file running totals only | Known limit |
 | `SettingsError` at the start | A setting has an impossible value; the message names it | Correct `.env.dev` |
 | Embedding or reranking runs out of memory | `mps` shares memory with the display | Use `cpu`, or a smaller `US_RAG_EMBED_BATCH`, `RERANK_BATCH`; repeat the command |

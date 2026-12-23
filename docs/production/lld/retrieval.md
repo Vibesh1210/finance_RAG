@@ -108,10 +108,11 @@ to be configured.
 **The budget.** Every version ends in `fit_budget`. Passages are taken whole, best first, until 6,000
 tokens are used (`CONTEXT_TOKEN_BUDGET`). One that does not fit is skipped and the next is tried.
 
-The budget is what really limits the passages, not the 8. The chunks of the set `standard` have no
-stored token count, so `estimate_tokens` divides the characters by 3.5. Our filings average 4.17
-characters per token, so the estimate is high on purpose. In the first measured run 25 of 26
-questions got fewer than 8 passages.
+The budget limits the passages as much as the 8 does. Each chunk of `standard` has an exact token count
+since 24 December 2026 (average 710.5), and with it 17 of the 26 text questions get 8 passages. A chunk
+without a stored count is estimated: `estimate_tokens` divides the characters by 3.5. Our filings average
+4.17 characters per token, so the estimate is high on purpose. The first six measured rows were made with
+estimates, and only 1 of 26 questions got 8 passages.
 
 **When is a chunk a repeat?** Both must be true, compared with one better chunk of the same company:
 

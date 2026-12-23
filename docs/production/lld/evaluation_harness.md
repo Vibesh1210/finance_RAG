@@ -33,6 +33,7 @@ readable table; 6 the parent's result for each question.
 | `golden_text` | 26 | Search, against 38 expected quotes |
 | `golden_numbers` | From the hand-written bank | Exact numbers |
 | `multi_step` | 14 | Questions with a calculation |
+| `relationships` | 4 | The graph lane, on questions its stored links can answer |
 | `generated` | None yet | Search, on a larger scale |
 
 Expected answers are **quotes, not chunk numbers**. Chunk numbers change with each chunk set; a quote
@@ -69,6 +70,7 @@ stopped and can be continued.
 | `search_scores` | Recall@10, MRR, nDCG@10 on filing sections |
 | `answer_hit_at_k` | Is the expected quote in one of the first k chunks? |
 | `status_matches`, `is_correct`, `route_matches` | Outcome, exact number, lane |
+| `entities_found` | Share of the expected companies that the answer names |
 | `percentile` | p50, p95 times, by nearest rank |
 | `compare(...) -> Comparison` | Won, lost, tied against the parent, and `p_value` |
 

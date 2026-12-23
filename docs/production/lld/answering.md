@@ -60,6 +60,9 @@ missing_models(configuration, settings, models, *, search_only=False) -> list[st
 | `not_in_sources` | The LLM said that the passages do not contain the answer |
 | `check_failed: number, citation, …` | Two drafts failed the check |
 | `needs_calculation` | Growth or a difference was asked, and the agent is off |
+| `not_a_company_total` | The question asks for something other than the reported total |
+| `unresolved_period` | The period cannot be read, or is not in the calendar |
+| `groundedness_not_checked` | The LLM check was asked for but could not run. Added by the API only, not by `ask()`; the trace notes it in both cases |
 | `agent_unavailable; …` | An agent question was answered by the text lane; its own reason may follow |
 | `step_budget`, `agent_question` | The agent ran out of steps; the agent asks the user |
 | `no_links` | The graph has no such relationship |
@@ -99,23 +102,26 @@ only in capitals, so that "de" and "cat" are not Deere and Caterpillar.
 |---|---|---|
 | 1 | CUSIP; price targets, analysts, share prices; earnings calls; a metric "in Germany" or another country | `unanswerable` |
 | 2 | Graph on, and the question asks who supplies, buys from or competes with a named company | `graph` |
-| 3 | A company we do not cover. Together with one we do cover: `clarify` | `unanswerable` |
+| 3 | A well-known company we do not cover. Together with one we do cover: `clarify` | `unanswerable` |
+| 3a | An unknown name standing where a company would stand, beside a metric | `clarify` |
 | 4 | Agent on, and several steps: why, growth, difference, or several companies compared in words | `agent` |
 | 5 | Risk, disclose, describe, strategy, outlook and similar words | `narrative` |
 | 6 | Relationship words | `graph` |
 | 7 | "Q3 2024" without "fiscal"; two companies and a quarter; "in 2024"; gross margin of JPMorgan; a metric without a period | `clarify` |
-| 8 | A segment word, or a metric of one product ("iPhone revenue") or with an unknown qualifier ("adjusted") | `narrative` |
+| 8 | A segment word | `narrative` |
 | 9 | "As of", "announced" | `narrative` (press releases) |
+| 9a | A metric with a word that changes what is measured: "iPhone revenue", "adjusted", "excluding", "guidance" | `narrative` |
 | 10 | A metric and a company | `metric` |
 | 11 | Anything else | `hybrid`, or `agent` when it is on |
 
-- **`segment_qualifier`** (in `numbers.py`) finds the product word. It looks before the metric
-  ("iPhone revenue"), after it ("revenue from iPhone") and at the subject ("iPhone's share of
-  revenue"). A word that is in none of its lists counts as a product, because a wrong lane costs less
-  than a wrong number.
+- **Rules 3a and 9a use the reading of the numbers lane** (`read_question`): every word of the question
+  must be accounted for. A word on no list counts as one that changes the figure, because a wrong lane
+  costs less than a wrong number. The reason then says "a figure other than the company's reported total
+  (…)" with the words that caused it. Details: [numbers_engine.md](numbers_engine.md#3-reading-the-question).
 - **`segment_named`** is a wider test used for the agent; see [agent_lane.md](agent_lane.md).
 - **Version `model`** lets an LLM name the lane, as JSON. Companies still come from code. An unusable
-  reply is a `ModelBadReply`, and the rules take over. With the agent off, a reply `agent` becomes
+  reply is a `ModelBadReply`, and the rules take over. A reply `metric` still has to pass the tests of
+  rules 3a and 9a. With the agent off, a reply `agent` becomes
   `hybrid`. Reasons that a user sees are fixed sentences, because the model's own words could contain
   a figure.
 
@@ -153,6 +159,9 @@ LLM for one more try. A second failure means `abstained`.
 | Complete | A reply that stopped at the length limit fails (`cut_off`) |
 | Citations | At least one. Every label is a supplied passage. Square brackets hold nothing else |
 | Numbers | Each stands in a passage **that the answer cites** |
+| Numbers in words | A quantity is converted and checked like digits: "five billion", "twenty percent" |
+| Unusual numerals | "¾" is read as 0.75. What cannot be read must stand letter for letter in a cited passage |
+| Currency | EUR, GBP, JPY, CNY and RMB are not read as dollars |
 | Scale | "Million" must be stated by that passage, beside the number or in the note of its table |
 
 Examples, for a cited table that says "(in millions)" and contains `416,161`:
@@ -172,23 +181,39 @@ Digits joined to letters, such as H100, must match letter for letter.
 **`with_groundedness`** runs only after `standard` passes. An LLM lists each claim and the passage that
 supports it. An unsupported claim fails the draft. It can only make the result stricter.
 
+**When is a number word a quantity?** When it comes with a scale from "hundred" upwards, a percent sign or
+word, dollars, cents or a currency sign, or is thirteen or more. "One of the largest" and "three segments"
+are ordinary prose and are left alone.
+
 **What the code check cannot see**
 
-- a sign or direction: "rose" instead of "fell";
-- numbers written as words: "two";
-- what a figure refers to: the right number for the wrong thing.
+- what a figure refers to: the right number for the wrong thing;
+- which of the cited passages a figure comes from;
+- direction: "rose" instead of "fell", and the sign;
+- small number words without a unit: "two";
+- "doubled", "a third of", and a count that looks like a year.
 
-**How strict is it?** An engineer's measurement on our own chunks (commit `1e3cd41`): sentences
-copied from their own chunk were never rejected (0 of 5,025). A wrong scale was accepted in 0.5% of
-cases. A true scale was rejected in 27.8%, because many chunks do not contain their table's note.
-The bare figure still passes. Carrying the note into each chunk would help; it is not built.
+The agent's check is stricter on the second and third point; see
+[agent_lane.md](agent_lane.md#5-the-final-check).
+
+**How strict is it?** Two measurements by engineers on our own chunks:
+
+| Measured | Result | Commit |
+|---|---|---|
+| Sentences with digits, each against the chunk it was copied from | 3 of 24,093 rejected, all because of cut-off list numbering | `c8ed0ef` |
+| Sentences with number words, same test | 0 of 240 rejected | `c8ed0ef` |
+| A wrong scale word | Accepted in 0.5% of cases | `1e3cd41` |
+| A true scale word | Rejected in 27.8%, because many chunks do not contain their table's note | `1e3cd41` |
+
+The bare figure still passes in the last case. Carrying the note into each chunk would help; it is not
+built.
 
 `numbers_in_text.py` is the one reader of numbers, shared with the agent:
 
 ```python
 extract_numbers(text) -> list[NumberMention]
 text_mismatch(mention, source) -> str | None      # strict: same digits, stated scale
-matches_value(mention, value, unit) -> bool       # for exact results: ordinary rounding allowed
+matches_value(mention, value, unit) -> bool       # for exact results: correct rounding allowed
 ```
 
 ## 5. When something fails

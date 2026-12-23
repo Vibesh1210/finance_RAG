@@ -89,10 +89,10 @@ What should exist on 26 December 2026 (HLD §20.3). State on 24 December; detail
       gate. Anything cut follows the order above and is recorded. *Nothing was cut. The agent
       and the written answers have run with stand-in models only.*
 - [x] The confirmed numbers-lane defects are fixed. *A later review found further
-      phrasings; status.md lists what is open.*
+      phrasings; they are fixed too (commit `f74139f`). status.md lists what is open.*
 - [ ] The chunk sets are built, if embedding time on the GPU server allows. *`standard` is
-      complete, `small` is unfinished, `parent_child` has not been started.*
-- [x] The results table has its layout ready. Rows are filled as runs complete. *5 of 17
+      complete, `small` is being built, `parent_child` follows.*
+- [x] The results table has its layout ready. Rows are filled as runs complete. *6 of 17
       configurations are measured, search only.*
 
 Two things are expected to be open on that date, and do not hold R1 back:

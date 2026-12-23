@@ -112,7 +112,7 @@ The table of the chunk set `standard`. Every other set has a table of its own wi
 | `text` | The chunk |
 | `tsv` | Generated: `to_tsvector('english', text)` — keyword search |
 | `embedding` vector(1024) | bge-m3, normalised — meaning search |
-| `token_count` | Exact tokens (R1). Empty for `standard` until `make token-counts` has run |
+| `token_count` | Exact tokens (R1). Filled for all 7,037 chunks of `standard`: smallest 19, average 710.5, largest 1,632 |
 | `sparse` sparsevec(250002) | Learned word weights (R1). Empty until added with `SPARSE=1` |
 | `parent_id` → `parent_passages` | Only in the set `parent_child` (R1) |
 
@@ -141,7 +141,7 @@ right command if there is none.
 **Why one table per set.** Each set then has its own vector index, and a search in one never has to
 filter out the others. `create_chunk_table()` makes the table.
 
-Current: `standard`, complete, 7,037 chunks, no word weights and no token counts yet. `small`, unfinished.
+Current: `standard`, complete, 7,037 chunks with token counts, no word weights yet. `small`, being built.
 
 ### parent_passages
 
@@ -164,7 +164,7 @@ Current: 117 nodes, 139 links.
 `metric_key`, `company_id` (NULL = default), `us_gaap_tag` (**NULL = typed abstention**),
 `unit`, `comparable`, `provenance`, `verified_by`, `valid_from`. Unique: one default per
 metric; one override per (metric, company). Loaded (replace-all) from
-`fixtures/metric_mappings.yaml` by `metrics.seed_metric_mappings`. 22 rows for 12 metrics; the
+`fixtures/metric_mappings.yaml` by `metrics.seed_metric_mappings`. 29 rows for 14 metrics; the
 full list is in [numbers_engine.md](numbers_engine.md#2-the-metric-registry).
 
 ### prices · corporate_actions (design §3.5, §4.7) — empty

@@ -18,7 +18,8 @@ A **gate** is a script that proves a build step still works. All scores in this 
 
 ## 1. Tests
 
-`make test` runs all of them; at commit `f8f98fd` that was 1,444 tests, all passing.
+`make test` runs all of them: 1,922 tests, all passing (24 December 2026, after the fixes that followed the
+review).
 
 | Command | Runs | Needs |
 |---|---|---|
@@ -47,13 +48,14 @@ server; the judge, the question generator and the agent have only met stand-in m
 | 3 | Search: question bank in order, no look-ahead, combined search not worse than its parts | 4 of 5; the red check waits for a frozen baseline |
 | 4 | The numbers engine: 25 exact lookups, fourth quarter, bank rules | 6 of 6 |
 | 5 | The first working version: exact numbers, sources, refusals, right lane | 7 of 7 |
-| R1 | Every lane, every version and every safety rule of R1 | Green |
+| R1 | Every lane, every version and every safety rule of R1 | 24 of 24 |
 
-Gates 0 and 1 were last run at commit `f8f98fd`, gates 3 to 5 at `33296d6`. Gate R1 was run in full at
-`f8f98fd` (23 of 23) and, without loaded data, at `8736831` (20 of 20). Gate 2 was not run
-again during R1, which did not change ingestion.
+**When they were run.** Gates 0 and 1: 24 December 2026, before the fixes that followed the review. Gates 5 and
+R1: the same day, with the numbers-lane fix. Gates 2, 3 and 4 are **to be re-run**; the table shows their
+earlier results (3 and 4 at commit `33296d6`, 2 before R1, which did not change ingestion).
 
-`make gate PHASE=4` runs one gate. `make gates` runs 0 to 5 and then R1, and **stops at the first red
+`make gate PHASE=4` runs one gate, and `make gate PHASE=r1` the last. On a fresh copy of the code, run
+`make sync` first. `make gates` runs 0 to 5 and then R1, and **stops at the first red
 one**, which is gate 2 today, so run the later ones by themselves.
 
 **Gate R1** (`make gate-r1`) has two groups:
@@ -70,7 +72,7 @@ finishes is stopped; every planned fallback works; every version of every stage 
 the MCP server respond. If someone adds a version without a check, the gate fails. No check in it
 loads a real model.
 
-(The check about product figures came with commit `8736831`; before it, the gate had 23 checks.)
+(More checks are being added to this gate, so the number will rise.)
 
 ## 3. CI
 
@@ -96,11 +98,12 @@ pushed yet, so CI has not run on it.**
 | `golden_text` | 40, of which 26 can be scored for search | What filings say | Sections and quotes |
 | `golden_numbers` | 20 | Exact figures | Values |
 | `multi_step` | 14 | Growth, margins, reasons | Values and quotes |
+| `relationships` | 4 | Suppliers and competitors that the stored graph links can show | Names of companies |
 | `generated` | None yet | Written by an LLM from a passage | Quotes |
 
 There is also `execution_v0.yaml`: 25 direct lookups for the numbers engine, used by gate 4.
 
-**An answer key is a quote, never a chunk number.** (A chunk is a piece of a filing, the unit that
+**An answer key for a text question is a quote, never a chunk number.** (A chunk is a piece of a filing, the unit that
 search returns.) The key names the filing, the section and the sentence that answers the question.
 Chunk numbers change whenever the text is cut differently; the sentence does not. All 38 quotes for
 the 26 questions were found word for word in the stored text (commit `8174d5e`).
@@ -142,6 +145,7 @@ passages used" can ever show its effect.
 | Exact number | The status is as expected, and every expected value is among the results, exactly |
 | Answered, refused, asked when it should | Status compared with the expected one. "Answered" does **not** mean "right" |
 | Right lane | Lane compared with the route label |
+| Expected companies named | For `relationships`: companies in the key that the answer names, divided by all in the key |
 | Drafts rejected | Share of checked answers with at least one failed check |
 | Faithfulness | From the judge: supported claims divided by all claims |
 | Relevance | From the judge: does it answer the question? Yes 1, partly 0.5, no 0 |
@@ -204,7 +208,8 @@ is not committed. The table itself, `results.jsonl`, is.
 
 ## 9. First results
 
-Search only, 26 hand-written text questions, code `1e3cd41`, run on 23 December 2026 at 20:43 UTC.
+Search only, 26 hand-written text questions, run on 23 December 2026: the first five rows at 20:43 UTC with
+code `1e3cd41`, `with_rerank` at 21:33 UTC with code `881dbad`.
 **Provisional: draft answer keys.** A configuration is a named choice of one version per step;
 `today` searches as the system did before R1.
 
@@ -215,6 +220,7 @@ Search only, 26 hand-written text questions, code `1e3cd41`, run on 23 December 
 | `keyword_any_words` | 0.67 | 0.45 | 0.48 | 0.38 | 0.46 | 0.46 |
 | `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.37 |
 | `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.35 |
+| `with_rerank` | 0.73 | 0.39 | 0.46 | 0.31 | 0.40 | 0.33 |
 
 No look-ahead leaks and no split answers (0 of 38) in any row.
 
@@ -222,6 +228,11 @@ No look-ahead leaks and no split answers (0 of 38) in any row.
 
 - **No difference passes the sign test.** On "answer in top 10", `keyword_any_words` won 5
   questions and lost 2.
+- **The reranker** (a second model that reorders the search results) found a right section for two more
+  questions, F19 and F28, and lost none: 0.73 against 0.67. Two against none is within noise. MRR moved the
+  other way: 7 won, 9 lost.
+- **The reranker is slow here:** about 97 seconds per question (median; slow cases 193), on this Mac with
+  both models in one process. That says little about a server with a graphics processor.
 - **The baseline reproduces** the 0.67 measured before R1, so rebuilding the lane did not change
   search.
 - **Finding the section is easier than finding the sentence:** 0.67 against 0.37.
@@ -231,13 +242,16 @@ No look-ahead leaks and no split answers (0 of 38) in any row.
 - **`with_dedup` left "answer in passages" unchanged** on every question, the only score where it
   could have shown an effect.
 
-**Caution with "answer in passages".** The number of passages is limited by the token budget (6,000),
-not by the configured maximum of 8. In the saved `today` run, 25 of 26 questions got fewer than 8
-passages: 14 got 6, 10 got 7 and one got 5. The chunks of the set `standard` had no stored token
-count at that time, so a deliberately high estimate was used. `make token-counts` stores the real counts. Until it
-has run and `today` is measured again, this score is not a like-for-like comparison between chunk sizes.
+**These six rows will be measured again.** The number of passages is limited by the token budget (6,000) as
+well as by the maximum of 8. When the rows were made, the chunks had no exact token count, so a deliberately
+high estimate was used, and only 1 of 26 questions got 8 passages. The exact counts are now stored for all
+7,037 chunks, and 17 of 26 questions get 8. So:
 
-**Not measured yet:** the other twelve configurations, every written answer, the agent, the judge
+- the six rows can be compared with each other;
+- on "answer in passages" they **cannot** be compared with rows measured later. The other scores do not
+  depend on the budget.
+
+**Not measured yet:** the other eleven configurations, every written answer, the agent, the judge
 and the graph. Evaluation continues on 24 December 2026; the report always has the newest rows.
 
 ## 10. Known weaknesses of the evaluation

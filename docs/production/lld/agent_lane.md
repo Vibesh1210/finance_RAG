@@ -52,17 +52,20 @@ Each reply is one JSON object. All arguments are required and no others are acce
 | `clarify` | `question` | A question to the user |
 
 `parse_action` forgives one code fence and one leading `<think>` block, because some models add them.
-It refuses text around the JSON, repeated keys, unknown arguments, and any argument that sets a date.
+It refuses text around the JSON, repeated keys, unknown arguments, control characters, and any argument
+that sets a date. A refused reply still uses a step.
 
-There are twelve metrics, `gross_margin` included. A period is written `FY2025` or `Q3 FY2025`;
+There are fourteen metrics, `gross_margin`, `net_sales` and `sales` included. The list is the numbers lane's
+own (`HELD_METRICS`), so the two cannot differ. If the question says "net sales" and the LLM looks up
+`revenue`, the call is refused, unless both are the same line in that company's filing. A period is written `FY2025` or `Q3 FY2025`;
 "2025" alone is refused, because it does not say whether the fiscal or the calendar year is meant.
 
 **Calculations** (inputs `a`, `b`; exact decimals, never floating point)
 
 | Operation | Formula | Condition |
 |---|---|---|
-| `difference` | b − a | Same unit |
-| `percent_change` | (b − a) / a | Same unit, a above 0 |
+| `difference` | b − a | Same unit; not two metrics **and** two periods at once |
+| `percent_change` | (b − a) / a | The same, and a above 0 |
 | `ratio` | a / b | Same unit, b not 0 |
 | `growth_rate` | (b / a)^(1 / years) − 1 | Same company and metric, full fiscal years, a earlier, both above 0 |
 
@@ -77,7 +80,7 @@ If the inputs run backwards in time, the result carries the caveat "this goes ba
 | Get a company total for a product question | See section 4 |
 | Run for ever | 6 steps by default (`AGENT_MAX_STEPS`). One reply is one step, also an unreadable one |
 | Repeat a call | The same call is not run twice; the LLM is told where its result is |
-| Show an unchecked figure | Final answers and questions to the user are both checked |
+| Show an unchecked figure | Final answers are checked; a question to the user may hold no figure at all |
 
 A tool that finds nothing raises a `ToolError`. The LLM reads the reason and can try something else.
 
@@ -99,20 +102,49 @@ that can be answered. If growth would have to be calculated from two figures in 
 | Checked | Rule |
 |---|---|
 | Citations | At least one; every ID exists; a filing ID typed into the text belongs to a result |
-| Numbers from tools | May be rounded in the usual way: "$130.5 billion" for 130,497,000,000. "$0 billion" and a dollar sign on a ratio are refused |
-| Numbers from passages | The strict rule of the text lane: same digits, stated scale, cited passage |
+| Where a figure comes from | It must match a source cited **in the same sentence**. Citations directly after the full stop count |
+| Numbers from tools | May be rounded, but correctly and at two or more significant digits |
+| Direction | "Fell 6.4%" is refused if the calculated change is a rise |
+| Numbers from passages | The strict rule of the text lane: same digits, stated scale |
 | Dates | The as-of date and a period's end may be written out |
 | Complete | A reply cut off at the length limit fails |
 
-`check_clarifying_question` applies the number rules to a question for the user. A figure is allowed
-if it is in the user's own question or in a result.
+**Rounding, by example**
 
-Failed checks of both kinds are counted together. After the first, the LLM gets the reasons. After
-the second, the lane abstains with `check_failed: …`.
+| Written | Exact value | Result |
+|---|---|---|
+| "$130.5 billion" | 130,497,000,000 | Pass |
+| "$1 trillion" | 619 billion | Fail: one digit only |
+| "$5 billion" | 5,000,000,000 | Pass: one digit is enough if it is exact |
+| "0.7%" | 0.72% | Pass: a percentage may be written to a tenth of a point |
+| "6%" | 6.43% | Fail: write 6.4% |
+| "7" | 7.46 per share | Fail: a bare whole number never matches a ratio or a per-share value |
 
-**Known weakness.** A number is accepted if it matches **any** result, not only the one cited beside
-it, and very coarse rounding passes. Reviewers found this on 24 December 2026; a correction is in
-progress. See [status.md](../../implementation/status.md).
+**Direction** is checked only where code can be sure: the result is a change that `calculate` worked out for
+one metric of one company, and a listed word or a minus sign stands directly beside the figure.
+
+**Why the same sentence?** Before, a figure passed if it matched any result. "Apple's revenue was $391.0
+billion [r2]" could then hold the value of `r1`, another year, and the reader would open the wrong filing.
+
+**Questions to the user** (`check_clarifying_question`) may hold only years and period labels. A figure
+repeated from the user's question would look confirmed by us. If the LLM's question holds anything else, it
+is replaced at once by a fixed one: "I need one more detail to answer this. Which company, which figure and
+which fiscal period do you mean?" There is no retry, and it does not count as a failed check.
+
+After the first failed final check, the LLM gets the reasons. After the second, the lane abstains with
+`check_failed: …`.
+
+**How strict is it?** (engineer's measurement, commit `c8ed0ef`) 68 correct and 73 wrong sentences were all
+judged correctly. Of 32 correct sentences in a freer style, 4 were refused: "an increase of 0.7 points", "$6
+billion" for 6.03 billion, a citation only in the next sentence, and "Over the 2 years". Each refusal costs
+the one retry. How often a real LLM writes like that is not measured yet.
+
+**Still not checked**
+
+- what a figure refers to;
+- direction words that are not beside the figure, or not on the list, and the sign of a plain result;
+- small number words without a unit, "doubled", "a third of", and a count that looks like a year;
+- a claim without numbers inside a question to the user.
 
 ## 6. What the LLM sees
 
@@ -128,15 +160,16 @@ close itself.
 | Check passed | `answered`; caveats of the cited numbers are added as notes |
 | Two failed checks | `abstained`, `check_failed: …` |
 | No steps left | `abstained`, `step_budget`, with a list of what was found |
-| The LLM asks the user | `clarify`, `agent_question` |
+| The LLM asks the user | `clarify`, `agent_question`; in the LLM's words or the fixed ones |
 | The LLM is down | The question goes to the text lane, `agent_unavailable`; an error in strict mode |
 
 The trace records for each step: the action, its arguments, the results, the error, the time, the
-prompt version and the tokens.
+prompt version and the tokens. A `finish` that cites a number also lists the metrics that the question
+names and no tool looked up (`metrics_not_looked_up`). That is a note for the reader, not a refusal.
 
 ## 8. Tests that pin this
 
 `test_agent_actions.py` (format), `test_agent_tools.py` (tools and arithmetic), `test_agent_loop.py`
-(steps, checks, endings), `test_agent_segments.py` (product questions), and six checks in gate R1, the
+(steps, checks, endings), `test_agent_segments.py` (product questions), `test_agent_net_sales.py` (net sales is not revenue), and six checks in gate R1, the
 script that proves the promises of this build step. All use a stand-in LLM that returns prepared
 replies.

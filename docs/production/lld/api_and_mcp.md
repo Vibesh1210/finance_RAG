@@ -26,10 +26,10 @@ create_app(settings=None, models=None, connect=connect_ro, writer=None) -> FastA
 
 | Field | Rule |
 |---|---|
-| `question` | 1 to 2,000 characters |
+| `question` | 1 to 2,000 characters, no control characters |
 | `as_of` | Required, `YYYY-MM-DD`: use only what was public by the start of that day (UTC) |
 | `configuration` | Optional; the default is `RAG_CONFIGURATION` |
-| `include_trace` | Optional; adds the full trace |
+| `include_trace` | Optional; adds the trace, without unchecked model text (below) |
 
 An unknown field is an error, so a misspelt `as_of` cannot go unnoticed.
 
@@ -37,11 +37,18 @@ The reply: `status`, `route`, `text`, `citations`, `reason`, `trace_id`, `trace`
 successful reply (HTTP 200)**, because the system did what it should. The words are explained in
 [answering.md](answering.md#1-the-entry-function-askpy).
 
+**The trace in a reply is not the trace on disk.** Whatever a model wrote and no check accepted is left
+out: raw replies, drafts, the details of failed checks, rewritten queries, and what the agent typed into a
+search or a failed call. A fixed note stands in its place, so `agent_steps[].arguments` can be a text
+instead of an object. Reason: a program that shows the trace could otherwise show an unchecked figure. The
+file in `traces/` keeps everything.
+
 | HTTP | `error` | When |
 |---|---|---|
 | 400 | `bad_configuration` | Unknown configuration |
 | 413 | `request_too_large` | More than 64 KiB |
 | 422 | `invalid_request` | A missing or wrong field |
+| 400, 404, … | `invalid_request` | A body that cannot be read, an unknown path; same shape, with that status |
 | 500 | `internal_error` | Unexpected; the details are only in the server's log |
 | 503 | `model_unavailable`, `database_unavailable` | Something needed is down |
 | 503 | `not_ready` | The chunk set does not exist or is unfinished; the message has the command |
@@ -92,7 +99,8 @@ They are the same functions the agent uses ([agent_lane.md](agent_lane.md)), wit
 run on it. The server's instructions ask the application not to calculate and to treat passages as
 material, but cannot force it.
 
-A failed look-up is returned as the tool's error message. Every call, also a failed one, leaves a trace
+Control characters in an argument are refused. `net_sales` and `sales` are metrics apart from `revenue`,
+and the tool's description says so. A failed look-up is returned as the tool's error message. Every call, also a failed one, leaves a trace
 with the tool, its arguments and its results.
 
 ## 3. Tests that pin this
