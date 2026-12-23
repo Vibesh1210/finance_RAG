@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 23 December 2026, 22:31 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 23 December 2026, 23:22 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -40,9 +40,11 @@ Written on 23 December 2026, 22:31 UTC by `make eval-report`. Do not edit: it is
 | with_rerank (provisional) | 26 | 0.73 (n=26) | 0.39 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.40 (n=26) | 0.33 (n=26) | 0 of 38 | 0 (n=26) | 96.61 s (p50), 192.54 s (p95) | Recall@10: 2 won, 0 lost, 24 tied: within noise | 2026-12-23 21:33 | 881dbad |
 | with_decompose (provisional) | 26 | 0.67 (n=26) | 0.47 (n=26) | 0.49 (n=26) | 0.33 (n=26) | 0.38 (n=26) | 0.38 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.07 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 22:27 | 99c7335 |
 | small_chunks (provisional) | 26 | 0.69 (n=26) | 0.49 (n=26) | 0.53 (n=26) | 0.33 (n=26) | 0.40 (n=26) | 0.40 (n=26) | 0 of 38 | 0 (n=26) | 0.17 s (p50), 1.22 s (p95) | Recall@10: 3 won, 2 lost, 21 tied: within noise | 2026-12-23 22:27 | 99c7335 |
+| child_chunks (provisional) | 26 | 0.62 (n=26) | 0.38 (n=26) | 0.42 (n=26) | 0.23 (n=26) | 0.27 (n=26) | 0.27 (n=26) | 0 of 38 | 0 (n=26) | 0.38 s (p50), 2.04 s (p95) | Recall@10: 2 won, 4 lost, 20 tied: within noise | 2026-12-23 23:22 | fd67708 |
+| parent_child (provisional) | 26 | 0.62 (n=26) | 0.38 (n=26) | 0.42 (n=26) | 0.23 (n=26) | 0.27 (n=26) | 0.40 (n=26) | 0 of 38 | 0 (n=26) | 0.14 s (p50), 0.76 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 23:22 | fd67708 |
 | with_dedup (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.37 (n=26) | 0 of 38 | 0 (n=26) | 0.07 s (p50), 0.11 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 22:27 | 99c7335 |
 
-Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, child_chunks, parent_child, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
+Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
 
 **today** (run `20261223T222647Z_today_golden_text`)
 
@@ -104,6 +106,28 @@ Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, 
 - Slowest stages: search 0.17 s (p50), 1.21 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
 - Recall@10 by kind of question: cross_company 0.50 (n=4); narrative 0.67 (n=6); point_in_time 0.75 (n=8); segment 0.75 (n=8)
 - Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.25 (n=6); point_in_time 0.81 (n=8); segment 0.25 (n=8)
+
+**child_chunks** (run `20261223T232151Z_child_chunks_golden_text`)
+
+- Against `today` (run `20261223T222647Z_today_golden_text`):
+  - Recall@10: 2 won, 4 lost, 20 tied: within noise (won F14, F28; lost F08, F19, F25, F26)
+  - MRR: 8 won, 8 lost, 10 tied: within noise (won F03, F06, F09, F13, F14, F17, F18, F28; lost F08, F10, F15, F16, F19, F23, F25, F26)
+  - Answer in top 10: 2 won, 5 lost, 19 tied: within noise (won F07, F17; lost F04, F11, F16, F19, F26)
+  - Answer in passages used: 2 won, 5 lost, 19 tied: within noise (won F07, F17; lost F04, F11, F16, F19, F26)
+- Slowest stages: search 0.37 s (p50), 2.03 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.25 (n=4); narrative 0.50 (n=6); point_in_time 0.75 (n=8); segment 0.75 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.00 (n=6); point_in_time 0.69 (n=8); segment 0.12 (n=8)
+
+**parent_child** (run `20261223T232151Z_parent_child_golden_text`)
+
+- Against `child_chunks` (run `20261223T232151Z_child_chunks_golden_text`):
+  - Recall@10: 0 won, 0 lost, 26 tied: no difference
+  - MRR: 0 won, 0 lost, 26 tied: no difference
+  - Answer in top 10: 0 won, 0 lost, 26 tied: no difference
+  - Answer in passages used: 4 won, 0 lost, 22 tied: within noise (won F04, F16, F23, F28)
+- Slowest stages: search 0.12 s (p50), 0.72 s (p95); context 0.01 s (p50), 0.13 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.25 (n=4); narrative 0.50 (n=6); point_in_time 0.75 (n=8); segment 0.75 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.00 (n=6); point_in_time 0.69 (n=8); segment 0.12 (n=8)
 
 **with_dedup** (run `20261223T222647Z_with_dedup_golden_text`)
 
