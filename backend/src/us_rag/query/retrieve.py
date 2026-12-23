@@ -10,8 +10,8 @@ the point-in-time guarantee the look-ahead gate (§9) enforces in CI. `as_of` is
 required keyword — there is no silent default, so a caller can never *forget* to be
 point-in-time correct.
 
-Reranking (cross-encoder over the fused top-20) is deferred to M1/Phase 8; this is the
-M0 retriever.
+This is the retriever from before R1, kept for gates 3 to 5 and the first evaluation. Questions
+are answered through query/stages/ (search.py, and rerank.py for the cross-encoder).
 """
 
 from __future__ import annotations

@@ -14,6 +14,7 @@ import subprocess
 import threading
 import time
 import uuid
+from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import date, datetime, timezone
@@ -96,8 +97,9 @@ class Trace:
             "purpose": purpose, "prompt_version": prompt_version, "model": reply.model,
             "prompt_tokens": reply.prompt_tokens, "completion_tokens": reply.completion_tokens,
             "ms": round(reply.latency_ms, 1), "finish_reason": reply.finish_reason,
-            "reply": reply.text, "error": None,
+            "reply": reply.text, "error": None, "adjustments": list(reply.adjustments),
         })
+        self._note_adjustments(reply.adjustments)
 
     def failed_llm_call(self, purpose: str, prompt_version: str, model: str, ms: float,
                         error: Exception) -> None:
@@ -107,7 +109,17 @@ class Trace:
             "purpose": purpose, "prompt_version": prompt_version, "model": model,
             "prompt_tokens": 0, "completion_tokens": 0, "ms": round(ms, 1), "finish_reason": None,
             "reply": None, "error": type(error).__name__,
+            "adjustments": list(getattr(error, "adjustments", ())),
         })
+        self._note_adjustments(getattr(error, "adjustments", ()))
+
+    def _note_adjustments(self, adjustments: Sequence[str]) -> None:
+        """A request that the client changed and sent again, once per question. It stops nothing
+        in strict mode: the same model answers the same prompt."""
+        if adjustments:
+            note = f"LLM request changed and sent again: {', '.join(adjustments)}"
+            if note not in self.fallbacks:
+                self.fallbacks.append(note)
 
     def finish(self, *, status: str, route: str, text: str, citations: list[str],
                reason: str | None) -> None:
@@ -122,9 +134,10 @@ class Trace:
         return json.loads(json.dumps(fields, default=_plain, ensure_ascii=False))
 
 
-def _fixed_query(result: object, as_of: date | datetime) -> dict | None:
+def _fixed_query(result: object, as_of: date | datetime) -> dict:
     """Which function of query/metrics.py (or tool of agent/tools.py) gave this value, and its
-    arguments: enough to run it again. There is never any SQL made from a user's text."""
+    arguments: enough to run it again. There is never any SQL made from a user's text. A type
+    without a case here is named under the template "unknown"."""
     def used(template: str, **parameters) -> dict:
         return {"template": template, "parameters": parameters | {"as_of": as_of}}
 
@@ -143,7 +156,9 @@ def _fixed_query(result: object, as_of: date | datetime) -> dict | None:
                         period=result.period)
         case "NumberResult":
             return used("calculate", computation=result.computation)
-    return None
+        case name:
+            kind = {"kind": result.kind} if hasattr(result, "kind") else {}
+            return {"template": "unknown", "parameters": {"type": name} | kind}
 
 
 # Half a surrogate pair cannot be written as UTF-8; the others would split a line in two

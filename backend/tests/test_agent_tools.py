@@ -124,7 +124,7 @@ def test_a_zero_revenue_margin_is_an_error_not_a_crash(conn, add_fact):
 @pytest.mark.parametrize(("company", "metric", "period", "message"), [
     ("Tesla", "revenue", "FY2025", "no company matches"),
     ("NVDA", "ebitda", "FY2025", "unknown metric 'ebitda'; use one of: revenue"),
-    ("NVDA", "net_income", "FY2025", "no mapping"),
+    ("NVDA", "net_income", "FY2025", "net income is not one of the figures"),
     ("NVDA", "revenue", "2025", "write FY2025"),
     ("NVDA", "revenue", "Q3 2025", "write FY2025"),
     ("NVDA", "revenue", "FY2025 as of 2030-01-01", "write FY2025"),

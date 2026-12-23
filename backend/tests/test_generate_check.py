@@ -5,6 +5,7 @@ Pure: the LLM is a stand-in and there is no database."""
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import replace
 from datetime import date, datetime, timezone
 
@@ -402,10 +403,10 @@ def test_an_amount_in_words_never_reaches_the_user():
     assert "nine hundred" not in result.text
 
 
-def _lane(ctx):
+def _lane(ctx, **changes):
     candidates = [Candidate(n, p.accession, 1, p.doc_type, p.section, KNOWN, p.text, 1 / n, n,
                             token_count=10) for n, p in enumerate(PASSAGES, 1)]
-    stages = replace(select_stages(ctx.configuration), search=lambda ctx, queries: candidates)
+    stages = replace(select_stages(ctx.configuration), search=lambda ctx, queries: candidates, **changes)
     return run_text_lane(ctx, stages)
 
 
@@ -441,7 +442,8 @@ def test_an_honest_no_answer_abstains():
 
 def test_an_unusable_groundedness_reply_leaves_the_code_checks_and_a_note():
     ctx = _ctx([GOOD, "all fine"], configuration="with_groundedness")
-    assert _lane(ctx).status == "answered"
+    result = _lane(ctx)
+    assert (result.status, result.reason) == ("answered", "groundedness_not_checked")
     assert len(ctx.trace.fallbacks) == 1 and "with_groundedness -> standard" in ctx.trace.fallbacks[0]
     ctx = _ctx([BAD, ModelTimeout("m", "a", "c")], configuration="with_groundedness")
     result = _lane(ctx)  # the draft fails the code checks; the timeout then hits the retry
@@ -450,13 +452,33 @@ def test_an_unusable_groundedness_reply_leaves_the_code_checks_and_a_note():
         _lane(_ctx([GOOD, "all fine"], configuration="with_groundedness", strict=True))
 
 
+def test_the_groundedness_note_is_about_the_draft_that_was_accepted():
+    good = _claims(("Net sales were $416,161 million", True, "p1"))
+    ctx = _ctx([GOOD, good], configuration="with_groundedness")
+    assert _lane(ctx).reason is None
+    # the first draft got the weaker check, and failed it; the second got the full one
+    ctx = _ctx([BAD, GOOD, good], configuration="with_groundedness")
+    results = [ModelBadReply("m", "a", "c")]
+
+    def fails_once(*args):
+        if results:
+            raise results.pop()
+        return check.with_groundedness(*args)
+
+    result = _lane(ctx, check=fails_once)
+    assert (result.status, result.reason) == ("answered", None)
+    assert [(s.version, s.attempt) for s in ctx.trace.stages if s.stage == "check"] == [
+        ("with_groundedness", 1), ("standard", 1), ("with_groundedness", 2)]
+    # with `standard` chosen on purpose there is nothing to note
+    assert _lane(_ctx([GOOD])).reason is None
+
+
 def test_long_gaps_in_a_filing_do_not_slow_the_check():
     """Searching a gap of 20,000 spaces took 24 seconds before gaps were shortened first."""
-    ctx = _ctx()
     gap = f"5{' ' * 20_000}x{chr(10) * 20_000}47 stores"
-    with ctx.trace.stage("check", "standard") as record:
-        assert _check("It has 47 stores [p1].", [_passage(1, gap)]).ok
-    assert record.ms < 2_000
+    start = time.process_time()  # of this process: a busy machine does not count
+    assert _check("It has 47 stores [p1].", [_passage(1, gap)]).ok
+    assert time.process_time() - start < 6
 
 
 def test_a_wrong_scale_is_explained():

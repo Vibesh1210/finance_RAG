@@ -23,6 +23,7 @@ class ModelError(RuntimeError):
     def __init__(self, model: str, address: str, cause: str):
         super().__init__(f"{model} at {address}: {cause}")
         self.model, self.address, self.cause = model, address, cause
+        self.adjustments: tuple[str, ...] = ()  # as in LLMReply
 
 
 class ModelUnavailable(ModelError):
@@ -63,6 +64,8 @@ class LLMReply:
     completion_tokens: int
     latency_ms: float
     finish_reason: str = "stop"  # "stop" | "length" (cut off by the output limit)
+    # what the client changed in a refused request before it sent it again; the trace records it
+    adjustments: tuple[str, ...] = ()
 
 
 class Embedder(Protocol):

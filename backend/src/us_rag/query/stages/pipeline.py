@@ -5,8 +5,9 @@ check, and falls back where the HLD allows it (§17). Complete; no engineer owns
     run_text_lane(ctx)      stages 1-6
 
 When a model fails: rewrite -> the plain question; rerank -> the fused order; written answer
--> the passages themselves; groundedness -> the code checks alone. Search has no fallback:
-without the embedder the ModelError reaches the caller. In strict mode nothing falls back.
+-> the passages themselves; groundedness -> the code checks alone, and the reason of the answer
+says `groundedness_not_checked`. Search has no fallback: without the embedder the ModelError
+reaches the caller. In strict mode nothing falls back.
 """
 
 from __future__ import annotations
@@ -31,6 +32,9 @@ from us_rag.query.stages.types import (
     SearchQuery,
 )
 from us_rag.query.types import POSTURE
+
+
+GROUNDEDNESS_NOT_CHECKED = "groundedness_not_checked"  # the reason of an otherwise good answer
 
 
 @dataclass(frozen=True)
@@ -101,7 +105,8 @@ def run_text_lane(ctx: QuestionContext, stages: StageSet | None = None) -> LaneR
                                      "feedback": feedback},
                      describe_output=_describe_draft)
         if draft.mode == "passages":
-            return _finished(draft, passages, reason="no_llm")
+            asked_for = c.generate == "passages"  # otherwise it is what is left without an LLM
+            return _finished(draft, passages, reason="passages_only" if asked_for else "no_llm")
         if draft.no_answer:
             return LaneResult("abstained", "The filings found do not contain the answer.",
                               reason="not_in_sources")
@@ -109,12 +114,20 @@ def run_text_lane(ctx: QuestionContext, stages: StageSet | None = None) -> LaneR
                       draft, passages, attempt=attempt, describe_output=_describe_check)
         ctx.trace.checks.append({"lane": "text", "attempt": attempt, **_describe_check(result)})
         if result.ok:
-            return _finished(draft, passages, reason=None)
+            weaker = not _check_ran_as_asked(ctx, attempt)
+            return _finished(draft, passages, reason=GROUNDEDNESS_NOT_CHECKED if weaker else None)
         feedback = result.feedback()
     kinds = ", ".join(sorted({f.kind for f in result.failures}))
     return LaneResult("abstained",
                       "I found relevant passages, but could not write an answer that they support.",
                       reason=f"check_failed: {kinds}")
+
+
+def _check_ran_as_asked(ctx: QuestionContext, attempt: int) -> bool:
+    """False if this attempt's draft got the code checks in place of the configured check. A
+    check that failed is in the trace with its error, so it does not count as run."""
+    return any(s.stage == "check" and s.attempt == attempt and s.error is None
+               and s.version == ctx.configuration.check for s in ctx.trace.stages)
 
 
 def _finished(draft: Draft, passages: Sequence[Passage], reason: str | None) -> LaneResult:

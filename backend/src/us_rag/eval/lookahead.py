@@ -47,6 +47,8 @@ class Leak:
 
 
 def _hydrate(conn: psycopg.Connection, ids: list[int]) -> list[tuple[int, datetime]]:
+    """No as-of condition, on purpose: this looks for chunks that are newer than the date. It
+    reads their dates and never their text."""
     if not ids:
         return []
     return conn.execute(

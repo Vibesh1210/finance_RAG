@@ -119,6 +119,14 @@ def test_without_an_llm_the_passages_are_the_answer():
     assert ctx.trace.fallbacks == [f"generate: written -> passages ({DOWN})"]
 
 
+def test_passages_chosen_by_the_configuration_are_not_blamed_on_a_missing_llm():
+    ctx = _ctx("passages_only")
+    stages, _ = _stages(generate=generate.passages)
+    result = run_text_lane(ctx, stages)
+    assert (result.status, result.reason) == ("answered", "passages_only")
+    assert ctx.trace.fallbacks == []
+
+
 def test_rewrite_and_rerank_fall_back_and_say_so():
     ctx = _ctx("with_rerank")
     stages, _ = _stages(rewrite=_raise, rerank=_raise)

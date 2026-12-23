@@ -1,5 +1,5 @@
 """Stage 6, check: stop unsupported statements before they reach the user (HLD §8.4.6).
-Owner: engineer E. The rules are in R1_lld.md §9. Only written drafts are checked.
+The rules are in R1_lld.md §9. Only written drafts are checked.
 
 The promise: no number and no citation reaches the user unless code found it in a passage the
 LLM was given. When a form of writing is unclear, the check rejects it.

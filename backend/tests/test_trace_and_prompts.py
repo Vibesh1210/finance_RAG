@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import get_args, get_type_hints
 
 import pytest
 
 import us_rag.prompts as prompts
 from us_rag.models.base import ModelBadReply, ModelQuotaExceeded, ModelTimeout, ModelUnavailable
 from us_rag.models.stand_in import StandInLLM
-from us_rag.trace import Trace, TraceWriter
+from us_rag.trace import Trace, TraceWriter, _fixed_query
 
 
 def test_a_trace_is_one_json_line_with_exact_decimals(tmp_path):
@@ -103,6 +105,53 @@ def test_a_failed_call_is_recorded_too_with_its_kind(error):
         "rewrite_hyde", "rewrite_hyde.v1", "stand-in-llm", error.__name__)
     assert (call["prompt_tokens"], call["completion_tokens"], call["reply"]) == (0, 0, None)
     assert call["ms"] >= 0 and "SECRET" not in str(call)
+
+
+def _result_types():
+    """Every type a figure can have, read from the functions that make them, so that a new
+    function in the numbers lane or a new tool is in this list by itself."""
+    from us_rag.agent import tools
+    from us_rag.query import metrics, numbers
+
+    looked_up = [getattr(metrics, name) for name in numbers._figure.__code__.co_names
+                 if inspect.isfunction(getattr(metrics, name, None))]
+    looked_up = [f for f in looked_up if metrics.Abstention in get_args(get_type_hints(f)["return"])]
+    assert len(looked_up) >= 3
+    found = {t for f in looked_up for t in get_args(get_type_hints(f)["return"])}
+    return found - {metrics.Abstention} | {get_type_hints(tools.lookup_metric)["return"]}
+
+
+def test_every_type_of_figure_has_its_fixed_query():
+    from us_rag.agent.types import NumberResult
+    from us_rag.query.metrics import Citation, DerivedResult, MetricResult, Q4Result
+
+    day, cited = date(2025, 9, 27), Citation("A", "FY2025", date(2026, 3, 1))
+    metric = MetricResult("revenue", "AAPL", Decimal(1), "USD", True, day, cited)
+    samples = [
+        metric,
+        Q4Result("AAPL", "revenue", 2025, Decimal(1), "USD", "derived", False, True, cited, None),
+        DerivedResult("margin", "AAPL", "gross_margin FY2025", Decimal(1), "ratio", "", [metric, metric]),
+        NumberResult("AAPL revenue FY2025", Decimal(1), "USD", ("[c]",), "AAPL", "revenue", "FY2025"),
+        NumberResult("ratio", Decimal(1), "ratio", ("[c]",), computation="1 / 1"),
+    ]
+    assert {type(s) for s in samples} == _result_types(), "a new type needs a case in _fixed_query"
+    templates = [_fixed_query(s, date(2026, 3, 1))["template"] for s in samples]
+    assert templates == ["metric_value", "q4_value", "derived_margin", "lookup_metric", "calculate"]
+
+
+def test_a_type_without_a_fixed_query_is_named_and_not_hidden():
+    from us_rag.query.metrics import DerivedResult
+
+    class NewResult:
+        pass
+
+    trace = Trace("q", date(2026, 3, 1))
+    growth = DerivedResult("YoY", "AAPL", "revenue YoY FY2025", Decimal(1), "ratio", "", [])
+    trace.numbers = [{"type": "NewResult", "result": NewResult()}, {"type": "x", "result": growth}]
+    trace.finish(status="answered", route="metric", text="", citations=[], reason=None)
+    assert [n["query"] for n in trace.numbers] == [
+        {"template": "unknown", "parameters": {"type": "NewResult"}},
+        {"template": "unknown", "parameters": {"type": "DerivedResult", "kind": "YoY"}}]
 
 
 def test_a_number_carries_the_fixed_query_behind_it(conn):

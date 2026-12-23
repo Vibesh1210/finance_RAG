@@ -310,7 +310,7 @@ def _read_reply(model_name: str, text: str) -> tuple[str, float, str]:
         raise ModelBadReply(model_name, "router", "the reply is not a JSON object")
     route, confidence = data.get("route"), data.get("confidence")
     if not isinstance(route, str) or route not in _MODEL_ROUTES:
-        raise ModelBadReply(model_name, "router", f"unknown route {str(route)[:40]!r}")
+        raise ModelBadReply(model_name, "router", "it names no lane that exists")
     if type(confidence) not in (int, float) or not 0 <= confidence <= 1:  # also refuses NaN
         raise ModelBadReply(model_name, "router", "the confidence is not a number from 0 to 1")
     return route, float(confidence), _SHOWN_REASONS.get(route) or str(data.get("reason") or "")

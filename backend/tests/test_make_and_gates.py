@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import runpy
 import shutil
 import subprocess
@@ -18,7 +19,10 @@ def test_all_gates_run_in_order_with_r1_last():
 
 
 def _make(*arguments: str) -> str:
-    done = subprocess.run(["make", "-n", *arguments], cwd=repo_root(), capture_output=True, text=True)
+    # as from a fresh shell: `make gate PHASE=1` runs these tests, and hands its PHASE on
+    env = {name: os.environ[name] for name in ("PATH", "HOME") if name in os.environ}
+    done = subprocess.run(["make", "-n", *arguments], cwd=repo_root(), capture_output=True,
+                          text=True, env=env)
     return done.stdout + done.stderr
 
 
@@ -36,5 +40,7 @@ def _make(*arguments: str) -> str:
     (["graph-extract", "TICKERS=CAT,DE", "LIST=1", "CHUNKS=5524,899"],
      "--tickers CAT DE --list --chunks 5524 899"),
 ])
-def test_make_runs(arguments, runs):
+def test_make_runs(arguments, runs, monkeypatch):
+    monkeypatch.setenv("MAKEFLAGS", " -- PHASE=1 SET=other")
+    monkeypatch.setenv("PHASE", "1")
     assert runs in " ".join(_make(*arguments).split())

@@ -1,5 +1,4 @@
-"""Stage 4, context: decide exactly what text the answer may use (HLD §8.4.4).
-Owner: engineer D."""
+"""Stage 4, context: decide exactly what text the answer may use (HLD §8.4.4)."""
 
 from __future__ import annotations
 

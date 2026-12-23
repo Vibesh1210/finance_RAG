@@ -1,7 +1,8 @@
 """Stage 1, rewrite: turn the question into one or more search texts (HLD §8.4.1).
 
-The question as typed is always searched too, so a bad rewrite cannot lose what it finds. A
-missing or failing LLM, or a reply without usable text, raises ModelError. The pipeline then
+multi_query and hyde also search the question as typed, for all the question's companies, so a
+bad rewrite cannot lose what that finds. decompose does not: it searches the typed question once
+per company, and no longer over all of them together. A missing or failing LLM, or a reply without usable text, raises ModelError. The pipeline then
 runs `off` and records it; in strict mode it stops."""
 
 from __future__ import annotations

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from dataclasses import replace
 from typing import Any
 
 from us_rag.models.base import Health, LLMReply, ModelBadReply, ModelError
@@ -22,7 +23,9 @@ class OpenAICompatibleLLM:
     Two HTTP 400 refusals are corrected and sent again, each at most once per call:
     - some Gemma chat templates reject the system role: its text then goes before the prompt;
     - some servers reject JSON mode: it is dropped (JSON output is useful, not required).
-    Nothing else is ever sent twice.
+    Nothing else is ever sent twice, so one call makes at most three requests. What was changed
+    is in the reply's `adjustments` (in the error's, if the changed request failed too), and from
+    there in the trace.
     """
 
     def __init__(self, *, url: str, model: str, timeout: float, max_output_tokens: int,
@@ -42,20 +45,24 @@ class OpenAICompatibleLLM:
             body["messages"].insert(0, {"role": "system", "content": system})
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        adjustments: list[str] = []
         while True:
             try:
                 reply = self._server.request("POST", "chat/completions", body)
-                break
-            except ModelBadReply as error:
-                if not error.cause.startswith("HTTP 400"):
+                found = self._read(reply, joined, (time.perf_counter() - started) * 1000)
+                return replace(found, adjustments=tuple(adjustments))
+            except ModelError as error:
+                error.adjustments = tuple(adjustments)
+                if not isinstance(error, ModelBadReply) or not error.cause.startswith("HTTP 400"):
                     raise
                 if len(body["messages"]) > 1 and _SYSTEM_REJECTED.search(error.cause):
                     body["messages"] = [{"role": "user", "content": joined}]
+                    adjustments.append("system text moved into the prompt")
                 elif "response_format" in body and _JSON_REJECTED.search(error.cause):
                     del body["response_format"]
+                    adjustments.append("JSON mode dropped")
                 else:
                     raise
-        return self._read(reply, joined, (time.perf_counter() - started) * 1000)
 
     def _read(self, reply: Any, sent: str, latency_ms: float) -> LLMReply:
         try:

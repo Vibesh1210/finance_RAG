@@ -200,6 +200,11 @@ def test_whole_answers_are_scored_and_saved_for_the_judge(setup):
     assert "investment advice" not in answers[0]["answer"]
 
 
+def test_passages_repeated_as_they_are_have_nothing_to_judge(setup):
+    row = setup(["passages_only"], mode="full")[0]
+    assert row.status == "complete" and judging.to_judge(setup.results, row.run_id) == []
+
+
 def test_expected_companies_are_scored(setup):
     (setup.golden / "factual_v0.yaml").write_text(yaml.safe_dump(
         [{"id": "F1", "question": QUESTIONS[0][1], "as_of": "2025-06-01",

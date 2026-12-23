@@ -8,6 +8,8 @@ from datetime import date
 import pytest
 
 from us_rag.configurations import get_configuration
+from us_rag.eval import harness
+from us_rag.eval.golden import Question
 from us_rag.models.base import ModelSet
 from us_rag.models.stand_in import StandInEmbedder
 from us_rag.query import retrieve as old
@@ -66,6 +68,20 @@ def test_a_future_chunk_is_not_returned_even_when_its_id_is_passed_in(ctx, conn,
         monkeypatch.setattr(old, leg, lambda *a, **k: [corpus["future"], corpus["aapl"]])
     assert [h.chunk_id for h in old.retrieve(conn, QUESTION, as_of=date(2026, 3, 1))] == [corpus["aapl"]]
     assert len(old.retrieve(conn, QUESTION, as_of=date(2026, 7, 1))) == 2
+
+
+def test_the_first_evaluation_reads_no_future_chunk_by_its_id(conn, corpus, monkeypatch):
+    ids = [corpus["future"], corpus["aapl"]]
+    assert harness._keys_for(conn, ids, date(2026, 3, 1)) == [("AAPL-2025-01-01", "Item 1A")]
+    assert len(harness._keys_for(conn, ids, date(2026, 7, 1))) == 2
+    # through the two retrievers, with legs that forget the date
+    monkeypatch.setattr(harness, "embed_query", lambda text: [0.0])
+    question = Question(id="F1", question=QUESTION, kind="factual", category="narrative",
+                        as_of=date(2026, 3, 1), company="AAPL", gold=[])
+    for leg, retriever in (("dense_leg", harness.dense_retriever),
+                           ("sparse_leg", harness.sparse_retriever)):
+        monkeypatch.setattr(harness, leg, lambda *a, **k: ids)
+        assert retriever(conn)(question) == [("AAPL-2025-01-01", "Item 1A")]
 
 
 def test_company_filter_from_the_context_or_from_the_query(ctx, corpus, company_id):

@@ -1,4 +1,4 @@
-"""The agent loop and its final check (R1_lld.md §12). Owner: engineer G.
+"""The agent loop and its final check (R1_lld.md §12).
 
     question -> LLM picks one action -> our code runs the tool -> the result gets an ID -> ...
              -> finish -> final check -> answer, one retry, or abstain
@@ -26,6 +26,7 @@ from us_rag.agent.actions import (
 from us_rag.agent.types import Action, ActionError, NumberResult, ResultList, ToolError
 from us_rag.models.base import LLM
 from us_rag.prompts import load_prompt, run_prompt
+from us_rag.query.numbers import SALES_METRICS, is_same_line, read_metrics
 from us_rag.query.numbers_in_text import (
     ABSENT,
     PlacedNumber,
@@ -122,7 +123,9 @@ def run_agent(ctx: QuestionContext) -> LaneResult:
 
     Each step appends to ctx.trace.agent_steps:
         {"step", "action", "arguments", "result_ids", "error", "ms",
-         "results", "prompt_version", "prompt_tokens", "completion_tokens"}
+         "results", "metrics_not_looked_up", "prompt_version", "prompt_tokens",
+         "completion_tokens"}
+    (metrics_not_looked_up: see _not_looked_up; only a finish that cites a number fills it)
     and each check to ctx.trace.checks as {"lane": "agent", "attempt", "ok", "failures", ...},
     in the shape pipeline.py uses.
     An answer: [r1] and [p2] replaced by their citations, the caveats of the cited numbers and
@@ -134,7 +137,8 @@ def run_agent(ctx: QuestionContext) -> LaneResult:
     budget = ctx.settings.agent_max_steps
     for step in range(1, budget + 1):
         record = {"step": step, "action": None, "arguments": {}, "result_ids": [], "error": None,
-                  "ms": 0.0, "results": [], "prompt_version": load_prompt("agent_step").version,
+                  "ms": 0.0, "results": [], "metrics_not_looked_up": [],
+                  "prompt_version": load_prompt("agent_step").version,
                   "prompt_tokens": None, "completion_tokens": None}
         ctx.trace.agent_steps.append(record)
         start = time.perf_counter()
@@ -213,9 +217,12 @@ def _run_tool(ctx: QuestionContext, results: ResultList,
 
     A question about a product or segment (ctx.segment) gets no metric tool, so that a company's
     total can never be presented as the product's. `calculate` takes number results only, and
-    without metric tools there are none."""
-    if ctx.segment and action.name in METRIC_TOOLS:
-        raise ToolError(f"{action.name} is not available for this question: {_TOTALS_ONLY}")
+    without metric tools there are none. A question about net sales gets no revenue in
+    its place (_refuse_another_metric)."""
+    if action.name in METRIC_TOOLS:
+        if ctx.segment:
+            raise ToolError(f"{action.name} is not available for this question: {_TOTALS_ONLY}")
+        _refuse_another_metric(ctx, action.arguments)
     a, dated = action.arguments, {"as_of": ctx.as_of}
     match action.name:
         case "lookup_metric":
@@ -235,6 +242,31 @@ def _run_tool(ctx: QuestionContext, results: ResultList,
     return [results.add_number(number) for number in found]
 
 
+def _refuse_another_metric(ctx: QuestionContext, arguments: dict) -> None:
+    """The question names some of net sales, sales and revenue, and the action asks for another:
+    only for a company where that is the same line of the filing."""
+    metric = arguments["metric"]
+    asked = [key for key, _ in read_metrics(ctx.question) if key in SALES_METRICS]
+    if metric not in SALES_METRICS or not asked or metric in asked:
+        return
+    companies = arguments.get("companies") or [arguments["company"]]
+    tickers = dict.fromkeys(tools.ticker_of(ctx.conn, company) for company in companies)
+    if other := [t for t in tickers if not any(
+            is_same_line(ctx.conn, t, key, metric, ctx.as_of) for key in asked)]:
+        raise ToolError(
+            f"the question asks for {' and '.join(key.replace('_', ' ') for key in asked)}, and "
+            f"{metric} is a different figure for {', '.join(other)}: look up {' or '.join(asked)}, "
+            "or find the figure in the filing text (search_filings)")
+
+
+def _not_looked_up(ctx: QuestionContext, results: ResultList) -> list[str]:
+    """The metrics the question names that no tool looked up. A record for whoever reads the
+    trace, not a refusal: "operating margin" is rightly answered from two other metrics."""
+    held = {(n.ticker, n.metric) for n in results.numbers.values() if n.ticker and n.metric}
+    return [name for key, name in read_metrics(ctx.question) if key is None or not any(
+        is_same_line(ctx.conn, ticker, key, metric, ctx.as_of) for ticker, metric in held)]
+
+
 def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *,
             cut_off: bool) -> LaneResult | None:
     answer, citations = action.arguments["answer"], action.arguments["citations"]
@@ -243,6 +275,8 @@ def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *
         check = replace(check, ok=False, failures=(*check.failures, CheckFailure(
             "cut_off", "the reply was cut off at the length limit: be shorter")))
     record["result_ids"] = _cited(answer, citations)
+    if any(i in state.results.numbers for i in record["result_ids"]):
+        record["metrics_not_looked_up"] = _not_looked_up(ctx, state.results)
     if check.ok:
         _record_check(ctx, state, check)
         return _answered(answer, citations, state.results)

@@ -1,5 +1,4 @@
 """The numbers lane: a metric question -> one exact, cited sentence (HLD §8.3). No model.
-Owner: engineer F.
 
 The old entry point `answer()` and the new one `ask()` share this implementation. A question
 that needs a calculation is not answered here: it is handed to the agent (R1_lld.md §11).
@@ -132,6 +131,9 @@ _METRIC_NAMES: list[tuple[str | None, str]] = [
     ("", r"income statements?|earnings (?:release|report|statement)s?|cash flow statements?|balance sheets?"
          r"|statements? of (?:income|operations|earnings|cash flows?)"),
 ]
+# Every metric that can be looked up. The agent's and the MCP server's tools take exactly these.
+HELD_METRICS = tuple(key for key, _ in _METRIC_NAMES if key)
+SALES_METRICS = frozenset(("revenue", "net_sales", "sales"))  # one line for some companies only
 _METRIC_PATTERNS = [(key, re.compile(rf"\b(?:{names})\b")) for key, names in _METRIC_NAMES]
 _EPS = r"(?:eps|earnings per share)"
 _KINDS = r"(?:basic (?:and|&) diluted|diluted (?:and|&) basic)"
@@ -982,7 +984,7 @@ def _figure(conn, ticker: str, mk: str, period: Period, as_of):
     label = _resolve(conn, ticker, mk, period)
     if isinstance(label, Abstention):
         return "", label
-    if mk in ("net_sales", "sales") and _is_the_revenue_line(conn, ticker, mk, as_of):
+    if mk != "revenue" and is_same_line(conn, ticker, mk, "revenue", as_of):
         mk = "revenue"  # one line, one lookup
     if mk == "gross_margin":
         return label, derived_margin(conn, ticker, label, as_of=as_of)
@@ -991,12 +993,17 @@ def _figure(conn, ticker: str, mk: str, period: Period, as_of):
     return label, metric_value(conn, ticker, mk, label, as_of=as_of)
 
 
-def _is_the_revenue_line(conn, ticker: str, mk: str, as_of) -> bool:
-    """Is the top line of this company itself its (net) sales? Apple: yes. Walmart: no."""
+def is_same_line(conn, ticker: str, one: str, other: str, as_of) -> bool:
+    """Are these two names of one line in this company's filing? Net sales and revenue are for
+    Apple, whose top line is its net sales. For Walmart they are not."""
+    if one == other:
+        return True
+    if not {one, other} <= SALES_METRICS:
+        return False
     company_id = resolve_one(conn, ticker).company_id
-    sales, revenue = (resolve_mapping(conn, key, company_id, _to_dt(as_of).date())
-                      for key in (mk, "revenue"))
-    return bool(sales and revenue and sales.us_gaap_tag and sales.us_gaap_tag == revenue.us_gaap_tag)
+    first, second = (resolve_mapping(conn, key, company_id, _to_dt(as_of).date())
+                     for key in (one, other))
+    return bool(first and second and first.us_gaap_tag and first.us_gaap_tag == second.us_gaap_tag)
 
 
 def _resolve(conn, ticker: str, metric: str, period: Period) -> str | Abstention:

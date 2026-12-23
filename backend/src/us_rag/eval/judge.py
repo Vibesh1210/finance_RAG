@@ -1,4 +1,4 @@
-"""The LLM judge and its calibration (R1_lld.md §14). Owner: engineer H.
+"""The LLM judge and its calibration (R1_lld.md §14).
 
 The judge grades answers that a finished `full` run has saved. It is a separate command,
 because the judge's free quota is a few dozen calls a day:

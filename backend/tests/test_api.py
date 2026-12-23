@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import date
 
 import psycopg
@@ -183,11 +184,14 @@ def _with_llm(conn, replies, configuration, **changes):
     return _query(client, configuration=configuration, include_trace=True, **changes)
 
 
+TYPED = "$999 billion"  # as written: "999" alone is sometimes in a random trace ID
+
+
 def test_a_rejected_draft_is_not_in_the_trace_of_the_reply(conn, stand_in_chunks):
     stand_in_chunks("AAPL", "Item 1A", "supply chain risk", accession="A-1")
     reply = _with_llm(conn, ["It lost $999 billion [p1].", "Supply is a risk [p1]."], "today")
     body = reply.json()
-    assert body["status"] == "answered" and "999" not in reply.text
+    assert body["status"] == "answered" and TYPED not in reply.text
     trace = body["trace"]
     assert [call["reply"] for call in trace["llm_calls"]] == [LEFT_OUT] * 2
     assert [c["ok"] for c in trace["checks"]] == [False, True]
@@ -204,9 +208,47 @@ def test_what_the_agent_typed_is_not_in_the_trace_of_the_reply(conn, stand_in_ch
     reply = _with_llm(conn, [json.dumps(a) for a in act], "with_agent",
                       question="Why did Apple's gross margin change in fiscal 2025?")
     steps = reply.json()["trace"]["agent_steps"]
-    assert reply.json()["status"] == "clarify" and "999" not in reply.text
+    assert reply.json()["status"] == "clarify" and TYPED not in reply.text
     assert [s["action"] for s in steps] == ["lookup_metric", "search_filings", "finish", "clarify"]
     assert steps[2]["error"] == "check failed: number" and steps[1]["result_ids"] == ["p1"]
+
+
+def test_what_a_model_router_wrote_is_not_in_the_trace_of_the_reply(conn, stand_in_chunks):
+    stand_in_chunks("AAPL", "Item 1A", "supply chain risk", accession="A-1")
+    route = json.dumps({"route": "narrative", "confidence": 0.9, "reason": f"it lost {TYPED} \ud800"})
+    reply = _with_llm(conn, [route, "Supply is a risk [p1]."], "with_model_router")
+    assert reply.status_code == 200 and TYPED not in reply.text
+    assert reply.json()["trace"]["routing"]["reason"] == LEFT_OUT
+    assert reply.json()["trace"]["routing"]["route"] == "narrative"
+
+
+@pytest.mark.parametrize("include_trace", [True, False])
+@pytest.mark.parametrize("odd", ["\ud800", "\udfff", "\x00"])
+def test_a_character_that_cannot_be_sent_does_not_fail_the_reply(fake_ask, odd, include_trace):
+    fake_ask(reason=f"why{odd}", fallback=f"rewrite: a{odd}b")
+    asked = api.ask
+
+    def with_odd_text(*args, **options):
+        result = asked(*args, **options)
+        result.trace.routing = {"route": "narrative", "tickers": [f"x{odd}"], f"key{odd}": 1}
+        return replace(result, text=f"text{odd}", citations=[f"[A{odd}]"])
+
+    api.ask = with_odd_text  # fake_ask's monkeypatch puts the real one back
+    reply = _query(_client(), include_trace=include_trace)
+    assert reply.status_code == 200, reply.text
+    shown = "\x00" if odd == "\x00" else "\ufffd"
+    body = reply.json()
+    assert (body["text"], body["reason"], body["citations"]) == (
+        f"text{shown}", f"why{shown}", [f"[A{shown}]"])
+    if include_trace:
+        assert body["trace"]["fallbacks"] == [f"rewrite: a{shown}b"]
+        assert body["trace"]["routing"]["tickers"] == [f"x{shown}"]
+
+
+def test_a_draft_with_half_a_character_does_not_fail_the_reply(conn, stand_in_chunks):
+    stand_in_chunks("AAPL", "Item 1A", "supply chain risk", accession="A-1")
+    reply = _with_llm(conn, ["Supply \ud800 is a risk [p1]."], "today")
+    assert reply.status_code == 200 and "Supply \ufffd is a risk" in reply.json()["text"]
 
 
 def test_the_reason_says_when_only_the_weaker_check_ran(conn, stand_in_chunks):

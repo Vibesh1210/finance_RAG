@@ -1,4 +1,4 @@
-"""The HTTP API: a thin layer over ask() (R1_lld.md §13). Owner: engineer I.
+"""The HTTP API: a thin layer over ask() (R1_lld.md §13).
 
 Start it with `make serve`. The request and response shapes below are final.
 """
@@ -25,13 +25,13 @@ from us_rag.env import load_env
 from us_rag.models.base import ModelError, ModelSet
 from us_rag.models.factory import build_models
 from us_rag.query.ask import NotReadyError, ask
-from us_rag.query.types import AskResult
 from us_rag.serve.common import (
     DATABASE_DOWN,
     AsOf,
     clean,
     clean_all,
     describe_model_error,
+    sendable,
     storable_text,
     without_model_text,
 )
@@ -43,7 +43,6 @@ log = logging.getLogger(__name__)
 
 # The longest allowed question, with every character escaped, is about 24 KB of JSON.
 MAX_BODY_BYTES = 64 * 1024
-GROUNDEDNESS_NOT_CHECKED = "groundedness_not_checked"
 
 
 class QueryRequest(BaseModel):
@@ -203,11 +202,10 @@ def create_app(settings: Settings | None = None, models: ModelSet | None = None,
         trace = None
         if body.include_trace:
             trace = clean_all(without_model_text(result.trace.as_dict()), settings)
-        reason = _with_check_note(result)
         return QueryResponse(
-            status=result.status, route=result.route, text=result.text,
-            citations=result.citations, trace_id=result.trace.trace_id, trace=trace,
-            reason=clean(reason, settings) if reason else None)
+            status=result.status, route=result.route, text=sendable(result.text),
+            citations=[sendable(c) for c in result.citations], trace_id=result.trace.trace_id,
+            trace=trace, reason=clean(result.reason, settings) if result.reason else None)
 
     @app.get("/health")
     def health() -> HealthResponse:
@@ -218,16 +216,6 @@ def create_app(settings: Settings | None = None, models: ModelSet | None = None,
                     if model is not None])
 
     return app
-
-
-def _with_check_note(result: AskResult) -> str | None:
-    """The reason, plus a note if an answer passed only the weaker check: the configuration asks
-    for the groundedness check, but its model failed on the draft that was accepted."""
-    asked = result.trace.configuration.get("check")
-    ran = [stage.version for stage in result.trace.stages if stage.stage == "check"]
-    if result.status != "answered" or asked != "with_groundedness" or not ran or ran[-1] == asked:
-        return result.reason
-    return "; ".join(part for part in (result.reason, GROUNDEDNESS_NOT_CHECKED) if part)
 
 
 def _database_ok(connect: Callable[[], psycopg.Connection]) -> bool:

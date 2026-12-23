@@ -1,8 +1,8 @@
-"""The five tools, as plain functions over existing code (R1_lld.md §12). Owner: engineer G.
+"""The five tools, as plain functions over existing code (R1_lld.md §12).
 
 The agent loop and the MCP server call the same functions. `as_of` is always given by our
 code. Every tool raises ToolError instead of returning "no data"; the metric tools turn an
-Abstention from query/metrics.py into a ToolError carrying its detail.
+Abstention from query/metrics.py into a ToolError with the numbers lane's plain reason.
 """
 
 from __future__ import annotations
@@ -34,15 +34,11 @@ from us_rag.query.metrics import (
     metric_value,
     q4_value,
 )
-from us_rag.query.numbers import cite
+from us_rag.query.numbers import HELD_METRICS, cite, plain_reason
 from us_rag.query.stages.pipeline import retrieve_passages
 from us_rag.query.stages.types import Passage, QuestionContext
 
-METRICS = (
-    "revenue", "net_income", "operating_income", "diluted_eps", "gross_profit",
-    "cost_of_revenue", "gross_margin", "total_assets", "total_liabilities",
-    "stockholders_equity", "operating_cash_flow", "capital_expenditure",
-)
+METRICS = HELD_METRICS  # the numbers lane's own list, so the two cannot differ
 NOT_COMPARABLE = "not every company has a comparable value; interpret the comparison with care"
 _PERIOD = re.compile(r"(?:Q([1-4])\s*)?FY\s*(\d{4})", re.IGNORECASE)
 _FISCAL_YEAR = re.compile(r"FY(\d{4})")
@@ -56,10 +52,11 @@ def lookup_metric(conn: psycopg.Connection, company: str, metric: str, period: s
     gross_margin (unit "ratio", citations of both inputs)."""
     _require_metric(metric)
     period = _period(period)
-    ticker = _ticker(conn, company)
+    ticker = ticker_of(conn, company)
     found = _fetch(conn, ticker, metric, period, as_of)
     if isinstance(found, Abstention):
-        raise ToolError(f"no {metric} for {ticker} {period}: {found.detail}")
+        raise ToolError(f"no {metric} for {ticker} {period}: "
+                        f"{_why(conn, found, metric, period, as_of)}")
     return _number(conn, found, ticker, metric, period)
 
 
@@ -70,7 +67,7 @@ def get_series(conn: psycopg.Connection, company: str, metric: str, last_n: int,
     _require_metric(metric)
     if type(last_n) is not int or not 2 <= last_n <= 5:
         raise ToolError(f"last_n must be a whole number from 2 to 5, not {last_n!r}")
-    ticker = _ticker(conn, company)
+    ticker = ticker_of(conn, company)
     # A margin is not a stored metric: take the years from revenue, then derive each one.
     stored = "revenue" if metric == "gross_margin" else metric
     points = metric_series(conn, ticker, stored, last_n=last_n, as_of=as_of).points
@@ -79,7 +76,7 @@ def get_series(conn: psycopg.Connection, company: str, metric: str, last_n: int,
                   else _fetch(conn, ticker, metric, p.citation.period, as_of) for p in points]
     found = [p for p in reversed(points) if not isinstance(p, Abstention)]
     if not found:
-        detail = f": {points[0].detail}" if points else ""
+        detail = f": {_why(conn, points[0], metric, None, as_of)}" if points else ""
         raise ToolError(f"no {metric} for {ticker} in the last {last_n} fiscal years{detail}")
     return [_number(conn, p, ticker, metric, _period_of(p)) for p in found]
 
@@ -93,7 +90,7 @@ def compare_metrics(conn: psycopg.Connection, companies: Sequence[str], metric: 
     so those are fetched one company at a time, exactly as lookup_metric does."""
     _require_metric(metric)
     period = _period(period)
-    tickers = list(dict.fromkeys(_ticker(conn, company) for company in companies))
+    tickers = list(dict.fromkeys(ticker_of(conn, company) for company in companies))
     if not tickers:
         raise ToolError("name at least one company to compare")
     if metric == "gross_margin" or period.startswith("Q4"):
@@ -103,7 +100,8 @@ def compare_metrics(conn: psycopg.Connection, companies: Sequence[str], metric: 
         compared = metric_compare(conn, tickers, metric, period, as_of=as_of)
         legs, own_caveat = compared.results, compared.caveat
     pairs = list(zip(tickers, legs, strict=True))
-    missing = [f"{t} ({leg.detail})" for t, leg in pairs if isinstance(leg, Abstention)]
+    missing = [f"{t} ({_why(conn, leg, metric, period, as_of)})" for t, leg in pairs
+               if isinstance(leg, Abstention)]
     if len(missing) == len(pairs):
         raise ToolError(f"no {metric} for {period}: {'; '.join(missing)}")
     if missing or any(getattr(leg, "caveat", None) for leg in legs):
@@ -120,7 +118,7 @@ def search_filings(ctx: QuestionContext, query: str, companies: Sequence[str]) -
     except when ctx.strict: then it passes through."""
     if not query.strip():
         raise ToolError("the search query is empty")
-    tickers = tuple(dict.fromkeys(_ticker(ctx.conn, company) for company in companies))
+    tickers = tuple(dict.fromkeys(ticker_of(ctx.conn, company) for company in companies))
     company_ids = tuple(resolve_one(ctx.conn, ticker).company_id for ticker in tickers)
     search = replace(ctx, question=query, tickers=tickers, company_ids=company_ids)
     try:
@@ -143,12 +141,18 @@ def calculate(operation: str, first: NumberResult, second: NumberResult) -> Numb
     ratio           first / second            same unit; unit "ratio"; second must not be 0
     growth_rate     (second / first) ** (1 / years) - 1   both positive, same company and
                     metric, fiscal years, first the earlier; years from the period labels
+    A difference or percent_change between two metrics AND two periods is refused: from revenue
+    in one year to net sales in the next is no change of either.
     Citations are both inputs', without repeats. `computation` is the formula with its values.
     """
     a, b = first.value, second.value
     if first.unit != second.unit:
         raise ToolError(f"cannot combine different units: {first.label} is in {first.unit}, "
                         f"{second.label} is in {second.unit}")
+    if (operation in ("difference", "percent_change") and first.metric and second.metric
+            and first.metric != second.metric and first.period != second.period):
+        raise ToolError(f"{first.label} and {second.label} are different metrics of different "
+                        "periods: compare one metric over time, or two metrics of one period")
     unit = "ratio"
     if operation == "difference":
         value, formula, unit = b - a, f"{b} - {a}", first.unit
@@ -184,6 +188,15 @@ def _require_metric(metric: str) -> None:
         raise ToolError(f"unknown metric {metric!r}; use one of: {', '.join(METRICS)}")
 
 
+def _why(conn: psycopg.Connection, missing: Abstention, metric: str, period: str | None,
+         as_of: date | datetime) -> str:
+    """The reason in the numbers lane's own words. A series does not say which year failed, so
+    there only a reason that holds for every year is reworded."""
+    if period is None and missing.reason != "no_comparable_mapping":
+        return missing.detail
+    return plain_reason(conn, missing, metric, period or "", as_of)
+
+
 def _period(text: str) -> str:
     """FY2025 or Q3 FY2025, in the one spelling the rest of the code uses. "2025" and
     "Q3 2025" are refused: they do not say whether fiscal or calendar time is meant."""
@@ -194,7 +207,7 @@ def _period(text: str) -> str:
     return f"Q{quarter} FY{year}" if quarter else f"FY{year}"
 
 
-def _ticker(conn: psycopg.Connection, company: str) -> str:
+def ticker_of(conn: psycopg.Connection, company: str) -> str:
     """The ticker for a ticker or a name, so "Apple" and "AAPL" give the same results."""
     try:
         company_id = resolve_one(conn, company).company_id

@@ -1,4 +1,4 @@
-"""The agent's action format: one JSON object per reply. Owner: engineer G.
+"""The agent's action format: one JSON object per reply.
 
 ACTIONS is the complete list: action name -> its arguments. Every argument is required.
 """

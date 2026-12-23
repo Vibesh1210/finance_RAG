@@ -121,7 +121,11 @@ class MetricResult:
 class Abstention:
     metric_key: str
     ticker: str
-    reason: str  # unmapped_metric | no_comparable_mapping | no_data_as_of | unresolved_period
+    # unmapped_metric | no_comparable_mapping | no_data_as_of | unresolved_period
+    # fourth quarter: non_additive | insufficient_data | no_calendar | non_tiling_periods
+    # twelve months: non_additive | insufficient_quarters | insufficient_data
+    # segment: no_segment_data. numbers.plain_reason() words those the numbers lane can meet
+    reason: str
     detail: str
     # the periods the filings do give, when they end on the same day but are not the one asked for
     reported: tuple[tuple[date, date], ...] = ()

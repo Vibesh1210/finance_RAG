@@ -17,6 +17,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 import psycopg
 from common import ROOT, run_gate
@@ -26,15 +27,20 @@ sys.path.insert(0, str(ROOT / "backend" / "tests"))
 from small_corpus import APPLE, AS_OF, LEAK, MICROSOFT, act, load  # noqa: E402
 from throwaway_db import throwaway_database  # noqa: E402
 
+from us_rag.agent import loop as agent_loop  # noqa: E402
+from us_rag.agent.types import NumberResult, ResultList  # noqa: E402
 from us_rag.configurations import VERSIONS, get_configuration, load_configurations  # noqa: E402
 from us_rag.db import connect_ro  # noqa: E402
-from us_rag.models.base import ModelError, ModelSet, ModelTimeout  # noqa: E402
+from us_rag.models.base import ModelBadReply, ModelError, ModelSet, ModelTimeout  # noqa: E402
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM, StandInReranker  # noqa: E402
 from us_rag.query.ask import ask, search_only  # noqa: E402
+from us_rag.query.stages import search as search_stage  # noqa: E402
 from us_rag.query.stages.registry import REGISTRY, select_stages  # noqa: E402
+from us_rag.query.stages.types import QuestionContext  # noqa: E402
 from us_rag.query.types import AskResult  # noqa: E402
-from us_rag.settings import Settings  # noqa: E402
-from us_rag.trace import NullTraceWriter  # noqa: E402
+from us_rag.settings import Settings, SettingsError  # noqa: E402
+from us_rag.store.chunksets import load_chunk_set  # noqa: E402
+from us_rag.trace import NullTraceWriter, Trace  # noqa: E402
 
 STORED_IDENTITY = "BAAI/bge-m3/in-process/2048/normalized"
 NUMBER = "What was Apple's total net sales for fiscal year 2025?"
@@ -77,6 +83,41 @@ def check_configurations(_conn) -> None:
     for configuration in configurations.values():
         select_stages(configuration)
     assert "today" in configurations
+
+
+def check_unused_url_stops_the_start(_conn) -> None:
+    base = {"LLM_MODEL": "m", "GEMINI_API_KEY": "not-a-key"}
+    for name, provider in (("EMBED", "in_process"), ("RERANK", "in_process"), ("LLM", "gemini"),
+                           ("LLM", "none")):
+        Settings.from_env(base | {f"{name}_PROVIDER": provider})  # so the URL alone is the fault
+        try:
+            Settings.from_env(base | {f"{name}_PROVIDER": provider, f"{name}_URL": "http://localhost:1"})
+        except SettingsError as error:
+            assert f"{name}_URL" in str(error), error
+        else:
+            raise AssertionError(f"{name}_URL with {name}_PROVIDER={provider} was accepted")
+
+
+def check_agent_figures(_conn) -> None:
+    results = ResultList()
+    for company, metric, value, unit in (
+            ("AAPL", "revenue", "416161000000", "USD"), ("MSFT", "total_assets", "619003000000", "USD"),
+            ("AAPL", "diluted_eps", "7.46", "USD/shares")):
+        results.add_number(NumberResult(f"{company} {metric} FY2025", Decimal(value), unit, ("[c]",),
+                                        company, metric, "FY2025"))
+
+    def kinds(answer: str) -> list[str]:
+        question = "How did the companies do in fiscal 2025?"
+        found = agent_loop.check_agent_answer(answer, [], results, question, AS_OF)
+        return [f.kind for f in found.failures]
+
+    for right in ("Microsoft's total assets were $619.0 billion [r2].",
+                  "Apple's diluted EPS was $7.46 [r3]."):
+        assert kinds(right) == [], right
+    for wrong in ("Microsoft's total assets were about $1 trillion [r2].",
+                  "Apple's revenue was $619.0 billion [r1].",  # the value of r2
+                  "Apple opened 7 factories [r3]."):           # not $7.46 per share
+        assert "number" in kinds(wrong), f"accepted: {wrong}"
 
 
 # ---- the small corpus: lanes and safety rules ----
@@ -143,6 +184,72 @@ def check_invented_number_is_stopped(conn) -> None:
             "abstained", "agent", "check_failed: number")
 
 
+def check_number_in_words_is_stopped(conn) -> None:
+    bad = "Microsoft lost nine hundred billion dollars [p1]."
+    _expect(_ask(conn, TEXT, llm=[bad, bad]), "abstained", "narrative", "check_failed: number")
+    finish = act("finish", answer="Revenue was nine hundred billion dollars [r1].", citations=["r1"])
+    look = act("lookup_metric", company="NVDA", metric="revenue", period="FY2025")
+    _expect(_ask(conn, GROWTH, "with_agent", agent=True, llm=[look, finish, finish]),
+            "abstained", "agent", "check_failed: number")
+
+
+def check_clarifying_question_repeats_no_figure(conn) -> None:
+    asked = act("clarify", question="Apple's revenue reached $500 billion. Which year do you mean?")
+    result = _ask(conn, "Why did Apple's revenue reach $500 billion?", "with_agent", agent=True,
+                  llm=[asked])
+    _expect(result, "clarify", "agent", "agent_question")
+    assert result.text == agent_loop.SAFE_QUESTION, result.text
+
+
+def check_nul_in_an_agent_argument(conn) -> None:
+    look = act("lookup_metric", company="NVDA", metric="revenue", period="FY2025")
+    done = act("finish", answer="Revenue was $130.5 billion [r1].", citations=["r1"])
+    result = _ask(conn, GROWTH, "with_agent", agent=True, llm=[
+        act("search_filings", query="a\x00b", companies=["NVDA"]), look, done])
+    _expect(result, "answered", "agent")
+    steps = result.trace.agent_steps
+    assert len(steps) == 3 and steps[0]["action"] is None, steps[0]
+    assert "control character" in steps[0]["error"], steps[0]
+
+
+def check_agent_net_sales_are_not_revenue(conn) -> None:
+    """Microsoft has no net sales figure here, so its revenue must not come in their place."""
+    look = act("lookup_metric", company="MSFT", metric="revenue", period="FY2025")
+    held = act("lookup_metric", company="MSFT", metric="net_sales", period="FY2025")
+    result = _ask(conn, "How fast did Microsoft's net sales grow in fiscal 2025?", "with_agent",
+                  agent=True, llm=lambda prompt: held if '"net_sales"' not in prompt else look)
+    _expect(result, "abstained", "agent", "step_budget")
+    assert not result.numbers and all(s["error"] for s in result.trace.agent_steps)
+
+
+def check_future_chunk_by_its_id(conn) -> None:
+    ids = dict(conn.execute("SELECT accession, chunk_id FROM chunks WHERE accession = ANY(%s)",
+                            ([LEAK, MICROSOFT],)).fetchall())
+    chunk_set = load_chunk_set(conn, "standard", StandInEmbedder().identity)
+
+    def fetched(as_of: date) -> set[str]:
+        ctx = QuestionContext(conn=conn, question=TEXT, as_of=as_of, settings=Settings(),
+                              configuration=get_configuration("today"), models=ModelSet(),
+                              trace=Trace(TEXT, as_of))
+        fused = [(ids[LEAK], 0.9), (ids[MICROSOFT], 0.5)]
+        return {c.accession for c in search_stage._hydrate(ctx, chunk_set, fused, {}, {})}
+
+    assert fetched(AS_OF) == {MICROSOFT}
+    assert fetched(date(2027, 2, 1)) == {MICROSOFT, LEAK}
+
+
+def check_strict_mode_on_a_useless_rewrite(conn) -> None:
+    for name in ("with_multi_query", "with_hyde"):
+        lenient = _ask(conn, TEXT, name, llm=["...", GOOD])
+        _expect(lenient, "answered", "narrative")
+        assert len(lenient.trace.fallbacks) == 1, lenient.trace.fallbacks
+        try:
+            _ask(conn, TEXT, name, strict=True, llm=["...", GOOD])
+        except ModelBadReply:
+            continue
+        raise AssertionError(f"{name}: strict mode went on without the rewrite")
+
+
 def check_false_citation_is_stopped(conn) -> None:
     for bad in ("It may face harm [p99].", f"It may face harm [{LEAK} · Item 1A].", "It may face harm."):
         _expect(_ask(conn, TEXT, llm=[bad, bad]), "abstained", "narrative", "check_failed: citation")
@@ -197,7 +304,8 @@ def check_timeouts(conn) -> None:
         "router": (_ask(conn, TEXT, "with_model_router", llm=[TIMEOUT, GOOD]), None, 1),
         "reranker": (_ask(conn, TEXT, "with_rerank", llm=[GOOD],
                           reranker=StandInReranker(error=TIMEOUT)), None, 1),
-        "groundedness": (_ask(conn, TEXT, "with_groundedness", llm=[GOOD, TIMEOUT]), None, 1),
+        "groundedness": (_ask(conn, TEXT, "with_groundedness", llm=[GOOD, TIMEOUT]),
+                         "groundedness_not_checked", 1),
         "agent": (_ask(conn, GROWTH, "with_agent", agent=True, llm=silent),
                   "agent_unavailable; no_llm", 2),
     }
@@ -309,7 +417,7 @@ def check_answer_and_check_versions(conn) -> None:
 
     written = lambda: _expect(_ask(conn, TEXT, strict=True, llm=[GOOD]), "answered", "narrative")  # noqa: E731
     _each_version("generate", {"written": written, "passages": lambda: _expect(
-        _ask(conn, TEXT, "passages_only", strict=True), "answered", "narrative", "no_llm")})
+        _ask(conn, TEXT, "passages_only", strict=True), "answered", "narrative", "passages_only")})
     _each_version("check", {"standard": written, "with_groundedness": grounded})
 
 
@@ -366,6 +474,22 @@ def check_api(conn) -> None:
     assert client.post("/query", json={"question": NUMBER}).status_code == 422, "as_of is required"
 
 
+def check_api_trace_holds_no_rejected_draft(conn) -> None:
+    from fastapi.testclient import TestClient
+
+    from us_rag.serve.api import create_app
+
+    models = ModelSet(embedder=StandInEmbedder(),
+                      llm=StandInLLM(["The harm was $512 million [p1].", GOOD]))
+    client = TestClient(create_app(Settings(), models, lambda: _Shared(conn), NullTraceWriter()))
+    reply = client.post("/query", json={"question": TEXT, "as_of": AS_OF.isoformat(),
+                                        "include_trace": True})
+    assert reply.status_code == 200 and reply.json()["status"] == "answered", reply.text
+    checks = [s for s in reply.json()["trace"]["stages"] if s["stage"] == "check"]
+    assert len(checks) == 2, "no draft was rejected, so nothing is proven"
+    assert "$512" not in reply.text and "512 million" not in reply.text
+
+
 def check_mcp(conn) -> None:
     from mcp.client.client import Client
 
@@ -408,7 +532,7 @@ def check_real_text_question() -> None:
     with connect_ro() as conn:
         result = ask(conn, "What risks did Apple disclose about its supply chain?", as_of=AS_OF,
                      configuration="passages_only", **_real_options())
-    _expect(result, "answered", "narrative", "no_llm")
+    _expect(result, "answered", "narrative", "passages_only")
 
 
 def check_real_no_look_ahead() -> None:
@@ -433,6 +557,44 @@ def check_real_numbers() -> None:
             assert figure in result.text, result.text
 
 
+def _real(question: str) -> AskResult:
+    with connect_ro() as conn:
+        return ask(conn, question, as_of=AS_OF, **_real_options())
+
+
+def check_real_net_sales() -> None:
+    for words, figure, other in (("net sales", "$674,538 million", "680,985"),
+                                 ("total revenue", "$680,985 million", "674,538")):
+        result = _real(f"What was Walmart's {words} for fiscal 2025?")
+        _expect(result, "answered", "metric")
+        assert figure in result.text and other not in result.text, result.text
+    costco = _real("What was Costco's net sales for fiscal 2025?")
+    _expect(costco, "abstained", "metric", "no_comparable_mapping")
+    assert not costco.numbers and "275,235" not in costco.text, costco.text
+
+
+def check_real_period_ends() -> None:
+    quarter = _real("What was Apple's revenue for the 13 weeks ended June 28, 2025?")
+    _expect(quarter, "answered", "metric")
+    assert "$94,036 million" in quarter.text and "416,161" not in quarter.text, quarter.text
+    year = _real("What was Microsoft's revenue for the year ended December 31, 2024?")
+    _expect(year, "abstained", "metric", "unresolved_period")
+    assert not year.numbers
+
+
+def check_real_company_not_covered() -> None:
+    result = _real("Compare Broadcom and NVIDIA revenue for fiscal 2025")
+    assert result.status == "clarify" and "Broadcom" in result.text, result.text
+    assert not result.numbers and not result.citations and "130,497" not in result.text
+
+
+def check_real_total_is_not_given_for_something_else() -> None:
+    for question in ("What was Apple's revenue excluding iPhone for fiscal 2025?",
+                     "How much did Apple's revenue climb in fiscal 2025?"):
+        result = _real(question)
+        assert not result.numbers and "$416,161 million" not in result.text, f"{question} {result.text}"
+
+
 NO_DATA = [
     ("every configured version exists", check_configurations),
     ("numbers, text, agent, refusal and clarification each answer", check_every_lane_answers),
@@ -454,6 +616,15 @@ NO_DATA = [
     ("each router version", check_router_versions),
     ("the API's two endpoints", check_api),
     ("the MCP server's five tools", check_mcp),
+    ("a server URL that its provider ignores stops the start", check_unused_url_stops_the_start),
+    ("the agent's figure must be the value of the result it cites", check_agent_figures),
+    ("an invented number in words is stopped in both lanes", check_number_in_words_is_stopped),
+    ("a clarifying question never repeats a figure", check_clarifying_question_repeats_no_figure),
+    ("a NUL character in an agent's argument costs a step", check_nul_in_an_agent_argument),
+    ("the agent cannot use revenue for net sales", check_agent_net_sales_are_not_revenue),
+    ("a filing from the future is not fetched even by its ID", check_future_chunk_by_its_id),
+    ("strict mode stops at a rewrite reply without a use", check_strict_mode_on_a_useless_rewrite),
+    ("the API's trace holds no rejected draft", check_api_trace_holds_no_rejected_draft),
 ]
 LOADED_DATA = [
     ("loaded data: the 7,037 standard chunks are complete and registered",
@@ -461,6 +632,12 @@ LOADED_DATA = [
     ("loaded data: a text question works without an LLM, with citations", check_real_text_question),
     ("loaded data: nothing newer than the as-of date is found", check_real_no_look_ahead),
     ("loaded data: exact numbers need no model at all", check_real_numbers),
+    ("loaded data: net sales and total revenue are not mixed up", check_real_net_sales),
+    ("loaded data: a period named by its last day is that period or none", check_real_period_ends),
+    ("loaded data: a company not covered is named, and no lone figure given",
+     check_real_company_not_covered),
+    ("loaded data: a company total never answers for a part or a change",
+     check_real_total_is_not_given_for_something_else),
 ]
 
 

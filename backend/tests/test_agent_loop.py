@@ -405,7 +405,7 @@ def test_after_an_llm_failure_ask_answers_from_the_text_lane(
                  configuration=replace(get_configuration("with_agent"), generate="passages"),
                  settings=Settings(agent_enabled=True),
                  models=ModelSet(embedder=StandInEmbedder(), llm=llm))
-    assert (result.route, result.reason) == ("narrative", "agent_unavailable; no_llm")
+    assert (result.route, result.reason) == ("narrative", "agent_unavailable; passages_only")
     assert [s["action"] for s in result.trace.agent_steps] == ["lookup_metric", None]
 
 

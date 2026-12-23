@@ -301,7 +301,8 @@ def test_llm_json_mode_is_asked_for_only_when_wanted(serve):
 
 def test_llm_moves_system_text_into_the_prompt_when_the_role_is_rejected(serve):
     server = serve((400, {"error": {"message": "System role not supported"}}), _chat("ok"))
-    assert _llm().complete("Question?", system="Be brief.").text == "ok"
+    reply = _llm().complete("Question?", system="Be brief.")
+    assert (reply.text, reply.adjustments) == ("ok", ("system text moved into the prompt",))
     assert [b["messages"] for b in server.bodies()] == [
         [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "Question?"}],
         [{"role": "user", "content": "Be brief.\n\nQuestion?"}]]
@@ -309,7 +310,8 @@ def test_llm_moves_system_text_into_the_prompt_when_the_role_is_rejected(serve):
 
 def test_llm_drops_json_mode_when_the_server_rejects_it(serve):
     server = serve((400, {"message": "response_format is not supported"}), _chat("{}"))
-    assert _llm().complete("q", json_mode=True).text == "{}"
+    reply = _llm().complete("q", json_mode=True)
+    assert (reply.text, reply.adjustments) == ("{}", ("JSON mode dropped",))
     assert ["response_format" in b for b in server.bodies()] == [True, False]
 
 
@@ -324,9 +326,28 @@ def test_llm_can_need_both_corrections(serve):
 
 def test_llm_corrects_each_thing_only_once(serve):
     server = serve((400, {"message": "System role not supported"}))
-    with pytest.raises(ModelBadReply, match="System role"):
+    with pytest.raises(ModelBadReply, match="System role") as caught:
         _llm().complete("q", system="s")
     assert len(server.requests) == 2
+    assert caught.value.adjustments == ("system text moved into the prompt",)
+
+
+def test_a_request_that_was_changed_and_sent_again_is_in_the_trace(serve):
+    from datetime import date
+
+    from us_rag.prompts import run_prompt
+    from us_rag.trace import Trace
+
+    refused = (400, {"message": "System role not supported"})
+    serve(refused, _chat("fine"), refused, _chat("fine"), refused)
+    trace, llm = Trace("q", date(2026, 3, 1)), _llm()
+    for _ in range(2):
+        run_prompt(llm, trace, "generate", question="q", as_of="d", passages="p", feedback="")
+    with pytest.raises(ModelBadReply):
+        run_prompt(llm, trace, "generate", question="q", as_of="d", passages="p", feedback="")
+    assert [c["adjustments"] for c in trace.llm_calls] == [["system text moved into the prompt"]] * 3
+    assert trace.fallbacks == [  # once, however many calls needed it
+        "LLM request changed and sent again: system text moved into the prompt"]
 
 
 @pytest.mark.parametrize("reply", [

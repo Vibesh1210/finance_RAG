@@ -424,7 +424,8 @@ def _leaks_in_trace(job: _Job, question: EvalQuestion, trace: Trace) -> int:
 def _judge_input(job: _Job, question: EvalQuestion, result) -> dict | None:
     """What the judge needs, saved now so that judging can happen on another day. None when
     there is nothing for it to grade: no answer, exact numbers, or passages repeated as they are."""
-    if result.status != "answered" or result.route == "metric" or (result.reason or "").endswith("no_llm"):
+    if result.status != "answered" or result.route == "metric" or (result.reason or "").endswith(
+            ("no_llm", "passages_only")):
         return None
     passages = _passage_texts(job, question, result.trace)
     passages += [f"Looked-up figure: {getattr(n, 'label', None) or getattr(n, 'metric_key', '')}"

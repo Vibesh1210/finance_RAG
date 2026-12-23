@@ -98,7 +98,7 @@ def test_an_llm_that_fails_during_the_agent_leads_to_the_text_lane(
     options = {"configuration": replace(get_configuration("with_agent"), generate="passages"),
                "llm": StandInLLM(), "agent_enabled": True}
     result = run(**options)
-    assert (result.route, result.reason) == ("narrative", "agent_unavailable; no_llm")
+    assert (result.route, result.reason) == ("narrative", "agent_unavailable; passages_only")
     assert "tunnel closed" in result.trace.fallbacks[0]
     with pytest.raises(ModelUnavailable):
         run(strict=True, **options)

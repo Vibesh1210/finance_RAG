@@ -45,6 +45,13 @@ def storable_text(text: str) -> str:
     return text
 
 
+def sendable(text: str) -> str:
+    """Half of a character pair, which a model's reply can hold, cannot be written as UTF-8: the
+    whole reply would fail. It becomes the replacement character. A NUL is fine in JSON."""
+    return _HALF_CHARACTER.sub("\ufffd", text)
+
+
+_HALF_CHARACTER = re.compile("[\ud800-\udfff]")
 # "HTTP 500: <what the model server wrote>": the status is useful, the quoted reply is internal
 _SERVER_REPLY = re.compile(r"\b(HTTP \d{3}): .*", re.DOTALL)
 _ADDRESS = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s\"'<>]+", re.IGNORECASE)
@@ -52,8 +59,9 @@ _FILE_PATH = re.compile(r"(?<![\w/.:~-])~?(?:/[\w.@+~-]+){2,}")
 
 
 def clean(text: str, settings: Settings) -> str:
-    """`text` without addresses, file paths, keys and what a model server wrote. For messages,
-    not for answers."""
+    """`text` without addresses, file paths, keys and what a model server wrote, and sendable.
+    For messages, not for answers."""
+    text = sendable(text)
     for secret in (settings.llm_api_key, settings.gemini_api_key):
         if secret:
             text = text.replace(secret, "[key]")
@@ -68,7 +76,7 @@ def clean_all(value: Any, settings: Settings) -> Any:
     if isinstance(value, list):
         return [clean_all(item, settings) for item in value]
     if isinstance(value, dict):
-        return {key: clean_all(item, settings) for key, item in value.items()}
+        return {sendable(key): clean_all(item, settings) for key, item in value.items()}
     return value
 
 
@@ -80,9 +88,10 @@ _OWN_ERRORS = ("check failed: ", "repeated call: ", "the question stated a figur
 def without_model_text(trace: dict[str, Any]) -> dict[str, Any]:
     """The trace without anything a language model wrote that no check has accepted: raw
     replies, drafts (rejected ones included), the figures quoted in failure messages, rewritten
-    queries, and what an agent step typed in. They are left out rather than marked, because a
-    program that shows a trace may not show the mark. What our code found stays: IDs, scores,
-    tool results, the kind of each failure, tokens and times. The answer itself is in `outcome`.
+    queries, a model router's reason, and what an agent step typed in. They are left out rather
+    than marked, because a program that shows a trace may not show the mark. What our code found
+    stays: IDs, scores, tool results, the kind of each failure, tokens and times. The answer
+    itself is in `outcome`.
     """
     def failures(items: list[dict]) -> list[dict]:
         return [item | {"detail": LEFT_OUT} for item in items]
@@ -110,8 +119,11 @@ def without_model_text(trace: dict[str, Any]) -> dict[str, Any]:
             "arguments": step.get("arguments") if found_something and "query" not in step.get(
                 "arguments", {}) else LEFT_OUT,
             "error": error if error is None or error.startswith(_OWN_ERRORS) else LEFT_OUT})
+    routing = trace.get("routing")
+    if routing and routing.get("version") == "model":
+        routing = routing | {"reason": LEFT_OUT}
     return trace | {
-        "stages": stages, "agent_steps": steps,
+        "routing": routing, "stages": stages, "agent_steps": steps,
         "llm_calls": [call | {"reply": LEFT_OUT} for call in trace.get("llm_calls", [])],
         "checks": [check | {"failures": failures(check.get("failures", []))}
                    for check in trace.get("checks", [])]}
