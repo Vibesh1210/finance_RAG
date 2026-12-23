@@ -37,6 +37,7 @@ TOOL_LINES = """\
 
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
+_THINK = re.compile(r"\s*<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 _NUMBER_ID = re.compile(r"r[1-9]\d*")
 _ANY_ID = re.compile(r"[rp][1-9]\d*")
 
@@ -44,14 +45,20 @@ _ANY_ID = re.compile(r"[rp][1-9]\d*")
 def parse_action(text: str) -> Action:
     """The LLM's reply -> an Action, or ActionError saying what is wrong.
 
-    Accepted: one JSON object, alone or as the only content of one ``` or ```json fence.
+    Accepted: one JSON object, alone or as the only content of one ``` or ```json fence. One
+    <think>...</think> block in front is removed first: many local models print their
+    reasoning there, and it is marked, so nothing has to be guessed.
     Refused: anything else, an unknown action, a missing or extra argument (so an invented
     "as_of" is refused by name), a wrong type, an operation outside OPERATIONS, or calculate
     inputs that are not exactly two result IDs (r1, r2, ...). A reply is never repaired by
     guessing. In particular, prose around the object is refused: a reply that quotes a filing
     could contain an object the LLM did not mean as its action.
     """
-    body = text.strip()
+    body = _THINK.sub("", text, count=1) if _THINK.match(text) else text
+    body = body.strip()
+    if body.lower().startswith("<think>") and "</think>" not in body.lower():
+        raise ActionError("the <think> block was never closed, so there is no action; reply "
+                          "with the JSON object only")
     if fenced := _FENCE.fullmatch(body):
         body = fenced.group(1)
     try:

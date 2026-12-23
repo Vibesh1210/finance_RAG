@@ -37,6 +37,7 @@ from us_rag.query.stages.types import (
     QuestionContext,
 )
 from us_rag.query.types import POSTURE
+from us_rag.tokens import estimate_tokens
 
 _MARK = re.compile(r"\[\s*[pr]\d+(?:\s*[,;]\s*[pr]\d+)*\s*\]")  # [r1] or [r1, p2]
 _ID = re.compile(r"[pr]\d+")
@@ -56,9 +57,10 @@ class _Call:
 class _State:
     results: ResultList = field(default_factory=ResultList)
     calls: dict[str, _Call] = field(default_factory=dict)
+    searches: list[list[str]] = field(default_factory=list)  # passage IDs, newest search last
     feedback: str = ""        # about the last reply only
-    check_feedback: str = ""  # stays until the next finish, also while tools are called
-    failed_checks: int = 0
+    check_feedback: str = ""  # stays until the next check, also while tools are called
+    failed_checks: int = 0    # of answers and clarifying questions together
 
 
 def run_agent(ctx: QuestionContext) -> LaneResult:
@@ -68,9 +70,10 @@ def run_agent(ctx: QuestionContext) -> LaneResult:
     - an unusable reply: its error becomes the next step's feedback; the step is used up;
     - the same tool with the same arguments: not run again, feedback names the earlier result;
     - a tool: results get their IDs from ResultList; a ToolError becomes feedback;
-    - clarify: LaneResult("clarify", question, reason="agent_question");
-    - finish: check_agent_answer. Failed: one more try with the feedback, if a step is left;
-      a second failure abstains with reason "check_failed: <kinds>".
+    - clarify: check_clarifying_question, then LaneResult("clarify", question,
+      reason="agent_question");
+    - finish: check_agent_answer. A failed check of either kind: one more try with the
+      feedback, if a step is left; a second failure abstains with "check_failed: <kinds>".
     Out of steps: abstain with reason "step_budget", listing the labels of what was found.
 
     Each step appends to ctx.trace.agent_steps:
@@ -111,7 +114,8 @@ def _step(ctx: QuestionContext, llm: LLM, state: _State, companies: str, record:
     reply = run_prompt(
         llm, ctx.trace, "agent_step", json_mode=True, question=ctx.question,
         as_of=_day(ctx.as_of), companies=companies, metrics=", ".join(tools.METRICS),
-        tools=TOOL_LINES, results=_show_results(state), feedback=feedback, steps_left=steps_left)
+        tools=TOOL_LINES, results=_show_results(state, 2 * ctx.settings.context_token_budget),
+        feedback=feedback, steps_left=steps_left)
     record.update(prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens)
 
     try:
@@ -125,7 +129,7 @@ def _step(ctx: QuestionContext, llm: LLM, state: _State, companies: str, record:
     record.update(action=action.name, arguments=action.arguments)
 
     if action.name == "clarify":
-        return LaneResult("clarify", action.arguments["question"], reason="agent_question")
+        return _clarify(ctx, state, action, record)
     if action.name == "finish":
         return _finish(ctx, state, action, record)
     _call_tool(ctx, state, action, record)
@@ -140,6 +144,8 @@ def _call_tool(ctx: QuestionContext, state: _State, action: Action, record: dict
         outcome = (f"it failed: {earlier.error}" if earlier.error
                    else f"its result is {', '.join(earlier.result_ids)}, shown above")
         state.feedback = f"You already made this call, and {outcome}. Do something else."
+        if action.name == "search_filings" and earlier.result_ids:
+            state.searches.append(earlier.result_ids)  # its passages are shown in full again
         return
     call = state.calls[text] = _Call(text)
     try:
@@ -149,6 +155,8 @@ def _call_tool(ctx: QuestionContext, state: _State, action: Action, record: dict
         state.feedback = f"Your last call, {text}, gave no result: {error}."
         return
     call.result_ids = [r.result_id if isinstance(r, NumberResult) else r.passage_id for r in found]
+    if action.name == "search_filings":
+        state.searches.append(call.result_ids)
     record.update(result_ids=call.result_ids, results=[_describe(r) for r in found])
 
 
@@ -178,19 +186,40 @@ def _finish(ctx: QuestionContext, state: _State, action: Action,
             record: dict) -> LaneResult | None:
     answer, citations = action.arguments["answer"], action.arguments["citations"]
     check = check_agent_answer(answer, citations, state.results, ctx.question, ctx.as_of)
-    ctx.trace.checks.append({"lane": "agent", "attempt": state.failed_checks + 1,
-                             **_describe_check(check)})
     record["result_ids"] = _cited(answer, citations)
     if check.ok:
+        _record_check(ctx, state, check)
         return _answered(answer, citations, state.results)
+    return _refused(ctx, state, check, record, "final answer")
+
+
+def _clarify(ctx: QuestionContext, state: _State, action: Action,
+             record: dict) -> LaneResult | None:
+    question = action.arguments["question"]
+    check = check_clarifying_question(question, state.results, ctx.question, ctx.as_of)
+    if check.ok:
+        _record_check(ctx, state, check)
+        return LaneResult("clarify", question, reason="agent_question")
+    return _refused(ctx, state, check, record, "clarifying question")
+
+
+def _record_check(ctx: QuestionContext, state: _State, check: CheckResult) -> None:
+    ctx.trace.checks.append({"lane": "agent", "attempt": state.failed_checks + 1,
+                             **_describe_check(check)})
+
+
+def _refused(ctx: QuestionContext, state: _State, check: CheckResult, record: dict,
+             what: str) -> LaneResult | None:
+    """The first failed check gives one more try, the second ends the question."""
+    _record_check(ctx, state, check)
     state.failed_checks += 1
     kinds = ", ".join(sorted({f.kind for f in check.failures}))
     record["error"] = f"check failed: {kinds}"
     if state.failed_checks == 2:
-        return LaneResult("abstained", "I found some data, but could not write an answer that it "
+        return LaneResult("abstained", "I found some data, but could not write a reply that it "
                           "supports.", reason=f"check_failed: {kinds}")
-    state.check_feedback = ("Your final answer was refused:\n" + check.feedback()
-                            + "\nCorrect it and finish again. This is the last try.")
+    state.check_feedback = (f"Your {what} was refused:\n{check.feedback()}\n"
+                            "Correct it and reply again. This is the last try.")
     return None
 
 
@@ -236,7 +265,7 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
     """
     failures = []
     cited = _cited(answer, citations)
-    known = results.numbers.keys() | results.passages.keys()
+    known = [*results.numbers, *results.passages]
     if not cited:
         failures.append(CheckFailure("citation", "the answer cites nothing: put the result ID "
                                      "after each claim, for example [r1]"))
@@ -253,10 +282,36 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
                                          "cite result IDs only"))
 
     text, excused = _set_dates_aside(answer, results, as_of)
-    passages = [results.passages[i] for i in _cited(answer, ()) if i in results.passages]
+    cited_passages = [results.passages[i].text for i in _cited(answer, ())
+                      if i in results.passages]
+    numbers = _check_numbers(text, results, cited_passages, question, as_of, "is not in any "
+                             "number result, nor in a passage cited in the text: use a figure "
+                             "from the results, or leave it out")
+    failures += numbers.failures
+    return CheckResult(not failures, tuple(dict.fromkeys(failures)), numbers.numbers_checked,
+                       (*excused, *numbers.numbers_excused))
+
+
+def check_clarifying_question(text: str, results: ResultList, question: str,
+                              as_of: date | datetime) -> CheckResult:
+    """A question to the user states no figure of the LLM's own: every number in it is in the
+    user's question, in a number result, or in a passage found. The same number rules as the
+    final check; no citation is needed, because nothing is claimed."""
+    text, excused = _set_dates_aside(text, results, as_of)
+    sources = [question, *(p.text for p in results.passages.values())]
+    numbers = _check_numbers(text, results, sources, question, as_of, "is neither in the user's "
+                             "question nor in a result: leave it out")
+    return CheckResult(numbers.ok, numbers.failures, numbers.numbers_checked,
+                       (*excused, *numbers.numbers_excused))
+
+
+def _check_numbers(text: str, results: ResultList, sources: Sequence[str], question: str,
+                   as_of: date | datetime, complaint: str) -> CheckResult:
+    """Every number in `text` against the number results (rounding allowed) and the `sources`
+    (the strict rule)."""
+    failures, excused, checked = [], [], 0
     years = {int(year) for n in results.numbers.values()
              for year in re.findall(r"\d{4}", f"{n.period or ''} {n.period_end or ''}")}
-    checked = 0
     for mention in extract_numbers(text):
         if is_non_claim(mention, question, as_of):
             excused.append(mention.raw)
@@ -264,10 +319,8 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
         checked += 1
         if not ((mention.is_year and mention.value in years)
                 or any(_matches_result(mention, n) for n in results.numbers.values())
-                or any(matches_text(mention, p.text) for p in passages)):
-            failures.append(CheckFailure(
-                "number", f"{mention.raw} is not in any number result, nor in a passage cited in "
-                "the text: use a figure from the results, or leave it out"))
+                or any(matches_text(mention, source) for source in sources)):
+            failures.append(CheckFailure("number", f"{mention.raw} {complaint}"))
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), checked, tuple(excused))
 
 
@@ -309,11 +362,34 @@ def _companies(ctx: QuestionContext) -> str:
     return "; ".join(f"{ticker} ({name})" for ticker, name in rows) + named
 
 
-def _show_results(state: _State) -> str:
+def _show_results(state: _State, passage_budget: int) -> str:
+    """Every number in full, and every passage ID; the text of passages within the budget."""
     lines = [_show_number(n) for n in state.results.numbers.values()]
-    lines += [_show_passage(p) for p in state.results.passages.values()]
+    lines += _show_passages(state, passage_budget)
     lines += [f"No result: {c.text}: {c.error}" for c in state.calls.values() if c.error]
     return "\n".join(lines) or "none yet"
+
+
+def _show_passages(state: _State, budget: int) -> list[str]:
+    """Whole passages while they fit, those of the newest search first. The others keep their
+    ID and citation, so they can still be cited. The stubs count too: a budget that only
+    covered the full texts would not bound the prompt.
+
+    estimate_tokens, not count_tokens: the exact tokenizer is not installed where the agent
+    runs without the `embed` group (the API container, CI)."""
+    passages = state.results.passages
+    shown = {i: _show_stub(p) for i, p in passages.items()}
+    spent = sum(estimate_tokens(stub) for stub in shown.values())
+    for result_id in dict.fromkeys(i for search in reversed(state.searches) for i in search):
+        full = _show_passage(passages[result_id])
+        extra = estimate_tokens(full) - estimate_tokens(shown[result_id])
+        if spent + extra <= budget:
+            shown[result_id], spent = full, spent + extra
+    return list(shown.values())
+
+
+def _show_stub(p: Passage) -> str:
+    return f"{p.passage_id}: {p.citation} (text not shown again; search again to read it)"
 
 
 def _show_number(n: NumberResult) -> str:

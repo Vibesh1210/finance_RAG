@@ -89,3 +89,33 @@ def test_a_repeated_key_is_refused_instead_of_keeping_the_last():
 def test_absurdly_nested_json_is_refused_like_any_other_bad_reply():
     with pytest.raises(ActionError):
         parse_action("[" * 100_000)
+
+
+# ---- the reasoning block that some local models print first ----
+
+
+@pytest.mark.parametrize("before", [
+    "<think>I need the revenue.</think>", "\n <THINK>\nline\nline\n</Think>\n\n", "<think></think>",
+    '<think>maybe {"action": "clarify", "question": "Which year?"}</think>'])
+def test_one_leading_reasoning_block_is_removed(before):
+    assert parse_action(before + json.dumps(LOOKUP)).name == "lookup_metric"
+    assert parse_action(f"{before}```json\n{json.dumps(LOOKUP)}\n```").name == "lookup_metric"
+
+
+@pytest.mark.parametrize("reply", [
+    "<think>a</think><think>b</think>{}", "<think>a</think>Sure: {}", "{}<think>a</think>",
+    "Hm. <think>a</think>{}", "a</think>{}", "<think>a</think>"])
+def test_nothing_else_around_the_object_is_removed(reply):
+    with pytest.raises(ActionError, match="one JSON object"):
+        parse_action(reply.replace("{}", json.dumps(LOOKUP)))
+
+
+@pytest.mark.parametrize("reply", ["<think>still thinking", "<Think>x " + json.dumps(LOOKUP)])
+def test_an_unclosed_reasoning_block_is_named(reply):
+    with pytest.raises(ActionError, match="<think> block was never closed"):
+        parse_action(reply)
+
+
+def test_think_inside_an_argument_is_kept():
+    action = parse_action(json.dumps(FINISH | {"answer": "<think>x</think> [r1]"}))
+    assert action.arguments["answer"] == "<think>x</think> [r1]"

@@ -24,6 +24,7 @@ from us_rag.query.stages.types import Passage, QuestionContext
 from us_rag.query.types import POSTURE
 from us_rag.settings import Settings
 from us_rag.store.asof import insert_fact
+from us_rag.tokens import estimate_tokens
 from us_rag.trace import NullTraceWriter, Trace
 
 AS_OF = date(2026, 3, 1)
@@ -251,7 +252,113 @@ def test_the_caveat_of_a_cited_number_reaches_the_user(start, monkeypatch):
     assert "Note: JPM revenue FY2025: not comparable." in result.text
 
 
+# ---- clarifying questions are checked too ----
+
+SMUGGLED = act("clarify", question="Given that revenue was $999 billion, which year do you mean?")
+
+
+def test_a_figure_smuggled_into_a_clarifying_question_never_reaches_the_user(start, lookups):
+    ctx = start(lookup(), SMUGGLED, SMUGGLED)
+    result = run_agent(ctx)
+    assert (result.status, result.reason) == ("abstained", "check_failed: number")
+    assert "999" not in result.text
+    assert "$999 billion" in ctx.models.llm.prompts[2]
+    assert "clarifying question was refused" in ctx.models.llm.prompts[2]
+    assert [(c["attempt"], c["ok"]) for c in ctx.trace.checks] == [(1, False), (2, False)]
+    assert errors(ctx)[1:] == ["check failed: number"] * 2
+
+
+def test_a_refused_clarifying_question_may_be_corrected(start):
+    result = run_agent(start(SMUGGLED, act("clarify", question="Which year do you mean?")))
+    assert (result.status, result.text) == ("clarify", "Which year do you mean?")
+
+
+def test_a_wrong_question_and_a_wrong_answer_share_the_one_retry(start, lookups):
+    assert run_agent(start(lookup(), SMUGGLED, WRONG)).reason == "check_failed: number"
+
+
+@pytest.mark.parametrize("question", [
+    "Do you mean the $500 billion plan, or Q3 FY2025?",     # both from the user's question
+    "Revenue was $416.2 billion in FY2025; is that the year you mean?",  # from r1
+    "Do you mean the 14% growth in services?",              # from p1
+])
+def test_a_clarifying_question_may_repeat_what_our_code_has_seen(
+        start, lookups, stand_in_chunks, question):
+    stand_in_chunks("AAPL", "Item 7", "gross margin; services grew 14%")
+    ctx = start(lookup(), search(), act("clarify", question=question),
+                question="Is the $500 billion plan why margin fell in Q3 FY2025?")
+    assert run_agent(ctx).text == question
+
+
+# ---- the size of the prompt ----
+
+
+def _shown(prompt):
+    """The passages in a prompt: those in full, those as a stub, and the text of both."""
+    results = prompt.split("Results so far:\n")[1].split("\nSteps left")[0]
+    stubs = [line for line in results.splitlines() if "text not shown again" in line]
+    full = re.findall(r'<passage id="(p\d+)".*?</passage>', results, re.DOTALL)
+    return full, [stub.split(":")[0] for stub in stubs], results
+
+
+@pytest.fixture
+def searches(monkeypatch):
+    """Every search finds 8 new passages of about 300 tokens; "again" finds the first 8."""
+    def fake(ctx, query, companies):
+        first = {"one": 0, "two": 8, "three": 16, "again": 0}[query]
+        return [Passage(f"p{n}", f"ACC-{n + first}", 1, "10-K", "Item 7", KNOWN,
+                        f"figure {7000 + n + first}. " + "margin " * 150, (n + first,), 300)
+                for n in range(1, 9)]
+    monkeypatch.setattr(tools, "search_filings", fake)
+
+
+def test_old_passages_become_stubs_so_the_prompt_stays_bounded(start, searches, lookups):
+    ctx = start(lookup(), search("one"), search("two"), search("three"),
+                finish("The figure was 7001 [p1].", "p1"), context_token_budget=2000)
+    result = run_agent(ctx)
+    prompt = ctx.models.llm.prompts[-1]
+    full, stubs, shown = _shown(prompt)
+    assert set(full) >= {f"p{n}" for n in range(17, 25)}   # the newest search, complete
+    assert set(stubs) >= {f"p{n}" for n in range(1, 9)}    # the oldest
+    assert sorted(full + stubs) == sorted(f"p{n}" for n in range(1, 25))  # no ID is lost
+    passages = shown[shown.index("p1:"):]
+    assert estimate_tokens(passages) <= 2 * 2000
+    assert "p1: [ACC-1 · Item 7]" in prompt and "r1: AAPL revenue FY2025" in prompt
+    assert result.status == "answered"                     # checked against the full text
+    assert result.citations == ["[ACC-1 · Item 7]"]
+
+
+def test_a_stub_is_still_checked_against_its_full_text(start, searches):
+    wrong = finish("The figure was 7002 [p1].", "p1")
+    result = run_agent(start(search("one"), search("two"), search("three"), wrong, wrong,
+                             context_token_budget=2000))
+    assert result.reason == "check_failed: number"
+
+
+@pytest.mark.parametrize("again", ["again", "one"])  # a new query, or the very same call
+def test_searching_again_shows_the_text_again(start, searches, again):
+    ctx = start(search("one"), search("two"), search("three"), search(again),
+                act("clarify", question="Which year?"), context_token_budget=2000)
+    run_agent(ctx)
+    assert "p1" in _shown(ctx.models.llm.prompts[3])[1]
+    assert "p1" in _shown(ctx.models.llm.prompts[4])[0]
+
+
+def test_nothing_is_shortened_within_the_budget(start, searches):
+    ctx = start(search("one"), search("two"), search("three"), act("clarify", question="?"))
+    run_agent(ctx)
+    full, stubs, _ = _shown(ctx.models.llm.prompts[-1])
+    assert len(full) == 24 and stubs == []
+
+
 # ---- failures and untrusted text ----
+
+
+def test_the_trace_keeps_the_reasoning_block_as_written(start, lookups):
+    reply = "<think>I need revenue.</think>" + lookup()
+    ctx = start(reply, GOOD)
+    assert run_agent(ctx).status == "answered"
+    assert ctx.trace.llm_calls[0]["reply"] == reply
 
 
 @pytest.mark.parametrize("strict", [False, True])
