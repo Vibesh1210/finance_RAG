@@ -11,7 +11,13 @@ from datetime import date, datetime, timezone
 import pytest
 
 from us_rag.configurations import get_configuration
-from us_rag.models.base import ModelBadReply, ModelSet, ModelTimeout, ModelUnavailable
+from us_rag.models.base import (
+    LLMReply,
+    ModelBadReply,
+    ModelSet,
+    ModelTimeout,
+    ModelUnavailable,
+)
 from us_rag.models.stand_in import StandInLLM
 from us_rag.query.stages import check, generate
 from us_rag.query.stages.pipeline import run_text_lane
@@ -26,7 +32,7 @@ FILING = "0000320193-25-000079"
 OTHER_FILING = "0000789019-25-000011"
 INVENTED_FILING = "0000999999-25-000001"
 QUESTION = "How did Apple's net sales change in fiscal 2025?"
-SALES = "Total net sales $ 416,161 $ 391,035 in 2025 and 2024. Gross margin was 46.9 %."
+SALES = "(in millions) Total net sales $ 416,161 $ 391,035 in 2025 and 2024. Gross margin was 46.9 %."
 RISKS = "The Company opened 47 million square feet in 2019. Supply is limited."
 
 
@@ -165,13 +171,14 @@ def test_bad_citations_fail_and_are_named(text, named):
 @pytest.mark.parametrize(
     ("number", "source"),
     [
-        ("$416,161 million", "Total net sales $ 416,161 $ 391,035"),
+        ("$416,161 million", "(in millions) Total net sales $ 416,161 $ 391,035"),
+        ("$416,161", "Total net sales $ 416,161"),
         ("416161", "Total net sales 416,161"),
         ("416,161", "Total net sales 416161"),
         ("46.9%", "Gross margin 46.9 %"),
         ("46.9 percent", "Gross margin 46.9%"),
         ("5%", "an increase of 5.0%"),
-        ("a loss of $1,234 million", "Net loss (1,234)"),
+        ("a loss of $1,234 million", "$ in millions\nNet loss (1,234)"),
         ("(1,234)", "Net loss (1,234)"),
         ("-5.2%", "a change of (5.2)%"),
         ("$7.46", "Diluted $ 7.46"),
@@ -197,6 +204,13 @@ def test_numbers_that_pass(number, source):
         ("$416.2 billion", "Total net sales $ 416,161 (in millions)"),
         ("$416 billion", "Total net sales $ 416,161 (in millions)"),
         ("$416,161 billion", "sales of $416,161 million"),
+        ("$416,161 billion", "(in millions) Total net sales $ 416,161"),
+        ("$416,161 million", "Total net sales $ 416,161"),
+        ("$47 billion", "It has 47 stores"),
+        ("47%", "It has 47 stores"),
+        ("(in billions) $416,161", "(in millions) Total net sales $ 416,161"),
+        ("2026 stores", "nothing"),
+        ("€2025", "nothing"),
         ("$416.161 billion", "Total net sales 416,161"),
         ("46.9 million", "margin of 46.9%"),
         ("47%", "margin of 46.9%"),
@@ -422,3 +436,39 @@ def test_long_gaps_in_a_filing_do_not_slow_the_check():
     with ctx.trace.stage("check", "standard") as record:
         assert _check("It has 47 stores [p1].", [_passage(1, gap)]).ok
     assert record.ms < 2_000
+
+
+def test_a_wrong_scale_is_explained():
+    result = _check("Sales were $416,161 billion [p1].")
+    assert "$416,161 billion" in result.feedback() and "[p1] states it in million" in result.feedback()
+    result = _check("It has $47 billion [p1].", [_passage(1, "It has 47 stores")])
+    assert "[p1] states no scale for it" in result.feedback()
+
+
+def test_a_cut_off_answer_fails_even_if_everything_in_it_is_right():
+    text = "Net sales were $416,161 million [p1]. Supply"
+    draft = Draft(text, "written", ("p1",), reply=LLMReply(text, "m", 1, 1, 0.0, "length"))
+    result = check.standard(_ctx(), draft, PASSAGES)
+    assert _kinds(result) == ["cut_off"] and "cut off" in result.feedback()
+    assert check.standard(_ctx(), replace(draft, reply=replace(draft.reply, finish_reason="stop")),
+                          PASSAGES).ok
+
+
+@pytest.mark.parametrize(("second", "status", "reason"), [
+    ("stop", "answered", None), ("length", "abstained", "check_failed: cut_off")])
+def test_a_cut_off_answer_gets_one_retry(second, status, reason):
+    ctx = _ctx([])
+    replies = [LLMReply(GOOD, "m", 1, 1, 0.0, "length"), LLMReply(GOOD, "m", 1, 1, 0.0, second)]
+    prompts = []
+    ctx.models.llm.complete = lambda prompt, **_: prompts.append(prompt) or replies.pop(0)
+    result = _lane(ctx)
+    assert (result.status, result.reason) == (status, reason)
+    assert "cut off" in prompts[1]
+
+
+def test_a_cut_off_groundedness_reply_is_never_a_pass():
+    ctx = _ctx([])
+    ctx.models.llm.complete = lambda prompt, **_: LLMReply(
+        _claims(("A", True, "p2")), "m", 1, 1, 0.0, "length")
+    with pytest.raises(ModelBadReply):
+        check.with_groundedness(ctx, Draft("Supply is limited [p2].", "written", ("p2",)), PASSAGES)

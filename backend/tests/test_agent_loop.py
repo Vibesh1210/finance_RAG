@@ -239,6 +239,23 @@ def test_a_wrong_answer_on_the_last_step_is_not_given(start, lookups):
     assert "500" not in result.text
 
 
+@pytest.mark.parametrize(("second", "status", "reason"), [
+    ("stop", "answered", None), ("length", "abstained", "check_failed: cut_off")])
+def test_a_final_answer_that_was_cut_off_gets_one_retry(start, lookups, second, status, reason):
+    ctx = start()
+    replies = [LLMReply(lookup(), "m", 1, 1, 0.0), LLMReply(GOOD, "m", 1, 1, 0.0, "length"),
+               LLMReply(GOOD, "m", 1, 1, 0.0, second)]
+    ctx.models.llm.complete = lambda prompt, **options: replies.pop(0)
+    result = run_agent(ctx)
+    assert (result.status, result.reason) == (status, reason)
+    assert "cut off" in ctx.trace.checks[0]["failures"][0]["detail"]
+
+
+def test_a_wrong_scale_from_a_passage_is_explained(results):
+    check = check_agent_answer("$109,158 billion [p1]", [], results, "q", AS_OF)
+    assert "states it in million" in check.feedback()
+
+
 def test_an_invented_citation_is_refused(start, lookups):
     bad = finish("Revenue was $416.2 billion [r1], due to iPhone [p4].", "r1", "p4")
     result = run_agent(start(lookup(), bad, bad))
@@ -413,7 +430,7 @@ def results():
                                   ("[0000320193-25-000079 · FY2025 · as-of 2026-03-01]",)))
     found.add_passages([
         Passage("p1", "0000320193-25-000001", 1, "10-K", "Item 7", KNOWN,
-                "Services were 109,158 and grew 14% from 2019.", (1,), 9),
+                "(in millions) Services were 109,158 and grew 14% from 2019.", (1,), 9),
         Passage("p1", "0000320193-25-000002", 1, "10-K", "Item 7", KNOWN, "Costs were 777.", (2,), 9)])
     return found
 
@@ -436,6 +453,8 @@ def test_supported_answers_pass(results, answer):
     ("416.2% [r1]", "number"),
     ("costs were 777 [p1]", "number"),       # in a passage that is not cited
     ("costs were $0.8 thousand [p2]", "number"),  # rounded from a passage: the strict rule
+    ("$109,158 billion [p1]", "number"),     # the passage says millions
+    ("$416,161 billion [r1]", "number"), ("$7.46 million [r3]", "number"),
     ("in 2017 [r1]", "number"), ("on September 28, 2025 [r1]", "number"),
     ("yes, it was $500 billion [r1]", "number"),  # repeated from the question
     ("$416.2 billion [r9]", "citation"), ("rose [p7]", "citation"),

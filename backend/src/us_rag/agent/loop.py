@@ -12,7 +12,7 @@ import json
 import re
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -22,11 +22,12 @@ from us_rag.agent.types import Action, ActionError, NumberResult, ResultList, To
 from us_rag.models.base import LLM
 from us_rag.prompts import load_prompt, run_prompt
 from us_rag.query.numbers_in_text import (
+    ABSENT,
     NumberMention,
     extract_numbers,
     is_non_claim,
-    matches_text,
     matches_value,
+    text_mismatch,
 )
 from us_rag.query.stages.pipeline import _describe_check
 from us_rag.query.stages.types import (
@@ -131,7 +132,7 @@ def _step(ctx: QuestionContext, llm: LLM, state: _State, companies: str, record:
     if action.name == "clarify":
         return _clarify(ctx, state, action, record)
     if action.name == "finish":
-        return _finish(ctx, state, action, record)
+        return _finish(ctx, state, action, record, cut_off=reply.finish_reason == "length")
     _call_tool(ctx, state, action, record)
     return None
 
@@ -182,10 +183,13 @@ def _run_tool(ctx: QuestionContext, results: ResultList,
     return [results.add_number(number) for number in found]
 
 
-def _finish(ctx: QuestionContext, state: _State, action: Action,
-            record: dict) -> LaneResult | None:
+def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *,
+            cut_off: bool) -> LaneResult | None:
     answer, citations = action.arguments["answer"], action.arguments["citations"]
     check = check_agent_answer(answer, citations, state.results, ctx.question, ctx.as_of)
+    if cut_off:  # readable, but not known to be complete
+        check = replace(check, ok=False, failures=(*check.failures, CheckFailure(
+            "cut_off", "the reply was cut off at the length limit: be shorter")))
     record["result_ids"] = _cited(answer, citations)
     if check.ok:
         _record_check(ctx, state, check)
@@ -259,7 +263,7 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
     Citations: at least one; every ID in the text or in `citations` exists; a filing ID typed
     into the text belongs to a result.
     Numbers: each extract_numbers mention satisfies matches_value for some number result
-    (rounding allowed), or matches_text for a passage cited in the text. is_non_claim excuses
+    (rounding allowed), or text_mismatch finds nothing wrong for a passage cited in the text. is_non_claim excuses
     a year from the question or as-of date; a year in a result's period or period_end passes.
     The as-of date and a result's period end may be written out in full ("January 26, 2025").
     """
@@ -317,10 +321,12 @@ def _check_numbers(text: str, results: ResultList, sources: Sequence[str], quest
             excused.append(mention.raw)
             continue
         checked += 1
+        problems = {text_mismatch(mention, source) for source in sources}
         if not ((mention.is_year and mention.value in years)
                 or any(_matches_result(mention, n) for n in results.numbers.values())
-                or any(matches_text(mention, source) for source in sources)):
-            failures.append(CheckFailure("number", f"{mention.raw} {complaint}"))
+                or None in problems):
+            scale = "".join(f"; a source has the digits but {p}" for p in sorted(problems - {ABSENT}))
+            failures.append(CheckFailure("number", f"{mention.raw} {complaint}{scale}"))
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), checked, tuple(excused))
 
 
