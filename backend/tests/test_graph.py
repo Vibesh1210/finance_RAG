@@ -125,6 +125,7 @@ def test_a_link_without_a_verifiable_quote_is_rejected(conn, stand_in_chunks, ex
 
 
 @pytest.mark.parametrize("bad", [
+    pytest.param('{"links": ' + "[" * 100_000 + "}", id="nested too deeply"),
     "Sorry, I cannot.", '{"links": [{"name": ', "[]", '{"links": "none"}', '{"links": 3}'])
 def test_an_unreadable_reply_adds_nothing_and_the_run_goes_on(stand_in_chunks, extract, bad):
     stand_in_chunks("CAT", "Item 1", CAT)
@@ -270,6 +271,17 @@ def test_the_newest_filing_visible_on_the_date_is_quoted(stand_in_chunks, extrac
     question = "Which companies does Caterpillar name as competitors?"
     assert answer(question, "CAT").citations == ["[C-25 · Item 1]"]
     assert answer(question, "CAT", as_of=date(2024, 6, 1)).citations == ["[C-24 · Item 1]"]
+
+
+def test_a_company_is_never_shown_in_the_spelling_of_a_later_filing(stand_in_chunks, extract, answer):
+    later = "Global competitors include Kubota plc and Volvo Group."
+    stand_in_chunks("CAT", "Item 1", CAT, known="2024-02-14", accession="C-24")
+    stand_in_chunks("CAT", "Item 1", later, known="2025-02-14", accession="C-25")
+    extract([reply(("competitor_of", later, "Kubota plc", "Volvo Group")), CAT_REPLY])
+    question = "Which companies does Caterpillar name as competitors?"
+    before = answer(question, "CAT", as_of=date(2024, 6, 1)).text
+    assert "plc" not in before and "Kubota" in headline(answer(question, "CAT", as_of=date(2024, 6, 1)))
+    assert "Kubota plc" in headline(answer(question, "CAT"))
 
 
 # ---- through ask() ----

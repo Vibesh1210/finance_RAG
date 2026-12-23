@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 
 import psycopg
@@ -23,6 +24,7 @@ from us_rag.models.base import (
 )
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM, StandInReranker
 from us_rag.query.types import AskResult
+from us_rag.serve.common import LEFT_OUT
 from us_rag.settings import Settings, SettingsError
 from us_rag.store.chunksets import ChunkSetError
 from us_rag.trace import NullTraceWriter, Trace
@@ -111,6 +113,9 @@ def test_a_body_that_is_not_json_or_not_text_is_a_client_error(fake_ask):
     assert "not valid JSON" in client.post("/query", content="{", headers=headers).json()["detail"]
     half_character = '{"question": "\\ud800", "as_of": "2026-03-01"}'
     assert client.post("/query", content=half_character, headers=headers).status_code == 422
+    for body in ("[" * 60_000, b'{"question": "\xff", "as_of": "2026-03-01"}'):
+        reply = client.post("/query", content=body, headers=headers)
+        assert reply.status_code == 400 and reply.json()["error"] == "invalid_request"
 
 
 def test_the_request_size_is_bounded_with_and_without_a_declared_length(fake_ask):
@@ -166,6 +171,51 @@ def test_an_unknown_configuration_lists_the_valid_names(fake_ask):
 def test_an_unknown_default_configuration_stops_the_start():
     with pytest.raises(ConfigurationError, match="RAG_CONFIGURATION"):
         _client(configuration="nope")
+
+
+def _with_llm(conn, replies, configuration, **changes):
+    class KeptOpen:  # the test's uncommitted rows are visible on this one connection only
+        close = staticmethod(lambda: None)
+        __getattr__ = staticmethod(lambda name: getattr(conn, name))
+
+    client = _client(models=ModelSet(embedder=StandInEmbedder(), llm=StandInLLM(replies)),
+                     connect=KeptOpen, agent_enabled=True)
+    return _query(client, configuration=configuration, include_trace=True, **changes)
+
+
+def test_a_rejected_draft_is_not_in_the_trace_of_the_reply(conn, stand_in_chunks):
+    stand_in_chunks("AAPL", "Item 1A", "supply chain risk", accession="A-1")
+    reply = _with_llm(conn, ["It lost $999 billion [p1].", "Supply is a risk [p1]."], "today")
+    body = reply.json()
+    assert body["status"] == "answered" and "999" not in reply.text
+    trace = body["trace"]
+    assert [call["reply"] for call in trace["llm_calls"]] == [LEFT_OUT] * 2
+    assert [c["ok"] for c in trace["checks"]] == [False, True]
+    assert trace["checks"][0]["failures"] == [{"kind": "number", "detail": LEFT_OUT}]
+    assert trace["outcome"]["text"] == body["text"] and trace["llm_calls"][0]["purpose"] == "generate"
+
+
+def test_what_the_agent_typed_is_not_in_the_trace_of_the_reply(conn, stand_in_chunks):
+    stand_in_chunks("AAPL", "Item 1A", "supply chain risk", accession="A-1")
+    act = [{"action": "lookup_metric", "company": "lost $999 billion", "metric": "revenue", "period": "FY2025"},
+           {"action": "search_filings", "query": "a loss of $999 billion", "companies": ["AAPL"]},
+           {"action": "finish", "answer": "It lost $999 billion [p1].", "citations": ["p1"]},
+           {"action": "clarify", "question": "Is it $999 billion?"}]
+    reply = _with_llm(conn, [json.dumps(a) for a in act], "with_agent",
+                      question="Why did Apple's gross margin change in fiscal 2025?")
+    steps = reply.json()["trace"]["agent_steps"]
+    assert reply.json()["status"] == "clarify" and "999" not in reply.text
+    assert [s["action"] for s in steps] == ["lookup_metric", "search_filings", "finish", "clarify"]
+    assert steps[2]["error"] == "check failed: number" and steps[1]["result_ids"] == ["p1"]
+
+
+def test_the_reason_says_when_only_the_weaker_check_ran(conn, stand_in_chunks):
+    stand_in_chunks("AAPL", "Item 1A", "supply chain risk", accession="A-1")
+    answer = "Supply is a risk [p1]."
+    reply = _with_llm(conn, [answer, "not json"], "with_groundedness")
+    assert (reply.json()["status"], reply.json()["reason"]) == ("answered", "groundedness_not_checked")
+    good = json.dumps({"claims": [{"claim": "Supply is a risk", "supported": True, "passage": "p1"}]})
+    assert _with_llm(conn, [answer, good], "with_groundedness").json()["reason"] is None
 
 
 # ---- failures ----

@@ -96,7 +96,7 @@ def judge_answer(judge: LLM, question: str, passages: Sequence[str], answer: str
 
     try:
         data = json.loads(reply.text)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):  # RecursionError: nested too deeply
         raise bad(f"the reply is not valid JSON (finish reason: {reply.finish_reason})") from None
     if not isinstance(data, dict) or not isinstance(data.get("claims"), list):
         raise bad("the reply has no list of claims")

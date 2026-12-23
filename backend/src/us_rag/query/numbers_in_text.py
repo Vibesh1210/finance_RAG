@@ -7,18 +7,28 @@ number is only recognised and compared.
 Not treated as numbers: document labels (Item 7, Part II, Note 5, 10-K, Exhibit 99.1, Q3),
 citation markers, filing IDs, the numbering of a real list (1., 2., ...) and ordinals (3rd).
 
-Known limits: numbers written as words ("two") are not seen; sign and direction are not
-compared; nothing here knows what a figure refers to.
+Number words are turned into digits before anything is read, in the answer and in the source
+alike, so "nine hundred billion dollars" is 900 billion. Only words that form a quantity count
+(`_WORD_FIGURE`): "one of the largest" and "three segments" are prose. Characters such as "¾"
+and "⑨" become plain digits; one without an exact value ("⅓") counts as `joined_numbers`.
+
+Known limits: small numbers in words without a unit ("two factories"), vague amounts ("billions
+of dollars") and comparisons ("doubled", "a third of") are not seen; `text_mismatch` does not
+compare sign and direction; nothing here knows what a figure refers to.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 from functools import lru_cache
+from itertools import groupby
+from math import prod
 
 _SCALE_WORDS = {
     "thousand": "thousand", "million": "million", "billion": "billion", "trillion": "trillion",
@@ -43,10 +53,130 @@ _TIDY: tuple[tuple[re.Pattern, str], ...] = tuple(
         (r"[^\S\n]+", " "), (r"(?: ?\n)+ ?", "\n"),              # long gaps (slow to search)
         (r"(?<=\d)[*_`]+(?=\d)", " "), (r"[*_`]+", ""),          # **47** billion
         (r"\b[A-Z]{1,3}(?=[$€£¥])", ""),                         # US$500
-        (r"\b(?:USD|EUR|GBP|JPY|CAD|AUD|CHF|CNY|RMB|INR|HKD) ?(?=\d)", "$"),  # USD500
+        (r"\bEUR ?(?=\d)", "€"), (r"\bGBP ?(?=\d)", "£"), (r"\b(?:JPY|CNY|RMB) ?(?=\d)", "¥"),
+        (r"\b(?:USD|CAD|AUD|CHF|INR|HKD) ?(?=\d)", "$"),          # USD500
         (r"(?<![\w.,])\.(?=\d)", "0."),                          # .5%
         (r"[.,]{2,}(?=\d)|(?<!\w),(?=\d)", " "),                 # ...500
     ))
+
+# ---- characters that are numbers but not the digits 0 to 9 ----
+
+_ODD_NUMBER = re.compile(r"[^\x00-\x7f]")
+_FRACTION = re.compile(r"(?<![\d.,])(\d[\d,]*)?([¼½¾⅛⅜⅝⅞⅕⅖⅗⅘⅒⅙⅐⅑⅓⅔⅚↉])")
+_RAISED_OR_LOWERED = ("<super>", "<sub>")  # m², CO₂: part of the word they are written on
+
+
+def _plain_character(match: re.Match) -> str:
+    char = match.group()
+    if not char.isnumeric():
+        return char
+    if unicodedata.category(char) == "Nd":  # a digit of another script or width
+        return str(unicodedata.digit(char))
+    value = Fraction(unicodedata.numeric(char)).limit_denominator(1000)
+    if value.denominator != 1 or unicodedata.category(char) not in ("No", "Nl"):
+        return char  # a fraction, handled before; or a word of another script: no plain value
+    if unicodedata.decomposition(char).startswith(_RAISED_OR_LOWERED):
+        return str(value)
+    return f" {value} "
+
+
+def _plain_fraction(match: re.Match) -> str:
+    """"2½" -> "2.5". A fraction that decimals cannot write exactly stays as it is."""
+    value = Fraction(unicodedata.numeric(match[2])).limit_denominator(1000)
+    if 1000 % value.denominator:
+        return match.group()
+    whole = Decimal((match[1] or "0").replace(",", ""))
+    exact = whole + Decimal(value.numerator) / Decimal(value.denominator)
+    return f"{'' if match[1] else ' '}{exact:f}"
+
+
+# ---- number words ----
+
+_UNITS = {word: n for n, word in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
+    " sixteen seventeen eighteen nineteen".split())}
+_TENS = {word: 10 * n for n, word in enumerate(
+    "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)}
+_BIG_VALUES = {"thousand": 10**3, "million": 10**6, "billion": 10**9, "trillion": 10**12}
+_GAP = r"(?:[ \n]|[ ]?[-‐‑][ ]?)"
+_GAP_BIG = r"(?:[ \n]|[ ]?[-‐‑–—][ ]?)"  # before "hundred" and up a long dash cannot be a range
+_BIG = r"(?:thousand|million|billion|trillion)"
+_UNIT = rf"(?:{'|'.join(sorted(_UNITS, key=len, reverse=True))})"
+_TO_99 = rf"(?:(?:{'|'.join(_TENS)})(?:{_GAP}(?:one|two|three|four|five|six|seven|eight|nine))?|{_UNIT})\b"
+_TO_999 = rf"(?:(?:{_TO_99}|an?){_GAP_BIG}hundred\b(?:{_GAP}(?:and{_GAP})?{_TO_99})?|{_TO_99})"
+_DECIMALS = rf"(?:{_GAP}point(?:{_GAP}{_UNIT}\b)+|{_GAP}and{_GAP}a{_GAP}half\b)"
+_COUNT = rf"(?:{_TO_999}{_DECIMALS}?|half{_GAP}an?|an?{_GAP}half|an?)"
+# "one million, two hundred thousand" is one figure; "one million, two million" is two
+_LOWER = "".join(
+    rf"(?:(?:{'|'.join(f'(?<={big})' for big in above)}),?{_GAP}{_COUNT}{_GAP_BIG}{word}\b)?"
+    for word, above in (("billion", ("trillion",)), ("million", ("trillion", "billion")),
+                        ("thousand", ("trillion", "billion", "million"))))
+_PERCENT_OR_DOLLARS = (
+    r"(?=[ \n-]?(?:%|(?:percent|per cent|pct|percentage points?|basis points?|bps"
+    r"|(?:U\.?S\.? )?dollars?|cents?)\b))")
+_NO_ORDINAL = (rf"(?!{_GAP}(?:and{_GAP})?(?:first|second|third|fourth|fifth|sixth|seventh|eighth"
+               r"|ninth)\b)")
+_WORD_FIGURE = re.compile(
+    # with million and so on: "nine hundred billion", "half a million", "two thousand and five"
+    rf"\b(?P<big>{_COUNT}(?:{_GAP_BIG}{_BIG}\b)+{_LOWER}"
+    rf"(?:(?<=thousand){_GAP}(?:and{_GAP})?{_TO_999})?)"
+    # digits before several such words: "9 hundred billion"
+    rf"|(?<![\w.,])(?P<digits>\d[\d,]*(?:\.\d+)?)(?P<powers>{_GAP_BIG}hundred\b(?:{_GAP_BIG}{_BIG}\b)*"
+    rf"|(?:{_GAP_BIG}{_BIG}\b){{2,}})"
+    # a unit: "five percent", "$ five"
+    rf"|\b(?:{_TO_999}{_DECIMALS}?|half{_GAP}an?){_PERCENT_OR_DOLLARS}"
+    rf"|(?:(?<=[$€£¥])|(?<=[$€£¥] )){_TO_999}{_DECIMALS}?"
+    # the first half of a range: "five to seven percent"
+    rf"|\b{_TO_999}(?={_GAP}(?:to|and|or){_GAP}{_TO_999}(?:{_GAP}{_BIG}\b|{_PERCENT_OR_DOLLARS}))"
+    # no unit: only from _LEAST_PLAIN upwards
+    rf"|\b(?P<plain>{_TO_999}){_NO_ORDINAL}",
+    re.IGNORECASE)
+_LEAST_PLAIN = 13  # "two of our ten segments" is prose, "forty-seven stores" is a figure
+_GLUED = re.compile(rf"\b({_UNIT}|{'|'.join(_TENS)})(?=(?:hundred|{_BIG}|percent)\b)", re.IGNORECASE)
+_LETTERS = re.compile(r"[a-z]+", re.IGNORECASE)
+
+
+def _count_value(words: list[str]) -> Decimal:
+    """Words without thousand, million and so on: "two hundred and five", "one point five"."""
+    if "point" in words:
+        at = words.index("point")
+        return Decimal(f"{_count_value(words[:at])}.{''.join(str(_UNITS[w]) for w in words[at + 1:])}")
+    if "half" in words:
+        whole = words[:-3] if words[-3:] == ["and", "a", "half"] else []
+        return _count_value(whole) + Decimal("0.5")
+    value = 0
+    for word in words:
+        if word == "hundred":
+            value *= 100
+        elif word in ("a", "an"):
+            value += 1
+        elif word != "and":
+            value += _UNITS.get(word, 0) + _TENS.get(word, 0)
+    return Decimal(value)
+
+
+def _word_figure(match: re.Match) -> str:
+    """The figure in digits, with the scale word it ends with: "900 billion"."""
+    words = [word.lower() for word in _LETTERS.findall(match["powers"] or match.group())]
+    total, count, scale = Decimal(0), Decimal(0), None
+    if match["digits"]:
+        count = Decimal(match["digits"].replace(",", ""))
+        if words[0] == "hundred":
+            count, words = count * 100, words[1:]
+    for is_big, group in groupby(words, key=lambda word: word in _BIG_VALUES):
+        group = list(group)
+        if is_big:
+            total, count, scale = total + count * prod(_BIG_VALUES[w] for w in group), Decimal(0), group[-1]
+        else:
+            count, scale = _count_value(group), None
+    value = total + count
+    if match["plain"] and value < _LEAST_PLAIN:
+        return match.group()
+    written = f"{value / _BIG_VALUES[scale] if scale else value:f}"
+    if "." in written:
+        written = written.rstrip("0").rstrip(".")
+    return f"{written} {scale}" if scale else written
+
 
 # ---- labels, blanked out before numbers are read ----
 
@@ -58,7 +188,7 @@ _ID = r"\d{10}-\d{2}-\d{6}"
 _LABELS = re.compile(
     rf"\[ ?{_ID}(?: ?· ?(?:Item {_ITEM}|(?:Q[1-4] )?FY\d{{4}}|as.of \d{{4}}-\d\d-\d\d))* ?\]"
     rf"|\b{_ID}\b"
-    r"|\[\s*[pr]\d+(?:\s*,\s*[pr]\d+)*\s*\]"              # [p1], [r2, p3]
+    r"|\[\s*[pr]\d+(?:\s*[,;]\s*[pr]\d+)*\s*\]"           # [p1], [r2, p3]
     rf"|\bItems? {_ITEM}(?: ?(?:,|and|or) ?(?:and |or )?{_ITEM})*"
     r"|\bPart [IVX]+\b"
     rf"|\b(?:Part|Notes?) \d{{1,2}}\b{_NOT_AN_AMOUNT}"
@@ -138,6 +268,7 @@ class _Note:
 class _Reading:
     text: str  # tidied, labels blanked
     mentions: tuple[tuple[int, NumberMention], ...]  # with the position of each
+    ends: tuple[tuple[int, int], ...]  # first and last position of each, with its $ and scale
 
     def line_of(self, position: int) -> str:
         end = self.text.find("\n", position)
@@ -145,9 +276,11 @@ class _Reading:
 
 
 def _tidy(text: str) -> str:
+    if not text.isascii():
+        text = _ODD_NUMBER.sub(_plain_character, _FRACTION.sub(_plain_fraction, text))
     for pattern, new in _TIDY:
         text = pattern.sub(new, text)
-    return text
+    return _WORD_FIGURE.sub(_word_figure, _GLUED.sub(r"\1 ", text))
 
 
 def _blank(match: re.Match) -> str:
@@ -171,8 +304,9 @@ def _blank_list_numbers(text: str) -> str:
 @lru_cache(maxsize=256)  # the check compares every number of an answer with the same passages
 def _read(source: str) -> _Reading:
     text = _LABELS.sub(_blank, _blank_list_numbers(_tidy(source)))
-    return _Reading(text, tuple((m.start("number"), _mention(m, text))
-                                for m in _NUMBER.finditer(text)))
+    found = list(_NUMBER.finditer(text))
+    return _Reading(text, tuple((m.start("number"), _mention(m, text)) for m in found),
+                    tuple(m.span() for m in found))
 
 
 def _mention(match: re.Match, text: str) -> NumberMention:
@@ -201,12 +335,37 @@ def extract_numbers(text: str) -> list[NumberMention]:
     return [mention for _, mention in _read(text).mentions]
 
 
+@dataclass(frozen=True)
+class PlacedNumber:
+    mention: NumberMention
+    start: int  # where it stands in `text_as_read`, with its currency sign and scale
+    end: int
+
+
+def text_as_read(text: str) -> str:
+    """The text in the form its numbers are read from. Labels and citations are still there."""
+    return _tidy(text)
+
+
+def placed_numbers(text: str) -> list[PlacedNumber]:
+    """`extract_numbers`, each with its place in `text_as_read(text)`."""
+    reading = _read(text)
+    return [PlacedNumber(mention, *span)
+            for (_, mention), span in zip(reading.mentions, reading.ends, strict=True)]
+
+
+def _has_no_plain_value(word: str) -> bool:
+    """After tidying, a numeric character outside ASCII is one that `_tidy` could not convert."""
+    return any(char.isnumeric() and not char.isascii() for char in word)
+
+
 def joined_numbers(text: str) -> list[str]:
-    """Digits joined to letters ("H100", "approx.500", "1.5e9"), which extract_numbers does not
-    read or reads in part. Names look the same as hidden figures, so the only safe comparison
+    """Digits joined to letters ("H100", "approx.500", "1.5e9") and numbers without a plain
+    value ("⅓"), which extract_numbers does not read or reads in part. Names look the same as hidden figures, so the only safe comparison
     is letter for letter: `contains_joined`."""
     words = [w.rstrip(".,") for w in _JOINED.findall(_read(text).text)]
-    return [w for w in words if _LETTER_THEN_DIGIT.search(w) and not _FISCAL_YEAR.fullmatch(w)]
+    return [w for w in words if (_LETTER_THEN_DIGIT.search(w) and not _FISCAL_YEAR.fullmatch(w))
+            or _has_no_plain_value(w)]
 
 
 def contains_joined(word: str, source: str) -> bool:
@@ -313,15 +472,30 @@ def _under_a_ratio_title(reading: _Reading, position: int, candidate: NumberMent
 
 
 def matches_value(mention: NumberMention, value: Decimal, unit: str) -> bool:
-    """The rounding rule, for exact tool results: true when `value`, expressed in the
-    mention's scale and rounded to its number of decimals, gives the mention. Sign is
-    ignored, because prose carries it in words ("fell by 1.2 points")."""
+    """The rounding rule, for exact tool results: true when `value`, expressed in the mention's
+    scale and rounded to the decimals the mention is written with, gives the mention.
+
+    Real rounding keeps at least two significant digits: 619 billion is not "about 1 trillion".
+    With one digit the figure must be exact ("5 billion" for 5,000,000,000). One exception: a
+    percentage may be written to a tenth of a point ("0.7%"), the form everyone uses.
+    A whole number without a unit ("7") is a count, never a ratio or an amount per share.
+    Sign is ignored here, because prose carries it in words; the agent's check compares it."""
     if mention.irregular is not None:
         return False
     if (unit == "ratio") != (mention.scale in _RATIO_SCALES):
         # a ratio may also be written plainly ("0.47"); an amount is never a percentage
         if unit != "ratio" or mention.scale is not None:
             return False
-    exact = abs(value) / _FACTORS[mention.scale]
     places = max(0, -mention.value.as_tuple().exponent)
+    has_currency = mention.raw[0] in "$€£¥"
+    if unit != "USD" and mention.scale is None and not places and not has_currency:
+        return False
+    if has_currency and (unit == "ratio" or mention.raw[0] != "$"):
+        return False
+    exact = abs(value) / _FACTORS[mention.scale]
+    if mention.value == exact:
+        return True
+    digits = len(mention.value.as_tuple().digits) if mention.value else 0
+    if digits < 2 and not (digits and places and mention.scale == "percent"):
+        return False
     return exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP) == mention.value

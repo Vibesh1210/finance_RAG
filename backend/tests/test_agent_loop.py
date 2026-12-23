@@ -13,7 +13,12 @@ import pytest
 
 import us_rag.query.ask as ask_module
 from us_rag.agent import tools
-from us_rag.agent.loop import check_agent_answer, run_agent
+from us_rag.agent.loop import (
+    SAFE_QUESTION,
+    check_agent_answer,
+    check_clarifying_question,
+    run_agent,
+)
 from us_rag.agent.types import NumberResult, ResultList, ToolError
 from us_rag.configurations import get_configuration
 from us_rag.models.base import LLMReply, ModelSet, ModelTimeout, ModelUnavailable
@@ -25,7 +30,7 @@ from us_rag.query.types import POSTURE
 from us_rag.settings import Settings
 from us_rag.store.asof import insert_fact
 from us_rag.tokens import estimate_tokens
-from us_rag.trace import NullTraceWriter, Trace
+from us_rag.trace import NullTraceWriter, Trace, TraceWriter
 
 AS_OF = date(2026, 3, 1)
 KNOWN = datetime(2025, 2, 26, tzinfo=timezone.utc)
@@ -161,6 +166,16 @@ def test_unreadable_replies_use_up_the_budget(start):
     assert "could not be used" in ctx.models.llm.prompts[1]
 
 
+@pytest.mark.parametrize("bad", [search("a\x00b", "AAPL"), lookup(company="a\x00b"),
+                                 act("clarify", question="Which year \ud800?")])
+def test_a_character_that_cannot_be_stored_uses_a_step_and_not_the_question(start, bad, tmp_path):
+    ctx = start(bad, act("clarify", question="Which year?"))
+    assert run_agent(ctx).text == "Which year?"
+    assert "control character" in errors(ctx)[0]
+    ctx.trace.finish(status="clarify", route="agent", text="", citations=[], reason=None)
+    TraceWriter(tmp_path).write(ctx.trace)  # and the trace can be written
+
+
 def test_a_reply_cut_off_by_the_length_limit_is_explained(start):
     ctx = start(agent_max_steps=2)
     replies = [LLMReply('{"action": "fin', "m", 1, 1, 0.0, "length"),
@@ -269,42 +284,35 @@ def test_the_caveat_of_a_cited_number_reaches_the_user(start, monkeypatch):
     assert "Note: JPM revenue FY2025: not comparable." in result.text
 
 
-# ---- clarifying questions are checked too ----
+# ---- clarifying questions state no figure ----
 
 SMUGGLED = act("clarify", question="Given that revenue was $999 billion, which year do you mean?")
 
 
 def test_a_figure_smuggled_into_a_clarifying_question_never_reaches_the_user(start, lookups):
-    ctx = start(lookup(), SMUGGLED, SMUGGLED)
+    ctx = start(lookup(), SMUGGLED)
     result = run_agent(ctx)
-    assert (result.status, result.reason) == ("abstained", "check_failed: number")
-    assert "999" not in result.text
-    assert "$999 billion" in ctx.models.llm.prompts[2]
-    assert "clarifying question was refused" in ctx.models.llm.prompts[2]
-    assert [(c["attempt"], c["ok"]) for c in ctx.trace.checks] == [(1, False), (2, False)]
-    assert errors(ctx)[1:] == ["check failed: number"] * 2
-
-
-def test_a_refused_clarifying_question_may_be_corrected(start):
-    result = run_agent(start(SMUGGLED, act("clarify", question="Which year do you mean?")))
-    assert (result.status, result.text) == ("clarify", "Which year do you mean?")
-
-
-def test_a_wrong_question_and_a_wrong_answer_share_the_one_retry(start, lookups):
-    assert run_agent(start(lookup(), SMUGGLED, WRONG)).reason == "check_failed: number"
+    assert (result.status, result.reason, result.text) == ("clarify", "agent_question", SAFE_QUESTION)
+    (check,) = ctx.trace.checks
+    assert not check["ok"] and "$999 billion" in check["failures"][0]["detail"]
+    assert "replaced by a fixed question" in errors(ctx)[1]
 
 
 @pytest.mark.parametrize("question", [
-    "Do you mean the $500 billion plan, or Q3 FY2025?",     # both from the user's question
+    "Do you mean the $500 billion plan, or Q3 FY2025?",                  # from the user
     "Revenue was $416.2 billion in FY2025; is that the year you mean?",  # from r1
-    "Do you mean the 14% growth in services?",              # from p1
+    "Do you mean the fourteen percent growth in services?",              # from p1
 ])
-def test_a_clarifying_question_may_repeat_what_our_code_has_seen(
+def test_a_clarifying_question_may_not_even_repeat_a_figure(
         start, lookups, stand_in_chunks, question):
     stand_in_chunks("AAPL", "Item 7", "gross margin; services grew 14%")
     ctx = start(lookup(), search(), act("clarify", question=question),
                 question="Is the $500 billion plan why margin fell in Q3 FY2025?")
-    assert run_agent(ctx).text == question
+    assert run_agent(ctx).text == SAFE_QUESTION
+
+
+def test_the_safe_question_passes_its_own_check():
+    assert check_clarifying_question(SAFE_QUESTION).ok
 
 
 # ---- the size of the prompt ----
@@ -461,7 +469,7 @@ def test_supported_answers_pass(results, answer):
     ("yes, it was $500 billion [r1]", "number"),  # repeated from the question
     ("approx.500 [r1]", "number"),           # digits joined to letters
     ("the H100 sold well [p1]", "number"),   # a name, from a passage that is not cited
-    ("$416.2 billion [r9]", "citation"), ("rose [p7]", "citation"),
+    ("$416.2 billion [r1, r9]", "citation"), ("rose [p7]", "citation"),
     ("see 0000999999-25-000001 [r1]", "citation"),
 ])
 def test_unsupported_answers_fail(results, answer, kind):

@@ -28,12 +28,15 @@ from us_rag.models.base import LLM
 from us_rag.prompts import load_prompt, run_prompt
 from us_rag.query.numbers_in_text import (
     ABSENT,
-    NumberMention,
+    PlacedNumber,
     contains_joined,
     extract_numbers,
     is_non_claim,
     joined_numbers,
     matches_value,
+    placed_numbers,
+    stated_scales,
+    text_as_read,
     text_mismatch,
 )
 from us_rag.query.stages.pipeline import _describe_check
@@ -53,6 +56,37 @@ _MARK = re.compile(r"\[\s*[pr]\d+(?:\s*[,;]\s*[pr]\d+)*\s*\]")  # [r1] or [r1, p
 _ID = re.compile(r"[pr]\d+")
 _FILING_ID = re.compile(r"\b\d{10}-\d{2}-\d{6}\b")
 
+# Shown when the LLM's own clarifying question states a figure. No word of it is the LLM's.
+SAFE_QUESTION = ("I need one more detail to answer this. Which company, which figure and which "
+                 "fiscal period do you mean?")
+
+# A sentence ends at . ! or ? before a capital, a digit or a sign, and at a line break. The
+# citations right after the full stop belong to the sentence before it.
+_SENTENCE_END = re.compile(
+    rf"(?:(?<!\w)(?P<word>[\w.&]+))?[.!?][\"'”’)]*(?:\s?{_MARK.pattern})*(?=\s+[\"'“‘(]?[-−A-Z0-9$€£¥])"
+    rf"|\n(?:\s*{_MARK.pattern})*")
+_ABBREVIATIONS = frozenset("inc corp co ltd plc vs approx no nos est mr ms mrs dr st jr sr jan feb mar "
+                           "apr jun jul aug sep sept oct nov dec cf fig u.s u.k e.g i.e".split())
+
+# The direction of a change, only from a word that stands right beside the figure
+_RISE = r"rise|rises|rose|risen|rising|grow|grows|grew|grown|growing|growth|increase|increases|increased|increasing|up"
+_FALL = (r"fall|falls|fell|fallen|falling|decline|declines|declined|declining|decrease|decreases"
+         r"|decreased|decreasing|drop|drops|dropped|dropping|down")
+_WORD_BEFORE = re.compile(
+    rf"\b(?:(?P<rise>{_RISE})|(?P<fall>{_FALL}))(?: [a-z]+ly)?(?: by| of)?"
+    r"(?: (?:about|around|just|over|under|some|almost|an?|more than|less than|[a-z]+ly))* ?\(?$",
+    re.IGNORECASE)
+_WORD_AFTER = re.compile(rf"^\)?[ -](?:(?P<rise>{_RISE})|(?P<fall>{_FALL}))\b", re.IGNORECASE)
+_MINUS_BEFORE = re.compile(r"(?:^|[\s(])[-−]$")
+# With one of these in the sentence, the word beside the figure may say the opposite of it
+_TURNED_ROUND = re.compile(
+    r"\b(?:not|no|never|neither|nor|without|rather|instead|negative|minus|loss|losses|lost|deficit"
+    r"|outflows?|if|would)\b|n['’]t\b", re.IGNORECASE)
+# The label `calculate` gives to a change of one looked-up figure into another
+_SIMPLE_CHANGE = re.compile(
+    r"(?:difference|percent_change|growth_rate)(?:: (?P<first>\S+ \S+) (?:Q[1-4] )?FY\d{4}"
+    r" to (?P<second>\S+ \S+) (?:Q[1-4] )?FY(?P<later>\d{4}))?")
+
 
 @dataclass
 class _Call:
@@ -70,7 +104,7 @@ class _State:
     searches: list[list[str]] = field(default_factory=list)  # passage IDs, newest search last
     feedback: str = ""        # about the last reply only
     check_feedback: str = ""  # stays until the next check, also while tools are called
-    failed_checks: int = 0    # of answers and clarifying questions together
+    failed_checks: int = 0
 
 
 def run_agent(ctx: QuestionContext) -> LaneResult:
@@ -80,10 +114,10 @@ def run_agent(ctx: QuestionContext) -> LaneResult:
     - an unusable reply: its error becomes the next step's feedback; the step is used up;
     - the same tool with the same arguments: not run again, feedback names the earlier result;
     - a tool: results get their IDs from ResultList; a ToolError becomes feedback;
-    - clarify: check_clarifying_question, then LaneResult("clarify", question,
-      reason="agent_question");
-    - finish: check_agent_answer. A failed check of either kind: one more try with the
-      feedback, if a step is left; a second failure abstains with "check_failed: <kinds>".
+    - clarify: LaneResult("clarify", question, reason="agent_question"). A question that
+      check_clarifying_question refuses is replaced by SAFE_QUESTION;
+    - finish: check_agent_answer. A failed check: one more try with the feedback, if a step is
+      left; a second failure abstains with "check_failed: <kinds>".
     Out of steps: abstain with reason "step_budget", listing the labels of what was found.
 
     Each step appends to ctx.trace.agent_steps:
@@ -212,17 +246,17 @@ def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *
     if check.ok:
         _record_check(ctx, state, check)
         return _answered(answer, citations, state.results)
-    return _refused(ctx, state, check, record, "final answer")
+    return _refused(ctx, state, check, record)
 
 
-def _clarify(ctx: QuestionContext, state: _State, action: Action,
-             record: dict) -> LaneResult | None:
+def _clarify(ctx: QuestionContext, state: _State, action: Action, record: dict) -> LaneResult:
     question = action.arguments["question"]
-    check = check_clarifying_question(question, state.results, ctx.question, ctx.as_of)
-    if check.ok:
-        _record_check(ctx, state, check)
-        return LaneResult("clarify", question, reason="agent_question")
-    return _refused(ctx, state, check, record, "clarifying question")
+    check = check_clarifying_question(question)
+    _record_check(ctx, state, check)
+    if not check.ok:
+        record["error"] = "the question stated a figure: replaced by a fixed question"
+        question = SAFE_QUESTION
+    return LaneResult("clarify", question, reason="agent_question")
 
 
 def _record_check(ctx: QuestionContext, state: _State, check: CheckResult) -> None:
@@ -230,8 +264,8 @@ def _record_check(ctx: QuestionContext, state: _State, check: CheckResult) -> No
                              **_describe_check(check)})
 
 
-def _refused(ctx: QuestionContext, state: _State, check: CheckResult, record: dict,
-             what: str) -> LaneResult | None:
+def _refused(ctx: QuestionContext, state: _State, check: CheckResult,
+             record: dict) -> LaneResult | None:
     """The first failed check gives one more try, the second ends the question."""
     _record_check(ctx, state, check)
     state.failed_checks += 1
@@ -240,7 +274,7 @@ def _refused(ctx: QuestionContext, state: _State, check: CheckResult, record: di
     if state.failed_checks == 2:
         return LaneResult("abstained", "I found some data, but could not write a reply that it "
                           "supports.", reason=f"check_failed: {kinds}")
-    state.check_feedback = (f"Your {what} was refused:\n{check.feedback()}\n"
+    state.check_feedback = (f"Your final answer was refused:\n{check.feedback()}\n"
                             "Correct it and reply again. This is the last try.")
     return None
 
@@ -280,10 +314,12 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
 
     Citations: at least one; every ID in the text or in `citations` exists; a filing ID typed
     into the text belongs to a result.
-    Numbers: each extract_numbers mention satisfies matches_value for some number result
-    (rounding allowed), or text_mismatch finds nothing wrong for a passage cited in the text. is_non_claim excuses
-    a year from the question or as-of date; a year in a result's period or period_end passes.
-    The as-of date and a result's period end may be written out in full ("January 26, 2025").
+    Numbers: each must be supported by a source cited IN THE SAME SENTENCE: a number result
+    whose value, correctly rounded, is the figure (matches_value) and whose direction the
+    sentence does not contradict (_contradicts), or a passage that contains it (text_mismatch).
+    Years are looser: is_non_claim excuses one from the question or the as-of date, and one in
+    any result's period, or in any passage cited in the text, passes. The as-of date and a
+    result's period end may be written out in full ("January 26, 2025").
     """
     failures = []
     cited = _cited(answer, citations)
@@ -304,68 +340,115 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
                                          "cite result IDs only"))
 
     text, excused = _set_dates_aside(answer, results, as_of)
-    cited_passages = [results.passages[i].text for i in _cited(answer, ())
-                      if i in results.passages]
-    numbers = _check_numbers(text, results, cited_passages, question, as_of, "is not in any "
-                             "number result, nor in a passage cited in the text: use a figure "
-                             "from the results, or leave it out")
+    numbers = _check_numbers(text, results, question, as_of)
     failures += numbers.failures
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), numbers.numbers_checked,
                        (*excused, *numbers.numbers_excused))
 
 
-def check_clarifying_question(text: str, results: ResultList, question: str,
-                              as_of: date | datetime) -> CheckResult:
-    """A question to the user states no figure of the LLM's own: every number in it is in the
-    user's question, in a number result, or in a passage found. The same number rules as the
-    final check; no citation is needed, because nothing is claimed."""
-    text, excused = _set_dates_aside(text, results, as_of)
-    sources = [question, *(p.text for p in results.passages.values())]
-    numbers = _check_numbers(text, results, sources, question, as_of, "is neither in the user's "
-                             "question nor in a result: leave it out")
-    return CheckResult(numbers.ok, numbers.failures, numbers.numbers_checked,
-                       (*excused, *numbers.numbers_excused))
+def check_clarifying_question(text: str, results: ResultList | None = None, question: str = "",
+                              as_of: date | datetime | None = None) -> CheckResult:
+    """A question to the user states no figure: it may hold years and period labels (2025,
+    FY2025, Q3), and no other number, in digits or in words. A figure repeated from the user's
+    question would look confirmed by us, and one from a result would have no citation, so
+    `results`, `question` and `as_of` no longer matter; they stay for the callers' sake."""
+    numbers = extract_numbers(text)
+    found = [m.raw for m in numbers if not m.is_year] + joined_numbers(text)
+    found += [f"in {scale}s" for scale in sorted(stated_scales(text))]
+    found += re.findall(r"\[[^\]]*\]", text)  # a citation mark, which would not be rendered
+    failures = tuple(CheckFailure("number", f"{raw} is a figure; a clarifying question may name "
+                                  "only years and periods") for raw in dict.fromkeys(found))
+    return CheckResult(not failures, failures, len(found),
+                       tuple(m.raw for m in numbers if m.is_year))
 
 
-def _check_numbers(text: str, results: ResultList, sources: Sequence[str], question: str,
-                   as_of: date | datetime, complaint: str) -> CheckResult:
-    """Every number in `text` against the number results (rounding allowed) and the `sources`
-    (the strict rule). Digits joined to letters ("H100", "approx.500") must stand in a source
-    letter for letter."""
+def _check_numbers(text: str, results: ResultList, question: str,
+                   as_of: date | datetime) -> CheckResult:
+    """Every number in `text` against the sources of its sentence. Digits joined to letters
+    ("H100", "approx.500") must stand in a passage cited in the text, letter for letter."""
     failures, excused, checked = [], [], 0
     years = {int(year) for n in results.numbers.values()
              for year in re.findall(r"\d{4}", f"{n.period or ''} {n.period_end or ''}")}
-    for mention in extract_numbers(text):
+    passages = [results.passages[i].text for i in _cited(text, ()) if i in results.passages]
+    as_read = text_as_read(text)
+    sentences = _sentences(as_read)
+    for number in placed_numbers(text):
+        mention = number.mention
         if is_non_claim(mention, question, as_of):
             excused.append(mention.raw)
             continue
         checked += 1
-        problems = {text_mismatch(mention, source) for source in sources}
-        if not ((mention.is_year and mention.value in years)
-                or any(_matches_result(mention, n) for n in results.numbers.values())
-                or None in problems):
-            scale = "".join(f"; a source has the digits but {p}" for p in sorted(problems - {ABSENT}))
-            failures.append(CheckFailure("number", f"{mention.raw} {complaint}{scale}"))
+        if mention.is_year and (mention.value in years or any(
+                text_mismatch(mention, passage) is None for passage in passages)):
+            continue
+        start, end = next((s, e) for s, e in sentences if number.start < e)
+        if problem := _problem(number, as_read, start, end, results):
+            failures.append(CheckFailure("number", f"{mention.raw} {problem}"))
     for word in joined_numbers(text):
         checked += 1
-        if not any(contains_joined(word, source) for source in sources):
-            failures.append(CheckFailure("number", f"{word} {complaint}"))
+        if not any(contains_joined(word, passage) for passage in passages):
+            failures.append(CheckFailure("number", f"{word} is not in a passage cited in the text: "
+                                         "leave it out"))
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), checked, tuple(excused))
+
+
+def _sentences(text: str) -> list[tuple[int, int]]:
+    """Start and end of each sentence. In doubt two sentences stay one, so that a figure is not
+    cut off from its citation."""
+    cuts = [m.end() for m in _SENTENCE_END.finditer(text)
+            if not (m["word"] and (m["word"].lower() in _ABBREVIATIONS or len(m["word"]) == 1
+                                   and m["word"].isalpha()))]
+    return list(zip([0, *cuts], [*cuts, len(text) + 1], strict=True))
+
+
+def _problem(number: PlacedNumber, text: str, start: int, end: int,
+             results: ResultList) -> str | None:
+    """What is wrong with the figure in the sentence text[start:end]; None if it is supported."""
+    mention, sentence = number.mention, text[start:end]
+    cited = _cited(sentence, ())
+    before, after = text[start:number.start], text[number.end:end]
+    fitting = [i for i, n in results.numbers.items() if matches_value(mention, n.value, n.unit)]
+    told = [i for i in fitting if i in cited]
+    if any(not _contradicts(before, after, sentence, results.numbers[i]) for i in told):
+        return None
+    mismatches = {text_mismatch(mention, results.passages[i].text)
+                  for i in cited if i in results.passages}
+    if None in mismatches:
+        return None
+    if told:
+        way = "a fall" if results.numbers[told[0]].value < 0 else "a rise"
+        return f"has the wrong direction beside it: {told[0]} is {way}"
+    if fitting:
+        return (f"is the value of {' or '.join(fitting)}, which its sentence does not cite: put the "
+                "ID of the result a figure comes from in the same sentence")
+    scale = "".join(f"; a source has the digits but {p}" for p in sorted(mismatches - {ABSENT}))
+    return ("is not in any number result, nor in a passage cited in the same sentence: use a figure "
+            "from the results, rounded correctly to at least two significant digits, or leave it "
+            f"out{scale}")
+
+
+def _contradicts(before: str, after: str, sentence: str, result: NumberResult) -> bool:
+    """True if the figure is a change that our code calculated, and the word right beside the
+    figure says the opposite ("fell 6.4%" for a rise). Everything unclear is let through: other
+    results, changes between companies or backwards in time ("FY2024 was down $25.1 billion from
+    FY2025"), negations, losses, and a direction word that is not next to the figure."""
+    change = _SIMPLE_CHANGE.fullmatch(result.label)
+    if (change is None or change["first"] != change["second"] or not result.value
+            or "goes back in time" in (result.caveat or "") or _TURNED_ROUND.search(sentence)):
+        return False
+    if change["later"] and re.match(r"\W*(?:from|on|against|versus|vs\.?|compared (?:with|to)|relative to)"
+                                    rf" (?:fiscal (?:year )?|FY ?)?{change['later']}\b", after,
+                                    re.IGNORECASE):
+        return False
+    if _MINUS_BEFORE.search(before):
+        return result.value > 0
+    said = _WORD_AFTER.search(after) or _WORD_BEFORE.search(before)
+    return said is not None and (said["rise"] is None) == (result.value > 0)
 
 
 def _cited(answer: str, citations: Sequence[str]) -> list[str]:
     in_text = [i for mark in _MARK.findall(answer) for i in _ID.findall(mark)]
     return list(dict.fromkeys([*in_text, *citations]))
-
-
-def _matches_result(mention: NumberMention, result: NumberResult) -> bool:
-    """matches_value, minus two roundings that would let a false statement pass: "$0 billion"
-    for 400 million, and a dollar sign in front of a ratio."""
-    if result.unit == "ratio" and "$" in mention.raw:
-        return False
-    if result.unit != "ratio" and mention.value == 0 and result.value != 0:
-        return False
-    return matches_value(mention, result.value, result.unit)
 
 
 def _set_dates_aside(answer: str, results: ResultList,
@@ -430,7 +513,8 @@ def _show_number(n: NumberResult) -> str:
 def _readable(value: Decimal, unit: str) -> str:
     """The value in the form an answer uses, so that the LLM has nothing to convert."""
     if unit == "ratio":
-        return f"{_rounded(value, 4)} (as a percentage: {_rounded(value * 100, 1)}%)"
+        places = 1 if abs(value) >= Decimal("0.01") else 2  # two significant digits: 0.72%
+        return f"{_rounded(value, 4)} (as a percentage: {_rounded(value * 100, places)}%)"
     if unit != "USD":
         return f"{value} {unit}"
     for size, word in ((10**12, "trillion"), (10**9, "billion"), (10**6, "million")):

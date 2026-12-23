@@ -11,10 +11,10 @@ from us_rag.configurations import get_configuration
 from us_rag.models.base import ModelSet
 from us_rag.models.stand_in import StandInEmbedder
 from us_rag.query import retrieve as old
-from us_rag.query.stages.search import search
+from us_rag.query.stages.search import _hydrate, search
 from us_rag.query.stages.types import QuestionContext, SearchQuery
 from us_rag.settings import Settings
-from us_rag.store.chunksets import ChunkSetError
+from us_rag.store.chunksets import ChunkSetError, load_chunk_set
 from us_rag.trace import Trace
 
 QUESTION = "supply chain risk"
@@ -52,6 +52,20 @@ def test_a_future_chunk_is_never_returned_even_when_it_matches_best(ctx, corpus,
     assert corpus["future"] not in found and corpus["aapl"] in found
     later = _ids(search(ctx(configuration, as_of=date(2026, 7, 1)), [SearchQuery(QUESTION)]))
     assert corpus["future"] in later[:2]  # so the filter, not the ranking, kept it out
+
+
+def test_a_future_chunk_is_not_returned_even_when_its_id_is_passed_in(ctx, conn, corpus, monkeypatch):
+    chunk_set = load_chunk_set(conn, "standard", "stand-in")
+    fused = [(corpus["future"], 0.9), (corpus["aapl"], 0.5)]
+    (found,) = _hydrate(ctx(), chunk_set, fused, {corpus["future"]: 1, corpus["aapl"]: 2}, {})
+    assert (found.chunk_id, found.fused_rank, found.dense_rank) == (corpus["aapl"], 1, 2)
+    assert len(_hydrate(ctx(as_of=date(2026, 7, 1)), chunk_set, fused, {}, {})) == 2
+    # the retriever from before R1, with legs that forget the date
+    monkeypatch.setattr(old, "embed_query", lambda text: [0.0])
+    for leg in ("dense_leg", "sparse_leg"):
+        monkeypatch.setattr(old, leg, lambda *a, **k: [corpus["future"], corpus["aapl"]])
+    assert [h.chunk_id for h in old.retrieve(conn, QUESTION, as_of=date(2026, 3, 1))] == [corpus["aapl"]]
+    assert len(old.retrieve(conn, QUESTION, as_of=date(2026, 7, 1))) == 2
 
 
 def test_company_filter_from_the_context_or_from_the_query(ctx, corpus, company_id):

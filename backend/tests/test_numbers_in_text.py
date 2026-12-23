@@ -263,6 +263,89 @@ def test_a_wrong_scale_word_on_a_tool_result_fails():
     assert not matches_value(_one("0.47 million"), Decimal("0.469"), "ratio")
 
 
+def test_rounding_keeps_two_significant_digits():
+    assets, ratio, share = Decimal("619003000000"), Decimal("0.0643"), Decimal("7.46")
+    assert not matches_value(_one("$1 trillion"), assets, "USD")
+    assert not matches_value(_one("$0.6 trillion"), assets, "USD")
+    assert matches_value(_one("$0.62 trillion"), assets, "USD")
+    assert matches_value(_one("$1.0 trillion"), Decimal("996000000000"), "USD")
+    assert not matches_value(_one("6%"), ratio, "ratio") and matches_value(_one("6%"), Decimal("0.06"), "ratio")
+    assert matches_value(_one("0.7%"), Decimal("0.00699"), "ratio")  # to a tenth of a point
+    assert not matches_value(_one("0.0%"), Decimal("0.0004"), "ratio")
+    assert matches_value(_one("$5 billion"), Decimal(5 * 10**9), "USD")  # exact
+    assert matches_value(_one("$7.5"), share, "USD/shares")
+    for count in ("7", "0", "1"):  # a whole number is a count
+        assert not matches_value(_one(count), share, "USD/shares")
+        assert not matches_value(_one(count), Decimal("0.67"), "ratio")
+    assert not matches_value(_one("7"), Decimal("7.00"), "USD/shares")
+    assert not matches_value(_one("€619 billion"), assets, "USD")
+
+
+# ---- numbers in words and in other characters ----
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("nine hundred billion dollars", [("900", "billion")]),
+        ("$nine hundred billion", [("900", "billion")]),
+        ("a NINE-HUNDRED-BILLION-DOLLAR loss", [("900", "billion")]),
+        ("nine\u200bhundred billion", [("900", "billion")]),
+        ("9 hundred billion", [("900", "billion")]),
+        ("5 thousand million", [("5000", "million")]),
+        ("half a billion, a half billion", [("0.5", "billion")] * 2),
+        ("a million", [("1", "million")]),
+        ("one and a half billion", [("1.5", "billion")]),
+        ("four hundred sixteen billion, one hundred sixty-one million", [("416161", "million")]),
+        ("one million, two million and three million", [("1", "million"), ("2", "million"), ("3", "million")]),
+        ("four point five percent", [("4.5", "percent")]),
+        ("fifty percent (50%)", [("50", "percent")] * 2),
+        ("five to seven percent", [("5", None), ("7", "percent")]),
+        ("twenty-five basis points", [("25", "basis_points")]),
+        ("five dollars", [("5", None)]),
+        ("one thousand two hundred fifty", [("1250", None)]),
+        ("forty-seven stores in thirteen states", [("47", None), ("13", None)]),
+        ("¾ and 2½%", [("0.75", None), ("2.5", "percent")]),
+        ("⑨", [("9", None)]), ("Ⅻ", [("12", None)]), ("４７%", [("47", "percent")]),
+        ("½ million", [("0.5", "million")]),
+    ],
+)
+def test_numbers_in_words_and_other_characters_are_read_like_digits(text, expected):
+    assert _found(text) == expected
+    assert joined_numbers(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "one of the largest", "the first of two reasons", "a third party", "one or more of our segments",
+    "the twenty-first century", "one at a time", "two of our ten segments", "a one-year term",
+    "at one point two suppliers failed", "zero tolerance", "a dollar amount", "millions of customers",
+    "hundreds of millions of dollars", "no one", "the second half", "a quarter of the year"])
+def test_number_words_in_prose_are_not_figures(text):
+    assert _found(text) == [] and joined_numbers(text) == []
+
+
+def test_a_year_in_words_is_a_year():
+    assert _one("two thousand twenty-five").is_year
+
+
+@pytest.mark.parametrize("text", ["⅓", "2⅓", "五百亿"])
+def test_a_number_without_a_plain_value_matches_only_itself(text):
+    assert joined_numbers(text) == [text]
+    assert contains_joined(text, f"a total of {text} here") and not contains_joined(text, "a total")
+
+
+def test_raised_and_lowered_digits_belong_to_their_word():
+    assert joined_numbers("CO₂ per m²") == ["CO2", "m2"]
+    assert contains_joined("CO2", "less CO₂") and _found("CO₂") == []
+
+
+def test_many_number_words_are_read_quickly():
+    start = time.perf_counter()
+    for words in ("nine " * 5_000, "one hundred and " * 5_000, "a million, " * 5_000, "half a " * 5_000):
+        extract_numbers(words)
+    assert time.perf_counter() - start < 3
+
+
 # ---- quantities that look like years ----
 
 

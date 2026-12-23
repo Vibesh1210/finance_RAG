@@ -150,7 +150,7 @@ def search(ctx: QuestionContext, queries: Sequence[SearchQuery]) -> list[Candida
             keyword_lists.append(keyword_leg(ctx, chunk_set, query, vector))
 
     fused = rrf_fuse([*dense_lists, *keyword_lists], top_k=configuration.search_top_k)
-    return _hydrate(ctx.conn, chunk_set, fused, _best_ranks(dense_lists), _best_ranks(keyword_lists))
+    return _hydrate(ctx, chunk_set, fused, _best_ranks(dense_lists), _best_ranks(keyword_lists))
 
 
 def _best_ranks(lists: Sequence[Sequence[int]]) -> dict[int, int]:
@@ -161,16 +161,22 @@ def _best_ranks(lists: Sequence[Sequence[int]]) -> dict[int, int]:
     return best
 
 
-def _hydrate(conn: psycopg.Connection, chunk_set: ChunkSet, fused: list[tuple[int, float]],
+def _hydrate(ctx: QuestionContext, chunk_set: ChunkSet, fused: list[tuple[int, float]],
              dense: dict[int, int], keyword: dict[int, int]) -> list[Candidate]:
+    """The chunks behind the fused IDs. The legs have already applied the as-of date; it is
+    here again so that no statement reading chunks depends on its caller for it. An ID that is
+    not public yet is left out."""
     statement = sql.SQL(
         "SELECT chunk_id, accession, company_id, doc_type, section, knowledge_time, text,"
-        " parent_id, token_count FROM {} WHERE chunk_id = ANY(%(ids)s)"
+        " parent_id, token_count FROM {}"
+        " WHERE knowledge_time <= %(as_of)s AND chunk_id = ANY(%(ids)s)"
     ).format(sql.Identifier(chunk_set.table_name))
-    rows = {r[0]: r for r in conn.execute(statement, {"ids": [i for i, _ in fused]}).fetchall()}
+    values = {"as_of": ctx.as_of, "ids": [chunk_id for chunk_id, _ in fused]}
+    rows = {row[0]: row for row in ctx.conn.execute(statement, values).fetchall()}
+    visible = [(chunk_id, score) for chunk_id, score in fused if chunk_id in rows]
     return [
         Candidate(*rows[chunk_id][:7], fused_score=score, fused_rank=rank,
                   dense_rank=dense.get(chunk_id), keyword_rank=keyword.get(chunk_id),
                   parent_id=rows[chunk_id][7], token_count=rows[chunk_id][8])
-        for rank, (chunk_id, score) in enumerate(fused, start=1)
+        for rank, (chunk_id, score) in enumerate(visible, start=1)
     ]

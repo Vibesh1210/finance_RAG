@@ -190,6 +190,12 @@ def test_bad_citations_fail_and_are_named(text, named):
         ("US$500 million", "sales of $500 million"),
         ("1,250 million", "Repaid notes 1,250 million"),
         ("H100", "The H100 chip"),
+        ("nine hundred billion dollars", "a loss of nine hundred billion dollars"),
+        ("$900 billion", "a loss of nine hundred billion dollars"),
+        ("36%", "thirty-six percent of sales"),
+        ("one of the largest of our three segments", "no figure at all"),
+        ("the first time, by a third party", "no figure at all"),
+        ("⅓", "about ⅓ of sales"),
     ],
 )
 def test_numbers_that_pass(number, source):
@@ -234,6 +240,13 @@ def test_numbers_that_pass(number, source):
         ("in notes 1,250 million", "nothing"),
         ("Note 12 billion", "nothing"),
         ("4\u200b7", "between 4 and 7"),
+        # numbers in words and in other characters
+        ("nine hundred billion dollars", "9 and 900 and 900 million"),
+        ("$five hundred billion", "nothing"),
+        ("fifty percent", "It has 50 stores"),
+        ("forty-seven stores", "nothing"),
+        ("9 hundred billion", "9 suppliers"),
+        ("¾", "3 of 4"), ("⑨", "nothing"), ("⅓", "1 of 3"), ("五百亿", "nothing"),
     ],
 )
 def test_numbers_that_fail(number, source):
@@ -379,6 +392,14 @@ def test_neither_block_of_the_groundedness_prompt_can_be_closed_from_inside():
 
 
 # ---- the whole lane ----
+
+
+def test_an_amount_in_words_never_reaches_the_user():
+    """The reviewer's sentence: it came back `answered`."""
+    lie = "Apple lost nine hundred billion dollars to suppliers [p1]."
+    result = _lane(_ctx([lie, lie]))
+    assert (result.status, result.reason) == ("abstained", "check_failed: number")
+    assert "nine hundred" not in result.text
 
 
 def _lane(ctx):

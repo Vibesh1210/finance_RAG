@@ -45,6 +45,28 @@ def test_anything_but_one_object_is_refused(reply):
         parse_action(reply)
 
 
+@pytest.mark.parametrize("bad", ["a\x00b", "a\ud800b", "a\x1bb"])
+def test_characters_that_cannot_be_stored_are_refused_everywhere(bad):
+    search = {"action": "search_filings", "query": "margin", "companies": ["AAPL"]}
+    for reply in (LOOKUP | {"company": bad}, search | {"query": bad}, search | {"companies": [bad]},
+                  FINISH | {"answer": bad}, {"action": "clarify", "question": bad},
+                  LOOKUP | {bad: 1}, {"action": bad}):
+        with pytest.raises(ActionError, match="control character") as error:
+            parse_action(json.dumps(reply))
+        assert str(error.value).isascii()  # the message goes into the trace
+
+
+def test_line_breaks_and_whole_character_pairs_are_ordinary_text():
+    answer = "Revenue:\n\t$1 billion [r1] \N{GRINNING FACE}"
+    assert parse_action(json.dumps(FINISH | {"answer": answer})).arguments["answer"] == answer
+
+
+@pytest.mark.parametrize("depth", [500, 100_000])
+def test_a_deeply_nested_reply_is_a_bad_action(depth):
+    with pytest.raises(ActionError):
+        parse_action('{"action": "finish", "answer": ' + "[" * depth + "]" * depth + "}")
+
+
 @pytest.mark.parametrize("name", ["as_of", "as_of_date", "date", "knowledge_date"])
 def test_the_llm_cannot_set_the_date(name):
     with pytest.raises(ActionError, match=f"{name} is not accepted: the date is fixed"):

@@ -85,11 +85,16 @@ def run_graph(ctx: QuestionContext) -> LaneResult:
 
 def _visible_links(ctx: QuestionContext) -> tuple[list[Link], dict[int, str]]:
     """Every link public on the as-of date, only the newest filing's for each statement. The
-    graph is small, so it is read whole and followed here rather than in recursive SQL."""
+    graph is small, so it is read whole and followed here rather than in recursive SQL.
+
+    A node keeps the spelling of whichever filing was read first, and that may be one from after
+    the as-of date ("Kubota plc" instead of "Kubota Corp."). So an outside company is shown
+    under the stored name only if a visible quote has it, and otherwise as the newest visible
+    quote writes it. The names of our own companies are ours, not a filing's."""
     rows = ctx.conn.execute(
         "SELECT DISTINCT ON (l.source_node, l.relation, l.target_node)"
         " l.link_id, l.source_node, l.relation, l.target_node, l.quote, l.accession, l.section,"
-        " d.form, l.knowledge_time::date, s.name, t.name"
+        " d.form, l.knowledge_time::date, s.name, t.name, s.company_id"
         " FROM graph_links l JOIN documents d USING (accession)"
         " JOIN graph_nodes s ON s.node_id = l.source_node"
         " JOIN graph_nodes t ON t.node_id = l.target_node"
@@ -98,7 +103,20 @@ def _visible_links(ctx: QuestionContext) -> tuple[list[Link], dict[int, str]]:
         (ctx.as_of,)).fetchall()
     links = [Link(*row[:9]) for row in rows]
     names = {row[1]: row[9] for row in rows} | {row[3]: row[10] for row in rows}
+    for node in {row[1] for row in rows if row[11] is None}:
+        quotes = [link.quote for link in sorted(links, key=lambda x: x.filed, reverse=True)
+                  if link.source == node]
+        if not any(names[node] in quote for quote in quotes):
+            names[node] = _as_written(names[node], quotes) or names[node]
     return links, names
+
+
+def _as_written(name: str, quotes: list[str]) -> str | None:
+    for quote in quotes:
+        quote_tokens = tokens(quote)
+        if span := find_name(name, quote_tokens):
+            return quote[quote_tokens[span[0]].start:quote_tokens[span[1] - 1].end]
+    return None
 
 
 # ---- reading the question ----
@@ -106,6 +124,7 @@ def _visible_links(ctx: QuestionContext) -> tuple[list[Link], dict[int, str]]:
 
 def _read_question(ctx: QuestionContext, names: dict[int, str], companies: dict) -> Question:
     """Our companies come from the router; outside ones are recognised if the graph has them."""
+    # no as-of condition needed: only the node IDs of our own companies, no text of any filing
     node_of = {row[0]: row[1] for row in ctx.conn.execute(
         "SELECT company_id, node_id FROM graph_nodes WHERE company_id IS NOT NULL").fetchall()}
     known = {node: [name] for node, name in names.items()}

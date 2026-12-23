@@ -157,12 +157,14 @@ def retrieve(
         row[0]: row
         for row in conn.execute(
             "SELECT chunk_id, accession, company_id, doc_type, section, knowledge_time, text"
-            " FROM chunks WHERE chunk_id = ANY(%s)",
-            [ids],
+            " FROM chunks WHERE knowledge_time <= %s AND chunk_id = ANY(%s)",
+            [as_of, ids],
         ).fetchall()
     }
     hits = []
     for cid, score in fused:
+        if cid not in meta:  # not public on the date: never returned, whoever passed the ID
+            continue
         m = meta[cid]
         hits.append(
             Hit(

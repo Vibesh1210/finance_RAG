@@ -172,7 +172,7 @@ def _read_reply(text: str) -> list | None:
     start, end = text.find("{"), text.rfind("}")
     try:
         data = json.loads(text[start:end + 1])
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: nested too deeply
         return None
     links = data.get("links") if isinstance(data, dict) else None
     return links if isinstance(links, list) else None

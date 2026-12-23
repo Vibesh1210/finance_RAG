@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 
 from us_rag.agent.types import Action, ActionError
 
@@ -61,7 +62,8 @@ def parse_action(text: str) -> Action:
     reasoning there, and it is marked, so nothing has to be guessed.
     Refused: anything else, an unknown action, a missing or extra argument (so an invented
     "as_of" is refused by name), a wrong type, an operation outside OPERATIONS, or calculate
-    inputs that are not exactly two result IDs (r1, r2, ...). A reply is never repaired by
+    inputs that are not exactly two result IDs (r1, r2, ...), or a control character or lone
+    surrogate anywhere (the database and the trace cannot store them). A reply is never repaired by
     guessing. In particular, prose around the object is refused: a reply that quotes a filing
     could contain an object the LLM did not mean as its action.
     """
@@ -81,6 +83,9 @@ def parse_action(text: str) -> Action:
                           "after it") from None
     if not isinstance(reply, dict):
         raise ActionError("the reply must be one JSON object, not a list or a single value")
+    if _has_unusable_character(reply):
+        raise ActionError("the reply contains a control character or half of a character pair "
+                          "(such as \\u0000 or \\ud800); use ordinary text only")
 
     name = reply.pop("action", None)
     if not isinstance(name, str) or name not in ACTIONS:
@@ -96,6 +101,21 @@ def _object(pairs: list[tuple[str, object]]) -> dict:
     if len(found) != len(pairs):
         raise ActionError("the JSON object uses the same key twice")
     return found
+
+
+def _has_unusable_character(value: object) -> bool:
+    """In any text of the reply, names included. Line breaks and tabs are ordinary text."""
+    waiting = [value]  # a list and not recursion: a reply may be nested deeply
+    while waiting:
+        item = waiting.pop()
+        if isinstance(item, str):
+            if any(unicodedata.category(c) in ("Cc", "Cs") and c not in "\n\r\t" for c in item):
+                return True
+        elif isinstance(item, dict):
+            waiting += [*item, *item.values()]
+        elif isinstance(item, list):
+            waiting += item
+    return False
 
 
 def _no_constant(value: str) -> None:
