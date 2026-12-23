@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 23 December 2026, 22:27 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 23 December 2026, 22:29 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -115,3 +115,26 @@ Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, 
 - Slowest stages: search 0.06 s (p50), 0.07 s (p95); context 0.00 s (p50), 0.03 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
 - Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
 - Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
+
+## Hand-written questions about exact numbers (golden_numbers)
+
+### Whole answers
+
+**PROVISIONAL: these scores use draft answer keys.**
+
+| Configuration | Questions | Exact number | Answered when it should | Asked when it should | Right lane | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
+|---|---|---|---|---|---|---|---|---|---|---|
+| today (provisional) | 20 | 0.94 (n=18) | 1.00 (n=18) | 1.00 (n=2) | 1.00 (n=20) | 0 (n=20) | 0.00 s (p50), 0.01 s (p95) | – (baseline) | 2026-12-23 22:29 | 8aad966 |
+| passages_only (provisional) | 20 | 0.94 (n=18) | 1.00 (n=18) | 1.00 (n=2) | 1.00 (n=20) | 0 (n=20) | 0.00 s (p50), 0.00 s (p95) | Outcome as expected: 0 won, 0 lost, 20 tied: no difference | 2026-12-23 22:29 | 8aad966 |
+
+Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, with_multi_query, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, with_groundedness, with_model_router, with_agent, with_graph.
+
+**today** (run `20261223T222928Z_today_golden_numbers`)
+
+- Exact number by kind of question: direct_metric 1.00 (n=12); fiscal_trap 0.83 (n=6)
+
+**passages_only** (run `20261223T222928Z_passages_only_golden_numbers`)
+
+- Against `today` (run `20261223T222928Z_today_golden_numbers`):
+  - Outcome as expected: 0 won, 0 lost, 20 tied: no difference
+- Exact number by kind of question: direct_metric 1.00 (n=12); fiscal_trap 0.83 (n=6)
