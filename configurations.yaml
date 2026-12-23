@@ -1,0 +1,94 @@
+# Configurations: WHICH version of each stage runs. (WHERE things are: .env.dev)
+#
+# Each entry below `today` changes exactly ONE thing from its `based_on` parent, so a
+# difference in the results table has one possible cause. A test enforces this.
+# Allowed names: us_rag/configurations.py. Meaning of each: docs/implementation/current/R1_lld.md §5.
+# Once the rows are measured, add combined configurations here (HLD §12.5).
+
+today:                       # reproduces the behaviour before R1; every switch off
+  router: rules              # rules | model
+  rewrite: off               # off | multi_query | hyde | decompose
+  search:
+    meaning: on              # on | off
+    keyword: all_words       # off | all_words | any_words | learned_sparse
+  rerank: off                # off | cross_encoder
+  context: top_results       # top_results | parent_expansion | dedup
+  generate: written          # written (falls back to passages without an LLM) | passages
+  check: standard            # standard | with_groundedness
+  chunk_set: standard        # standard | small | parent_child
+  agent: off                 # on | off (also needs AGENT_ENABLED=true and an LLM)
+  graph: off                 # on | off
+  limits:
+    leg_k: 50                # results from each search before fusion
+    search_top_k: 20         # chunks kept after fusion
+    passages_k: 8            # chunks that go forward to the context stage
+
+# --- search ---
+meaning_only:                # results row 1: plain RAG
+  based_on: today
+  search: {keyword: off}
+
+keyword_any_words:           # results row 3
+  based_on: today
+  search: {keyword: any_words}
+
+keyword_learned_sparse:      # results row 4
+  based_on: today
+  search: {keyword: learned_sparse}
+
+# --- rerank ---
+with_rerank:                 # results row 5
+  based_on: today
+  rerank: cross_encoder
+
+# --- rewrite ---
+with_multi_query:            # results row 6
+  based_on: today
+  rewrite: multi_query
+
+with_hyde:                   # results row 7
+  based_on: today
+  rewrite: hyde
+
+with_decompose:              # comparison questions only
+  based_on: today
+  rewrite: decompose
+
+# --- chunks and context ---
+small_chunks:                # results row 8
+  based_on: today
+  chunk_set: small
+
+child_chunks:                # step between: search the children, read the children
+  based_on: today
+  chunk_set: parent_child
+
+parent_child:                # results row 9: search the children, read the parents
+  based_on: child_chunks
+  context: parent_expansion
+
+with_dedup:
+  based_on: today
+  context: dedup
+
+# --- answer and check ---
+passages_only:               # the no-LLM mode, chosen on purpose
+  based_on: today
+  generate: passages
+
+with_groundedness:
+  based_on: today
+  check: with_groundedness
+
+# --- routing and other lanes ---
+with_model_router:           # results row 11
+  based_on: today
+  router: model
+
+with_agent:                  # results row 10
+  based_on: today
+  agent: on
+
+with_graph:
+  based_on: today
+  graph: on

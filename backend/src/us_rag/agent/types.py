@@ -1,0 +1,73 @@
+"""Shared data of the agent lane, and the numbered list of results. Complete."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date
+from decimal import Decimal
+
+from us_rag.query.stages.types import Passage
+
+
+class ActionError(ValueError):
+    """The LLM's reply is not a usable action. The message goes back to the LLM."""
+
+
+class ToolError(ValueError):
+    """A tool could not give a result (no data, unknown company, wrong inputs). The message
+    goes back to the LLM and is recorded; it never ends the question by itself."""
+
+
+@dataclass(frozen=True)
+class Action:
+    name: str
+    arguments: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NumberResult:
+    """One exact value from a tool. `result_id` is given by ResultList.add_number."""
+
+    label: str        # "AAPL revenue FY2025"
+    value: Decimal    # base units: dollars, dollars per share, or a plain ratio (0.4691)
+    unit: str         # USD | USD/shares | ratio
+    citations: tuple[str, ...]  # "[accession · period · as-of date]"; a calculation has all inputs'
+    ticker: str | None = None
+    metric: str | None = None
+    period: str | None = None         # FY2025 | Q3 FY2025
+    period_end: date | None = None
+    computation: str | None = None    # the formula with its inputs, for calculations
+    caveat: str | None = None
+    result_id: str = ""
+
+
+class ResultList:
+    """Everything the tools returned for one question: r1, r2, ... are numbers and p1, p2, ...
+    are passages. IDs are never reused, so a citation always means one thing."""
+
+    def __init__(self) -> None:
+        self.numbers: dict[str, NumberResult] = {}
+        self.passages: dict[str, Passage] = {}
+
+    def add_number(self, result: NumberResult) -> NumberResult:
+        result = replace(result, result_id=f"r{len(self.numbers) + 1}")
+        self.numbers[result.result_id] = result
+        return result
+
+    def add_passages(self, passages: Sequence[Passage]) -> list[Passage]:
+        """New labels, because every search starts again at p1. A passage found before keeps
+        its first label."""
+        known = {p.chunk_ids: p for p in self.passages.values()}
+        added = []
+        for passage in passages:
+            if passage.chunk_ids not in known:
+                passage = replace(passage, passage_id=f"p{len(self.passages) + 1}")
+                self.passages[passage.passage_id] = known[passage.chunk_ids] = passage
+            added.append(known[passage.chunk_ids])
+        return added
+
+    def number(self, result_id: str) -> NumberResult:
+        if result_id not in self.numbers:
+            raise ToolError(f"there is no number result {result_id!r}")
+        return self.numbers[result_id]

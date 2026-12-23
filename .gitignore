@@ -1,8 +1,15 @@
 # local env & secrets — never committed
 .env
+.env.dev
 
 # raw fetched artifacts (registered in DB, not in git)
 blobs/
+
+# local records: question traces, database dumps, per-run evaluation folders
+# (evaluation_results/results.jsonl, the results table itself, IS committed)
+traces/
+backups/
+evaluation_results/runs/
 
 # python
 .venv/

@@ -23,6 +23,8 @@ from datetime import date, datetime
 
 import psycopg
 
+from us_rag.models.in_process_embedder import load_sentence_transformer
+
 RRF_K = 60          # reciprocal-rank-fusion constant (design §6.1)
 LEG_K = 50          # each leg returns its top-50 before fusion
 DEFAULT_TOP_K = 20  # fused output size handed to generation
@@ -46,20 +48,13 @@ class Hit:
 
 # ---- query embedding (bge-m3, loaded once, CPU-safe — mirrors ingest defaults) ----
 
-_model = None
-
-
 def _embedder():
     """Lazily load bge-m3 once and reuse it. Same CPU-safe defaults as the ingestion
-    backfill (ADR-0011) so query and corpus vectors come from one config."""
-    global _model
-    if _model is None:
-        from sentence_transformers import SentenceTransformer  # heavy import, on purpose
-
-        device = os.environ.get("US_RAG_EMBED_DEVICE", "cpu")
-        _model = SentenceTransformer("BAAI/bge-m3", device=device)
-        _model.max_seq_length = int(os.environ.get("US_RAG_EMBED_MAXLEN", "2048"))
-    return _model
+    backfill (ADR-0011) so query and corpus vectors come from one config. The loaded model is
+    shared with the gateway's in-process embedder: two copies do not fit in 8 GB."""
+    return load_sentence_transformer(
+        "BAAI/bge-m3", os.environ.get("US_RAG_EMBED_DEVICE", "cpu"),
+        int(os.environ.get("US_RAG_EMBED_MAXLEN", "2048")))
 
 
 def embed_query(text: str) -> list[float]:

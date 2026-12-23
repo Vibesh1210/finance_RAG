@@ -15,7 +15,9 @@ from dataclasses import dataclass, field
 
 import psycopg
 
-ROUTES = {"metric", "narrative", "graph", "unanswerable", "clarify", "hybrid"}
+from us_rag.query.stages.types import QuestionContext
+
+ROUTES = {"metric", "narrative", "graph", "unanswerable", "clarify", "hybrid", "agent"}
 
 # companies outside the 10-name universe that show up in questions -> out of coverage
 OUT_OF_UNIVERSE = {
@@ -70,9 +72,25 @@ def _has_period(q: str) -> bool:
     return bool(re.search(r"fy ?20\d\d|fiscal ?20\d\d|q[1-4]\b|\b20\d\d\b", q))
 
 
-def classify(question: str, tickers: list[str]) -> RouteDecision:
+def multi_step_reason(question: str, tickers: list[str]) -> str | None:
+    """STUB (engineer F). Why this question needs several steps, or None if it does not.
+
+    Several steps (HLD §8.2): "why" or "what drove" with a metric; a calculation (growth,
+    change, "how fast", CAGR, difference, ratio, "how much more"); a comparison in words of two
+    or more companies ("how do X and Y each describe ..."). NOT several steps: one metric, one
+    period, any number of companies ("Compare Apple's and Microsoft's total revenue for fiscal
+    year 2025"), and a plain question about what one company said.
+    """
+    raise NotImplementedError("engineer F: multi_step_reason")
+
+
+def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> RouteDecision:
     """Pure routing decision given the question text and the resolved in-universe tickers
-    (separated from DB entity-scanning so the routing rules are unit-testable)."""
+    (separated from DB entity-scanning so the routing rules are unit-testable).
+
+    `multi_step=True` (configurations with the agent on) adds the route `agent`: tested right
+    after the out-of-scope rules, and used instead of `hybrid`. The default is unchanged from
+    M0, because gate 5 checks those routes."""
     q = question.lower()
 
     # ---- 1. unanswerable classes (specific, high confidence) ----
@@ -89,6 +107,10 @@ def classify(question: str, tickers: list[str]) -> RouteDecision:
         if tickers:  # comparing an in-universe company against one we don't cover
             return RouteDecision("clarify", 0.8, tickers, f"{out[0].title()} is out of coverage; can address the covered leg only")
         return RouteDecision("unanswerable", 0.9, tickers, f"{out[0].title()} is outside the 10-company universe")
+
+    # ---- 1b. several steps → agent (before the ambiguity rules, HLD §8.2) ----
+    if multi_step and (why := multi_step_reason(question, tickers)):
+        return RouteDecision("agent", 0.8, tickers, why)
 
     narrative_intent = bool(re.search(_NARRATIVE, q))
     metric_intent = bool(re.search(_METRIC, q))
@@ -124,9 +146,34 @@ def classify(question: str, tickers: list[str]) -> RouteDecision:
         return RouteDecision("metric", 0.85, tickers, "quantitative → exact-numbers SQL path")
 
     # ---- 7. default ----
+    if multi_step:
+        return RouteDecision("agent", 0.5, tickers, "no rule matched → agent")
     return RouteDecision("hybrid", 0.5, tickers, "unclear → hybrid (both legs), reconcile at generation")
 
 
 def route(conn: psycopg.Connection, question: str) -> RouteDecision:
     """Resolve entities deterministically, then classify (design §6.0 — resolution first)."""
     return classify(question, scan_entities(conn, question))
+
+
+# ---- R1: router versions, chosen by the configuration (R1_lld.md §11) ----
+
+
+def rules(ctx: QuestionContext) -> RouteDecision:
+    """The ordered rules above."""
+    return classify(ctx.question, scan_entities(ctx.conn, ctx.question),
+                    multi_step=ctx.configuration.agent)
+
+
+def model(ctx: QuestionContext) -> RouteDecision:
+    """STUB (engineer F). The LLM names the lane; companies still come from scan_entities.
+
+    run_prompt(ctx.require_llm(), ctx.trace, "route", json_mode=True, question=..., companies=
+    all ten "Name (TICKER)", found=tickers). A reply that is not valid JSON, or names a route
+    outside the prompt's list, raises ModelBadReply: ask() then falls back to `rules`, or stops
+    in strict mode. With the agent off, a reply of `agent` becomes `hybrid`.
+    """
+    raise NotImplementedError("engineer F: router model")
+
+
+VERSIONS = {"rules": rules, "model": model}

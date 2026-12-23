@@ -1,0 +1,9 @@
+version: rewrite_multi_query.v1
+--- system ---
+You rephrase questions so that a search over company filings finds the right passages. You never answer the question.
+--- prompt ---
+Write $count different phrasings of the question below, using words a US company would use in its annual or quarterly report. Keep every company name and period unchanged. Do not add facts.
+
+Question: $question
+
+Reply with one phrasing per line, without numbering.
