@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 23 December 2026, 22:30 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 23 December 2026, 22:31 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -153,3 +153,27 @@ Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_spar
 - Against `today` (run `20261223T222928Z_today_golden_numbers`):
   - Outcome as expected: 0 won, 0 lost, 20 tied: no difference
 - Exact number by kind of question: direct_metric 1.00 (n=12); fiscal_trap 0.83 (n=6)
+
+## Hand-written questions about suppliers and competitors (relationships)
+
+### Whole answers
+
+**PROVISIONAL: these scores use draft answer keys.**
+
+| Configuration | Questions | Answered when it should | Right lane | Drafts rejected | Expected companies named | Look-ahead leaks | Time per question | Tokens in / out | Cost (USD) | Compared with its parent | Date (UTC) | Code |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today (provisional) | 4 | 1.00 (n=4) | 0.00 (n=4) | 0.00 (n=4) | 0.50 (n=4) | 0 (n=4) | 1.94 s (p50), 3.28 s (p95) | 21,658 / 445 | not known | – (baseline) | 2026-12-23 22:31 | a9e9729 |
+| with_graph (provisional) | 4 | 1.00 (n=4) | 1.00 (n=4) | – | 1.00 (n=4) | 0 (n=4) | 0.01 s (p50), 0.15 s (p95) | 0 / 0 | 0.0000 | Outcome as expected: 0 won, 0 lost, 4 tied: no difference | 2026-12-23 22:31 | a9e9729 |
+
+Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, with_multi_query, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, passages_only, with_groundedness, with_model_router, with_agent.
+
+**today** (run `20261223T223029Z_today_relationships`)
+
+- Slowest stages: generate 1.32 s (p50), 2.73 s (p95); search 0.49 s (p50), 0.98 s (p95); check 0.01 s (p50), 0.04 s (p95)
+- Note: cost not known: set LLM_PRICE_PROMPT_PER_MILLION and LLM_PRICE_COMPLETION_PER_MILLION
+
+**with_graph** (run `20261223T223029Z_with_graph_relationships`)
+
+- Against `today` (run `20261223T223029Z_today_relationships`):
+  - Outcome as expected: 0 won, 0 lost, 4 tied: no difference
+- Slowest stages: graph 0.01 s (p50), 0.13 s (p95)
