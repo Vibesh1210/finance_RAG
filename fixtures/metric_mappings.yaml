@@ -17,11 +17,19 @@
 
 # ---- flow metrics (income statement) ----
 - {metric_key: net_income, us_gaap_tag: NetIncomeLoss, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
+# CAT reports no NetIncomeLoss. In every loaded filing ProfitLoss less the noncontrolling
+# interest equals this tag (FY2025: 8,882 + 2 = 8,884 million, 0000018230-26-000008).
+- {metric_key: net_income, company: CAT, us_gaap_tag: NetIncomeLossAvailableToCommonStockholdersBasic, unit: USD, comparable: true, provenance: "CAT profit attributable to common stockholders", verified_by: "r1-auto; [HUMAN] pending"}
 - {metric_key: diluted_eps, us_gaap_tag: EarningsPerShareDiluted, unit: USD/shares, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: operating_income, us_gaap_tag: OperatingIncomeLoss, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: gross_profit, us_gaap_tag: GrossProfit, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: gross_profit, company: JPM, us_gaap_tag: null, unit: USD, comparable: false, provenance: "banks have no gross profit — abstain, never compute", verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: cost_of_revenue, us_gaap_tag: CostOfGoodsAndServicesSold, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
+# These three put the income-statement line under CostOfRevenue. CAT also reports the default
+# tag, for a small part of its costs: FY2025 49 million against 44,752 million.
+- {metric_key: cost_of_revenue, company: CAT, us_gaap_tag: CostOfRevenue, unit: USD, comparable: true, provenance: "us-gaap:CostOfRevenue (0000018230-26-000008)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: cost_of_revenue, company: WMT, us_gaap_tag: CostOfRevenue, unit: USD, comparable: true, provenance: "us-gaap:CostOfRevenue (0000104169-25-000021)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: cost_of_revenue, company: NVDA, us_gaap_tag: CostOfRevenue, unit: USD, comparable: true, provenance: "us-gaap:CostOfRevenue (0001045810-25-000023)", verified_by: "r1-auto; [HUMAN] pending"}
 - {metric_key: cost_of_revenue, company: JPM, us_gaap_tag: null, unit: USD, comparable: false, provenance: "banks have no cost of revenue — abstain", verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: operating_cash_flow, us_gaap_tag: NetCashProvidedByUsedInOperatingActivities, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: capital_expenditure, us_gaap_tag: PaymentsToAcquirePropertyPlantAndEquipment, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}

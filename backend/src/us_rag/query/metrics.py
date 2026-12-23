@@ -73,7 +73,8 @@ def resolve_mapping(
     return pick_mapping(rows, as_of)
 
 
-def seed_metric_mappings(conn: psycopg.Connection, path: Path | None = None) -> int:
+def seed_metric_mappings(conn: psycopg.Connection, path: Path | None = None, *,
+                         commit: bool = True) -> int:
     """Load the reviewed registry from YAML. Idempotent replace-all — this is config,
     not append-only facts (so DELETE is fine; the append-only rule guards `facts` only)."""
     import yaml
@@ -89,7 +90,8 @@ def seed_metric_mappings(conn: psycopg.Connection, path: Path | None = None) -> 
              e.get("comparable", True), e.get("provenance"), e.get("verified_by"),
              e.get("valid_from")),
         )
-    conn.commit()
+    if commit:
+        conn.commit()
     return len(entries)
 
 

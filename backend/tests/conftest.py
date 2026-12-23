@@ -13,15 +13,10 @@ from datetime import datetime, timezone
 import psycopg
 import pytest
 from psycopg import sql
+from throwaway_db import throwaway_database
 
-from us_rag.db import database_url
 from us_rag.models.stand_in import StandInEmbedder
 from us_rag.store.chunksets import load_chunk_set, vector_literal
-from us_rag.store.migrate import migrate
-from us_rag.store.seed import seed_fiscal_calendars, seed_security_master
-
-TEST_DB = f"usrag_test_{os.getpid()}"
-_SETUP_LOCK = 7_037_001  # migrations touch roles, which all databases share: one at a time
 
 # A test that forgets to pass stand-in models must not reach a real one through .env.dev.
 os.environ.update(LLM_PROVIDER="none", RERANK_PROVIDER="none", AGENT_ENABLED="false")
@@ -29,18 +24,8 @@ os.environ.update(LLM_PROVIDER="none", RERANK_PROVIDER="none", AGENT_ENABLED="fa
 
 @pytest.fixture(scope="session")
 def db_url():
-    base = database_url()
-    url = base.rsplit("/", 1)[0] + f"/{TEST_DB}"
-    with psycopg.connect(base, autocommit=True) as admin:
-        admin.execute("SELECT pg_advisory_lock(%s)", (_SETUP_LOCK,))
-        admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
-        admin.execute(f"CREATE DATABASE {TEST_DB}")
-        migrate(url)
-        seed_security_master(url)
-        seed_fiscal_calendars(url)
-    yield url
-    with psycopg.connect(base, autocommit=True) as admin:
-        admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
+    with throwaway_database("usrag_test") as url:
+        yield url
 
 
 @pytest.fixture

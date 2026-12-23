@@ -14,7 +14,7 @@ from us_rag.models.base import (
     ModelTimeout,
     ModelUnavailable,
 )
-from us_rag.models.http_embedder import redact
+from us_rag.models.model_server import redact
 from us_rag.tokens import estimate_tokens
 
 _ADDRESS = "Gemini API"

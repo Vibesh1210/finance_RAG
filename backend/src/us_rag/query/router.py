@@ -18,7 +18,12 @@ import psycopg
 
 from us_rag.models.base import ModelBadReply
 from us_rag.prompts import run_prompt
-from us_rag.query.numbers import BARE_YEAR, QUARTER_YEAR, calculation_requested
+from us_rag.query.numbers import (
+    BARE_YEAR,
+    QUARTER_YEAR,
+    calculation_requested,
+    segment_qualifier,
+)
 from us_rag.query.stages.types import QuestionContext
 
 ROUTES = {"metric", "narrative", "graph", "unanswerable", "clarify", "hybrid", "agent"}
@@ -44,6 +49,23 @@ _WHY = r"\bwhy\b|\bhow come\b|\bwhat (?:drove|caused|explain(?:s|ed)|(?:is|was) 
 _SAID = r"\b(?:say|says|said|disclos\w*|discuss\w*|describ\w*|mention\w*|explain\w*|comment\w*|risks?|outlook|strategy)\b"
 _WHAT_WAS_SAID = rf"\b(?:what|how) (?:did|does|do|has|have)\b.*{_SAID}|\brisks?\b|\bcommentary\b"
 _SIDE_BY_SIDE = r"\bcompar\w*|\bdiffer\w*|\bversus\b|\bvs\b|\beach\b|\bboth\b"
+
+
+# who is a supplier, customer or competitor of whom: the shapes graph/answer.py can read
+_PARTNER = r"(?:competitors?|rivals?|suppliers?|vendors?|customers?|clients?)"
+_LINK = "|".join((
+    rf"^(?:who|what|which|list|name)\b.*(?:['’]s|s['’])(?: \w+){{0,2}} {_PARTNER}\W*$",  # X's suppliers
+    rf"^(?:who|what|which|list|name)\b.*\bthe (?:\w+ ){{0,2}}{_PARTNER} of\b",
+    rf"^(?:which|what) {_PARTNER} (?:do|does|did|is|are)\b.*\b(?:name[sd]?|list(?:s|ed)?|mention(?:s|ed)?"
+    r"|cite[sd]?|identif(?:y|ies|ied)|share|have|common)\b",
+    rf"^(?:which|what) (?:of (?:our|the) )?(?:\w+ )?(?:companies|firms)\b.*\b(?:{_PARTNER}|competes?"
+    r" with|supply|supplies)\b",
+    r"^who (?:do|does|did) .*\b(?:compete with|supply|sell to|buy from)\b",
+    r"^who (?:competes? with|supply|supplies)\b",
+    rf"^(?:is|are) .*\ban? (?:\w+ )?{_PARTNER} (?:of|to)\b",
+    r"\brelationship between .* and\b",
+))
+_FIGURES = r"\bhow (?:much|many)\b|concentrat|percent|%"
 
 
 @dataclass
@@ -108,13 +130,26 @@ def multi_step_reason(question: str, tickers: list[str]) -> str | None:
     return None
 
 
-def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> RouteDecision:
+def _asks_for_links(question: str, tickers: list[str]) -> bool:
+    """Who supplies, buys from or competes with a company that is named. An outside company is
+    known only by its capital letter; the graph lane says so when it has never heard of it."""
+    q = question.lower().strip()
+    return (re.search(_LINK, q) is not None
+            and not re.search(rf"{_NARRATIVE}|{_ANY_METRIC}|{_FIGURES}", q)
+            and (bool(tickers) or re.search(r"\s[A-Z]", question) is not None))
+
+
+def classify(question: str, tickers: list[str], *, multi_step: bool = False,
+             links: bool = False) -> RouteDecision:
     """Pure routing decision given the question text and the resolved in-universe tickers
     (separated from DB entity-scanning so the routing rules are unit-testable).
 
     `multi_step=True` (configurations with the agent on) adds the route `agent`: tested right
     after the out-of-scope rules, and used instead of `hybrid`. The default is unchanged from
-    M0, because gate 5 checks those routes."""
+    M0, because gate 5 checks those routes.
+
+    `links=True` (configurations with the graph on) sends more relationship questions to `graph`.
+    It comes before the rule on companies outside the ten, because the graph knows those too."""
     q = question.lower()
 
     # ---- 1. unanswerable classes (specific, high confidence) ----
@@ -126,6 +161,8 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> 
         return RouteDecision("unanswerable", 0.9, tickers, "earnings-call transcripts are not held here")
     if re.search(rf"\bin ({'|'.join(COUNTRIES)})\b", q) and re.search(_METRIC, q):
         return RouteDecision("unanswerable", 0.85, tickers, "figures by country are not covered")
+    if links and _asks_for_links(question, tickers):
+        return RouteDecision("graph", 0.8, tickers, "asks who is a supplier, customer or competitor")
     out = [w for w in OUT_OF_UNIVERSE if re.search(rf"\b{re.escape(w)}\b", q)]
     if out:
         if tickers:  # comparing an in-universe company against one we don't cover
@@ -162,6 +199,8 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> 
     # ---- 5. segment & point-in-time preliminary → narrative path for M0 (ADR-0013) ----
     if re.search(_SEGMENT, q):
         return RouteDecision("narrative", 0.7, tickers, "segment question → narrative path for M0 (#13)")
+    if metric_intent and tickers and (qualifier := segment_qualifier(question)):
+        return RouteDecision("narrative", 0.7, tickers, _segment_reason(qualifier))
     if re.search(r"as of|had .*(reported|announced)|announced", q):
         return RouteDecision("narrative", 0.7, tickers, "point-in-time preliminary → press-release retrieval")
 
@@ -175,6 +214,10 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False) -> 
     return RouteDecision("hybrid", 0.5, tickers, "unclear → hybrid (both legs), reconcile at generation")
 
 
+def _segment_reason(qualifier: str) -> str:
+    return f"a figure for one product or segment ({qualifier}), not the company's total"
+
+
 def route(conn: psycopg.Connection, question: str) -> RouteDecision:
     """Resolve entities deterministically, then classify (design §6.0 — resolution first)."""
     return classify(question, scan_entities(conn, question))
@@ -186,7 +229,7 @@ def route(conn: psycopg.Connection, question: str) -> RouteDecision:
 def rules(ctx: QuestionContext) -> RouteDecision:
     """The ordered rules above."""
     return classify(ctx.question, scan_entities(ctx.conn, ctx.question),
-                    multi_step=ctx.configuration.agent)
+                    multi_step=ctx.configuration.agent, links=ctx.configuration.graph)
 
 
 def model(ctx: QuestionContext) -> RouteDecision:
@@ -206,6 +249,8 @@ def model(ctx: QuestionContext) -> RouteDecision:
     route, confidence, reason = _read_reply(llm.name, reply.text)
     if route == "agent" and not ctx.configuration.agent:
         route = "hybrid"
+    if route == "metric" and (qualifier := segment_qualifier(ctx.question)):
+        route, reason = "narrative", _segment_reason(qualifier)  # as the rules do
     return RouteDecision(route, confidence, tickers, reason)
 
 

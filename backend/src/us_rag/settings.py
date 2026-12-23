@@ -53,6 +53,10 @@ class Settings:
     llm_api_key: str | None = field(default=None, repr=False)
     llm_timeout: float = 120.0
     llm_max_output_tokens: int = 1024
+    # USD per million tokens, for the cost of a run; None = not known (eval/runner.py reads the
+    # same two names from the environment, they are here to be checked at start-up)
+    llm_price_prompt: float | None = None
+    llm_price_completion: float | None = None
     # judge (grades answers; always Gemini)
     judge_model: str = DEFAULT_GEMINI_MODEL
     gemini_api_key: str | None = field(default=None, repr=False)
@@ -85,6 +89,9 @@ class Settings:
             if value <= 0:
                 raise SettingsError(f"{name}={raw!r} must be greater than zero")
             return value
+
+        def price(name: str) -> float | None:
+            return 0.0 if text(name) in ("0", "0.0") else number(name, None, float)
 
         def flag(name: str, default: bool) -> bool:
             raw = (text(name) or "").lower()
@@ -135,6 +142,8 @@ class Settings:
             llm_api_key=text("LLM_API_KEY"),
             llm_timeout=number("LLM_TIMEOUT_SECONDS", shared_timeout or cls.llm_timeout, float),
             llm_max_output_tokens=number("LLM_MAX_OUTPUT_TOKENS", cls.llm_max_output_tokens),
+            llm_price_prompt=price("LLM_PRICE_PROMPT_PER_MILLION"),
+            llm_price_completion=price("LLM_PRICE_COMPLETION_PER_MILLION"),
             judge_model=text("JUDGE_MODEL", gemini_model),
             gemini_api_key=text("GEMINI_API_KEY"),
             configuration=text("RAG_CONFIGURATION", cls.configuration),

@@ -24,8 +24,10 @@ from us_rag.prompts import load_prompt, run_prompt
 from us_rag.query.numbers_in_text import (
     ABSENT,
     NumberMention,
+    contains_joined,
     extract_numbers,
     is_non_claim,
+    joined_numbers,
     matches_value,
     text_mismatch,
 )
@@ -312,7 +314,8 @@ def check_clarifying_question(text: str, results: ResultList, question: str,
 def _check_numbers(text: str, results: ResultList, sources: Sequence[str], question: str,
                    as_of: date | datetime, complaint: str) -> CheckResult:
     """Every number in `text` against the number results (rounding allowed) and the `sources`
-    (the strict rule)."""
+    (the strict rule). Digits joined to letters ("H100", "approx.500") must stand in a source
+    letter for letter."""
     failures, excused, checked = [], [], 0
     years = {int(year) for n in results.numbers.values()
              for year in re.findall(r"\d{4}", f"{n.period or ''} {n.period_end or ''}")}
@@ -327,6 +330,10 @@ def _check_numbers(text: str, results: ResultList, sources: Sequence[str], quest
                 or None in problems):
             scale = "".join(f"; a source has the digits but {p}" for p in sorted(problems - {ABSENT}))
             failures.append(CheckFailure("number", f"{mention.raw} {complaint}{scale}"))
+    for word in joined_numbers(text):
+        checked += 1
+        if not any(contains_joined(word, source) for source in sources):
+            failures.append(CheckFailure("number", f"{word} {complaint}"))
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), checked, tuple(excused))
 
 

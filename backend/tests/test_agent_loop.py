@@ -431,7 +431,8 @@ def results():
     found.add_passages([
         Passage("p1", "0000320193-25-000001", 1, "10-K", "Item 7", KNOWN,
                 "(in millions) Services were 109,158 and grew 14% from 2019.", (1,), 9),
-        Passage("p1", "0000320193-25-000002", 1, "10-K", "Item 7", KNOWN, "Costs were 777.", (2,), 9)])
+        Passage("p1", "0000320193-25-000002", 1, "10-K", "Item 7", KNOWN,
+                "Costs were 777. The H100 sold well.", (2,), 9)])
     return found
 
 
@@ -441,6 +442,7 @@ def results():
     "Services rose 14% to $109,158 million [p1]", "since 2019 [p1]",
     "FY2023 was lower than FY2025 [r1, r2]", "As of 2026-03-01 and 2026 [r1]",
     "In the year ended September 27, 2025, sales rose [r1]", "See 0000320193-25-000079 [r3]",
+    "The H100 sold well [p2]", "In Q3 FY2025 the 10-K said so [r1]",
 ])
 def test_supported_answers_pass(results, answer):
     check = check_agent_answer(answer, ["r1"], results, "What about 2024?", AS_OF)
@@ -457,6 +459,8 @@ def test_supported_answers_pass(results, answer):
     ("$416,161 billion [r1]", "number"), ("$7.46 million [r3]", "number"),
     ("in 2017 [r1]", "number"), ("on September 28, 2025 [r1]", "number"),
     ("yes, it was $500 billion [r1]", "number"),  # repeated from the question
+    ("approx.500 [r1]", "number"),           # digits joined to letters
+    ("the H100 sold well [p1]", "number"),   # a name, from a passage that is not cited
     ("$416.2 billion [r9]", "citation"), ("rose [p7]", "citation"),
     ("see 0000999999-25-000001 [r1]", "citation"),
 ])

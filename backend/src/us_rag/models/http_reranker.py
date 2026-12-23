@@ -6,7 +6,7 @@ import math
 from collections.abc import Sequence
 
 from us_rag.models.base import Health, ModelError
-from us_rag.models.http_embedder import HEALTH_TIMEOUT, ModelServer, in_input_order
+from us_rag.models.model_server import HEALTH_TIMEOUT, ModelServer, in_input_order
 
 
 class HttpReranker:

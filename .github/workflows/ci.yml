@@ -71,6 +71,7 @@ jobs:
       # frozen data snapshot (ADR-0021). Gate 1 re-runs the whole test suite as one of its checks.
       - run: uv run python backend/gates/phase_00.py
       - run: uv run python backend/gates/phase_01.py
+      - run: uv run python backend/gates/r1.py --no-data  # stand-in models, its own small database
 
   secrets:
     runs-on: ubuntu-latest

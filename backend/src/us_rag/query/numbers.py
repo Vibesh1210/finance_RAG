@@ -8,6 +8,7 @@ that needs a calculation is not answered here: it is handed to the agent (R1_lld
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -24,6 +25,7 @@ from us_rag.query.metrics import (
 )
 from us_rag.query.types import POSTURE, Answer
 from us_rag.query.verify import verify
+from us_rag.store.seed import ALIASES
 
 METRIC_KEYS = [
     ("gross profit margin", "gross_margin"),
@@ -134,18 +136,99 @@ def read_metrics(question: str) -> list[tuple[str | None, str]]:
     Where names overlap, the one that starts first counts, and of those the longest: "cost of
     revenue" is not also "revenue"."""
     text = _spell_out(question.lower().replace("’", "'"))
-    matches = sorted(((m.start(), -m.end(), key or "", key is None, m[0])
-                      for key, pattern in _METRIC_PATTERNS for m in pattern.finditer(text)))
-    found, reached = [], 0
-    for begin, minus_end, key, not_held, name in matches:
-        if begin < reached:
-            continue
-        reached = -minus_end
-        if not_held:
-            found.append((None, name))
-        elif key:
-            found.append((key, _label(key)))
+    found = [(key, _label(key) if key else text[begin:end])
+             for begin, end, key in _metric_spans(text) if key != ""]
     return list(dict.fromkeys(found))
+
+
+def _metric_spans(text: str) -> list[tuple[int, int, str | None]]:
+    """(start, end, key) of each metric name, left to right and without overlaps. The key is
+    None for a metric that cannot be looked up, "" for words that only look like one."""
+    matches = sorted(((m.start(), -m.end(), key or "", key)
+                      for key, pattern in _METRIC_PATTERNS for m in pattern.finditer(text)),
+                     key=lambda match: match[:3])
+    spans, reached = [], 0
+    for begin, minus_end, _, key in matches:
+        if begin >= reached:
+            reached = -minus_end
+            spans.append((begin, reached, key))
+    return spans
+
+
+# ---- a figure for one product or segment ("iPhone revenue"), which this lane does not hold ----
+
+_ALIASES = sorted((a.lower() for names in ALIASES.values() for a in names), key=len, reverse=True)
+_COMPANY = re.compile(
+    rf"\b(?:{'|'.join(map(re.escape, _ALIASES))})"
+    r"(?:,? (?:wholesale|inc|corp(?:oration)?|(?:& )?co(?:mpany)?)\b\.?)*(?:'s|')?(?!\w)")
+_TICKER = re.compile(rf"\b(?:{'|'.join(ALIASES)})\b(?:'s|')?")
+_QUESTION_WORD = re.compile(r"[§¤¢]|[a-z0-9&$][a-z0-9&.'/$-]*|[,;:()?!\"]")
+# Words that leave the figure the company's own: the look goes on past them.
+_LOOK_PAST = frozenset(
+    "the a an total net overall annual yearly quarterly quarter quarters year years full fiscal"
+    " fy wide companywide company consolidated combined aggregate worldwide global gaap reported"
+    " official audited actual exact final latest last recent most previous prior current same own"
+    " entire whole operating headline bottom line its their our your first second third fourth end"
+    " ended ending week weeks month months january february march april may june july august"
+    " september october november december jan feb mar apr jun jul aug sep sept oct nov dec inc"
+    " corp corporation co".split())
+# Words that end the look: the metric has no qualifier. Anything in neither list is taken for a
+# product or segment, because a wrong lane costs less than a wrong number.
+_LOOK_ENDS = frozenset(
+    "what which who whose when where how why much many is are was were be been do does did has"
+    " have had having will would can could should i me my we you they it he this that these those"
+    " there and or nor but if so then than as with without versus vs between of for in on at to"
+    " from by per about during through until since before after over under against around while"
+    " because due plus minus both each every either all any some no not only just also more less"
+    " higher lower larger smaller bigger greater better highest lowest largest report reports"
+    " reporting generate generates generated make makes made earn earns earned post posts posted"
+    " book books booked record records recorded bring brings brought take took get got see saw"
+    " show shows shown give gives gave given tell tells told say says said state states stated"
+    " disclose discloses disclosed list lists find know keep kept achieve achieved deliver"
+    " delivered produce produced realize realized recognize recognized spend spent pay paid use"
+    " used hold held owned owe owed finish finished reach reached left remaining totaled compare"
+    " compares compared include includes including provide provided announce announced file filed"
+    " publish published please display want need like look management companies firm bank filing"
+    " filings form statement statements results result figure figures number numbers value amount"
+    " according period periods date time order terms addition case detail words million millions"
+    " billion billions thousands dollars usd cents ratio percentage percent rate sec edgar share"
+    " data respectively".split())
+_SUPERLATIVES = frozenset(("highest", "lowest", "largest"))  # "from its largest customers"
+_AFTER = frozenset(("from", "for", "of", "in", "at", "did", "does", "do", "has", "have"))
+
+
+def segment_qualifier(question: str) -> str | None:
+    """The word that makes a metric a product's or segment's own ("iphone" in "Apple's iPhone
+    revenue"), or None when the question asks for the company's figure.
+
+    It is looked for directly before each metric, and after it where a product usually stands:
+    "revenue from iPhone", "how much revenue did Services make"."""
+    text = _COMPANY.sub(" § ", _spell_out(
+        _TICKER.sub(" § ", question.replace("’", "'")).lower()))
+    for begin, end, key in reversed(_metric_spans(text)):
+        text = f"{text[:begin]} {'¤' if key else '¢'} {text[end:]}"
+    words = [w.removesuffix("'s").strip(".'") for w in _QUESTION_WORD.findall(text)]
+    metrics = [i for i, word in enumerate(words) if word == "¤"]
+    for i in metrics:
+        if found := _qualifier(reversed(words[:i]), past_company=False):
+            return found
+    for i, word in enumerate(words):
+        if metrics and i > metrics[0] and word in _AFTER:
+            if found := _qualifier(iter(words[i + 1:]), past_company=True):
+                return found
+    return None
+
+
+def _qualifier(words: Iterable[str], *, past_company: bool) -> str | None:
+    for word in words:
+        if past_company and (word == "§" or word in _SUPERLATIVES):
+            continue
+        if word in _LOOK_ENDS or not word[:1].isalnum():
+            return None
+        if not all(part in _LOOK_PAST or part[:1].isdigit() or re.fullmatch(r"q\d|(?:fy)?\d+", part)
+                   for part in word.split("-") if part):
+            return word
+    return None
 
 
 def _label(key: str) -> str:

@@ -14,8 +14,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-import us_rag.models.http_embedder as http_module
 import us_rag.models.in_process_reranker as reranker_module
+import us_rag.models.model_server as http_module
 from us_rag.models.base import (
     DENSE_DIMENSIONS,
     ModelBadReply,

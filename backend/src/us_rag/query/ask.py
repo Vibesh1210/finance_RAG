@@ -168,6 +168,8 @@ def _dispatch(ctx: QuestionContext, decision: RouteDecision,
                                 reason=reason)
     if lane == "metric":
         outcome = answer_metric(ctx.conn, ctx.question, decision, ctx.as_of)
+        if outcome.missing:
+            ctx.trace.routing["missing"] = list(outcome.missing)
         if outcome.escalate and _agent_available(ctx):
             ctx.trace.routing["escalated"] = outcome.escalate
             lane = "agent"  # at most once: the agent never hands a question back

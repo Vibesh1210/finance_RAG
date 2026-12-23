@@ -86,7 +86,7 @@ class Draft:
 
 @dataclass(frozen=True)
 class CheckFailure:
-    kind: str    # citation | number | groundedness
+    kind: str    # citation | number | groundedness | cut_off
     detail: str  # shown to the LLM on the retry, so it must say what to fix
 
 

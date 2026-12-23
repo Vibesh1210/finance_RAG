@@ -72,11 +72,19 @@ def test_a_gemini_key_alone_never_switches_an_llm_on():
         ({"AGENT_MAX_STEPS": "many"}, "AGENT_MAX_STEPS"),
         ({"AGENT_MAX_STEPS": "0"}, "AGENT_MAX_STEPS"),
         ({"AGENT_ENABLED": "maybe"}, "AGENT_ENABLED"),
+        ({"LLM_PRICE_PROMPT_PER_MILLION": "-1"}, "LLM_PRICE_PROMPT_PER_MILLION"),
     ],
 )
 def test_bad_settings_stop_with_a_message_naming_the_setting(env, names):
     with pytest.raises(SettingsError, match=names):
         Settings.from_env(env)
+
+
+def test_llm_prices_are_unknown_until_set_and_may_be_zero():
+    assert Settings.from_env({}).llm_price_prompt is None
+    s = Settings.from_env({"LLM_PRICE_PROMPT_PER_MILLION": "0",
+                           "LLM_PRICE_COMPLETION_PER_MILLION": "0.4"})
+    assert (s.llm_price_prompt, s.llm_price_completion) == (0.0, 0.4)
 
 
 def test_timeouts_share_one_default_and_can_differ():

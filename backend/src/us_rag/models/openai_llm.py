@@ -7,7 +7,7 @@ import time
 from typing import Any
 
 from us_rag.models.base import Health, LLMReply, ModelBadReply, ModelError
-from us_rag.models.http_embedder import HEALTH_TIMEOUT, ModelServer
+from us_rag.models.model_server import HEALTH_TIMEOUT, ModelServer
 from us_rag.tokens import estimate_tokens
 
 # How servers word the two refusals that have a remedy
