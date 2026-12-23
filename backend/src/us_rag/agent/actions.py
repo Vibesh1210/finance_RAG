@@ -5,7 +5,10 @@ ACTIONS is the complete list: action name -> its arguments. Every argument is re
 
 from __future__ import annotations
 
-from us_rag.agent.types import Action
+import json
+import re
+
+from us_rag.agent.types import Action, ActionError
 
 ACTIONS: dict[str, tuple[str, ...]] = {
     "lookup_metric": ("company", "metric", "period"),
@@ -33,12 +36,80 @@ TOOL_LINES = """\
     growth_rate (average per year, from r1 to r2)"""
 
 
-def parse_action(text: str) -> Action:
-    """STUB. The LLM's reply -> an Action, or ActionError saying what is wrong.
+_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
+_NUMBER_ID = re.compile(r"r[1-9]\d*")
+_ANY_ID = re.compile(r"[rp][1-9]\d*")
 
-    Accept one JSON object, also inside a ```json fence. Refuse: anything else, an unknown
-    action, a missing or extra argument (so an invented "as_of" is refused by name), a wrong
-    type, an operation outside OPERATIONS, or calculate inputs that are not exactly two result
-    IDs (r1, r2, ...). Never repair a reply by guessing.
+
+def parse_action(text: str) -> Action:
+    """The LLM's reply -> an Action, or ActionError saying what is wrong.
+
+    Accepted: one JSON object, alone or as the only content of one ``` or ```json fence.
+    Refused: anything else, an unknown action, a missing or extra argument (so an invented
+    "as_of" is refused by name), a wrong type, an operation outside OPERATIONS, or calculate
+    inputs that are not exactly two result IDs (r1, r2, ...). A reply is never repaired by
+    guessing. In particular, prose around the object is refused: a reply that quotes a filing
+    could contain an object the LLM did not mean as its action.
     """
-    raise NotImplementedError("engineer G: parse_action")
+    body = text.strip()
+    if fenced := _FENCE.fullmatch(body):
+        body = fenced.group(1)
+    try:
+        reply = json.loads(body, object_pairs_hook=_object, parse_constant=_no_constant)
+    except ActionError:
+        raise
+    except (ValueError, RecursionError):
+        raise ActionError("the reply must be exactly one JSON object, with no text before or "
+                          "after it") from None
+    if not isinstance(reply, dict):
+        raise ActionError("the reply must be one JSON object, not a list or a single value")
+
+    name = reply.pop("action", None)
+    if not isinstance(name, str) or name not in ACTIONS:
+        raise ActionError(f"unknown action {name!r}; use one of: {', '.join(ACTIONS)}")
+    _check_names(name, reply)
+    for argument, value in reply.items():
+        _check_value(name, argument, value)
+    return Action(name, reply)
+
+
+def _object(pairs: list[tuple[str, object]]) -> dict:
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise ActionError("the JSON object uses the same key twice")
+    return found
+
+
+def _no_constant(value: str) -> None:
+    raise ActionError(f"{value} is not allowed")
+
+
+def _check_names(name: str, arguments: dict) -> None:
+    expected = f"{name} takes exactly: {', '.join(ACTIONS[name])}"
+    extra = [argument for argument in arguments if argument not in ACTIONS[name]]
+    if dates := [a for a in extra if "as_of" in a.lower() or "date" in a.lower()]:
+        raise ActionError(f"{', '.join(dates)} is not accepted: the date is fixed by the system "
+                          f"and cannot be changed. {expected}")
+    if extra:
+        raise ActionError(f"unknown argument: {', '.join(extra)}. {expected}")
+    if missing := [argument for argument in ACTIONS[name] if argument not in arguments]:
+        raise ActionError(f"missing argument: {', '.join(missing)}. {expected}")
+
+
+def _check_value(name: str, argument: str, value: object) -> None:
+    if argument == "last_n":
+        if type(value) is not int:  # bool is an int too
+            raise ActionError("last_n must be a whole number from 2 to 5")
+    elif argument in ("companies", "citations", "inputs"):
+        if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+            raise ActionError(f"{argument} must be a list of texts")
+        if argument == "inputs" and (
+                len(value) != 2 or not all(_NUMBER_ID.fullmatch(v) for v in value)):
+            raise ActionError('inputs must be exactly two IDs of number results, for example '
+                              '["r1", "r2"]; a number cannot be typed in')
+        if argument == "citations" and not all(_ANY_ID.fullmatch(v) for v in value):
+            raise ActionError('citations must be result IDs, for example ["r1", "p2"]')
+    elif not isinstance(value, str) or not value.strip():
+        raise ActionError(f"{argument} must be a text that is not empty")
+    elif argument == "operation" and value not in OPERATIONS:
+        raise ActionError(f"unknown operation {value!r}; use one of: {', '.join(OPERATIONS)}")
