@@ -1,26 +1,26 @@
 # Status — where the project is right now
 
 State only; never an authority on design or plan. Updated at every step change and
-whenever a blocker changes (ADR-0007). Last updated: **2026-10-23**.
+whenever a blocker changes (ADR-0007). Last updated: **2026-10-24**.
 
 ## The steps
 
 | # | Step | What it is | Status |
 |---|---|---|---|
 | — | **M0** (phases 0–5) | The first working version: data, search, numbers, answering | ✅ built; gates 0, 1, 4, 5 green; 2 at 6/10, 3 at 4/5 (human items) |
-| 1 | **M0 sign-off** | You check the answer key against the filings; Tiingo key; freeze baselines; tag `v0.1.0` | ⏳ 0 / 159 checklist items ticked |
 | — | **E1** — branches, pull requests, four-job CI | Engineering foundation (ADR-0021) | ✅ merged (PR #1, #2); two leftovers parked by you (below) |
 | — | **I1** — ingestion quality (section boundaries) | Fix JPM/DE/XOM section boundaries; audit every filing | ✅ done (ADR-0023: Item 8 notes deferred); pull request from `i1/ingestion-quality` awaiting merge |
-| — | **B1** — answer-path fixes | The defects listed under "Known correctness bugs" | ⏳ **next** — after I1 merges, before L1 |
-| 2 | Showcase 1 — README | Front page with real numbers | ⏳ after sign-off |
-| 3 | **L1** — observability, cost, answer grading | Trace per question; quality + cost report; LLM judge for prose | ⏳ after B1 (in parallel with sign-off; scores stay provisional until then) |
-| — | E2 — evaluation gates in CI | Frozen snapshot (DVC) so gates 3–5 run on pull requests | ⏳ after sign-off |
-| — | E3 — releases | Docker image per tagged release | ⏳ with Showcase 2 |
-| 4 | Showcase 2 — demo page + video | Local page over `answer()` | ⏳ after L1 |
-| 5 | L2 — chunking evaluation | Quote-level answer key; four chunk-size variants | ⏳ |
-| 6 | L3 — reranker | Cross-encoder second pass, on/off, measured | ⏳ |
-| 7 | L4 — GraphRAG proof of concept | Small relationship graph with sources | ⏳ |
-| 8 | L5 — monitoring proof of concept | Alerts on new filings, deduplicated | ⏳ |
+| 1 | **M0 sign-off** | You check the answer key against the filings; Tiingo key; freeze baselines; tag `v0.1.0` | ⏳ 0 / 159 checklist items ticked |
+| 1 | **B1** — answer-path fixes | The defects listed under "Known correctness bugs"; finishes M0 with the sign-off | ⏳ **next** — after I1 merges |
+| 2 | **L1** — observability, cost, answer grading | Trace per question; quality + cost report; LLM judge for prose | ⏳ after B1 (in parallel with sign-off; scores stay provisional until then) |
+| 3 | L2 — chunking evaluation | Quote-level answer key; four chunk-size variants | ⏳ |
+| 4 | L3 — reranker | Cross-encoder second pass, on/off, measured | ⏳ |
+| 5 | L4 — GraphRAG proof of concept | Small relationship graph with sources | ⏳ |
+| 6 | L5 — monitoring proof of concept | Alerts on new filings, deduplicated | ⏳ |
+| 7 | Showcase 1 — README | Front page with the final numbers | ⏳ after L5 (ADR-0024) |
+| 8 | Showcase 2 — demo page + video | Local page over `answer()` | ⏳ after L5 |
+| — | E2 — evaluation gates in CI | Frozen snapshot (DVC) so gates 3–5 run on pull requests | ⏳ after L5; revisit then |
+| — | E3 — releases | Docker image per tagged release | ⏳ after L5; revisit then |
 
 Plan and specs: [roadmap.md](roadmap.md). What M0 contains: [completed/m0_phases_0-5.md](completed/m0_phases_0-5.md).
 
@@ -67,10 +67,14 @@ retrieval recall@10: fused 0.71, dense 0.63, sparse 0.15.
 
 ## Recent changes
 
+- **2026-10-24** — Order changed (ADR-0024): M0 sign-off + B1, then L1–L5; README, demo,
+  E2 and E3 after L5. Pull-request workflow kept. Project Explorer Phase 1 committed
+  (unfinished, unreviewed) on its own branch `px1/sources-preview`; parked.
+
 - **2026-10-23** — I1 finished: Item 8 (financial-statement notes) measured at ~2,500 more
   chunks (+35%); you chose not now — ADR-0023, future scope, revisit in L2. Ingestion LLD,
   HLD §8 and the roadmap updated; I1 plan moved to `completed/`. Project Explorer Phase 1
-  (frontend) is half-built and uncommitted; to move to its own branch.
+  (frontend) is half-built.
 
 - **2026-09-28** — I1: caption-fallback section boundaries fixed (11 filings rebuilt: JPM MD&A
   now complete, DE/JPM runaway "Item 7A" gone, XOM contents list removed); new section audit

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted (order amended by ADR-0024) |
 | **Date** | 2026-09-27 |
 | **Type** | Process |
 
