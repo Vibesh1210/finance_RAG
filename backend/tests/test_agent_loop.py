@@ -238,7 +238,7 @@ def test_a_wrong_number_gets_one_retry_with_the_reason(start, lookups):
     result = run_agent(ctx)
     assert result.status == "answered" and "500" not in result.text
     for prompt in ctx.models.llm.prompts[2:4]:  # also after another tool call
-        assert "$500 billion is not in any number result" in prompt
+        assert "$500 billion matches no result" in prompt
     assert [(c["attempt"], c["ok"]) for c in ctx.trace.checks] == [(1, False), (2, True)]
 
 
@@ -551,6 +551,35 @@ def test_a_why_question_uses_numbers_and_an_explanation(ask_agent, facts, stand_
     assert [s["action"] for s in result.trace.agent_steps] == [
         "lookup_metric", "lookup_metric", "calculate", "search_filings", "finish"]
     assert len(result.trace.numbers) == 3
+
+
+NVIDIA_STEPS = (act("get_series", company="NVDA", metric="revenue", last_n=2),
+                act("calculate", operation="percent_change", inputs=["r1", "r2"]))
+
+
+@pytest.mark.parametrize("answer", [
+    "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 "
+    "billion in fiscal 2025 [r3].",
+    "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 [r1] to "
+    "$130.50 billion in fiscal 2025 [r2]."])
+def test_the_answers_a_real_model_gave_are_accepted_with_every_number_they_rest_on(
+        ask_agent, facts, answer):
+    result = ask_agent("How fast did NVIDIA's revenue grow in fiscal 2025?", ["NVDA"], *NVIDIA_STEPS,
+                       act("finish", answer=answer, citations=re.findall(r"r\d", answer)))
+    assert result.status == "answered"
+    assert {n.result_id for n in result.numbers} == {"r1", "r2", "r3"}
+    assert result.citations == ["[NVDA-10K-2024 · FY2024 · as-of 2026-03-01]",
+                                "[NVDA-10K-2025 · FY2025 · as-of 2026-03-01]"]
+
+
+def test_the_retry_sees_its_own_answer_and_what_to_add(start, lookups):
+    refused = "Revenue grew 6.4% to $416.2 billion [r2]."
+    ctx = start(lookup("FY2024"), lookup(), act("calculate", operation="percent_change", inputs=["r1", "r2"]),
+                finish(refused, "r2"), finish("Revenue grew 6.4% [r3] to $416.2 billion [r2].", "r2", "r3"))
+    assert run_agent(ctx).status == "answered"
+    prompt = ctx.models.llm.prompts[-1]
+    assert refused in prompt and "add [r3] in that sentence" in prompt
+    assert "keep everything else, with all its citations" in prompt
 
 
 def test_a_growth_question_uses_a_calculation(ask_agent, facts):

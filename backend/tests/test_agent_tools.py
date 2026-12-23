@@ -214,6 +214,12 @@ def test_the_four_operations():
     assert growth.value.quantize(Decimal("1e-20")) == 1 and growth.unit == "ratio"
 
 
+def test_a_calculation_names_the_results_it_was_made_from():
+    first, second = replace(OLD, result_id="r1"), replace(NEW, result_id="r2")
+    assert calculate("difference", first, second).inputs == ("r1", "r2")
+    assert calculate("difference", OLD, NEW).inputs == ()  # the MCP server gives no IDs
+
+
 def test_a_difference_of_two_ratios_stays_a_ratio():
     points = calculate("difference", _n("0.4621", unit="ratio"), _n("0.4691", unit="ratio"))
     assert (points.value, points.unit) == (Decimal("0.0070"), "ratio")

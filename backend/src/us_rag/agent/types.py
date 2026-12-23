@@ -40,6 +40,7 @@ class NumberResult:
     computation: str | None = None    # the formula with its inputs, for calculations
     caveat: str | None = None
     result_id: str = ""
+    inputs: tuple[str, ...] = ()      # the result IDs a calculation in the loop was made from
 
 
 class ResultList:

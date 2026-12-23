@@ -177,6 +177,7 @@ def calculate(operation: str, first: NumberResult, second: NumberResult) -> Numb
         citations=tuple(dict.fromkeys(first.citations + second.citations)),
         ticker=first.ticker if first.ticker == second.ticker else None,
         computation=f"{formula} = {value}",
+        inputs=tuple(n.result_id for n in (first, second) if n.result_id),
         caveat=_join(first.caveat, second.caveat, _backwards(operation, first, second)))
 
 

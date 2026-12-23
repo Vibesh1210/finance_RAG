@@ -242,14 +242,186 @@ def test_the_table_is_large_enough():
 
 
 @pytest.mark.parametrize(("sentence", "says"), [
-    ("Apple's revenue was $619.0 billion [r2].", "is the value of r13, which its sentence does not cite"),
+    ("Apple's revenue was $619.0 billion [r2].", "$619.0 billion matches r13 (MSFT total_assets FY2025): add [r13] in that sentence and keep"),
     ("Apple's revenue declined 6.4% [r3].", "wrong direction beside it: r3 is a rise"),
     ("Deere's revenue rose 11.7% [r11].", "wrong direction beside it: r11 is a fall"),
-    ("Microsoft had $1 trillion in assets [r13].", "at least two significant digits"),
+    ("Microsoft had $1 trillion in assets [r13].", "too coarse for r13: write $0.62 trillion, not $1 trillion"),
+    ("Apple's revenue grew 6% [r3].", "write 6.4%, not 6%"),
+    ("The decline at Deere was $6 billion [r12].", "write $6.0 billion, not $6 billion"),
+    ("Apple's gross margin rose 1 percentage point [r7].", "write 0.7 percentage point, not 1 percentage point"),
+    ("Apple's revenue was $500 billion [r2].", "matches no result"),
+    ("Apple's revenue was $500 billion [r2].", "r2 = 416161000000 USD ($416.16 billion)"),
+    ("Apple's revenue declined 6.4% [r2].", "matches r3, but r3 is a rise"),
     ("Services were $109,158 billion [p1].", "states it in million"),
 ])
 def test_the_reason_says_what_to_correct(sentence, says):
     assert says in _check(sentence).feedback()
+
+
+# ---- answers in the shapes a real model writes, for the questions of golden/multi_step_v0.yaml ----
+
+
+def _found(*entries, passages=()):
+    """Looked-up figures as (ticker, metric, year, value in millions), and calculations as
+    (operation, position of the first input, position of the second)."""
+    found = ResultList()
+    for entry in entries:
+        if len(entry) == 3:
+            operation, first, second = entry
+            number = calculate(operation, found.number(f"r{first}"), found.number(f"r{second}"))
+        else:
+            ticker, metric, year, value = entry
+            number = NumberResult(f"{ticker} {metric} FY{year}", Decimal(value) * 10**6, "USD",
+                                  (f"[{ticker}-{year}]",), ticker, metric, f"FY{year}",
+                                  date(year, 9, 30))
+        found.add_number(number)
+    found.add_passages([Passage("p1", f"0000000000-25-{n:06}", 1, "10-K", "Item 7",
+                                datetime(2025, 10, 31, tzinfo=timezone.utc), text, (n,), 9)
+                        for n, text in enumerate(passages, start=1)])
+    return found
+
+
+NVIDIA = _found(("NVDA", "revenue", 2024, 60922), ("NVDA", "revenue", 2025, 130497),
+                ("percent_change", 1, 2))
+MARGIN = _found(("AAPL", "gross_profit", 2024, 180683), ("AAPL", "revenue", 2024, 391035),
+                ("AAPL", "gross_profit", 2025, 195201), ("AAPL", "revenue", 2025, 416161),
+                ("ratio", 1, 2), ("ratio", 3, 4), ("difference", 5, 6))
+MARGIN_BACK = _found(("AAPL", "gross_profit", 2024, 180683), ("AAPL", "revenue", 2024, 391035),
+                     ("AAPL", "gross_profit", 2025, 195201), ("AAPL", "revenue", 2025, 416161),
+                     ("ratio", 1, 2), ("ratio", 3, 4), ("difference", 6, 5))
+RETAIL = _found(("WMT", "revenue", 2025, 680985), ("COST", "revenue", 2025, 275235),
+                ("difference", 2, 1))
+CASH = _found(("MSFT", "operating_cash_flow", 2025, 136162), ("MSFT", "capex", 2025, 64551),
+              ("difference", 2, 1))
+SHARES = _found(("AAPL", "operating_income", 2025, 133050), ("AAPL", "revenue", 2025, 416161),
+                ("MSFT", "operating_income", 2025, 128528), ("MSFT", "revenue", 2025, 281724),
+                ("ratio", 1, 2), ("ratio", 3, 4))
+DEERE = _found(("DE", "revenue", 2024, 51716), ("DE", "revenue", 2025, 45684),
+               ("percent_change", 1, 2), passages=[
+    "Net sales decreased in 2025 primarily due to lower sales volumes driven by declining market conditions."])
+EXXON = _found(("XOM", "net_income", 2024, 33680), ("XOM", "net_income", 2025, 28844),
+               ("percent_change", 1, 2))
+COSTCO = _found(("COST", "net_income", 2024, 7367), ("COST", "net_income", 2025, 8099),
+                ("percent_change", 1, 2))
+JOHNSON = _found(("JNJ", "revenue", 2024, 88821), ("JNJ", "revenue", 2025, 94193),
+                 ("growth_rate", 1, 2))
+REASONS = _found(passages=[
+    "The increases in net sales were primarily due to increases in comparable sales of 4.8% and 5.5% "
+    "for fiscal 2025 and 2024, respectively.",
+    "(in millions) Net sales increased 8% to $269,912, driven by an increase in comparable sales and "
+    "sales at new warehouses",
+    "The decrease was primarily due to unfavorable manufacturing costs of $2.148 billion and "
+    "unfavorable price realization of $817 million"])
+KEPT = _found(("MSFT", "net_income", 2024, 88136), ("MSFT", "revenue", 2024, 245122),
+              ("MSFT", "net_income", 2025, 101832), ("MSFT", "revenue", 2025, 281724),
+              ("ratio", 1, 2), ("ratio", 3, 4))
+
+REAL_SHAPES = [
+    # the two answers that were wrongly refused in the first run with a real model
+    (NVIDIA, "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [r3]."),
+    (NVIDIA, "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 [r1] to $130.50 billion in fiscal 2025 [r2]."),
+    (NVIDIA, "NVIDIA's revenue grew from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025, a 114.2% increase [r3]."),
+    (NVIDIA, "In fiscal 2025, NVIDIA's revenue was $130.50 billion [r2]. This represents an increase of 114.2% from fiscal 2024 [r3]."),
+    (NVIDIA, "NVIDIA's revenue rose from $60.92 billion to $130.50 billion [r1, r2]. This is an increase of 114.2%."),
+    (NVIDIA, "NVIDIA's revenue was $130.50 billion in fiscal 2025. That compares with $60.92 billion a year earlier [r1, r2]."),
+    (NVIDIA, "Over the 2 years, NVIDIA's revenue grew by 114.2% [r3]."),
+    (MARGIN, "Apple's gross margin was 46.9% in fiscal 2025, compared with 46.2% in fiscal 2024 [r5, r6]."),
+    (MARGIN, "Apple's gross margin increased from 46.2% in fiscal 2024 to 46.9% in fiscal 2025, an increase of 0.7 percentage points [r7]."),
+    (MARGIN, "Gross margin improved to 46.9% from 46.2%, an increase of 0.7 points [r7]."),
+    (MARGIN, "Apple's gross margin was 46.9%: gross profit of $195.20 billion on revenue of $416.16 billion [r6]."),
+    (MARGIN, "Apple's gross margin rose by 0.70 percentage points, from 46.2% [r5] to 46.9% [r6]."),
+    (RETAIL, "Walmart reported $405.75 billion more revenue than Costco in fiscal 2025 [r3]."),
+    (RETAIL, "Walmart reported $680.99 billion [r1] and Costco reported $275.24 billion [r2], a difference of $405.75 billion."),
+    (RETAIL, "Walmart's revenue of $680.99 billion exceeded Costco's $275.24 billion by $405.75 billion [r3]."),
+    (CASH, "Microsoft had $71.61 billion of operating cash flow left after capital expenditure in fiscal 2025 [r3]."),
+    (CASH, "Microsoft generated $136.16 billion in operating cash flow and spent $64.55 billion on capital expenditure, leaving $71.61 billion [r1, r2]."),
+    (CASH, "Operating cash flow was $136.16 billion [r1]. After capital expenditure of $64.55 billion [r2], $71.61 billion was left [r3]."),
+    (SHARES, "Microsoft kept a larger share: 45.6% of its revenue [r6], against 32.0% for Apple [r5]."),
+    (SHARES, "Microsoft kept a larger share of its revenue as operating income (45.6%) than Apple (32.0%) in fiscal 2025 [r5, r6]."),
+    (SHARES, "Of the 2 companies, Microsoft kept the larger share, 45.6% [r6]."),
+    (SHARES, "Apple's operating income of $133.05 billion was 32.0% of its revenue of $416.16 billion [r1, r2]."),
+    (SHARES, "Operating income made up 45.6% of Microsoft's revenue [r6]."),
+    (DEERE, "Deere's revenue decreased by 11.7% in fiscal 2025 [r3]. Management said net sales decreased primarily due to lower sales volumes [p1]."),
+    (DEERE, "Deere's revenue changed by -11.7%, from $51.72 billion to $45.68 billion [r3], due to lower sales volumes [p1]."),
+    (DEERE, "Deere's revenue fell 11.7% to $45.68 billion in fiscal 2025, which management attributed to declining market conditions [r3, p1]."),
+    (EXXON, "ExxonMobil's net income decreased by 14.4% from $33.68 billion in fiscal 2024 to $28.84 billion in fiscal 2025 [r3]."),
+    (EXXON, "ExxonMobil's net income changed by -14.36% from fiscal 2024 to fiscal 2025 [r1][r2]."),
+    (COSTCO, "Costco's net income grew by 9.9% in fiscal 2025, from $7.37 billion to $8.10 billion [r3]."),
+    (COSTCO, "Costco's net income grew 9.9% to $8,099 million [r1, r2]."),
+    (JOHNSON, "Johnson & Johnson's revenue grew by 6.0% in fiscal 2025, reaching $94.19 billion [r3]."),
+    (REASONS, "Walmart's comparable sales increased 4.8% [p1]. Costco's net sales increased 8% to $269,912 million, driven by comparable sales and new warehouses [p2]."),
+    (REASONS, "Operating profit fell because of unfavorable manufacturing costs of $2.148 billion and unfavorable price realization of $817 million [p3]."),
+    (KEPT, "Microsoft kept 36.1% of its revenue as net income in fiscal 2025, compared with 36.0% in fiscal 2024 [r5, r6]."),
+    (KEPT, "Microsoft's net income was $101.83 billion on revenue of $281.72 billion, or 36.1% [r6]."),
+]
+
+BACKWARDS = _found(("AAPL", "revenue", 2024, 391035), ("AAPL", "revenue", 2025, 416161),
+                   ("percent_change", 2, 1), ("ratio", 2, 1), ("ratio", 1, 1))
+
+ABUSE = [
+    # an input of a calculation that is not cited, beside a result it has nothing to do with
+    (SHARES, "Apple's revenue was $281.72 billion [r2]."),
+    (SHARES, "Apple's revenue was $281.72 billion [r5]."),
+    (RETAIL, "Costco's revenue was $680.99 billion [r2]."),
+    # a calculation with only one input cited
+    (NVIDIA, "NVIDIA's revenue grew by 114.2% [r2]."),
+    (NVIDIA, "NVIDIA's revenue grew by 114.2% [r1]."),
+    (SHARES, "Microsoft kept 45.6% of its revenue [r3]."),
+    (SHARES, "Apple kept 45.6% of its revenue [r1, r2]."),
+    (SHARES, "Apple kept 45.6% of its revenue [r2, r3]."),
+    # chains: down is allowed, sideways is not
+    (MARGIN, "Apple's gross margin rose by 0.70 percentage points [r5]."),
+    (MARGIN, "Apple's gross margin rose by 0.70 percentage points [r1, r2, r3]."),
+    (MARGIN, "Apple's gross margin was 46.9% [r5]."),
+    (MARGIN, "Apple's gross profit was $195.20 billion [r5]."),
+    # the direction rule also holds for results that are reached
+    (NVIDIA, "NVIDIA's revenue fell by 114.2% [r1, r2]."),
+    (EXXON, "ExxonMobil's net income grew by 14.4% [r1, r2]."),
+    # a calculation back in time, a ratio read as growth, and a figure divided by itself
+    (BACKWARDS, "Apple's revenue grew 6.0% [r1, r2]."),
+    (BACKWARDS, "Apple's revenue grew 106.4% [r1, r2]."),
+    (BACKWARDS, "Apple's revenue grew by 106.4% [r4]."),
+    (BACKWARDS, "Apple met 100% of its target [r1]."),
+    # a neighbouring sentence's citation: not for another company, a line of its own, or two away
+    (SHARES, "Microsoft's revenue was $281.72 billion [r4]. Apple's revenue was $281.72 billion."),
+    (SHARES, "Apple's revenue was $281.72 billion. Microsoft's revenue was $281.72 billion [r4]."),
+    (SHARES, "Microsoft's revenue was $281.72 billion [r4].\nIt was $281.72 billion."),
+    (NVIDIA, "NVIDIA's revenue was $130.50 billion [r2]. It rose. It was $130.50 billion."),
+    (NVIDIA, "NVIDIA's revenue was $130.50 billion [r2]. It was $60.92 billion in fiscal 2024."),
+    # counts that are not the periods or companies looked up
+    (NVIDIA, "Over the 7 years, NVIDIA's revenue grew by 114.2% [r3]."),
+    (NVIDIA, "NVIDIA opened 2 factories and grew by 114.2% [r3]."),
+    (SHARES, "Of the 5 companies, Microsoft kept the larger share, 45.6% [r6]."),
+    # "points" is only for a difference of two ratios
+    (MARGIN, "Apple's gross margin rose 0.47 points [r6]."),
+    (MARGIN, "Apple's gross margin rose 46.9 points [r6]."),
+    (MARGIN, "Apple's gross margin fell 0.7 points [r7]."),
+    (MARGIN_BACK, "Apple's gross margin fell by 0.7 percentage points [r7]."),
+    (MARGIN_BACK, "Apple's gross margin fell by 0.7 percentage points [r5, r6]."),
+]
+
+
+def _judge(results, answer):
+    return check_agent_answer(answer, [], results, QUESTION, AS_OF)
+
+
+@pytest.mark.parametrize(("results", "answer"), REAL_SHAPES, ids=[a[:60] for _, a in REAL_SHAPES])
+def test_a_correct_answer_in_a_real_models_words_passes(results, answer):
+    check = _judge(results, answer)
+    assert check.ok, check.failures
+
+
+@pytest.mark.parametrize(("results", "answer"), ABUSE, ids=[a[:60] for _, a in ABUSE])
+def test_the_provenance_and_neighbour_rules_cannot_be_abused(results, answer):
+    assert {f.kind for f in _judge(results, answer).failures} == {"number"}
+
+
+def test_the_feedback_adds_a_citation_and_never_replaces_one():
+    text = _judge(NVIDIA, "NVIDIA's revenue grew by 114.2%, from $60.92 billion to $130.50 billion [r1].").feedback()
+    for figure, result_id in (("114.2%", "r3"), ("$130.50 billion", "r2")):
+        (line,) = [part for part in text.splitlines() if part.startswith(f"- {figure}")]
+        assert f"add [{result_id}] in that sentence and keep the IDs already there" in line
+    assert "$60.92" not in text
 
 
 # ---- clarifying questions ----

@@ -120,6 +120,26 @@ def check_agent_figures(_conn) -> None:
         assert "number" in kinds(wrong), f"accepted: {wrong}"
 
 
+def check_agent_calculation_stands_for_its_inputs(conn) -> None:
+    """The first answers of a real model: right, and once refused for the place of a citation."""
+    steps = [act("get_series", company="NVDA", metric="revenue", last_n=2),
+             act("calculate", operation="percent_change", inputs=["r1", "r2"])]
+
+    def finish(answer: str) -> AskResult:
+        done = act("finish", answer=answer, citations=["r1"])
+        return _ask(conn, GROWTH, "with_agent", agent=True, llm=[*steps, done, done])
+
+    for right in ("It grew by 114.2%, from $60.92 billion to $130.50 billion [r3].",
+                  "It grew by 114.2%, from $60.92 billion [r1] to $130.50 billion [r2]."):
+        result = finish(right)
+        _expect(result, "answered", "agent")
+        assert {n.result_id for n in result.numbers} == {"r1", "r2", "r3"}, result.numbers
+    for wrong in ("It grew by 114.2% [r2].",             # one input does not stand for the result
+                  "It was $130.50 billion [r1].",        # the value of r2
+                  "It fell by 114.2% [r1, r2]."):
+        _expect(finish(wrong), "abstained", "agent", "check_failed: number")
+
+
 # ---- the small corpus: lanes and safety rules ----
 
 
@@ -625,6 +645,8 @@ NO_DATA = [
     ("a filing from the future is not fetched even by its ID", check_future_chunk_by_its_id),
     ("strict mode stops at a rewrite reply without a use", check_strict_mode_on_a_useless_rewrite),
     ("the API's trace holds no rejected draft", check_api_trace_holds_no_rejected_draft),
+    ("a cited calculation stands for its inputs, and one input for nothing else",
+     check_agent_calculation_stands_for_its_inputs),
 ]
 LOADED_DATA = [
     ("loaded data: the 7,037 standard chunks are complete and registered",

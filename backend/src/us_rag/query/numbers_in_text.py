@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
@@ -480,22 +480,52 @@ def matches_value(mention: NumberMention, value: Decimal, unit: str) -> bool:
     percentage may be written to a tenth of a point ("0.7%"), the form everyone uses.
     A whole number without a unit ("7") is a count, never a ratio or an amount per share.
     Sign is ignored here, because prose carries it in words; the agent's check compares it."""
-    if mention.irregular is not None:
+    exact = _in_the_mentions_scale(mention, value, unit)
+    if exact is None:
         return False
-    if (unit == "ratio") != (mention.scale in _RATIO_SCALES):
-        # a ratio may also be written plainly ("0.47"); an amount is never a percentage
-        if unit != "ratio" or mention.scale is not None:
-            return False
-    places = max(0, -mention.value.as_tuple().exponent)
-    has_currency = mention.raw[0] in "$€£¥"
-    if unit != "USD" and mention.scale is None and not places and not has_currency:
-        return False
-    if has_currency and (unit == "ratio" or mention.raw[0] != "$"):
-        return False
-    exact = abs(value) / _FACTORS[mention.scale]
     if mention.value == exact:
         return True
+    places = _places(mention.value)
     digits = len(mention.value.as_tuple().digits) if mention.value else 0
     if digits < 2 and not (digits and places and mention.scale == "percent"):
         return False
-    return exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP) == mention.value
+    return _round(exact, places) == mention.value
+
+
+def finer_form(mention: NumberMention, value: Decimal, unit: str) -> str | None:
+    """How to write a figure that is `value` rounded too coarsely for `matches_value`: "6.4%" for
+    "6%". None if the figure is right as it is, or is not a rounding of `value` at all."""
+    exact = _in_the_mentions_scale(mention, value, unit)
+    if (exact is None or matches_value(mention, value, unit)
+            or _round(exact, _places(mention.value)) != mention.value):
+        return None
+    for places in range(_places(mention.value) + 1, 7):
+        finer = _round(exact, places)
+        if matches_value(replace(mention, value=finer), value, unit):
+            return re.sub(r"\d[\d.,]*", f"{finer:,f}", mention.raw, count=1)
+    return None
+
+
+def _places(value: Decimal) -> int:
+    return max(0, -value.as_tuple().exponent)
+
+
+def _round(value: Decimal, places: int) -> Decimal:
+    return value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def _in_the_mentions_scale(mention: NumberMention, value: Decimal, unit: str) -> Decimal | None:
+    """The size of `value` in the scale the mention is written in; None if the two cannot be the
+    same kind of figure."""
+    if mention.irregular is not None:
+        return None
+    if (unit == "ratio") != (mention.scale in _RATIO_SCALES):
+        # a ratio may also be written plainly ("0.47"); an amount is never a percentage
+        if unit != "ratio" or mention.scale is not None:
+            return None
+    has_currency = mention.raw[0] in "$€£¥"
+    if unit != "USD" and mention.scale is None and not _places(mention.value) and not has_currency:
+        return None
+    if has_currency and (unit == "ratio" or mention.raw[0] != "$"):
+        return None
+    return abs(value) / _FACTORS[mention.scale]

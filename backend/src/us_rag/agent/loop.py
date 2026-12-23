@@ -29,9 +29,10 @@ from us_rag.prompts import load_prompt, run_prompt
 from us_rag.query.numbers import SALES_METRICS, is_same_line, read_metrics
 from us_rag.query.numbers_in_text import (
     ABSENT,
-    PlacedNumber,
+    NumberMention,
     contains_joined,
     extract_numbers,
+    finer_form,
     is_non_claim,
     joined_numbers,
     matches_value,
@@ -83,10 +84,33 @@ _MINUS_BEFORE = re.compile(r"(?:^|[\s(])[-−]$")
 _TURNED_ROUND = re.compile(
     r"\b(?:not|no|never|neither|nor|without|rather|instead|negative|minus|loss|losses|lost|deficit"
     r"|outflows?|if|would)\b|n['’]t\b", re.IGNORECASE)
+# "operating income made up 45.6% of revenue" is no rise
+_MADE_UP = re.compile(r"\bma(?:de|kes?|king) up\b", re.IGNORECASE)
+_BACK_IN_TIME = "goes back in time"  # in the caveat `calculate` gives to swapped periods
+
+# A sentence that continues the one before it brings in no new name. These may start any sentence.
+_NAME = re.compile(r"(?<![\w[])[A-Z][\w&-]*")
+_OPENERS = frozenset(
+    "a after all also an and as at both but by compared during for from fy fiscal gross however in it"
+    " its management net of on operating over overall revenue sales that the their these they this"
+    " those up down was we while with year".split())
+
+# "over the 2 years", "of the 3 companies": a count of what was looked up
+_COUNT_BEFORE = re.compile(
+    r"\b(?:over|during|across|in|of|for|between|among|the|these|those|last|past|previous|prior|first"
+    r"|both|all) ?$", re.IGNORECASE)
+_COUNT_AFTER = re.compile(r"[ -](?:fiscal |full |consecutive )?(year|quarter|compan)(?:s|y|ies)?\b",
+                          re.IGNORECASE)
+_POINTS_AFTER = re.compile(r" points?\b", re.IGNORECASE)  # "0.7 points", for a change of a ratio
+
 # The label `calculate` gives to a change of one looked-up figure into another
 _SIMPLE_CHANGE = re.compile(
     r"(?:difference|percent_change|growth_rate)(?:: (?P<first>\S+ \S+) (?:Q[1-4] )?FY\d{4}"
     r" to (?P<second>\S+ \S+) (?:Q[1-4] )?FY(?P<later>\d{4}))?")
+# ... and to a change of one ratio, such as a margin, between two years
+_RATIO_CHANGE = re.compile(
+    r"difference: ratio: (?P<top>\S+ \S+) (?P<from>FY\d{4}) / (?P<bottom>\S+ \S+) (?P=from)"
+    r" to ratio: (?P=top) (?P<to>FY\d{4}) / (?P=bottom) (?P=to)")
 
 
 @dataclass
@@ -270,7 +294,7 @@ def _not_looked_up(ctx: QuestionContext, results: ResultList) -> list[str]:
 def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *,
             cut_off: bool) -> LaneResult | None:
     answer, citations = action.arguments["answer"], action.arguments["citations"]
-    check = check_agent_answer(answer, citations, state.results, ctx.question, ctx.as_of)
+    check, used = _check_answer(answer, citations, state.results, ctx.question, ctx.as_of)
     if cut_off:  # readable, but not known to be complete
         check = replace(check, ok=False, failures=(*check.failures, CheckFailure(
             "cut_off", "the reply was cut off at the length limit: be shorter")))
@@ -279,8 +303,8 @@ def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *
         record["metrics_not_looked_up"] = _not_looked_up(ctx, state.results)
     if check.ok:
         _record_check(ctx, state, check)
-        return _answered(answer, citations, state.results)
-    return _refused(ctx, state, check, record)
+        return _answered(answer, [*citations, *used], state.results)
+    return _refused(ctx, state, check, record, answer)
 
 
 def _clarify(ctx: QuestionContext, state: _State, action: Action, record: dict) -> LaneResult:
@@ -298,9 +322,10 @@ def _record_check(ctx: QuestionContext, state: _State, check: CheckResult) -> No
                              **_describe_check(check)})
 
 
-def _refused(ctx: QuestionContext, state: _State, check: CheckResult,
-             record: dict) -> LaneResult | None:
-    """The first failed check gives one more try, the second ends the question."""
+def _refused(ctx: QuestionContext, state: _State, check: CheckResult, record: dict,
+             answer: str) -> LaneResult | None:
+    """The first failed check gives one more try, the second ends the question. The LLM does not
+    remember its answer, so it is shown again together with what to change in it."""
     _record_check(ctx, state, check)
     state.failed_checks += 1
     kinds = ", ".join(sorted({f.kind for f in check.failures}))
@@ -308,8 +333,11 @@ def _refused(ctx: QuestionContext, state: _State, check: CheckResult,
     if state.failed_checks == 2:
         return LaneResult("abstained", "I found some data, but could not write a reply that it "
                           "supports.", reason=f"check_failed: {kinds}")
-    state.check_feedback = (f"Your final answer was refused:\n{check.feedback()}\n"
-                            "Correct it and reply again. This is the last try.")
+    state.check_feedback = (
+        f"Your final answer was refused. It was:\n{json.dumps(answer, ensure_ascii=False)}\n"
+        f"What to change:\n{check.feedback()}\n"
+        "Change only that, keep everything else, with all its citations, and reply again. This is "
+        "the last try.")
     return None
 
 
@@ -344,13 +372,22 @@ def _out_of_steps(results: ResultList) -> LaneResult:
 
 def check_agent_answer(answer: str, citations: Sequence[str], results: ResultList,
                        question: str, as_of: date | datetime) -> CheckResult:
-    """The same promises as the text lane's check, against tool results.
+    """The same promises as the text lane's check, against tool results: see _check_answer."""
+    return _check_answer(answer, citations, results, question, as_of)[0]
+
+
+def _check_answer(answer: str, citations: Sequence[str], results: ResultList, question: str,
+                  as_of: date | datetime) -> tuple[CheckResult, list[str]]:
+    """The check, and the number results that its figures rest on, cited themselves or not.
 
     Citations: at least one; every ID in the text or in `citations` exists; a filing ID typed
     into the text belongs to a result.
     Numbers: each must be supported by a source cited IN THE SAME SENTENCE: a number result
     whose value, correctly rounded, is the figure (matches_value) and whose direction the
     sentence does not contradict (_contradicts), or a passage that contains it (text_mismatch).
+    A cited calculation also stands for its inputs, and cited inputs for their calculation
+    (_covered). A sentence without a citation may use its neighbour's (_sources).
+    A count of the periods or companies looked up ("the 2 years") is no figure (_is_count).
     Years are looser: is_non_claim excuses one from the question or the as-of date, and one in
     any result's period, or in any passage cited in the text, passes. The as-of date and a
     result's period end may be written out in full ("January 26, 2025").
@@ -374,10 +411,10 @@ def check_agent_answer(answer: str, citations: Sequence[str], results: ResultLis
                                          "cite result IDs only"))
 
     text, excused = _set_dates_aside(answer, results, as_of)
-    numbers = _check_numbers(text, results, question, as_of)
+    numbers, used = _check_numbers(text, results, question, as_of)
     failures += numbers.failures
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), numbers.numbers_checked,
-                       (*excused, *numbers.numbers_excused))
+                       (*excused, *numbers.numbers_excused)), used
 
 
 def check_clarifying_question(text: str, results: ResultList | None = None, question: str = "",
@@ -397,10 +434,11 @@ def check_clarifying_question(text: str, results: ResultList | None = None, ques
 
 
 def _check_numbers(text: str, results: ResultList, question: str,
-                   as_of: date | datetime) -> CheckResult:
-    """Every number in `text` against the sources of its sentence. Digits joined to letters
-    ("H100", "approx.500") must stand in a passage cited in the text, letter for letter."""
-    failures, excused, checked = [], [], 0
+                   as_of: date | datetime) -> tuple[CheckResult, list[str]]:
+    """Every number in `text` against the sources of its sentence, and the number results that
+    matched. Digits joined to letters ("H100", "approx.500") must stand in a passage cited in the
+    text, letter for letter."""
+    failures, excused, used, checked = [], [], [], 0
     years = {int(year) for n in results.numbers.values()
              for year in re.findall(r"\d{4}", f"{n.period or ''} {n.period_end or ''}")}
     passages = [results.passages[i].text for i in _cited(text, ()) if i in results.passages]
@@ -411,19 +449,28 @@ def _check_numbers(text: str, results: ResultList, question: str,
         if is_non_claim(mention, question, as_of):
             excused.append(mention.raw)
             continue
+        at = next(k for k, (_, end) in enumerate(sentences) if number.start < end)
+        start, end = sentences[at]
+        before, after = as_read[start:number.start], as_read[number.end:end]
+        if _is_count(mention, before, after, results, question):
+            excused.append(mention.raw)
+            continue
         checked += 1
         if mention.is_year and (mention.value in years or any(
                 text_mismatch(mention, passage) is None for passage in passages)):
             continue
-        start, end = next((s, e) for s, e in sentences if number.start < e)
-        if problem := _problem(number, as_read, start, end, results):
+        source, problem = _support(mention, before, after, as_read[start:end],
+                                   _sources(as_read, sentences, at), results)
+        if problem:
             failures.append(CheckFailure("number", f"{mention.raw} {problem}"))
+        elif source:
+            used.append(source)
     for word in joined_numbers(text):
         checked += 1
         if not any(contains_joined(word, passage) for passage in passages):
             failures.append(CheckFailure("number", f"{word} is not in a passage cited in the text: "
                                          "leave it out"))
-    return CheckResult(not failures, tuple(dict.fromkeys(failures)), checked, tuple(excused))
+    return CheckResult(not failures, tuple(dict.fromkeys(failures)), checked, tuple(excused)), used
 
 
 def _sentences(text: str) -> list[tuple[int, int]]:
@@ -435,49 +482,157 @@ def _sentences(text: str) -> list[tuple[int, int]]:
     return list(zip([0, *cuts], [*cuts, len(text) + 1], strict=True))
 
 
-def _problem(number: PlacedNumber, text: str, start: int, end: int,
-             results: ResultList) -> str | None:
-    """What is wrong with the figure in the sentence text[start:end]; None if it is supported."""
-    mention, sentence = number.mention, text[start:end]
-    cited = _cited(sentence, ())
-    before, after = text[start:number.start], text[number.end:end]
-    fitting = [i for i, n in results.numbers.items() if matches_value(mention, n.value, n.unit)]
-    told = [i for i in fitting if i in cited]
-    if any(not _contradicts(before, after, sentence, results.numbers[i]) for i in told):
-        return None
+def _sources(text: str, sentences: list[tuple[int, int]], at: int) -> list[str]:
+    """The IDs cited in a sentence. If it has none, those of the sentence before it, or else of
+    the one after it: only within one line, and only if the later of the two brings in no new
+    name, so that a citation about one company never serves a sentence about another."""
+    def cited(k: int) -> list[str]:
+        return _cited(text[slice(*sentences[k])], ()) if 0 <= k < len(sentences) else []
+
+    def continues(k: int) -> bool:
+        """Sentence k + 1 goes on about what sentence k was about."""
+        first, second = text[slice(*sentences[k])], text[slice(*sentences[k + 1])]
+        named = {name.lower() for name in _NAME.findall(first)} | _OPENERS
+        return "\n" not in first and all(n.lower() in named for n in _NAME.findall(second))
+
+    if own := cited(at):
+        return own
+    if (earlier := cited(at - 1)) and continues(at - 1):
+        return earlier
+    if (later := cited(at + 1)) and continues(at):
+        return later
+    return []
+
+
+def _covered(cited: Sequence[str], results: ResultList) -> list[str]:
+    """The number results that these citations stand for, the cited ones first.
+
+    A calculation stands for its inputs, and theirs: our code made it from them. The other way
+    round, a calculation is covered when ALL its inputs are. The two are not combined: from one
+    calculation to another over a shared input would connect unrelated results. A calculation back
+    in time must be cited itself, since only its caveat tells that its rise is a fall."""
+    numbers = results.numbers
+    up = [i for i in dict.fromkeys(cited) if i in numbers]
+    down = list(up)
+    for i in down:  # grows while it is read
+        down += [j for j in numbers[i].inputs if j not in down]
+    for i, n in numbers.items():  # inputs always come before what is calculated from them
+        if (i not in up and len(set(n.inputs)) == 2 and set(n.inputs) <= set(up)
+                and _BACK_IN_TIME not in (n.caveat or "")):
+            up.append(i)
+    return list(dict.fromkeys([*up, *down]))
+
+
+def _is_count(mention: NumberMention, before: str, after: str, results: ResultList,
+              question: str) -> bool:
+    """True for "the 2 years", "last 3 quarters" or "of the 2 companies", if that many were looked
+    up or the question says so. Any other count is a claim."""
+    unit = _COUNT_AFTER.match(after)
+    if unit is None or not mention.raw.isdigit() or not _COUNT_BEFORE.search(before):
+        return False
+    unit, numbers = unit[1].lower(), results.numbers.values()
+    if re.search(rf"\b{mention.raw}[ -](?:fiscal |full )?{unit}", question, re.IGNORECASE):
+        return True
+    periods = {n.period for n in numbers if n.period}
+    if unit == "compan":
+        counts = {len({n.ticker for n in numbers if n.ticker})}
+    elif unit == "quarter":
+        counts = {len({p for p in periods if p.startswith("Q")})}
+    else:
+        years = {int(p[2:]) for p in periods if p.startswith("FY")}
+        counts = {len(years), max(years) - min(years)} if years else set()
+    return int(mention.raw) in counts
+
+
+def _support(mention: NumberMention, before: str, after: str, sentence: str, cited: Sequence[str],
+             results: ResultList) -> tuple[str | None, str | None]:
+    """(the number result that supports the figure, None), (None, None) if a passage does, or
+    (None, what is wrong and exactly what to change)."""
+    numbers = results.numbers
+    points = mention.scale is None and _POINTS_AFTER.match(after) is not None
+    figure = replace(mention, scale="percent") if points else mention
+
+    def possible(i: str) -> bool:
+        return not points or (numbers[i].unit == "ratio"
+                              and numbers[i].label.startswith("difference:"))
+
+    def turned(i: str) -> bool:
+        return _contradicts(figure, before, after, sentence, numbers[i])
+
+    covered = _covered(cited, results)
+    fitting = [i for i in dict.fromkeys([*covered, *numbers])
+               if possible(i) and matches_value(figure, numbers[i].value, numbers[i].unit)]
+    told = [i for i in fitting if i in covered]
+    if source := next((i for i in told if not turned(i)), None):
+        return source, None
     mismatches = {text_mismatch(mention, results.passages[i].text)
                   for i in cited if i in results.passages}
     if None in mismatches:
-        return None
+        return None, None
+
     if told:
-        way = "a fall" if results.numbers[told[0]].value < 0 else "a rise"
-        return f"has the wrong direction beside it: {told[0]} is {way}"
+        return None, f"has the wrong direction beside it: {_direction(numbers[told[0]])}"
+    if addable := [i for i in fitting if not turned(i)][:3]:
+        found = " and ".join(f"{i} ({numbers[i].label})" for i in addable)
+        add = " or ".join(f"[{i}]" for i in addable)
+        which = "" if len(addable) == 1 else ", whichever you mean,"
+        return None, (f"matches {found}: add {add}{which} in that sentence and keep the IDs already "
+                      "there. If the sentence is about something else, the figure is wrong")
     if fitting:
-        return (f"is the value of {' or '.join(fitting)}, which its sentence does not cite: put the "
-                "ID of the result a figure comes from in the same sentence")
+        return None, (f"matches {fitting[0]}, but {_direction(numbers[fitting[0]])}: correct the word "
+                      f"beside it, and add [{fitting[0]}] in that sentence")
+    for i in covered:
+        if possible(i) and (finer := finer_form(figure, numbers[i].value, numbers[i].unit)):
+            return None, f"is too coarse for {i}: write {finer}, not {mention.raw}"
     scale = "".join(f"; a source has the digits but {p}" for p in sorted(mismatches - {ABSENT}))
-    return ("is not in any number result, nor in a passage cited in the same sentence: use a figure "
-            "from the results, rounded correctly to at least two significant digits, or leave it "
-            f"out{scale}")
+    known = "; ".join(f"{i} = {_readable(numbers[i].value, numbers[i].unit)}" for i in covered[:4])
+    return None, ("matches no result, nor a passage cited in that sentence: leave it out, or use a "
+                  "figure from the results as it is shown there"
+                  f"{f' (the citations there give: {known})' if known else ''}{scale}")
 
 
-def _contradicts(before: str, after: str, sentence: str, result: NumberResult) -> bool:
+def _direction(result: NumberResult) -> str:
+    if result.label.startswith("ratio:"):
+        return f"{result.result_id} is a ratio of two figures, not a change"
+    return f"{result.result_id} is {'a fall' if (_change(result)[0] or 0) < 0 else 'a rise'}"
+
+
+def _contradicts(mention: NumberMention, before: str, after: str, sentence: str,
+                 result: NumberResult) -> bool:
     """True if the figure is a change that our code calculated, and the word right beside the
     figure says the opposite ("fell 6.4%" for a rise). Everything unclear is let through: other
     results, changes between companies or backwards in time ("FY2024 was down $25.1 billion from
-    FY2025"), negations, losses, and a direction word that is not next to the figure."""
-    change = _SIMPLE_CHANGE.fullmatch(result.label)
-    if (change is None or change["first"] != change["second"] or not result.value
-            or "goes back in time" in (result.caveat or "") or _TURNED_ROUND.search(sentence)):
+    FY2025"), negations, losses, and a direction word that is not next to the figure.
+
+    A ratio of two figures is no change at all: revenue at 106.4% of last year's did not grow
+    106.4%."""
+    said = _WORD_AFTER.search(after) or _WORD_BEFORE.search(before)
+    if result.label.startswith("ratio:"):
+        return (said is not None and mention.scale == "percent"
+                and not _MADE_UP.search(before))
+    value, later = _change(result)
+    if not value or _TURNED_ROUND.search(sentence):
         return False
-    if change["later"] and re.match(r"\W*(?:from|on|against|versus|vs\.?|compared (?:with|to)|relative to)"
-                                    rf" (?:fiscal (?:year )?|FY ?)?{change['later']}\b", after,
+    if later and re.match(r"\W*(?:from|on|against|versus|vs\.?|compared (?:with|to)|relative to)"
+                                    rf" (?:fiscal (?:year )?|FY ?)?{later}\b", after,
                                     re.IGNORECASE):
         return False
     if _MINUS_BEFORE.search(before):
-        return result.value > 0
-    said = _WORD_AFTER.search(after) or _WORD_BEFORE.search(before)
-    return said is not None and (said["rise"] is None) == (result.value > 0)
+        return value > 0
+    return said is not None and (said["rise"] is None) == (value > 0)
+
+
+def _change(result: NumberResult) -> tuple[Decimal | None, str | None]:
+    """The change forward in time that a result states, and its later year; None if it states no
+    such change, or is unclear about it."""
+    if ratios := _RATIO_CHANGE.fullmatch(result.label):
+        forward = ratios["from"] < ratios["to"]
+        return (result.value if forward else -result.value), max(ratios["from"], ratios["to"])[2:]
+    change = _SIMPLE_CHANGE.fullmatch(result.label)
+    if (change is None or change["first"] != change["second"]
+            or _BACK_IN_TIME in (result.caveat or "")):
+        return None, None
+    return result.value, change["later"]
 
 
 def _cited(answer: str, citations: Sequence[str]) -> list[str]:
