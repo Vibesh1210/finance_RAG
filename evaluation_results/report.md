@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 23 December 2026, 22:29 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 23 December 2026, 22:30 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -115,6 +115,21 @@ Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, 
 - Slowest stages: search 0.06 s (p50), 0.07 s (p95); context 0.00 s (p50), 0.03 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
 - Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
 - Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
+
+### Whole answers
+
+**PROVISIONAL: these scores use draft answer keys.**
+
+| Configuration | Questions | Answered when it should | Refused when it should | Asked when it should | Right lane | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
+|---|---|---|---|---|---|---|---|---|---|---|
+| passages_only (provisional) | 40 | 1.00 (n=26) | 1.00 (n=10) | 1.00 (n=4) | 1.00 (n=40) | 0 (n=40) | 0.07 s (p50), 0.17 s (p95) | not compared | 2026-12-23 22:30 | ceed0b7 |
+
+Not tried yet on this set: today, meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, with_multi_query, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, with_groundedness, with_model_router, with_agent, with_graph.
+
+**passages_only** (run `20261223T222937Z_passages_only_golden_text`)
+
+- Not compared: there is no finished `today` row for the same questions. Run it first, then this one again.
+- Slowest stages: search 0.10 s (p50), 0.26 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
 
 ## Hand-written questions about exact numbers (golden_numbers)
 
