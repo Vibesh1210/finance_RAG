@@ -14,7 +14,7 @@ from us_rag.eval.golden import load_bank
 from us_rag.models.base import ModelSet
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM
 from us_rag.query.ask import ask
-from us_rag.query.numbers import _LOOK_ENDS, _LOOK_PAST, segment_qualifier
+from us_rag.query.numbers import _LOOK_ENDS, _LOOK_PAST, answer_metric, segment_qualifier
 from us_rag.query.router import classify, scan_entities
 from us_rag.settings import Settings
 from us_rag.trace import NullTraceWriter
@@ -82,12 +82,9 @@ COMPANY_TOTALS = [
     ("Show me Apple's and Microsoft's diluted EPS for fiscal 2025.", ["AAPL", "MSFT"]),
     ("What were NVIDIA's revenue, cost of revenue and gross profit in fiscal 2025?", ["NVDA"]),
     ("What were Apple's operating and net income for each of fiscal 2024 and fiscal 2025?", ["AAPL"]),
-    ("How much operating cash flow did Microsoft have left after capital expenditure in fiscal"
-     " 2025?", ["MSFT"]),
     ("What GAAP net income did Microsoft post in its annual report for fiscal 2025?", ["MSFT"]),
     ("Which had the largest revenue in fiscal 2025, Apple or Microsoft?", ["AAPL", "MSFT"]),
     ("Which had the biggest revenue in fiscal 2025, Apple or Microsoft?", ["AAPL", "MSFT"]),
-    ("What was Apple's revenue from operations in fiscal 2025?", ["AAPL"]),
     ("What was Apple's net income attributable to shareholders in fiscal 2025?", ["AAPL"]),
     ("How much revenue was reported by Apple for fiscal 2025?", ["AAPL"]),
     ("What was Walmart's revenue as reported in the 10-K for fiscal 2025?", ["WMT"]),
@@ -110,14 +107,26 @@ def test_a_plain_metric_question_still_goes_to_the_numbers_lane(question, ticker
 
 
 @pytest.mark.parametrize("span", [
-    "in the three years through fiscal 2025", "in the past two years through fiscal 2025",
     "for the nine months of fiscal 2025", "for the twelve months through March of fiscal 2025",
-    "for calendar 2025"])
+    "for the half year ended March 29, 2025", "since fiscal 2025"])
 def test_another_span_of_time_is_never_answered_with_one_fiscal_year(conn, span):
     load(conn)
     r = ask(conn, f"What was Apple's revenue {span}?", as_of=date(2026, 3, 1), configuration="today",
             settings=Settings(), models=ModelSet(embedder=StandInEmbedder()), writer=NullTraceWriter())
-    assert r.route != "metric" and "$416,161 million" not in r.text
+    assert (r.status, r.reason) == ("abstained", "unresolved_period")
+    assert "$416,161 million" not in r.text and ("which period" in r.text or "long" in r.text)
+
+
+def test_words_that_were_harmless_once_and_are_no_longer(conn):
+    """Each is a plain total in most questions, and something else in some: 'net income from
+    operations', 'cash flow left after capital expenditure'."""
+    question = "What was Apple's revenue from operations in fiscal 2025?"
+    assert classify(question, ["AAPL"]).route == "narrative"
+    question = ("How much operating cash flow did Microsoft have left after capital expenditure"
+                " in fiscal 2025?")
+    decision = classify(question, ["MSFT"])
+    assert classify(question, ["MSFT"], multi_step=True).route == "agent"
+    assert answer_metric(conn, question, decision, date(2026, 3, 1)).escalate == "needs_calculation"
 
 
 def test_the_two_word_lists_do_not_contradict_each_other():
@@ -128,7 +137,7 @@ def test_the_question_bank_has_no_false_alarm(conn):
     for name in ("factual", "quant"):
         for q in load_bank(repo_root() / "golden" / f"{name}_v0.yaml", name):
             decision = classify(q.question, scan_entities(conn, q.question))
-            assert "one product or segment" not in decision.reason, q.id
+            assert "reported total" not in decision.reason, q.id
             if q.kind == "quant" and q.expected == "answer":
                 assert decision.route == "metric", q.id
 

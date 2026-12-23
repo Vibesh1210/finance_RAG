@@ -10,6 +10,7 @@ question would take. Evaluation uses it to score search without spending LLM cal
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 
@@ -140,7 +141,7 @@ def _require_ready(ctx: QuestionContext, *, search_only: bool) -> None:
 
 def _route(ctx: QuestionContext) -> RouteDecision:
     """Choose the lane and fix the companies for the rest of the question."""
-    version = ctx.configuration.router
+    version, started = ctx.configuration.router, time.perf_counter()
     try:
         decision = router.VERSIONS[version](ctx)
     except ModelError as error:
@@ -150,11 +151,14 @@ def _route(ctx: QuestionContext) -> RouteDecision:
         version, decision = "rules", router.rules(ctx)
     ctx.tickers = tuple(decision.tickers)
     ctx.company_ids = tuple(resolve_one(ctx.conn, t).company_id for t in decision.tickers)
-    ctx.trace.routing = {"version": version, "route": decision.route, "reason": decision.reason,
+    # `route` is where the question is sent in the end, `first_route` the router's own choice
+    ctx.trace.routing = {"version": version, "route": decision.route,
+                         "first_route": decision.route, "reason": decision.reason,
                          "confidence": decision.confidence, "tickers": list(decision.tickers)}
     ctx.segment = router.segment_named(ctx.question)  # whichever router version ran
     if ctx.segment:
         ctx.trace.routing["segment"] = ctx.segment
+    ctx.trace.routing["ms"] = round((time.perf_counter() - started) * 1000, 1)
     return decision
 
 
@@ -175,6 +179,7 @@ def _dispatch(ctx: QuestionContext, decision: RouteDecision,
             ctx.trace.routing["missing"] = list(outcome.missing)
         if outcome.escalate and _agent_available(ctx):
             ctx.trace.routing["escalated"] = outcome.escalate
+            ctx.trace.routing["route"] = "agent"
             lane = "agent"  # at most once: the agent never hands a question back
         else:
             a = outcome.answer

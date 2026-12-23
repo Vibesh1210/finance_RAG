@@ -15,6 +15,18 @@
 - {metric_key: revenue, company: JNJ, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: revenue, company: JPM, us_gaap_tag: Revenues, unit: USD, comparable: false, provenance: "JPM total net revenue (bank) — not comparable to an industrial 'revenue'; answer must caveat", verified_by: "phase4-auto; [HUMAN] pending"}
 
+# ---- net sales and sales: only a figure that the company's own filing calls by that name ----
+# The default abstains. COST, DE, XOM and CAT have such a line (COST 269,912, DE 38,917 and CAT
+# 63,980 million for FY2025) but no loaded fact holds it; MSFT, NVDA and JPM report revenue. Total
+# revenue is never given in its place.
+- {metric_key: net_sales, us_gaap_tag: null, unit: USD, comparable: false, provenance: "no loaded fact holds a figure the filing calls net sales — abstain, never total revenue", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: net_sales, company: AAPL, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Total net sales', the top line: FY2025 416,161 million (0000320193-25-000079)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: net_sales, company: WMT, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Net sales', without membership and other income: FY2025 674,538 million (0000104169-25-000021)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, us_gaap_tag: null, unit: USD, comparable: false, provenance: "no loaded fact holds a figure the filing calls sales — abstain, never total revenue", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, company: AAPL, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Total net sales', the top line: FY2025 416,161 million (0000320193-25-000079)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, company: WMT, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Net sales', without membership and other income: FY2025 674,538 million (0000104169-25-000021)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, company: JNJ, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Sales to customers', the top line; 'worldwide sales' in Item 7: FY2025 94,193 million (0000200406-26-000016)", verified_by: "r1-auto; [HUMAN] pending"}
+
 # ---- flow metrics (income statement) ----
 - {metric_key: net_income, us_gaap_tag: NetIncomeLoss, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 # CAT reports no NetIncomeLoss. In every loaded filing ProfitLoss less the noncontrolling

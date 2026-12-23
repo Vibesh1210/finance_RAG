@@ -138,7 +138,8 @@ def _check(case, configuration, status, route, reason, text, citations, trace):
     assert trace["outcome"]["status"] == status and trace["outcome"]["citations"] == citations
     assert trace["routing"]["version"] == "rules" and trace["routing"]["route"]
     assert [step["action"] for step in trace["agent_steps"]] == case.steps
-    assert len(trace["llm_calls"]) == len(case.replies)  # and no reply was left unused
+    replied = [call for call in trace["llm_calls"] if not call["error"]]
+    assert len(replied) == len(case.replies)  # and no reply was left unused
     ran = [(s["stage"], s["version"]) for s in trace["stages"]]
     if route == "narrative":
         assert list(dict.fromkeys(stage for stage, _ in ran))[:5] == TEXT_STAGES

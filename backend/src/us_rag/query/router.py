@@ -21,7 +21,10 @@ from us_rag.prompts import run_prompt
 from us_rag.query.numbers import (
     BARE_YEAR,
     QUARTER_YEAR,
+    TICKER_END,
     calculation_requested,
+    not_covered,
+    read_question,
     segment_qualifier,
 )
 from us_rag.query.stages.types import QuestionContext
@@ -90,19 +93,19 @@ def scan_entities(conn: psycopg.Connection, question: str) -> list[str]:
     """In-universe companies mentioned. Names matched case-insensitively; bare tickers only
     as uppercase words (so 'DE'/'CAT' don't match the words 'de'/'cat')."""
     names, tickers = _entity_scanners(conn)
-    low = question.lower()
+    low = re.sub(r"\bjohnson and johnson\b", "johnson & johnson", question.lower())
     found: list[str] = []
     for alias, tk in names:
         if len(alias) >= 3 and re.search(rf"\b{re.escape(alias)}\b", low) and tk not in found:
             found.append(tk)
     for tk in tickers:
-        if re.search(rf"\b{tk}\b", question) and tk not in found:
+        if re.search(rf"\b{tk}{TICKER_END}", question) and tk not in found:
             found.append(tk)
     return found
 
 
 def _has_period(q: str) -> bool:
-    return bool(re.search(r"fy ?20\d\d|fiscal ?20\d\d|q[1-4]\b|\b20\d\d\b", q))
+    return bool(re.search(r"fy ?'?\d\d|fiscal ?20\d\d|q[1-4]\b|\b20\d\d\b", q))
 
 
 def multi_step_reason(question: str, tickers: list[str]) -> str | None:
@@ -125,7 +128,7 @@ def multi_step_reason(question: str, tickers: list[str]) -> str | None:
     if has_metric and not what_was_said:
         if re.search(_WHY, q):
             return "asks for the reason behind a figure"
-        if calculation_requested(q):
+        if calculation_requested(question):
             return "needs a calculation over several figures"
     return None
 
@@ -169,6 +172,9 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False,
             return RouteDecision("clarify", 0.8, tickers, f"{out[0].title()} is not one of the companies covered, so only the other can be answered")
         return RouteDecision("unanswerable", 0.9, tickers, f"{out[0].title()} is not one of the 10 companies covered")
 
+    if tickers and (refusal := _names_an_outsider(question, tickers)):
+        return refusal
+
     # ---- 1b. several steps → agent (before the ambiguity rules, HLD §8.2) ----
     if multi_step and (why := multi_step_reason(question, tickers)):
         return RouteDecision("agent", 0.8, tickers, why)
@@ -199,10 +205,10 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False,
     # ---- 5. segment & point-in-time preliminary → narrative path for M0 (ADR-0013) ----
     if re.search(_SEGMENT, q):
         return RouteDecision("narrative", 0.7, tickers, "segment question → narrative path for M0 (#13)")
-    if metric_intent and tickers and (qualifier := segment_qualifier(question)):
-        return RouteDecision("narrative", 0.7, tickers, _segment_reason(qualifier))
     if re.search(r"as of|had .*(reported|announced)|announced", q):
         return RouteDecision("narrative", 0.7, tickers, "point-in-time preliminary → press-release retrieval")
+    if metric_intent and tickers and (other := _other_than_a_total(question)):
+        return RouteDecision("narrative", 0.7, tickers, _other_reason(other))
 
     # ---- 6. metric (SQL path) ----
     if metric_intent and tickers:
@@ -214,17 +220,35 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False,
     return RouteDecision("hybrid", 0.5, tickers, "unclear → hybrid (both legs), reconcile at generation")
 
 
+def _names_an_outsider(question: str, tickers: list[str]) -> RouteDecision | None:
+    """A company we do not cover, in a question about a metric of one we do. Unlike the list
+    OUT_OF_UNIVERSE, this finds names nobody wrote down, by their place in the sentence."""
+    read = read_question(question)
+    if read.metrics and read.names:
+        return RouteDecision("clarify", 0.8, tickers, not_covered(read.names, tickers))
+    return None
+
+
+def _other_than_a_total(question: str) -> str | None:
+    """The words that make a metric something else than the company's reported total: a product, a
+    region, "excluding", "guidance", or any word that read_question() cannot account for."""
+    read = read_question(question)
+    if read.calculation:  # its verbs are not qualifiers; only a product counts
+        return segment_named(question)
+    return read.other if read.metrics and read.other else None
+
+
 def segment_named(question: str) -> str | None:
-    """The product or segment whose figure the question asks for, or None. Wider than the test in
-    `classify`, because the agent may look up any metric: growth and metrics that are not held
-    count too. ask() puts the word in the context, and the agent loop then refuses its metric
-    tools, which hold company totals only."""
+    """The product or segment whose figure the question asks for, or None. For the agent, which
+    may look up any metric: growth and metrics that are not held count too. ask() puts the word
+    in the context, and the agent loop then refuses its metric tools, which hold company totals
+    only."""
     found = re.search(_SEGMENT, question.lower())
-    return segment_qualifier(question, any_figure=True) or (found[0] if found else None)
+    return segment_qualifier(question) or (found[0] if found else None)
 
 
-def _segment_reason(qualifier: str) -> str:
-    return f"a figure for one product or segment ({qualifier}), not the company's total"
+def _other_reason(words: str) -> str:
+    return f"a figure other than the company's reported total ({words})"
 
 
 def route(conn: psycopg.Connection, question: str) -> RouteDecision:
@@ -258,8 +282,11 @@ def model(ctx: QuestionContext) -> RouteDecision:
     route, confidence, reason = _read_reply(llm.name, reply.text)
     if route == "agent" and not ctx.configuration.agent:
         route = "hybrid"
-    if route == "metric" and (qualifier := segment_qualifier(ctx.question)):
-        route, reason = "narrative", _segment_reason(qualifier)  # as the rules do
+    if route == "metric":  # the same two tests as in the rules
+        if refusal := _names_an_outsider(ctx.question, tickers):
+            return refusal
+        if other := _other_than_a_total(ctx.question):
+            route, reason = "narrative", _other_reason(other)
     return RouteDecision(route, confidence, tickers, reason)
 
 
@@ -277,7 +304,7 @@ _SHOWN_REASONS = {
 def _read_reply(model_name: str, text: str) -> tuple[str, float, str]:
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):  # the second: JSON nested thousands deep
         data = None
     if not isinstance(data, dict):
         raise ModelBadReply(model_name, "router", "the reply is not a JSON object")

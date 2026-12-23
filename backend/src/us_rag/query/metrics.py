@@ -348,7 +348,7 @@ def derived_margin(
 
 # Additive flow metrics may be derived by subtraction (Q4 = FY - Q1 - Q2 - Q3).
 ADDITIVE = frozenset({
-    "revenue", "net_income", "operating_income", "gross_profit",
+    "revenue", "net_sales", "sales", "net_income", "operating_income", "gross_profit",
     "cost_of_revenue", "operating_cash_flow", "capital_expenditure",
 })
 # Balance-sheet metrics: the Q4-end value IS the FY-end value.
