@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "groups": [
+    {
+      "id": "people",
+      "title": "When other people depend on it"
+    }
+  ],
+  "cards": [
+    {
+      "id": "answer-cache",
+      "group": "people",
+      "title": "Answer cache",
+      "part": null,
+      "one_breath": {
+        "text": "Do not work twice for one question.",
+        "source": "docs/hld.md#212-when-other-people-depend-on-it"
+      },
+      "today": {
+        "text": "None.",
+        "source": "docs/hld.md#212-when-other-people-depend-on-it"
+      },
+      "next": {
+        "text": "Keep finished answers.",
+        "source": "docs/hld.md#212-when-other-people-depend-on-it"
+      },
+      "why_not_yet": {
+        "text": "Nothing repeats enough.",
+        "source": "docs/hld.md#212-when-other-people-depend-on-it"
+      },
+      "brings_it_in": {
+        "text": "Repeated questions or measured slowness.",
+        "source": "docs/hld.md#212-when-other-people-depend-on-it"
+      },
+      "room_left": {
+        "text": "The date and the configuration are recorded for each answer.",
+        "source": "docs/hld.md#212-when-other-people-depend-on-it"
+      }
+    }
+  ],
+  "scale": {
+    "label": "Estimate, not built",
+    "today": "Today",
+    "later": "Later",
+    "sizes": [],
+    "strains": [],
+    "source": "docs/hld.md#18-scalability"
+  },
+  "left_out": []
+}

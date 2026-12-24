@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "groups": [
+    {
+      "id": "figures",
+      "title": "Exact figures"
+    }
+  ],
+  "recordings": [
+    {
+      "id": "aapl-net-sales-fy2025",
+      "group": "figures",
+      "teaches": "Exact figure",
+      "question": "What was Apple's total net sales for fiscal year 2025?",
+      "as_of": "2026-03-01",
+      "configuration": "today",
+      "recorded": true,
+      "status": "answered",
+      "route": "metric",
+      "recorded_at": "2026-12-23T22:29:28Z",
+      "code_version": "8aad966",
+      "llm": null,
+      "label": null,
+      "reason_not_recorded": null
+    }
+  ]
+}

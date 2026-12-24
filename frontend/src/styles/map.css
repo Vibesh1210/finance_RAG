@@ -1,0 +1,41 @@
+/* The explorable map, its panel, and the small "you are here" copy. */
+
+.map { position: relative; }
+.map-button { position: absolute; padding: 0; border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; }
+.map-button:hover { box-shadow: 0 0 0 2px var(--quiet); }
+.map-button:focus-visible { outline-offset: 3px; }
+
+.map-panel {
+  position: absolute; top: 0; z-index: 6; width: 400px; max-height: 100%; overflow-y: auto;
+  padding: var(--s4) var(--s5) var(--s5);
+  background: var(--surface); border: 1px solid var(--line-strong); border-top: 4px solid var(--lane);
+  border-radius: var(--radius-panel); box-shadow: var(--shadow-menu);
+  font-size: 16px; line-height: 1.5;
+}
+.map-panel.on-left { left: 0; }
+.map-panel.on-right { right: 0; }
+.map-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-right: calc(-1 * var(--s3)); }
+.map-panel-head h2:focus { outline: none; }
+.map-panel h3 { margin-top: var(--s4); font-size: 15px; }
+.map-panel ul { margin-top: var(--s1); padding-left: 1.1em; }
+.map-panel li + li { margin-top: var(--s1); }
+.code-path { display: block; }
+.map-panel-links { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); margin-top: var(--s5); }
+
+/* Below the wide layout the panel is a sheet at the lower edge of the window. */
+@media (max-width: 1007px) {
+  .map-panel, .map-panel.on-left, .map-panel.on-right { position: fixed; inset: auto 0 0 0; z-index: 20; width: auto; max-width: 560px; max-height: 70dvh; margin-inline: auto; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+}
+
+.map-words { display: grid; gap: 0 var(--s7); margin-top: var(--s4); }
+.map-words > div { padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.map-words dt { font-weight: 620; }
+.map-words dd { color: var(--quiet); }
+@media (min-width: 900px) { .map-words { grid-template-columns: 1fr 1fr; } }
+
+.here { display: block; width: 220px; padding: var(--s2); border: 1px solid transparent; border-radius: var(--radius-box); }
+.here:hover { border-color: var(--line-strong); background: var(--surface); }
+@media (max-width: 759px) {
+  .here { width: 124px; padding: var(--s1); }
+  .here .letter { display: none; }
+}

@@ -1,0 +1,96 @@
+/* Design tokens (plan section 4). Every colour, size and duration of the site is named here. */
+
+@font-face {
+  font-family: 'Public Sans';
+  src: url('@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and ink: light first, dark second. */
+  --page: light-dark(#f3f5f7, #10171e);
+  --surface: light-dark(#ffffff, #18222b);
+  --line: light-dark(#cbd3da, #33414d); /* decoration only */
+  --line-strong: light-dark(#7a8895, #72828f); /* resting lines and box outlines, 3:1 */
+  --ink: light-dark(#16222e, #e6ecf1);
+  --quiet: light-dark(#51606e, #9dabb8);
+
+  /* Lanes and time. Colour carries meaning; nothing else on the site is coloured. */
+  --numbers: light-dark(#1d5fb8, #7db2f5);
+  --text: light-dark(#a85400, #f0a65a);
+  --agent: light-dark(#8a3a86, #de93d8);
+  --graph: light-dark(#0a7264, #5cc9b6);
+  --time: light-dark(#c0243c, #ff7f8e);
+  /* Text on a surface that is filled with a lane colour. */
+  --on-lane: light-dark(#ffffff, #10171e);
+
+  /* The lane of the present scene or box. Overridden by [data-lane]. */
+  --lane: var(--ink);
+
+  --sans: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --size-title: 30px;
+  --size-section: 22px;
+  --size-body: 16px;
+  --size-step: 18px;
+  --size-small: 14px;
+  --size-mono: 13px;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+  --s9: 104px;
+
+  --content: 1160px;
+  --reading: 680px;
+  --edge: var(--s4);
+  --radius-box: 4px;
+  --radius-panel: 6px;
+  --shadow-menu: 0 6px 24px light-dark(rgb(22 34 46 / 0.16), rgb(0 0 0 / 0.5));
+
+  --move: cubic-bezier(0.4, 0, 0.2, 1);
+  --time-light: 200ms;
+  --time-line: 450ms;
+  --time-token: 700ms;
+  --time-fade: 150ms;
+}
+
+[data-theme='light'] { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+
+[data-lane='numbers'] { --lane: var(--numbers); }
+[data-lane='text'] { --lane: var(--text); }
+[data-lane='agent'] { --lane: var(--agent); }
+[data-lane='graph'] { --lane: var(--graph); }
+
+@media (min-width: 760px) {
+  :root {
+    --size-title: 44px;
+    --size-section: 26px;
+    --size-body: 17px;
+    --size-step: 20px;
+    --size-mono: 14px;
+    --edge: var(--s5);
+  }
+}

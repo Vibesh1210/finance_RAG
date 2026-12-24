@@ -1,0 +1,20 @@
+---
+/**
+ * A glossary term. The first time it appears on a page it can be pressed and explains itself;
+ * after that it is plain text. Usage: <Term id="as-of-date">as-of date</Term>
+ */
+import { terms } from '../lib/data';
+
+type Props = { id: string };
+const { id } = Astro.props;
+const entry = terms.get(id);
+if (!entry) throw new Error(`<Term id="${id}">: the glossary has no such term`);
+
+const seen = ((Astro.locals as { seenTerms?: Set<string> }).seenTerms ??= new Set<string>());
+const first = !seen.has(id);
+seen.add(id);
+const target = `term-${id}`;
+---
+{first
+  ? <><button type="button" class="term" popovertarget={target}><slot /></button><span popover="auto" id={target} class="term-meaning" role="note" data-story><strong>{entry.term}</strong>{entry.meaning}</span></>
+  : <slot />}

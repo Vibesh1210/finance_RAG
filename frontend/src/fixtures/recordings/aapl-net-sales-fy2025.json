@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "8aad966",
+  "sources": [],
+  "id": "aapl-net-sales-fy2025",
+  "group": "figures",
+  "teaches": "Exact figure",
+  "export_code_version": "fixture",
+  "request": {
+    "question": "What was Apple's total net sales for fiscal year 2025?",
+    "as_of": "2026-03-01",
+    "configuration": "today"
+  },
+  "response": {
+    "status": "answered",
+    "route": "metric",
+    "text": "AAPL's net sales for FY2025 was $416,161 million.",
+    "citations": [
+      "[0000320193-25-000079 · FY2025 · as-of 2026-03-01]"
+    ],
+    "reason": null,
+    "trace_id": "1fde99a0f10840a3b1194ce1b4ef81b0",
+    "trace": {
+      "total_ms": 16.9
+    }
+  },
+  "filings": {
+    "0000320193-25-000079": {
+      "ticker": "AAPL",
+      "company": "Apple",
+      "form": "10-K",
+      "public_at": "2025-10-31T10:01:26Z",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+    }
+  },
+  "passages": {},
+  "recorded_at": "2026-12-23T22:29:28Z",
+  "llm": null,
+  "label": null,
+  "notes": []
+}

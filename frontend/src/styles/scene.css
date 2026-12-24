@@ -1,0 +1,84 @@
+/* The look of every picture: boxes, lines, tokens. Used by the map and by all flows. */
+
+.scene { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+
+/* Two drawings, one for each width. The frame decides, not the window. */
+.drawing { container-type: inline-size; }
+.drawing .for-wide { display: none; }
+.drawing .for-phone { position: relative; max-width: 480px; margin-inline: auto; }
+@container (min-width: 700px) {
+  .drawing[data-wide-from='700'] .for-wide { display: block; position: relative; }
+  .drawing[data-wide-from='700'] .for-phone { display: none; }
+}
+@container (min-width: 960px) {
+  .drawing[data-wide-from='960'] .for-wide { display: block; position: relative; }
+  .drawing[data-wide-from='960'] .for-phone { display: none; }
+}
+
+/* Boxes. `.lit` is a second outline in the lane colour that fades in: only opacity moves. */
+.node .shape { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.node .mark { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+/* A lane keeps its colour at rest, as a thin outline. */
+.node[data-lane] .shape, .node[data-lane] .mark { stroke: var(--lane); }
+.node.tray .shape { stroke-dasharray: 5 4; }
+.node.frame .shape { stroke: var(--line); }
+.node .lit { opacity: 0; }
+.node.active .lit { opacity: 1; }
+.node .lit .wash { fill: var(--lane); opacity: 0.1; }
+.node .lit .outline { fill: none; stroke: var(--lane); stroke-width: 2.5; }
+.node .lit .mark { stroke: var(--lane); }
+
+.node text { fill: var(--ink); }
+.node .name { font-size: 16px; font-weight: 620; }
+.node .about { font-size: 15px; fill: var(--quiet); }
+.node.active .about { fill: var(--ink); }
+.node .note { font-size: 16px; font-weight: 500; }
+.node .note.mono { font-family: var(--mono); font-size: 14px; font-weight: 400; }
+.node .off { font-size: 14px; font-style: normal; font-weight: 550; fill: var(--quiet); }
+.node .letter-box { fill: var(--surface); stroke: var(--lane); stroke-width: 1.5; }
+.node .letter { font-size: 14px; font-weight: 700; fill: var(--lane); text-anchor: middle; }
+.node .part { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
+.node .part-name { font-size: 14px; text-anchor: middle; }
+.node .part-join { stroke: var(--line-strong); stroke-width: 1.5; }
+
+/* "Hide labels": the shape stays, the words go. */
+.labels-off .node .label { visibility: hidden; }
+
+/* Lines */
+.link path { fill: none; }
+.link .rest { stroke: var(--line-strong); stroke-width: 1.5; }
+.link .rest-head { fill: var(--line-strong); }
+.link .drawn { stroke: var(--lane); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.link .drawn-head { fill: var(--lane); opacity: 0; }
+.link.active .drawn { stroke-dashoffset: 0; opacity: 1; }
+.link.active .drawn-head { opacity: 1; }
+.link.only-active .rest, .link.only-active .rest-head { display: none; }
+
+/* Tokens */
+.token .chip { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.token text { fill: var(--ink); font-size: 15px; font-weight: 550; text-anchor: middle; }
+.token text.mono { font-family: var(--mono); font-size: 14px; font-weight: 500; }
+.token.lane .chip { stroke: var(--lane); }
+.token.solid .chip { fill: var(--lane); stroke: var(--lane); }
+.token.solid text { fill: var(--on-lane); }
+.token.time .chip { stroke: var(--time); rx: 2px; }
+.token.time text { fill: var(--time); }
+
+/* Acts: parts of a picture that share one place and take turns. */
+.act { transition: opacity var(--time-light) ease-out; }
+.act.away { opacity: 0; visibility: hidden; }
+
+/* Movement. Only once the player is ready, so nothing moves while the page loads. */
+.moves .node .lit { transition: opacity var(--time-light) ease-out; }
+.moves .link.active .drawn { transition: stroke-dashoffset var(--time-line) var(--move); }
+.moves .link.active .drawn-head { transition: opacity 80ms linear calc(var(--time-line) - 60ms); }
+.moves .token { transition: transform var(--time-token) var(--move), opacity var(--time-light) ease-out; }
+.moves .note, .moves .token, .moves .token text { animation: appear var(--time-light) linear; }
+@keyframes appear { from { opacity: 0; } }
+
+/* The small map: shapes only. The letters stay, because they are large enough to read. */
+.scene.mini .node .shape, .scene.mini .node .mark { stroke: var(--line-strong); stroke-width: 5; }
+.scene.mini .node .lit .outline { stroke-width: 10; }
+.scene.mini .node .lit .wash { opacity: 0.28; }
+.scene.mini .node .letter { font-size: 70px; fill: var(--quiet); }
+.scene.mini .node.active .letter { fill: var(--lane); }

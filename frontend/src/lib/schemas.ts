@@ -1,0 +1,323 @@
+/**
+ * One Zod schema for every data file of plan section 5.3. The build stops if a file does not fit.
+ * The shapes are those of the export (src/data/schemas/*.schema.json), which adds some fields to
+ * the plan. `strictObject` is used on purpose: a field nobody declared is a mistake in the export
+ * or here, and must be noticed. `npm run verify` checks the export against these schemas.
+ */
+import { z } from 'zod';
+
+const date = z.iso.date();
+const text = z.string().min(1);
+const maybeText = text.nullable();
+const count = z.number().int().nonnegative();
+const link = z.strictObject({ text, source: text });
+const filings = z.record(z.string(), z.strictObject({ ticker: text, company: text, form: text, public_at: text, url: z.url() }));
+
+const header = {
+  schema: z.literal(1),
+  exported_at: text,
+  code_version: text,
+  sources: z.array(z.strictObject({ path: text, sha256: z.string().regex(/^[0-9a-f]{64}$/).nullable() })),
+  /** Only in the files of src/fixtures. The real export never sets it. */
+  fixture: z.literal(true).optional(),
+};
+
+export const corpusSchema = z.strictObject({
+  ...header,
+  counts: z.strictObject({
+    filings_registered: count,
+    filings_used: count,
+    facts: count,
+    supersession_links: count,
+    companies: count,
+    graph_links: count,
+    graph_companies: count,
+    graph_filings: count,
+  }),
+  chunk_sets: z.array(
+    z.strictObject({
+      name: text,
+      chunks: count,
+      parents: count,
+      target_tokens: count,
+      overlap_tokens: count,
+      parent_target_tokens: count.nullable(),
+      average_tokens: z.number().nonnegative(),
+      longest_tokens: count,
+      status: text,
+      has_word_weights: z.boolean(),
+    }),
+  ),
+  companies: z.array(
+    z.strictObject({
+      ticker: text,
+      name: text,
+      short_name: text,
+      fiscal_years: z.array(z.strictObject({ label: text, start: date, end: date })),
+    }),
+  ),
+});
+
+const stageValue = z.union([z.string(), z.number()]);
+
+export const configurationsSchema = z.strictObject({
+  ...header,
+  configurations: z.array(
+    z.strictObject({
+      name: text,
+      based_on: text.nullable(),
+      plain_name: text,
+      purpose: text,
+      stages: z.record(z.string(), stageValue),
+      changed: z.strictObject({ stage: text, from: stageValue, to: stageValue }).nullable(),
+      needs: text.nullable(),
+    }),
+  ),
+});
+
+const answerKeys = z.enum(['draft', 'confirmed']);
+const score = z.strictObject({ value: z.number().nullable(), n: count, display: text });
+
+export const resultsSchema = z.strictObject({
+  ...header,
+  answer_keys: answerKeys,
+  rows: z.array(
+    z.strictObject({
+      configuration: text,
+      question_set: text,
+      mode: text,
+      run_id: text,
+      code_version: text,
+      finished_at: text,
+      questions: count,
+      errors: count,
+      answer_keys: answerKeys,
+      status: text,
+      reason: z.string(),
+      compared_with: maybeText,
+      compared_run_id: maybeText,
+      scores: z.record(z.string(), score),
+      comparisons: z.record(
+        z.string(),
+        z.strictObject({ better: z.array(text), worse: z.array(text), same: count, verdict: text, chance_by_luck: z.number() }),
+      ),
+      latency_ms: z.record(z.string(), z.strictObject({ p50: z.number(), p95: z.number() })),
+      tokens: z.record(z.string(), count),
+      by_group: z.record(z.string(), z.record(z.string(), score)),
+      notes: z.string(),
+    }),
+  ),
+  coverage: z.array(z.strictObject({ configuration: text, measured: z.boolean(), sets: z.array(text) })),
+  question_sets: z.array(
+    z.strictObject({
+      name: text,
+      questions: z.array(z.strictObject({ id: text, question: text, group: text, as_of: date, search_is_scored: z.boolean() })),
+    }),
+  ),
+});
+
+/** Every story has the same frame. What `items` holds differs from flow to flow. */
+export const storySchema = z.strictObject({
+  ...header,
+  /** The exporter's code. `code_version` is that of the recorded run, null if nothing was recorded. */
+  export_code_version: text,
+  code_version: maybeText,
+  id: text,
+  question: maybeText,
+  as_of: date.nullable(),
+  run_id: maybeText,
+  trace_id: maybeText,
+  recorded_at: maybeText,
+  label: maybeText,
+  items: z.record(z.string(), z.unknown()),
+  /** Named texts for the steps, ready to show. */
+  values: z.record(z.string(), z.string()),
+  /** What a storyboard wanted and does not exist, with the reason. */
+  missing: z.array(z.strictObject({ what: text, why: text })),
+  filings,
+});
+
+const figure = z.strictObject({
+  id: text,
+  ticker: text,
+  metric: text,
+  period: text,
+  value: z.number(),
+  display: text,
+  start: date,
+  end: date,
+  accession: text,
+});
+
+/** What the numbers flow needs in `items` (storyboard 3.4). */
+export const numbersItemsSchema = z.object({
+  words: z.array(z.strictObject({ id: text, text, kind: z.enum(['company', 'metric', 'period', 'harmless']) })).min(1),
+  calendar: z.strictObject({ ticker: text, period: text, start: date, end: date }),
+  registry: z.strictObject({ ticker: text, metric: text, tag: text }),
+  fact: figure,
+  fourth_quarter: z.strictObject({
+    question: text,
+    trace_id: text,
+    year: figure,
+    quarters: z.array(figure).length(3),
+    result: z.strictObject({ value: z.number(), display: text }),
+  }),
+});
+
+const chunkItem = z.object({
+  chunk_id: count,
+  accession: text,
+  section: text,
+  form: text,
+  public_at: text,
+  text: z.string(),
+  tokens: count,
+  dense_rank: count.nullable(),
+  cosine_distance: z.number().nullable(),
+  keyword_rank: count.nullable(),
+  fused_rank: count.nullable(),
+  fused_score: z.number().nullable(),
+  rerank_rank: count.nullable(),
+  rerank_score: z.number().nullable(),
+  passage_id: maybeText,
+});
+
+/** What the text flow needs in `items` (plan 5.3). */
+export const textItemsSchema = z.object({ chunks: z.array(chunkItem) });
+
+export const glossarySchema = z.strictObject({
+  ...header,
+  terms: z.array(z.strictObject({ id: text, term: text, group: text, meaning: text, source: text })),
+});
+
+export const decisionsSchema = z.strictObject({
+  ...header,
+  decisions: z.array(
+    z.strictObject({
+      id: text,
+      title: text,
+      group: z.enum(['data', 'search', 'models', 'trust', 'measurement']),
+      choice: text,
+      reason: text,
+      asked_often: z.boolean(),
+      turned_down: maybeText,
+      turned_down_source: maybeText,
+      would_change: maybeText,
+      would_change_source: maybeText,
+      adr: maybeText,
+      source: text,
+    }),
+  ),
+  adrs: z.array(z.strictObject({ id: text, title: text, type: text, path: text })),
+});
+
+export const futureSchema = z.strictObject({
+  ...header,
+  groups: z.array(z.strictObject({ id: text, title: text })),
+  cards: z.array(
+    z.strictObject({
+      id: text,
+      group: text,
+      title: text,
+      /** The box of the HLD drawing that the card plugs into. */
+      part: maybeText,
+      one_breath: link,
+      today: link,
+      next: link,
+      why_not_yet: link,
+      brings_it_in: link,
+      room_left: link,
+    }),
+  ),
+  scale: z.strictObject({
+    label: text,
+    today: text,
+    later: text,
+    sizes: z.array(z.strictObject({ what: text, today: text, later: text })),
+    strains: z.array(z.strictObject({ order: count, strain: text, change: text })),
+    source: text,
+  }),
+  left_out: z.array(z.strictObject({ topic: text, why: text, brings_it_in: maybeText, source: text })),
+});
+
+export const diagramsSchema = z.strictObject({
+  ...header,
+  diagrams: z.array(z.strictObject({ id: text, section: text, title: text, labels: z.array(text), text, svg: text, note: maybeText, source: text })),
+});
+
+export const statusSchema = z.strictObject({
+  ...header,
+  last_updated: date,
+  entries: z.array(
+    z.strictObject({
+      id: text, label: text, value: count, total: count.nullable(), display: text, all_passed: z.boolean(), path: text, line: count.nullable(), text,
+    }),
+  ),
+});
+
+const outcome = z.enum(['answered', 'abstained', 'refused', 'clarify']);
+
+export const recordingIndexSchema = z.strictObject({
+  ...header,
+  groups: z.array(z.strictObject({ id: text, title: text })),
+  recordings: z.array(
+    z.strictObject({
+      id: text,
+      group: text,
+      teaches: text,
+      question: text,
+      as_of: date,
+      configuration: text,
+      recorded: z.boolean(),
+      status: outcome.nullable(),
+      route: maybeText,
+      recorded_at: maybeText,
+      code_version: maybeText,
+      llm: maybeText,
+      label: maybeText,
+      reason_not_recorded: maybeText,
+    }),
+  ),
+});
+
+export const recordingSchema = z.strictObject({
+  ...header,
+  export_code_version: text,
+  code_version: maybeText,
+  id: text,
+  group: text,
+  teaches: text,
+  request: z.strictObject({ question: text, as_of: date, configuration: text }),
+  /** Exactly the body of POST /query with include_trace: true. */
+  response: z.strictObject({
+    status: outcome,
+    route: text,
+    text,
+    citations: z.array(text),
+    reason: maybeText,
+    trace_id: text,
+    trace: z.record(z.string(), z.unknown()),
+  }),
+  filings,
+  passages: z.record(z.string(), z.strictObject({ text: z.string(), accession: text, section: text })),
+  recorded_at: maybeText,
+  llm: maybeText,
+  label: maybeText,
+  notes: z.array(text),
+});
+
+/** File name → schema. A JSON file that matches no entry stops the build. */
+export const FILE_SCHEMAS: Record<string, z.ZodType> = {
+  'corpus.json': corpusSchema,
+  'configurations.json': configurationsSchema,
+  'results.json': resultsSchema,
+  'glossary.json': glossarySchema,
+  'decisions.json': decisionsSchema,
+  'future.json': futureSchema,
+  'diagrams.json': diagramsSchema,
+  'status.json': statusSchema,
+};
+
+export type Story = z.infer<typeof storySchema>;
+export type NumbersItems = z.infer<typeof numbersItemsSchema>;
+export type Glossary = z.infer<typeof glossarySchema>;

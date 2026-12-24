@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "decisions": [
+    {
+      "id": "decision-1",
+      "title": "Rules decide the lane",
+      "group": "trust",
+      "choice": "Ordered rules",
+      "reason": "Every decision can be read.",
+      "asked_often": true,
+      "turned_down": "A model as router",
+      "turned_down_source": "docs/hld.md#82-router",
+      "would_change": null,
+      "would_change_source": null,
+      "adr": "ADR-0014",
+      "source": "docs/hld.md#23-decision-summary"
+    }
+  ],
+  "adrs": [
+    {
+      "id": "ADR-0014",
+      "title": "Rule-based router",
+      "type": "Architecture",
+      "path": "docs/adr/ADR-0014-rule-based-router.md"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+---
+import Fact from '../../components/Fact.astro';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { repositoryFile } from '../../lib/links';
+---
+<Flow flow={flowBySlug('numbers')}>
+  <h2>Why no model is used here</h2>
+  <p>A wrong number looks exactly like a right one. So this <Term id="lane">lane</Term> does not estimate. It looks up one <Term id="fact">fact</Term>, or it says that it has none.</p>
+  <p>Three things must fit at the same time: the tag, the first and last day of the period, and the <Term id="as-of-date">as-of date</Term>. If one of them does not fit, there is no answer, and the lane says why.</p>
+  <details>
+    <summary>The honest miss: the one number that the evaluation counts as wrong</summary>
+    <p>It is the calculated quarter above. The draft answer key says <Fact id="stories/numbers.values.miss_key" />, a rounded figure from the press release. The system calculated <Fact id="stories/numbers.values.q4_answer_value" /> from four filings.</p>
+  </details>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why does one unknown word hold back the figure?</summary>
+      <p>The word may change what is asked, as "adjusted" does. With a list of harmless words, a gap costs an answer. With a list of dangerous words, a gap would produce a wrong one.</p>
+    </details>
+    <details>
+      <summary>Why is a period found by its dates and not by its label?</summary>
+      <p>A quarter and the year to date can end on the same day. Only the first day tells them apart.</p>
+    </details>
+    <details>
+      <summary>Why must the fourth quarter be calculated?</summary>
+      <p>Companies file three quarterly reports and one annual report. The last quarter is the year minus the other three.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#83-numbers-lane')}>High-level design: numbers lane</a></li>
+    <li><a href={repositoryFile('docs/lld/numbers_engine.md')}>Low-level design: numbers engine</a></li>
+  </ul>
+</Flow>

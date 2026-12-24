@@ -1,0 +1,90 @@
+/* The player: picture, words, controls, and the list of all steps. */
+
+.player { scroll-margin-top: var(--s4); }
+.player:focus { outline: none; }
+.player:focus-visible { outline: 3px solid var(--numbers); outline-offset: var(--s2); }
+
+.player-main { display: grid; gap: var(--s4) var(--s7); grid-template-areas: 'picture' 'words' 'controls'; grid-template-columns: minmax(0, 1fr); }
+.player-picture { grid-area: picture; min-width: 0; }
+.player-words { grid-area: words; min-width: 0; }
+.player-controls { grid-area: controls; }
+
+.player-recording { margin-top: var(--s2); overflow-wrap: anywhere; }
+
+.player-step { min-height: 148px; }
+.player-step h2 { margin-top: var(--s1); }
+.player-text { margin-top: var(--s2); font-size: var(--size-step); font-weight: 450; line-height: 1.45; text-wrap: pretty; }
+.player-term { margin-top: var(--s4); padding-left: var(--s3); border-left: 2px solid var(--line-strong); }
+
+/* Panels: rows with thin lines between them. */
+.panel { margin-top: var(--s4); }
+.panel-caption { padding-bottom: var(--s1); border-bottom: 1px solid var(--line-strong); }
+.panel dl > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--s3); padding-block: 6px; border-bottom: 1px solid var(--line); font-size: var(--size-small); line-height: 1.5; }
+.panel dt { color: var(--quiet); }
+.panel dd { overflow-wrap: anywhere; font-weight: 550; }
+.panel dd.mono { font-weight: 400; }
+.panel blockquote { margin: var(--s3) 0; padding-left: var(--s3); border-left: 2px solid var(--lane); font-size: var(--size-small); overflow-wrap: anywhere; }
+.panel pre { margin: 0; max-height: 280px; overflow: auto; padding-block: var(--s3); font-size: 13px; line-height: 1.5; }
+.panel table { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
+.panel td { padding: 6px var(--s3) 6px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.panel td.mono { font-size: 13px; }
+.panel td.sum { text-align: right; white-space: pre; font-size: 14px; }
+.panel tr.result td { border-top: 1.5px solid var(--ink); border-bottom: 0; font-weight: 600; }
+
+/* Controls. On a phone they stay at the lower edge, within reach of the thumb. */
+.player-controls {
+  display: flex; align-items: center; gap: var(--s1);
+  position: sticky; bottom: 0; z-index: 5;
+  margin-inline: calc(-1 * var(--edge)); padding: var(--s2) var(--edge);
+  background: var(--page); border-top: 1px solid var(--line);
+}
+.control {
+  display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0;
+  border: 1.5px solid transparent; border-radius: var(--radius-panel); background: none; cursor: pointer;
+}
+.control:hover { background: var(--surface); border-color: var(--line-strong); }
+.control[aria-disabled='true'] { color: var(--line-strong); cursor: default; }
+.control.play { width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: var(--page); }
+.control.play:hover { background: var(--quiet); }
+.control.wide-text { margin-left: auto; padding-inline: var(--s3); font-size: var(--size-small); font-weight: 550; }
+.control[aria-pressed='true'] { background: var(--surface); border-color: var(--quiet); }
+
+.dots { display: none; }
+.dot { position: relative; flex: 0 1 44px; min-width: 26px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dot::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: 10px; height: 10px; translate: -50% -50%; border: 1.5px solid var(--quiet); border-radius: 50%; }
+.dot.done::before { background: var(--quiet); }
+.dot[aria-current]::before { width: 14px; height: 14px; background: var(--lane); border-color: var(--lane); }
+.dot:hover::before { border-color: var(--ink); }
+
+.player-keys { display: none; margin-top: var(--s2); }
+kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 3px; font: 400 13px / 1.5 var(--mono); text-align: center; color: var(--ink); }
+
+.player-list { margin-top: var(--s7); padding-top: var(--s6); border-top: 1px solid var(--line); }
+.player-list ol { margin-top: var(--s4); padding: 0; list-style: none; counter-reset: step; }
+.player-list li { counter-increment: step; position: relative; padding: var(--s3) 0 var(--s3) 44px; border-bottom: 1px solid var(--line); }
+.player-list li::before { content: counter(step); position: absolute; left: 0; width: 28px; text-align: right; color: var(--quiet); }
+.player-list li a { display: inline-block; font-weight: 620; }
+.player-list li p { max-width: var(--reading); }
+.player-list li[aria-current]::before { color: var(--lane); font-weight: 700; }
+.player-list li[aria-current]::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--lane); }
+
+@media (min-width: 760px) {
+  .dots { display: flex; flex: 1; justify-content: center; }
+  .player-controls { position: static; margin-inline: 0; padding-inline: 0; }
+}
+@media (min-width: 760px) and (hover: hover) { .player-keys { display: block; } }
+
+@media (min-width: 1140px) {
+  .player-main { grid-template-areas: 'picture words' 'controls words'; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto 1fr; }
+  .player-controls { align-self: start; }
+  .player-step { min-height: 0; }
+}
+
+/* On a phone with enough height the picture stays in view while the words scroll below it. */
+@media (max-width: 759px) {
+  .player-main { display: block; }
+  .player-words { padding-block: var(--s3) var(--s4); }
+}
+@media (max-width: 759px) and (min-height: 800px) {
+  .player-picture { position: sticky; top: 0; z-index: 4; padding-block: var(--s2); background: var(--page); border-bottom: 1px solid var(--line); }
+}

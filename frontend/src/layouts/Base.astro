@@ -1,0 +1,102 @@
+---
+/** The frame of every page: head, header with navigation and theme switch, footer. */
+import publicSans from '@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url';
+import { NAVIGATION, REPOSITORY, SITE_NAME } from '../../site.config';
+import { usesTestData } from '../lib/data';
+import { page } from '../lib/links';
+import '../styles/global.css';
+import '../styles/scene.css';
+import '../styles/player.css';
+import '../styles/map.css';
+import '../styles/layout.css';
+
+type Props = { title?: string; description: string };
+const { title, description } = Astro.props;
+const here = Astro.url.pathname;
+const links = NAVIGATION.filter((entry) => entry.built);
+const policy = "default-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'";
+---
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content={policy} />
+    <title>{title ? `${title} | ${SITE_NAME}` : SITE_NAME}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(here, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href={page('/favicon.svg')} />
+    <link rel="preload" as="font" type="font/woff2" href={publicSans} crossorigin />
+    <script is:inline>
+      document.documentElement.classList.remove('no-js');
+      try {
+        const chosen = localStorage.getItem('theme');
+        if (chosen === 'light' || chosen === 'dark') document.documentElement.dataset.theme = chosen;
+      } catch { /* storage is blocked: the system setting decides */ }
+    </script>
+  </head>
+  <body>
+    <a class="skip button" href="#content">Skip to the content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="site-name" href={page('/')} aria-current={here === page('/') ? 'page' : undefined}>
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+            <path d="M3 2.5h11l5 5v12H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M6.5 8h5M6.5 11.5h4" stroke="currentColor" stroke-width="1.6" />
+            <path d="M14.5 10v9.5" stroke="var(--time)" stroke-width="2.4" />
+          </svg>
+          {SITE_NAME}
+        </a>
+        <nav class="nav-row" aria-label="Main">
+          {links.map((entry) => (
+            <a href={page(entry.path)} aria-current={here.startsWith(page(entry.path)) ? 'page' : undefined}>{entry.label}</a>
+          ))}
+        </nav>
+        <details class="nav-menu">
+          <summary>Menu</summary>
+          <nav aria-label="Main">
+            {links.map((entry) => (
+              <a href={page(entry.path)} aria-current={here.startsWith(page(entry.path)) ? 'page' : undefined}>{entry.label}</a>
+            ))}
+          </nav>
+        </details>
+        <button type="button" class="control js-only theme-switch" aria-label="Switch between light and dark">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="content"><slot /></main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>Sourced information, not investment advice. A learning project over public SEC filings.</p>
+        {usesTestData && <p class="test-data" data-test-data>Preview build: the figures are test data, not the final export.</p>}
+        <p><a href={REPOSITORY}>Code and documents on GitHub</a></p>
+      </div>
+    </footer>
+
+    <script>
+      const root = document.documentElement;
+      document.querySelector('.theme-switch')?.addEventListener('click', () => {
+        const systemIsDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : systemIsDark;
+        const next = isDark ? 'light' : 'dark';
+        // Back to the system's own setting: forget the choice, so the page follows it again.
+        const followsSystem = (next === 'dark') === systemIsDark;
+        if (followsSystem) delete root.dataset.theme;
+        else root.dataset.theme = next;
+        try {
+          if (followsSystem) localStorage.removeItem('theme');
+          else localStorage.setItem('theme', next);
+        } catch { /* storage is blocked: the choice lasts for this page */ }
+      });
+      const menu = document.querySelector<HTMLDetailsElement>('.nav-menu');
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } });
+      document.addEventListener('click', (event) => { if (menu?.open && !menu.contains(event.target as Node)) menu.open = false; });
+    </script>
+  </body>
+</html>

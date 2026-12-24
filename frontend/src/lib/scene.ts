@@ -1,0 +1,206 @@
+/**
+ * The types of a scene (plan 5.3) and the check that keeps a scene honest.
+ *
+ * The one rule: a step is a COMPLETE PICTURE, not a movement. It states which boxes are lit,
+ * which lines are drawn, where each token stands and which panel is open. The player draws
+ * step n; CSS moves things from the last picture to this one.
+ */
+
+export type NodeId = string;
+export type LineId = string;
+export type TokenId = string;
+/** A named point in a layout. Both layouts of a scene must define the same names. */
+export type SpotId = string;
+export type Point = [number, number];
+
+export type Lane = 'numbers' | 'text' | 'agent' | 'graph';
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+export type Layout = {
+  width: number;
+  height: number;
+  /** The visible part of the drawing area, without its empty margin. Default: all of it. */
+  view?: Rect;
+  boxes: Record<NodeId, Rect>;
+  /** Corner points of each line, from its start to its end. The drawing rounds the corners. */
+  lines: Record<LineId, Point[]>;
+  spots?: Record<SpotId, Point>;
+  /** Fixed sizes for tokens whose size carries a meaning, such as the pieces of a bar. */
+  tokenSizes?: Record<TokenId, [number, number]>;
+};
+
+export type SceneNode = {
+  id: NodeId;
+  name: string;
+  /** One short line below the name. It wraps to the width of the box. */
+  line?: string;
+  lane?: Lane;
+  /** Small stages drawn inside the box, in order. */
+  parts?: string[];
+  /** Parts per row, for each layout. Default: all in one row. */
+  partsPerRow?: { wide: number; phone: number };
+  /** Short strokes between the parts, when one leads to the next. */
+  partsJoined?: boolean;
+  /** On the wide layout the parts stand to the right of the name. */
+  partsBeside?: boolean;
+  /** `box` is a normal box, `tray` an open tray for tokens, `frame` a plain area. */
+  look?: 'box' | 'tray' | 'frame';
+  /** Switched off in the default configuration. Shown as the word "off". */
+  off?: boolean;
+  /** Notes in the typeface for filing IDs and tags. */
+  mono?: boolean;
+  /** Notes stand beside the name instead of below it. */
+  notesBeside?: boolean;
+  /** A node with an act is drawn only in steps of the same act. */
+  act?: string;
+};
+
+export type SceneLine = {
+  id: LineId;
+  from: NodeId;
+  to: NodeId;
+  /** Arrowheads at both ends. */
+  both?: boolean;
+  /** Drawn only while it is active, for rare paths that would clutter the resting picture. */
+  onlyActive?: boolean;
+  act?: string;
+};
+
+export type Token = {
+  id: TokenId;
+  /** The middle of a box, a named spot, or a point. Prefer spots: they exist in both layouts. */
+  at: NodeId | SpotId | Point;
+  label: string;
+  /** `time` is a date stamp, `lane` is the scene's lane colour, `solid` the same, filled. */
+  tone?: 'plain' | 'lane' | 'solid' | 'time';
+  mono?: boolean;
+  /** Travel along this line instead of straight, when stepping forward. */
+  via?: LineId;
+};
+
+export type PanelRef = { kind: 'table' | 'passage' | 'json' | 'formula'; ref: string };
+
+export type Step = {
+  id: string;
+  title: string;
+  /** At most 160 characters. May contain {values.x}; digits may only come from there. */
+  text: string;
+  active: NodeId[];
+  lines: LineId[];
+  tokens: Token[];
+  /** Lines of content written inside a box in this step. May contain {values.x}. */
+  notes?: Record<NodeId, string[]>;
+  panel?: PanelRef;
+  /** Key of a glossary term to explain beside this step. */
+  term?: string;
+  act?: string;
+  /** For example "HLD 8.3". */
+  source: string;
+};
+
+export type Scene = {
+  id: string;
+  lane?: Lane;
+  wide: Layout;
+  phone: Layout;
+  nodes: SceneNode[];
+  lines: SceneLine[];
+  /** Where tokens stand before step 1. Shown for a moment when the flow is played or replayed. */
+  opening?: Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'>;
+  steps: Step[];
+  /** The picture to remember. */
+  remember: string;
+  /** What each step lights on the system map, "you are here". */
+  onMap: NodeId[];
+};
+
+/** The content of a panel, built from story data. The kind decides how it is drawn. */
+export type Panel =
+  | { kind: 'table'; caption: string; rows: { label: string; value: string; mono?: boolean; time?: boolean }[] }
+  | { kind: 'passage'; caption: string; text: string; origin: string }
+  | { kind: 'json'; caption: string; json: string }
+  | {
+      kind: 'formula';
+      caption: string;
+      terms: { sign: string; value: string; label: string; origin: string }[];
+      result: { value: string; label: string };
+    };
+
+/** The part of a step that the drawing needs. */
+export type Picture = Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'>;
+
+export const MAX_STEP_TEXT = 160;
+
+/** Throws with every problem at once, so that a broken scene stops the build. */
+export function checkScene(scene: Scene, panels: Record<string, Panel>, values: Record<string, unknown>): void {
+  const problems: string[] = [];
+  const nodeIds = new Set(scene.nodes.map((node) => node.id));
+  const lineIds = new Set(scene.lines.map((line) => line.id));
+  const known = (key: string) => key in values;
+
+  for (const [name, layout] of [['wide', scene.wide], ['phone', scene.phone]] as const) {
+    for (const id of nodeIds) if (!layout.boxes[id]) problems.push(`${name}: box "${id}" has no place`);
+    for (const id of lineIds) if (!layout.lines[id]) problems.push(`${name}: line "${id}" has no points`);
+  }
+
+  const pictures: [string, Picture][] = scene.steps.map((step) => [`step "${step.id}"`, step]);
+  if (scene.opening) pictures.unshift(['opening', scene.opening]);
+  for (const [where, picture] of pictures) {
+    for (const id of picture.active) if (!nodeIds.has(id)) problems.push(`${where}: unknown box "${id}"`);
+    for (const id of picture.lines) if (!lineIds.has(id)) problems.push(`${where}: unknown line "${id}"`);
+    for (const id of Object.keys(picture.notes ?? {})) if (!nodeIds.has(id)) problems.push(`${where}: notes for unknown box "${id}"`);
+    for (const token of picture.tokens) {
+      if (token.via && !lineIds.has(token.via)) problems.push(`${where}: token "${token.id}" travels on unknown line "${token.via}"`);
+      if (typeof token.at !== 'string' || nodeIds.has(token.at)) continue;
+      if (!scene.wide.spots?.[token.at] || !scene.phone.spots?.[token.at]) {
+        problems.push(`${where}: token "${token.id}" stands at "${token.at}", which is not in both layouts`);
+      }
+    }
+  }
+
+  const ids = new Set<string>();
+  for (const step of scene.steps) {
+    const where = `step "${step.id}"`;
+    if (ids.has(step.id)) problems.push(`${where}: the id is used twice`);
+    ids.add(step.id);
+    if (!step.source) problems.push(`${where}: no source`);
+    if (fill(step.text, values, true).length > MAX_STEP_TEXT) problems.push(`${where}: text is longer than ${MAX_STEP_TEXT} characters`);
+    if (step.panel) {
+      const panel = panels[step.panel.ref];
+      if (!panel) problems.push(`${where}: unknown panel "${step.panel.ref}"`);
+      else if (panel.kind !== step.panel.kind) problems.push(`${where}: panel "${step.panel.ref}" is a ${panel.kind}`);
+    }
+    const written = [step.title, step.text, ...Object.values(step.notes ?? {}).flat(), ...step.tokens.map((token) => token.label)];
+    for (const text of written) {
+      for (const match of text.matchAll(/\{values\.([\w-]+)\}/g)) {
+        if (!known(match[1]!)) problems.push(`${where}: the story has no value "${match[1]}"`);
+      }
+      if (/\d/.test(text.replace(/\{[^}]*\}/g, ''))) problems.push(`${where}: a digit is typed into "${text}"; take it from the story`);
+    }
+  }
+  if (problems.length) throw new Error(`Scene "${scene.id}" is not valid:\n- ${problems.join('\n- ')}`);
+}
+
+/** Replaces {values.x} with the value of the story. */
+export function fill(text: string, values: Record<string, unknown>, lenient = false): string {
+  return text.replace(/\{values\.([\w-]+)\}/g, (_, key: string) => {
+    if (key in values) return String(values[key]);
+    if (lenient) return '';
+    throw new Error(`The story has no value "${key}"`);
+  });
+}
+
+/** The scene with every {values.x} replaced: what the browser receives. */
+export function resolveScene(scene: Scene, values: Record<string, unknown>): Scene {
+  const picture = <T extends Picture>(source: T): T => ({
+    ...source,
+    tokens: source.tokens.map((token) => ({ ...token, label: fill(token.label, values) })),
+    notes: source.notes && Object.fromEntries(Object.entries(source.notes).map(([id, lines]) => [id, lines.map((line) => fill(line, values))])),
+  });
+  return {
+    ...scene,
+    opening: scene.opening && picture(scene.opening),
+    steps: scene.steps.map((step) => ({ ...picture(step), title: fill(step.title, values), text: fill(step.text, values) })),
+  };
+}

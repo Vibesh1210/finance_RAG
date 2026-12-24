@@ -1,0 +1,44 @@
+---
+/**
+ * The page of one flow: claim, picture, explanation, picture to remember, check yourself, sources
+ * (the skeleton of plan section 2). The explanation is the default slot; the slots `questions`
+ * and `sources` hold the rest.
+ */
+import FlowPlayer from '../components/FlowPlayer.tsx';
+import YouAreHere from '../components/YouAreHere.astro';
+import { termsOf, type Flow } from '../lib/flows';
+import Base from './Base.astro';
+
+type Props = { flow: Flow };
+const { flow } = Astro.props;
+const { scene, story } = flow;
+const recording = [story.run_id && `Run ${story.run_id}, code ${story.code_version}.`, story.label && `${story.label}.`].filter(Boolean).join(' ');
+---
+<Base title={flow.title} description={flow.claim}>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>{flow.title}</h1>
+        <p class="lead">{flow.claim}</p>
+        <p class="quiet small">{flow.recordedOn && <>Real questions, recorded on <span data-story>{flow.recordedOn}</span>. </>}Playback is slowed down. <a href="#all-steps">Read all steps</a></p>
+      </div>
+      <YouAreHere active={scene.onMap} lane={scene.lane} />
+    </div>
+    <FlowPlayer client:load scene={scene} panels={flow.panels} terms={termsOf(scene)} recording={recording} />
+    <div class="after-picture section">
+      <div class="prose"><slot /></div>
+      <div>
+        <p class="remember-label quiet small">Picture to remember</p>
+        <p class="remember">{scene.remember}</p>
+      </div>
+    </div>
+    <section class="section prose">
+      <h2>Check yourself</h2>
+      <slot name="questions" />
+    </section>
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <slot name="sources" />
+    </section>
+  </div>
+</Base>

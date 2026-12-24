@@ -1,0 +1,34 @@
+---
+import { SceneView } from '../../components/SceneView';
+import Base from '../../layouts/Base.astro';
+import { flows } from '../../lib/flows';
+import { page } from '../../lib/links';
+
+const STILL = 3; // the step shown as the still picture of a flow
+---
+<Base title="Flows" description="Step-by-step pictures that follow one real question or one real filing through the system.">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Flows</h1>
+        <p class="lead">Each flow follows one real question or one real filing through a part of the system, step by step.</p>
+      </div>
+    </div>
+    <ul class="flow-list">
+      {flows.map((flow) => (
+        <li>
+          <a href={page(`/flows/${flow.slug}/`)} data-lane={flow.scene.lane}>
+            <div class="still drawing" data-wide-from="700" data-story>
+              <div class="for-wide"><SceneView scene={flow.scene} picture={flow.scene.steps[STILL]!} shape="wide" /></div>
+              <div class="for-phone"><SceneView scene={flow.scene} picture={flow.scene.steps[STILL]!} shape="phone" /></div>
+            </div>
+            <div>
+              <h2>{flow.title}</h2>
+              <p>{flow.claim}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "configurations": [
+    {
+      "name": "today",
+      "based_on": null,
+      "plain_name": "The default",
+      "purpose": "The plain version the others are compared with.",
+      "stages": {
+        "router": "rules",
+        "rerank": "off",
+        "agent": "off"
+      },
+      "changed": null,
+      "needs": null
+    },
+    {
+      "name": "with_rerank",
+      "based_on": "today",
+      "plain_name": "With reranking",
+      "purpose": "Reads the best results again.",
+      "stages": {
+        "router": "rules",
+        "rerank": "on",
+        "agent": "off"
+      },
+      "changed": {
+        "stage": "rerank",
+        "from": "off",
+        "to": "on"
+      },
+      "needs": null
+    }
+  ]
+}

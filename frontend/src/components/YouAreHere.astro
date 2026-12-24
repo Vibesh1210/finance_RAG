@@ -1,0 +1,14 @@
+---
+/** The small system map above a flow, with the present part lit. It is a link to the map. */
+import { page } from '../lib/links';
+import type { Lane, NodeId } from '../lib/scene';
+import { systemMap } from '../scenes/system-map';
+import { SceneView } from './SceneView';
+
+type Props = { active: NodeId[]; lane?: Lane };
+const { active, lane } = Astro.props;
+const names = systemMap.nodes.filter((node) => active.includes(node.id)).map((node) => node.name);
+---
+<a class="here" href={page('/map/')} data-lane={lane} aria-label={`You are here: ${names.join(', ')}. Open the map`}>
+  <SceneView scene={systemMap} picture={{ active, lines: [], tokens: [] }} shape="wide" mini />
+</a>

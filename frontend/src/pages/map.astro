@@ -1,0 +1,27 @@
+---
+import MapExplorer from '../components/MapExplorer.tsx';
+import Base from '../layouts/Base.astro';
+import { mapPanels } from '../scenes/map-panels';
+import { systemMap } from '../scenes/system-map';
+---
+<Base title="The map" description="One drawing of the whole system: ways in, router, four lanes, model gateway, database and loading.">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>The map</h1>
+        <p class="lead">One drawing of the whole system. It keeps the same shape on every page. <span class="js-only">Press a box to see what it does.</span></p>
+      </div>
+    </div>
+    <MapExplorer client:load scene={systemMap} panels={mapPanels} />
+    <section class="section">
+      <h2>The map in words</h2>
+      <dl class="map-words">
+        {systemMap.nodes.map((node) => <div><dt>{node.name}</dt><dd>{mapPanels[node.id]!.does}</dd></div>)}
+      </dl>
+    </section>
+    <section>
+      <p class="remember-label quiet small">Picture to remember</p>
+      <p class="remember">{systemMap.remember}</p>
+    </section>
+  </div>
+</Base>
