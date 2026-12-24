@@ -218,10 +218,32 @@ def test_a_calendar_year_is_not_the_fiscal_year_nearest_to_it(lane, company):
 # ---- 3b. questions that once ended with "couldn't pin down the metric, period, or company" ----
 
 
+@pytest.mark.parametrize("question, figures, label", [
+    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2025?", [94_036], "Q3 FY2025"),
+    ("What was Apple's revenue for the third quarter ended June 28, 2025 of fiscal 2025?", [94_036],
+     "Q3 FY2025"),
+    ("What was Apple's revenue for the year ended September 27, 2025, fiscal 2025?", [416_161], "FY2025"),
+    # the calendar decides: this quarter ended in 2024 and lies in fiscal 2025
+    ("What was Microsoft's revenue for the quarter ended December 31, 2024 in fiscal 2025?", [69_632],
+     "Q2 FY2025"),
+])
+def test_a_period_named_twice_is_one_period(lane, question, figures, label):
+    decision, outcome = lane(question)
+    assert decision.route == "metric", decision.reason
+    assert outcome.answer.status == "answered", outcome.answer.text
+    assert _millions(outcome.answer) == figures and f"for {label} was" in outcome.answer.text
+
+
 @pytest.mark.parametrize("question, asks", [
-    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2025?",
-     ("the period ended 2025-06-28", "fiscal 2025")),
-    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2024?", ("fiscal 2024",)),
+    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2024?",
+     ("the period ended 2025-06-28", "fiscal 2024")),
+    # the last day is in 2024, but not in Microsoft's fiscal 2024
+    ("What was Microsoft's revenue for the quarter ended December 31, 2024 in fiscal 2024?",
+     ("the period ended 2024-12-31", "fiscal 2024")),
+    ("What was Apple's revenue for the quarters ended June 29, 2024 and June 28, 2025 in fiscal 2024?",
+     ("fiscal 2024",)),
+    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2025 and 2024?",
+     ("that quarter of both years",)),
     ("How much money did Apple make in fiscal 2025?", ("revenue", "net income")),
     ("How much did Apple earn in fiscal 2025?", ("revenue", "net income")),
     ("How much money did Apple and Microsoft make in Q2 FY2025?", ("revenue", "net income")),

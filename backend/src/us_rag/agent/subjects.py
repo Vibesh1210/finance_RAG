@@ -34,25 +34,33 @@ _C, _P, _M, _N = "\ue000-\ue0ff", "\ue100-\ue1ff", "\ue200-\ue2ff", "\ue300-\ue3
 _BASE = {"company": 0xE000, "period": 0xE100, "metric": 0xE200, "other_metric": 0xE300}
 
 
+# The part of a fiscal year is a number: 1 to 4 for a quarter, 6 or 9 for the first six or nine
+# months (a filed cash-flow total, ADR-0026), None for the full year.
+_LAST_QUARTER = {6: 2, 9: 3}
+_YEAR_TO_DATE = 99  # "year to date" in a sentence: 6 or 9
+
+
 @dataclass(frozen=True)
 class _Period:
     year: int | None = None
-    quarter: int | None = None
+    part: int | None = None
     fiscal: bool = False       # "fiscal 2025", not only "2025"
     end: date | None = None
 
     def fits(self, subject: Subject, quarters_meant: bool = False) -> bool:
-        if self.end:
-            return subject.period_end in (None, self.end)
-        year, quarter = _label(subject)
+        year, part = _label(subject)
+        same_part = part == self.part or (self.part == _YEAR_TO_DATE and part in _LAST_QUARTER)
+        if self.end:  # one day may end a quarter and the first six months
+            return subject.period_end in (None, self.end) and (
+                same_part or (self.part is None and part not in _LAST_QUARTER))
         if year is None:
             return True
         same_year = self.year in (None, year) or (
             not self.fiscal and subject.period_end is not None
             and subject.period_end.year == self.year)
-        if self.quarter:
-            return same_year and quarter == self.quarter
-        return same_year and (quarter is None or quarters_meant)
+        if self.part:
+            return same_year and same_part
+        return same_year and (part is None or quarters_meant and part not in _LAST_QUARTER)
 
 
 @dataclass(frozen=True)
@@ -76,13 +84,23 @@ _YEAR = r"(?:19|20)\d\d"
 _FISCAL = rf"(?:(?:fiscal(?: years?)?|FY|FYE) ?['’]?(?P<fy>{_YEAR})|FY ?['’]?(?P<short>\d\d))(?!\d|[.,]\d)"
 _ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 _QUARTER = r"(?:(?P<q{0}>first|second|third|fourth)(?: fiscal)?[ -]quarter|Q(?P<n{0}>[1-4]))(?!\w)"
+_DATE = f"[{chr(FIRST_DATE_MARK)}-{chr(FIRST_DATE_MARK + MAX_DATES - 1)}]"
+# "the first six months of fiscal 2025", "six months ended <date>", "the nine-month total"
+_MONTHS = (r"(?:first[ -](?:{0})[ -]months?|(?:{0})-months?|(?:{0}) months?(?= (?:ended|ending|of|to)\b)"
+           r"|first[ -]{1})")
+_TO_DATE = (
+    rf"(?:(?P<m6>{_MONTHS.format('six|6', '(?:half|(?:two|2)(?: fiscal)? quarters)')})"
+    rf"|(?P<m9>{_MONTHS.format('nine|9', '(?:three|3)(?: fiscal)? quarters')})"
+    rf"|(?P<ytd>year[ -]to[ -]date|YTD))(?!\w)(?: (?:period|total|figure))?"
+    rf"(?:,? (?:ended|ending|to|through)(?: on)? (?P<to>{_DATE})"
+    rf"|,? (?:(?:of|in|for) )?(?:the )?(?:(?P<mf>fiscal(?: year)?|FY) ?['’]?)?(?P<my>{_YEAR})(?!\d|[.,]\d))?")
 _PERIOD = re.compile(
-    rf"(?<!\w)(?:{_QUARTER.format(1)}(?:['’]s)?"
+    rf"(?<!\w)(?:{_TO_DATE}|{_QUARTER.format(1)}(?:['’]s)?"
     rf"(?:,? (?:(?:of|in) )?(?:the )?(?:(?P<qf>fiscal(?: year)?|FY) ?['’]?)?(?P<qy>{_YEAR})(?!\d|[.,]\d))?"
     rf"|{_FISCAL}(?:(?:['’]s)? {_QUARTER.format(2)})?"
     rf"|(?<![$€£¥.,/-])(?P<bare>{_YEAR})(?![\w%]|[.,]\d|-\d| ?(?:thousand|million|billion|trillion|percent)\b))",
     re.IGNORECASE)
-_DATE_MARK = re.compile(f"[{chr(FIRST_DATE_MARK)}-{chr(FIRST_DATE_MARK + MAX_DATES - 1)}]")
+_DATE_MARK = re.compile(_DATE)
 _LISTED_YEAR = re.compile(r"(?:,|,? and|,? or|,? to|,? through| ?[–-]) ?")
 
 # "sales" here is no figure's name
@@ -109,12 +127,15 @@ def _names(sentence: str, dates: tuple[date, ...]) -> tuple[_Name, ...]:
     for m in _PERIOD.finditer(sentence):
         quarter = m["q1"] or m["q2"]
         number = _ORDINALS[quarter.lower()] if quarter else int(m["n1"] or m["n2"] or 0) or None
-        year = m["qy"] or m["fy"] or m["bare"] or (m["short"] and f"20{m['short']}")
-        fiscal = bool(m["fy"] or m["short"] or m["qf"])
+        if m["m6"] or m["m9"] or m["ytd"]:
+            number = 6 if m["m6"] else 9 if m["m9"] else _YEAR_TO_DATE
+        year = m["my"] or m["qy"] or m["fy"] or m["bare"] or (m["short"] and f"20{m['short']}")
+        fiscal = bool(m["fy"] or m["short"] or m["qf"] or m["mf"])
         if m["bare"] and periods and periods[-1].value.fiscal and _LISTED_YEAR.fullmatch(
                 sentence, periods[-1].end, m.start()):
             fiscal = True  # "fiscal 2024 and 2025"
-        periods.append(_Name(*m.span(), "period", _Period(year and int(year), number, fiscal)))
+        end = dates[ord(m["to"]) - FIRST_DATE_MARK] if m["to"] else None
+        periods.append(_Name(*m.span(), "period", _Period(year and int(year), number, fiscal, end)))
     found += periods
     found += [_Name(*m.span(), "period", _Period(end=dates[ord(m.group()) - FIRST_DATE_MARK]))
               for m in _DATE_MARK.finditer(sentence)]
@@ -189,6 +210,9 @@ _EARLIER_ANYWHERE = re.compile(_EARLIER, re.IGNORECASE)
 _YEAR_ON_YEAR = re.compile(
     rf"\byear[- ](?:over|on)[- ]year\b|\bYoY\b|\b(?:from|than|over|on|compared with|compared to) {_EARLIER}",
     re.IGNORECASE)
+_FULL_YEAR = r"(?:full|whole|entire)[ -](?:fiscal[ -])?year"
+_FULL_YEAR_BEFORE = re.compile(rf"\b{_FULL_YEAR}(?:['’]s)?(?: (?:total|figure))?(?: of)?{_ABOUT} ?$", re.IGNORECASE)
+_FULL_YEAR_AFTER = re.compile(rf"^\)?(?: (?:for|in|over))? \(?(?:the )?{_FULL_YEAR}\b", re.IGNORECASE)
 _RANGE = re.compile(rf"\bfrom ([{_P}]) to ([{_P}])")
 _BASELINE = re.compile(
     rf"^\)?{_CHANGE_NOUN}(?: (?:in|of) {_KIND}[{_M}{_N}])?(?: {_IN} [{_P}],?)?"
@@ -296,6 +320,11 @@ def _company(said: _Sentence, result: NumberResult) -> str | None:
 
 def _period(said: _Sentence, result: NumberResult, passages: Sequence[str]) -> str | None:
     named = said.named("period")
+    if len(result.subjects) == 1 and _label(only := result.subjects[0])[1] in _LAST_QUARTER and not any(
+            p.part and p.fits(only) for p in named):
+        # a running total looks like the figure of the quarter, so the sentence must say what it is
+        others = _listed(dict.fromkeys(map(_period_name, named)))
+        return _not(_spoken(only), others) if others else f"{_spoken(only)}, and the sentence does not say so"
     if not named or any(_label(s)[0] is None for s in result.subjects):
         return None
     quarters = re.search(r"\bquarter", said.text, re.IGNORECASE) is not None
@@ -343,6 +372,9 @@ def _period(said: _Sentence, result: NumberResult, passages: Sequence[str]) -> s
         if len(years) == 1 and _label(late)[0] != (year := years.pop()) - 1:
             return no([]) + f"the year before fiscal {year}"
         return None
+    if (_label(late)[1] is None and all(p.part and not p.end and p.year in (None, _label(late)[0]) for p in named)
+            and (_FULL_YEAR_BEFORE.search(said.before) or _FULL_YEAR_AFTER.search(said.after))):
+        return None  # "Q4 of fiscal 2025 was $X: $Y for the full year minus ..."
     if bound:
         # "rose to $Y from $X in fiscal 2025": the year may be that of the rise
         rise = from_figure and re.search(r"\bto\b.*\bfrom\b", said.before) and len(set(named)) == 1
@@ -356,7 +388,7 @@ def _period(said: _Sentence, result: NumberResult, passages: Sequence[str]) -> s
 
 
 def _firm_periods(said: _Sentence, passages: Sequence[str]) -> list[_Period]:
-    return [p for p in said.firmly_named("period") if p.end or p.fiscal or p.quarter
+    return [p for p in said.firmly_named("period") if p.end or p.fiscal or p.part
             or not any(re.search(rf"(?<!\d){p.year}(?!\d)", text) for text in passages)]
 
 
@@ -407,25 +439,31 @@ def _loosely_named(said: _Sentence) -> set[str]:
 
 
 def _label(subject: Subject) -> tuple[int | None, int | None]:
-    match = re.fullmatch(r"(?:Q([1-4]) )?FY(\d{4})", subject.period or "")
-    return (int(match[2]), match[1] and int(match[1])) if match else (None, None)
+    """The fiscal year and the part of it (see _LAST_QUARTER)."""
+    match = re.fullmatch(r"(?:(?:Q([1-4])|([69])M) )?FY(\d{4})", subject.period or "")
+    if match is None:
+        return None, None
+    part = match[1] or match[2]
+    return int(match[3]), part and int(part)
 
 
 def _when(subject: Subject) -> tuple[int, int]:
-    year, quarter = _label(subject)
-    return year or 0, quarter or 4
+    year, part = _label(subject)
+    return year or 0, _LAST_QUARTER.get(part, part or 4)
 
 
 def _spoken(subject: Subject) -> str:
-    year, quarter = _label(subject)
-    return _period_name(_Period(year, quarter, True))
+    year, part = _label(subject)
+    return _period_name(_Period(year, part, True))
 
 
 def _period_name(p: _Period) -> str:
+    part = (None if p.part is None else "the year to date" if p.part == _YEAR_TO_DATE
+            else f"the first {p.part} months" if p.part in _LAST_QUARTER else f"Q{p.part}")
     if p.end:
-        return f"the period ended {p.end}"
+        return f"{part or 'the period'} ended {p.end}"
     year = f"{'fiscal ' if p.fiscal else ''}{p.year}" if p.year else ""
-    return f"Q{p.quarter}{f' of {year}' if year else ''}" if p.quarter else year
+    return " of ".join(words for words in (part, year) if words)
 
 
 def _company_name(ticker: str) -> str:

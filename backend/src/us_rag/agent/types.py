@@ -37,6 +37,18 @@ class Subject:
 
 
 @dataclass(frozen=True)
+class FiledTotal:
+    """One of the two filed totals behind a cash-flow quarter that our code calculated (ADR-0026)."""
+
+    label: str
+    value: Decimal
+    period: str                       # FY2025 | Q1 FY2025 | 6M FY2025, 9M FY2025: the first months
+    period_end: date
+    citation: str
+    caveat: str | None = None
+
+
+@dataclass(frozen=True)
 class NumberResult:
     """One exact value from a tool. `result_id` is given by ResultList.add_number."""
 
@@ -56,6 +68,7 @@ class NumberResult:
     # sales. Empty for Walmart, where the two are different figures.
     also_called: tuple[str, ...] = ()
     about: tuple[Subject, ...] = ()   # a calculation: every looked-up figure behind it, in order
+    totals: tuple[FiledTotal, ...] = ()  # a calculated cash-flow quarter: what it was made from
 
     @property
     def subjects(self) -> tuple[Subject, ...]:
@@ -74,9 +87,20 @@ class ResultList:
         self.passages: dict[str, Passage] = {}
 
     def add_number(self, result: NumberResult) -> NumberResult:
+        """The filed totals of a calculated quarter become results of their own, before it, and
+        its inputs: like the inputs of a calculation, they may then be cited and quoted."""
+        if result.totals:
+            result = replace(result, inputs=tuple(self._add_total(result, t) for t in result.totals))
         result = replace(result, result_id=f"r{len(self.numbers) + 1}")
         self.numbers[result.result_id] = result
         return result
+
+    def _add_total(self, quarter: NumberResult, total: FiledTotal) -> str:
+        """The ID of the total; the one it has already, if it was looked up before."""
+        number = NumberResult(total.label, total.value, quarter.unit, (total.citation,), quarter.ticker,
+                              quarter.metric, total.period, total.period_end, caveat=total.caveat)
+        known = (i for i, n in self.numbers.items() if replace(n, result_id="") == number)
+        return next(known, None) or self.add_number(number).result_id
 
     def add_passages(self, passages: Sequence[Passage]) -> list[Passage]:
         """New labels, because every search starts again at p1. A passage found before keeps

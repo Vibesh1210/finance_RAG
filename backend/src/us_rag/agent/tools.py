@@ -15,7 +15,7 @@ from decimal import Decimal
 
 import psycopg
 
-from us_rag.agent.types import NumberResult, ToolError
+from us_rag.agent.types import FiledTotal, NumberResult, ToolError
 from us_rag.entities import UnknownEntityError, resolve_one
 from us_rag.fiscal import FiscalGapError
 from us_rag.fiscal import resolve as resolve_period
@@ -43,6 +43,7 @@ METRICS = HELD_METRICS  # the numbers lane's own list, so the two cannot differ
 NOT_COMPARABLE = "not every company has a comparable value; interpret the comparison with care"
 _PERIOD = re.compile(r"(?:Q([1-4])\s*)?FY\s*(\d{4})", re.IGNORECASE)
 _FISCAL_YEAR = re.compile(r"FY(\d{4})")
+_MONTHS_TO = {"Q2": 6, "Q3": 9}  # months from the first day of the fiscal year to a quarter's end
 
 _Found = MetricResult | Q4Result | DerivedResult
 
@@ -274,7 +275,21 @@ def _number(conn, found: _Found, ticker: str, metric: str, period: str,
         citations=tuple(dict.fromkeys(_citations(found))), ticker=ticker, metric=metric, period=period,
         period_end=resolve_period(conn, company_id, ticker, period).period_end,
         computation=getattr(found, "computation", None), caveat=_join(found.caveat, *caveats),
-        also_called=same_line)
+        also_called=same_line, totals=_filed_totals(found, ticker, metric))
+
+
+def _filed_totals(found: _Found, ticker: str, metric: str) -> tuple[FiledTotal, ...]:
+    """The two totals behind a calculated cash-flow quarter. The total that ends with Q2 or Q3 is
+    named by its months, so that it is never taken for that quarter."""
+    totals = []
+    for total in year_to_date_inputs(found):
+        period = total.citation.period
+        year, months = period[-6:], _MONTHS_TO.get(period[:2])
+        label = f"first {months} months of {year}" if months else period
+        totals.append(FiledTotal(
+            f"{ticker} {metric} {label}", Decimal(total.value), f"{months}M {year}" if months else period,
+            total.period_end, cite(total), total.caveat))
+    return tuple(totals)
 
 
 def _citations(found: _Found) -> list[str]:

@@ -14,10 +14,13 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from pathlib import Path
+from unittest.mock import patch
 
 import psycopg
 from common import ROOT, run_gate
@@ -31,15 +34,28 @@ from us_rag.agent import loop as agent_loop  # noqa: E402
 from us_rag.agent.types import NumberResult, ResultList  # noqa: E402
 from us_rag.configurations import VERSIONS, get_configuration, load_configurations  # noqa: E402
 from us_rag.db import connect_ro  # noqa: E402
+from us_rag.entities import resolve_one  # noqa: E402
+from us_rag.eval import runner  # noqa: E402
+from us_rag.eval.question_sets import load_question_set  # noqa: E402
+from us_rag.graph.extract import run_extraction  # noqa: E402
+from us_rag.graph.renormalize import make_plan  # noqa: E402
+from us_rag.ingest.chunksets import build_chunk_set  # noqa: E402
 from us_rag.models.base import ModelBadReply, ModelError, ModelSet, ModelTimeout  # noqa: E402
+from us_rag.models.http_embedder import HttpEmbedder  # noqa: E402
+from us_rag.models.http_reranker import HttpReranker  # noqa: E402
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM, StandInReranker  # noqa: E402
+from us_rag.query import retrieve  # noqa: E402
 from us_rag.query.ask import ask, search_only  # noqa: E402
+from us_rag.query.generate import answer  # noqa: E402
+from us_rag.query.router import classify, scan_entities  # noqa: E402
+from us_rag.query.stages import check as check_stage  # noqa: E402
 from us_rag.query.stages import search as search_stage  # noqa: E402
 from us_rag.query.stages.registry import REGISTRY, select_stages  # noqa: E402
-from us_rag.query.stages.types import QuestionContext  # noqa: E402
+from us_rag.query.stages.types import Draft, Passage, QuestionContext  # noqa: E402
 from us_rag.query.types import AskResult  # noqa: E402
 from us_rag.settings import Settings, SettingsError  # noqa: E402
-from us_rag.store.chunksets import load_chunk_set  # noqa: E402
+from us_rag.store.asof import insert_fact  # noqa: E402
+from us_rag.store.chunksets import find_chunk_set, load_chunk_set, vector_literal  # noqa: E402
 from us_rag.trace import NullTraceWriter, Trace  # noqa: E402
 
 STORED_IDENTITY = "BAAI/bge-m3/in-process/2048/normalized"
@@ -530,7 +546,225 @@ def check_mcp(conn) -> None:
     assert not result.is_error and "416161000000" in result.content[0].text, result
 
 
+# ---- calculated quarters, comparisons, scale notes, subjects, links, HTTP models, run IDs ----
+
+
+def _add_fact(conn, ticker: str, concept: str, millions: int, first: str, last: str, known: str) -> None:
+    """One filed figure, in a filing of its own named after the company and the two days."""
+    company_id = resolve_one(conn, ticker).company_id
+    accession, at = f"{ticker} {first} {last}", datetime.fromisoformat(known).replace(tzinfo=timezone.utc)
+    conn.execute("INSERT INTO documents (accession, company_id, form, filed_date, acceptance_datetime)"
+                 " VALUES (%s, %s, '10-Q', %s, %s) ON CONFLICT DO NOTHING",
+                 (accession, company_id, known, at))
+    insert_fact(conn, company_id=company_id, concept=concept, axis=None, member=None,
+                value=Decimal(millions) * 10**6, unit="USD", period_start=date.fromisoformat(first),
+                period_end=date.fromisoformat(last), period_kind="duration", knowledge_time=at,
+                accession=accession, source="10-Q", preliminary=False, human_verified=False)
+
+
+def _add_period(conn, ticker: str, period: str, first: str, last: str) -> None:
+    conn.execute("INSERT INTO fiscal_calendars (company_id, fiscal_year, fiscal_period, period_start,"
+                 " period_end) VALUES (%s, 2025, %s, %s, %s)"
+                 " ON CONFLICT (company_id, fiscal_year, fiscal_period) DO UPDATE"
+                 " SET period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end",
+                 (resolve_one(conn, ticker).company_id, period, first, last))
+
+
+def _add_chunk(conn, ticker: str, accession: str, section: str, text: str) -> Passage:
+    """Stored in the `standard` set after the chunks that are there, and returned as a passage."""
+    company_id, known = resolve_one(conn, ticker).company_id, datetime(2025, 11, 1, tzinfo=timezone.utc)
+    conn.execute("INSERT INTO documents (accession, company_id, form, filed_date, acceptance_datetime)"
+                 " VALUES (%s, %s, '10-K', %s, %s) ON CONFLICT DO NOTHING",
+                 (accession, company_id, known.date(), known))
+    chunk_id = conn.execute(
+        "INSERT INTO chunks (accession, company_id, doc_type, section, knowledge_time, text, embedding,"
+        " token_count) VALUES (%s, %s, '10-K', %s, %s, %s, %s::vector, 40) RETURNING chunk_id",
+        (accession, company_id, section, known, text,
+         vector_literal(StandInEmbedder().embed([text])[0].dense))).fetchone()[0]
+    return Passage("p1", accession, company_id, "10-K", section, known, text, (chunk_id,), 40)
+
+
+def check_calculated_quarter(conn) -> None:
+    tag, start = "NetCashProvidedByUsedInOperatingActivities", "2024-09-29"
+    _add_period(conn, "AAPL", "Q1", start, "2024-12-28")
+    _add_period(conn, "AAPL", "Q2", "2024-12-29", "2025-03-29")
+    _add_fact(conn, "AAPL", tag, 29_935, start, "2024-12-28", "2025-01-31")
+    _add_fact(conn, "AAPL", tag, 53_887, start, "2025-03-29", "2025-05-02")
+    question = "What was Apple's operating cash flow in Q2 of fiscal 2025?"
+    stored = conn.execute("SELECT count(*) FROM facts").fetchone()
+
+    result = _ask(conn, question, llm=[])
+    _expect(result, "answered", "metric")
+    assert "$23,952 million (calculated, not filed: $53,887 million" in result.text, result.text
+    assert len(result.citations) == 2, result.citations
+    assert conn.execute("SELECT count(*) FROM facts").fetchone() == stored, "a figure was stored"
+
+    early = _ask(conn, question, llm=[], as_of=date(2025, 3, 1))
+    _expect(early, "abstained", "metric", "no_data_as_of")
+    assert not early.numbers and "$" not in early.text, early.text
+    assert f"the total for {start} to 2025-03-29 is missing" in early.text, early.text
+
+    _add_fact(conn, "AAPL", tag, 20_000, "2024-12-29", "2025-03-29", "2025-05-02")
+    alone = _ask(conn, question, llm=[])
+    assert "$20,000 million" in alone.text and "calculated" not in alone.text, alone.text
+
+
+def check_multi_step_questions_go_to_the_agent(conn) -> None:
+    questions = load_question_set("multi_step")
+    routes = {q.id: classify(q.question, scan_entities(conn, q.question), multi_step=True).route
+              for q in questions}
+    assert len(routes) == 14 and set(routes.values()) == {"agent"}, routes
+    margin = _ask(conn, "How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?", llm=[])
+    _expect(margin, "answered", "metric")
+    assert "46.9%" in margin.text and "46.2%" in margin.text and len(margin.numbers) == 2, margin.text
+    assert all(c in margin.text for c in margin.citations)
+    companies = _ask(conn, "How did Apple's revenue compare with Microsoft's in fiscal 2025?", llm=[])
+    _expect(companies, "answered", "metric")
+    assert "$416,161 million" in companies.text and "$281,724 million" in companies.text, companies.text
+    assert len(companies.citations) == 2, companies.citations
+
+
+def check_old_entry_point_is_checked(conn) -> None:
+    source = f"[{MICROSOFT} · Item 1A]"
+
+    def written(text: str):
+        with patch.object(retrieve, "embed_query", lambda q: StandInEmbedder().embed([q])[0].dense):
+            return answer(conn, TEXT, as_of=AS_OF, generate_fn=lambda question, evidence: text)
+
+    assert written(f"Microsoft may face harm to its reputation {source}.").status == "answered"
+    lie = written(f"The harm was $512 million {source}.")
+    assert (lie.status, lie.reason) == ("abstained", "check_failed: number"), lie
+    assert "512" not in lie.text and not lie.citations
+
+
+def check_scale_note_above_the_passage(conn) -> None:
+    """In both lanes: the note of the same table, in an earlier chunk of the same section."""
+    note = "(in millions)\n2025\n2024\nNet sales\n$\n5,000\n$\n4,000"
+    rows = "Net earnings\n1,234\n1,100"
+    ctx = QuestionContext(conn=conn, question=TEXT, as_of=AS_OF, settings=Settings(), models=ModelSet(),
+                          configuration=get_configuration("today"), trace=Trace(TEXT, AS_OF))
+    ctx.trace.chunk_set = {"table_name": "chunks"}
+
+    def accepted(passage: Passage, scale: str) -> tuple[bool, bool]:
+        text, results = f"Net earnings were $1,234 {scale} [p1].", ResultList()
+        results.add_passages([passage])
+        return (check_stage.standard(ctx, Draft(text, "written", ("p1",)), [passage]).ok,
+                agent_loop.check_agent_answer(text, [], results, TEXT, AS_OF,
+                                              check_stage.NotesAbove(ctx)).ok)
+
+    _add_chunk(conn, "AAPL", "NOTE-HERE", "Item 7", note)
+    same = _add_chunk(conn, "AAPL", "NOTE-HERE", "Item 7", rows)
+    assert accepted(same, "million") == (True, True)
+    assert accepted(same, "billion") == (False, False)
+    for accession, section in (("NOTE-HERE", "Item 7A"), ("NO-NOTE-HERE", "Item 7")):
+        elsewhere = _add_chunk(conn, "AAPL", accession, section, rows)
+        assert accepted(elsewhere, "million") == (False, False), (accession, section)
+
+
+def check_agent_figure_is_about_what_the_sentence_says(conn) -> None:
+    compare = "How did Apple's revenue compare with Microsoft's in fiscal 2025?"
+    both = act("compare_metrics", companies=["AAPL", "MSFT"], metric="revenue", period="FY2025")
+
+    def agent(question: str, look: str, text: str) -> AskResult:
+        done = act("finish", answer=text, citations=[])
+        return _ask(conn, question, "with_agent", agent=True, llm=[look, done, done])
+
+    right = "Apple's revenue was $416.2 billion and Microsoft's was $281.7 billion in fiscal 2025 [r1, r2]."
+    swapped = "Apple's revenue was $281.7 billion and Microsoft's was $416.2 billion in fiscal 2025 [r1, r2]."
+    _expect(agent(compare, both, right), "answered", "agent")
+    _expect(agent(compare, both, swapped), "abstained", "agent", "check_failed: number")
+
+    earlier = act("lookup_metric", company="NVDA", metric="revenue", period="FY2024")
+    _expect(agent(GROWTH, earlier, "NVIDIA's revenue was $60.9 billion in fiscal 2024 [r1]."),
+            "answered", "agent")
+    _expect(agent(GROWTH, earlier, "NVIDIA's revenue was $60.9 billion in fiscal 2025 [r1]."),
+            "abstained", "agent", "check_failed: number")
+
+    # Walmart's filing has two lines, net sales and total revenue. Apple's has one with two names.
+    year = ("2024-02-01", "2025-01-31")
+    _add_period(conn, "WMT", "FY", *year)
+    _add_fact(conn, "WMT", "Revenues", 680_985, *year, "2025-03-14")
+    _add_fact(conn, "WMT", "RevenueFromContractWithCustomerExcludingAssessedTax", 674_538, *year, "2025-03-14")
+    for company, ticker, figure, status, reason in (
+            ("Walmart", "WMT", "$681.0 billion", "abstained", "check_failed: number"),
+            ("Apple", "AAPL", "$416.2 billion", "answered", None)):
+        look = act("lookup_metric", company=ticker, metric="revenue", period="FY2025")
+        question = f"How fast did {company}'s total revenue grow in fiscal 2025?"
+        _expect(agent(question, look, f"{company}'s net sales were {figure} in fiscal 2025 [r1]."),
+                status, "agent", reason)
+        _expect(agent(question, look, f"{company}'s total revenue was {figure} in fiscal 2025 [r1]."),
+                "answered", "agent")
+
+
+def check_an_owner_is_not_the_competitor(conn) -> None:
+    quote = "Our global competitors include CASE (part of CNH Industrial N.V.) and Komatsu Ltd."
+    _add_chunk(conn, "CAT", "CAT-10-K", "Item 1", quote)
+    reply = json.dumps({"links": [{"relation": "competitor_of", "quote": quote,
+                                   "names": ["CASE", "CNH Industrial N.V.", "Komatsu Ltd."]}]})
+    with tempfile.TemporaryDirectory() as folder:
+        report = run_extraction(conn, StandInLLM([reply]), ("CAT",), max_calls=1,
+                                log=Path(folder) / "log.jsonl")
+    assert report.stored == 2 and report.rejected == {"only_an_owner": 1}, report
+    names = {row[0] for row in conn.execute(
+        "SELECT s.name FROM graph_links l JOIN graph_nodes s ON s.node_id = l.source_node"
+        " WHERE l.accession = 'CAT-10-K'").fetchall()}
+    assert names == {"CASE", "Komatsu Ltd."}, names
+
+
+def check_models_over_http(conn) -> None:
+    from fastapi import FastAPI
+    from local_server import running
+
+    from us_rag.models.serve_models import create_app
+
+    texts, passages = ["supply chain risk", "net income grew"], ["net income", "supply risk grew"]
+
+    def embedder(url: str) -> HttpEmbedder:
+        return HttpEmbedder(url=url, model="stand-in-embedder", max_tokens=50, timeout=10.0)
+
+    app = create_app(StandInEmbedder(), StandInReranker(), max_tokens=50, count=lambda t: len(t.split()))
+    with running(app) as url:
+        found, own = (e.embed(texts, sparse=True) for e in (embedder(url), StandInEmbedder()))
+        for one, other in zip(found, own, strict=True):
+            assert one.sparse == other.sparse and one.sparse
+            assert max(abs(a - b) for a, b in zip(one.dense, other.dense, strict=True)) < 1e-6
+        reranker = HttpReranker(url=url, model="stand-in-reranker", timeout=10.0)
+        scores = reranker.score("supply risk", passages)
+        assert scores == StandInReranker().score("supply risk", passages) and len(set(scores)) == 2
+
+    dense_only = FastAPI()
+
+    @dense_only.post("/v1/embeddings")
+    def embeddings(body: dict) -> dict:  # ignores `sparse`, as many servers do
+        return {"data": [{"index": i, "embedding": e.dense}
+                         for i, e in enumerate(StandInEmbedder().embed(body["input"]))]}
+
+    with running(dense_only) as url:
+        try:
+            build_chunk_set(conn, "standard", embedder(url), sparse=True)
+        except ModelBadReply as error:
+            assert "no sparse vectors" in str(error), error
+        else:
+            raise AssertionError("a sparse index was built without sparse vectors")
+        assert find_chunk_set(conn, "standard", embedder(url).identity) is None
+
+
+def check_run_ids_differ(_conn) -> None:
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+    with patch.object(runner, "datetime") as clock:  # both at the very same moment
+        clock.now.return_value = now
+        first, second = runner._new_stamp(), runner._new_stamp()
+    assert first != second and first[:16] == second[:16] == "20261224T120000.", (first, second)
+
+
 # ---- the loaded database ----
+
+
+def check_real_graph_is_normalized() -> None:
+    with connect_ro() as conn:
+        links = conn.execute("SELECT count(*) FROM graph_links").fetchone()[0]
+        plan = make_plan(conn)
+    assert links and not plan, "\n".join(plan.lines())
 
 
 def _real_options() -> dict:
@@ -647,6 +881,19 @@ NO_DATA = [
     ("the API's trace holds no rejected draft", check_api_trace_holds_no_rejected_draft),
     ("a cited calculation stands for its inputs, and one input for nothing else",
      check_agent_calculation_stands_for_its_inputs),
+    ("a cash-flow quarter is calculated from two filed totals, shown and never stored",
+     check_calculated_quarter),
+    ("all 14 multi-step questions go to the agent; without it, comparisons list cited figures",
+     check_multi_step_questions_go_to_the_agent),
+    ("the old answer() path stops an invented number", check_old_entry_point_is_checked),
+    ("a scale note counts from above in the same section only, in both lanes",
+     check_scale_note_above_the_passage),
+    ("the agent's figure must be of the company, year and metric it names",
+     check_agent_figure_is_about_what_the_sentence_says),
+    ("an owner in brackets is not stored as the competitor", check_an_owner_is_not_the_competitor),
+    ("models over HTTP answer as themselves; no sparse index without sparse vectors",
+     check_models_over_http),
+    ("two evaluation runs started at one moment get different IDs", check_run_ids_differ),
 ]
 LOADED_DATA = [
     ("loaded data: the 7,037 standard chunks are complete and registered",
@@ -660,6 +907,7 @@ LOADED_DATA = [
      check_real_company_not_covered),
     ("loaded data: a company total never answers for a part or a change",
      check_real_total_is_not_given_for_something_else),
+    ("loaded data: the stored links follow today's naming rules", check_real_graph_is_normalized),
 ]
 
 

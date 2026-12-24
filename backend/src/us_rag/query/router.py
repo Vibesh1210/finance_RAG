@@ -115,9 +115,10 @@ def multi_step_reason(question: str, tickers: list[str]) -> str | None:
 
     Several steps (HLD §8.2): "why" or "what drove" with a metric; a calculation (growth,
     change, "how fast", CAGR, difference, ratio, "how much more"); how a figure compares across
-    periods; a comparison in words of two or more companies ("how do X and Y each describe ...").
-    NOT several steps: one metric, one period, any number of companies ("Compare Apple's and Microsoft's total revenue for fiscal
-    year 2025"), and a plain question about what one company said.
+    periods or companies; a comparison in words of two or more companies ("how do X and Y each
+    describe ..."). NOT several steps: a plain request for one metric and period, for any number of
+    companies ("Compare Apple's and Microsoft's total revenue for fiscal year 2025"), and a plain
+    question about what one company said.
     """
     q = question.lower()
     has_metric = bool(re.search(_ANY_METRIC, q))
@@ -127,8 +128,8 @@ def multi_step_reason(question: str, tickers: list[str]) -> str | None:
             return "compares in words what several companies say"
         if re.search(_SIDE_BY_SIDE, q) and not has_metric and not re.search(_GRAPH, q):
             return "compares several companies in words"
-    if (read := _figure_across_periods(question)) and len(read.periods) > 1:
-        return "compares a figure across periods"
+    if (read := _figure_compared(question, tickers)) and not read.unclear:
+        return f"compares a figure across {'periods' if len(read.periods) > 1 else 'companies'}"
     if has_metric and not what_was_said:
         if re.search(_WHY, q):
             return "asks for the reason behind a figure"
@@ -137,14 +138,16 @@ def multi_step_reason(question: str, tickers: list[str]) -> str | None:
     return None
 
 
-def _figure_across_periods(question: str) -> Reading | None:
-    """"How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?": figures we hold,
-    for several periods or for years that must be asked back, and no word beside them that is
-    unaccounted for. "How did ... compare" alone is no sign of a question about the text."""
+def _figure_compared(question: str, tickers: list[str]) -> Reading | None:
+    """"How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?", "How did Apple's
+    revenue compare with Microsoft's in fiscal 2025?": figures we hold, for several periods, or for
+    several companies and a period, or for years that must be asked back, and no word beside them
+    that is unaccounted for. "How did ... compare" alone is no sign of a question about the text."""
     if not re.search(_HOW_COMPARED, question.lower()):
         return None
     read = read_question(question)
-    if not (len(read.periods) > 1 or read.unclear) or not read.metrics:
+    several = len(read.periods) > 1 or (len(tickers) > 1 and read.periods)
+    if not (several or read.unclear) or not read.metrics:
         return None
     if read.calculation or read.names or read.other or read.span or read.unheld:
         return None
@@ -198,7 +201,7 @@ def classify(question: str, tickers: list[str], *, multi_step: bool = False,
         return RouteDecision("agent", 0.8, tickers, why)
 
     # two figures side by side are for the numbers lane, although _NARRATIVE has "how did ... compare"
-    narrative_intent = bool(re.search(_NARRATIVE, q)) and _figure_across_periods(question) is None
+    narrative_intent = bool(re.search(_NARRATIVE, q)) and _figure_compared(question, tickers) is None
     metric_intent = bool(re.search(_METRIC, q))
 
     # ---- 2. narrative intent wins over graph keywords (a 'supply-chain risk' is narrative) ----

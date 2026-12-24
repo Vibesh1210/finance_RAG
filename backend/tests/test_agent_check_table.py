@@ -11,7 +11,7 @@ import pytest
 
 from us_rag.agent.loop import check_agent_answer, check_clarifying_question
 from us_rag.agent.tools import calculate
-from us_rag.agent.types import NumberResult, ResultList
+from us_rag.agent.types import FiledTotal, NumberResult, ResultList
 from us_rag.query.stages.types import Passage
 
 AS_OF = date(2026, 3, 1)
@@ -643,6 +643,94 @@ def test_a_figure_about_something_else_fails_and_the_reason_says_what(results, a
     check = _judge(results, answer)
     assert {f.kind for f in check.failures} == {"number"}
     assert says in check.feedback()
+
+
+# ---- a cash-flow quarter calculated from two filed totals (ADR-0026), which may be quoted too ----
+
+
+def _quarters(*names):
+    """Apple's operating cash flow in fiscal 2025, as lookup_metric returns it: the totals of each
+    quarter become results before it."""
+    ends = {"Q1": "2024-12-28", "Q2": "2025-03-29", "Q3": "2025-06-28", "FY": "2025-09-27"}
+    metric, found = "operating_cash_flow", ResultList()
+
+    def total(end, period, label, millions):
+        return FiledTotal(f"AAPL {metric} {label}", Decimal(millions) * 10**6, period,
+                          date.fromisoformat(ends[end]), f"[{end}-FILING]")
+
+    first = total("Q1", "Q1 FY2025", "Q1 FY2025", 29_935)
+    half = total("Q2", "6M FY2025", "first 6 months of FY2025", 53_887)
+    nine = total("Q3", "9M FY2025", "first 9 months of FY2025", 81_754)
+    year = total("FY", "FY2025", "FY2025", 111_482)
+    for name in names:
+        whole, part = {"Q2": (half, first), "Q3": (nine, half), "Q4": (year, nine)}[name]
+        found.add_number(NumberResult(
+            f"AAPL {metric} {name} FY2025", whole.value - part.value, "USD",
+            (whole.citation, part.citation), "AAPL", metric, f"{name} FY2025", whole.period_end,
+            totals=(whole, part)))
+    return found
+
+
+Q2 = _quarters("Q2")                  # r1 six months 53,887 · r2 Q1 29,935 · r3 Q2 23,952
+Q4 = _quarters("Q4")                  # r1 year 111,482 · r2 nine months 81,754 · r3 Q4 29,728
+Q2_Q3 = _quarters("Q2", "Q3")         # r4 nine months · r5 Q3 27,867, made from r4 and r1
+
+RIGHT_TOTALS = [
+    (Q2, "Apple's operating cash flow was $23.95 billion in Q2 of fiscal 2025 [r3]."),
+    (Q2, "Apple's operating cash flow was $53.9 billion for the first six months of fiscal 2025 [r3]."),
+    (Q2, "Apple's operating cash flow was $23.95 billion in Q2 of fiscal 2025, calculated as $53.9 billion for the first six months minus $29.9 billion for the first quarter [r3]."),
+    (Q2, "In the first 6 months of fiscal 2025, Apple's operating cash flow was $53.9 billion [r1]."),
+    (Q2, "For the six months ended March 29, 2025, Apple's operating cash flow was $53.9 billion [r3]."),
+    (Q2, "Apple's operating cash flow in the first half of fiscal 2025 was $53,887 million [r1]."),
+    (Q2, "In Q2 of fiscal 2025 it was $23.95 billion: the six-month total of $53.9 billion less the $29.9 billion of the first quarter [r3]."),
+    (Q2, "The year-to-date total was $53.9 billion [r1]."),
+    (Q2, "Apple's operating cash flow was $53.9 billion in the first six months of fiscal 2025 [r1] and $29.9 billion in Q1 [r2], so Q2 was $23.95 billion [r1, r2]."),
+    (Q4, "Apple's operating cash flow was $29.7 billion in Q4 of fiscal 2025: $111.5 billion for the full year minus $81.8 billion for the first nine months [r3]."),
+    (Q4, "Apple's operating cash flow was $29.7 billion in Q4 of fiscal 2025, the full-year total of $111.5 billion less the nine-month total of $81.8 billion [r3]."),
+    (Q4, "Apple's operating cash flow was $111.5 billion in fiscal 2025 [r3]."),
+    (Q2_Q3, "Apple's operating cash flow was $27.87 billion in Q3 of fiscal 2025, from $81.8 billion for the first nine months and $53.9 billion for the first six months [r5]."),
+]
+WRONG_TOTALS = [
+    # a running total given as the figure of a quarter, or of the year
+    (Q2, "Apple's operating cash flow was $53.9 billion in Q2 of fiscal 2025 [r3].", "r1, which is the first 6 months of fiscal 2025, not Q2 of fiscal 2025"),
+    (Q2, "Apple's operating cash flow was $53.9 billion in fiscal 2025 [r3].", "not fiscal 2025"),
+    (Q2, "Apple's operating cash flow was $53.9 billion [r3].", "the first 6 months of fiscal 2025, and the sentence does not say so"),
+    (Q2, "For the quarter ended March 29, 2025, Apple's operating cash flow was $53.9 billion [r3].", "the first 6 months"),
+    (Q2, "Apple's operating cash flow was $53.9 billion in the first nine months of fiscal 2025 [r3].", "not the first 9 months of fiscal 2025"),
+    (Q2, "Apple's operating cash flow was $53.9 billion in the first six months of fiscal 2024 [r1].", "not the first 6 months of fiscal 2024"),
+    (Q4, "Apple's operating cash flow was $81.8 billion in Q3 of fiscal 2025 [r3].", "the first 9 months"),
+    (Q4, "Apple's operating cash flow was $111.5 billion in Q4 of fiscal 2025 [r3].", "fiscal 2025, not Q4 of fiscal 2025"),
+    (Q4, "In Q4 of fiscal 2025, which closed the full year, Apple's operating cash flow was $111.5 billion [r3].", "not Q4"),
+    (Q4, "Q4 of fiscal 2024 was $29.7 billion less than the $111.5 billion of the full year [r3].", "not Q4 of fiscal 2024"),
+    # a quarter given as a running total
+    (Q2, "Apple's operating cash flow was $23.95 billion in the first six months of fiscal 2025 [r3].", "Q2 of fiscal 2025, not the first 6 months"),
+    (Q2, "For the six months ended March 29, 2025, Apple's operating cash flow was $23.95 billion [r3].", "Q2 of fiscal 2025, not the first 6 months ended"),
+    # swapped, another metric, another company, an input that is not one
+    (Q2, "Q2 of fiscal 2025 was $23.95 billion: $29.9 billion for the first six months minus $53.9 billion for the first quarter [r3].", "$29.9 billion is r2"),
+    (Q2, "Apple's net income was $53.9 billion in the first six months of fiscal 2025 [r3].", "operating cash flow, not net income"),
+    (Q2, "Microsoft's operating cash flow was $53.9 billion in the first six months of fiscal 2025 [r3].", "Apple, not Microsoft"),
+    (Q2, "In the first six months of fiscal 2025 Apple opened 6 months of stores for $54.9 billion [r3].", "matches no result"),
+    (Q2_Q3, "Apple's operating cash flow was $81.8 billion in the first nine months of fiscal 2025 [r3].", "add [r4]"),
+    (Q2, "Over the 9 months, Apple's operating cash flow was $53.9 billion [r3].", "9 matches no result"),
+]
+
+
+@pytest.mark.parametrize(("results", "answer"), RIGHT_TOTALS, ids=[a[:70] for _, a in RIGHT_TOTALS])
+def test_the_totals_behind_a_calculated_quarter_may_be_quoted(results, answer):
+    check = _judge(results, answer)
+    assert check.ok, check.failures
+
+
+@pytest.mark.parametrize(("results", "answer", "says"), WRONG_TOTALS, ids=[w[1][:70] for w in WRONG_TOTALS])
+def test_a_running_total_is_never_the_figure_of_a_quarter(results, answer, says):
+    check = _judge(results, answer)
+    assert {f.kind for f in check.failures} == {"number"}
+    assert says in check.feedback()
+
+
+def test_a_total_that_was_looked_up_before_keeps_its_id():
+    assert list(Q2_Q3.numbers) == ["r1", "r2", "r3", "r4", "r5"]
+    assert Q2_Q3.numbers["r3"].inputs == ("r1", "r2") and Q2_Q3.numbers["r5"].inputs == ("r4", "r1")
 
 
 def test_a_result_of_unknown_subject_is_not_compared():

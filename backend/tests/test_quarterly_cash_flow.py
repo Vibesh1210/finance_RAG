@@ -233,7 +233,13 @@ def test_the_agents_tools_give_the_same_figure_and_say_that_it_is_calculated(yea
         result = lookup_metric(conn, "Apple", METRIC, f"{quarter} FY2025", as_of=AS_OF)
         assert result.value == QUARTERS[quarter] * 1_000_000 and len(result.citations) == 2
         assert "not filed" in result.caveat and " - " in result.computation
-    assert lookup_metric(conn, "Apple", METRIC, "Q1 FY2025", as_of=AS_OF).caveat is None
+        assert result.value == result.totals[0].value - result.totals[1].value
+        assert tuple(t.citation for t in result.totals) == result.citations
+    assert [t.period for q in ("Q2", "Q3", "Q4") for t in lookup_metric(
+        conn, "Apple", METRIC, f"{q} FY2025", as_of=AS_OF).totals] == [
+            "6M FY2025", "Q1 FY2025", "9M FY2025", "6M FY2025", "FY2025", "9M FY2025"]
+    first = lookup_metric(conn, "Apple", METRIC, "Q1 FY2025", as_of=AS_OF)
+    assert first.caveat is None and first.totals == ()  # filed as it is
     (only,) = compare_metrics(conn, ["Apple"], METRIC, "Q2 FY2025", as_of=AS_OF)
     assert only.value == 23_952_000_000 and "not filed" in only.caveat
     with pytest.raises(ToolError, match="2024-09-29 to 2025-06-28"):

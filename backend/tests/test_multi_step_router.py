@@ -97,6 +97,32 @@ def test_a_figure_compared_across_periods(question, tickers, agent_on, agent_off
     assert classify(question, tickers).route == agent_off
 
 
+# ... and across companies, for one period
+@pytest.mark.parametrize("question, tickers, agent_on, agent_off", [
+    ("How did Apple's revenue compare with Microsoft's in fiscal 2025?", ["AAPL", "MSFT"],
+     "agent", "metric"),
+    ("How did Walmart's net sales in fiscal 2025 compare to Costco's?", ["WMT", "COST"],
+     "agent", "metric"),
+    ("How did the revenue of Apple, Microsoft and NVIDIA compare in fiscal 2025?",
+     ["AAPL", "MSFT", "NVDA"], "agent", "metric"),
+    ("How does JPMorgan's gross margin compare with Apple's in fiscal 2025?", ["JPM", "AAPL"],
+     "agent", "clarify"),
+    # a bare year must be asked back first
+    ("How did Apple's revenue compare with Microsoft's in 2025?", ["AAPL", "MSFT"], "clarify", "clarify"),
+    # a product, a company that is not covered, and what filings say: as before
+    ("How did Apple's iPhone revenue compare with Microsoft's revenue in fiscal 2025?",
+     ["AAPL", "MSFT"], "narrative", "narrative"),
+    ("How did Apple's revenue compare with Netflix's in fiscal 2025?", ["AAPL"], "clarify", "clarify"),
+    ("How did Apple's risk factors compare with Microsoft's in fiscal 2025?", ["AAPL", "MSFT"],
+     "agent", "narrative"),
+    # a plain request for the figures is still a look-up
+    ("Compare Apple's and Microsoft's revenue for fiscal 2025.", ["AAPL", "MSFT"], "metric", "metric"),
+])
+def test_a_figure_compared_across_companies(question, tickers, agent_on, agent_off):
+    assert classify(question, tickers, multi_step=True).route == agent_on
+    assert classify(question, tickers).route == agent_off
+
+
 def test_every_multi_step_question_goes_to_the_agent(conn):
     for q in load_question_set("multi_step"):
         assert classify(q.question, scan_entities(conn, q.question), multi_step=True).route == q.route, q.id

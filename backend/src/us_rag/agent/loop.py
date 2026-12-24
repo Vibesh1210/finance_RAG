@@ -30,6 +30,7 @@ from us_rag.prompts import load_prompt, run_prompt
 from us_rag.query.numbers import SALES_METRICS, is_same_line, read_metrics
 from us_rag.query.numbers_in_text import (
     ABSENT,
+    NO_SCALE,
     NumberMention,
     contains_joined,
     extract_numbers,
@@ -42,6 +43,7 @@ from us_rag.query.numbers_in_text import (
     text_as_read,
     text_mismatch,
 )
+from us_rag.query.stages.check import NotesAbove
 from us_rag.query.stages.pipeline import _describe_check
 from us_rag.query.stages.types import (
     CheckFailure,
@@ -100,7 +102,7 @@ _OPENERS = frozenset(
 _COUNT_BEFORE = re.compile(
     r"\b(?:over|during|across|in|of|for|between|among|the|these|those|last|past|previous|prior|first"
     r"|both|all) ?$", re.IGNORECASE)
-_COUNT_AFTER = re.compile(r"[ -](?:fiscal |full |consecutive )?(year|quarter|compan)(?:s|y|ies)?\b",
+_COUNT_AFTER = re.compile(r"[ -](?:fiscal |full |consecutive )?(year|quarter|month|compan)(?:s|y|ies)?\b",
                           re.IGNORECASE)
 _POINTS_AFTER = re.compile(r" points?\b", re.IGNORECASE)  # "0.7 points", for a change of a ratio
 
@@ -108,8 +110,8 @@ _SHORT_YEAR = re.compile(r"FY ?['’]?(\d\d)", re.IGNORECASE)
 
 # The label `calculate` gives to a change of one looked-up figure into another
 _SIMPLE_CHANGE = re.compile(
-    r"(?:difference|percent_change|growth_rate)(?:: (?P<first>\S+ \S+) (?:Q[1-4] )?FY\d{4}"
-    r" to (?P<second>\S+ \S+) (?:Q[1-4] )?FY(?P<later>\d{4}))?")
+    r"(?:difference|percent_change|growth_rate)(?:: (?P<first>\S+ \S+) (?:Q[1-4] |first [69] months of )?FY\d{4}"
+    r" to (?P<second>\S+ \S+) (?:Q[1-4] |first [69] months of )?FY(?P<later>\d{4}))?")
 # ... and to a change of one ratio, such as a margin, between two years
 _RATIO_CHANGE = re.compile(
     r"difference: ratio: (?P<top>\S+ \S+) (?P<from>FY\d{4}) / (?P<bottom>\S+ \S+) (?P=from)"
@@ -266,7 +268,11 @@ def _run_tool(ctx: QuestionContext, results: ResultList,
             return results.add_passages(tools.search_filings(ctx, a["query"], a["companies"]))
         case _:
             raise AssertionError(f"no tool for action {action.name!r}")
-    return [results.add_number(number) for number in found]
+    added = []
+    for number in found:
+        result = results.add_number(number)  # the totals behind a calculated quarter come with it
+        added += [*(results.numbers[i] for i in result.inputs if number.totals), result]
+    return list({n.result_id: n for n in added}.values())
 
 
 def _refuse_another_metric(ctx: QuestionContext, arguments: dict) -> None:
@@ -297,7 +303,8 @@ def _not_looked_up(ctx: QuestionContext, results: ResultList) -> list[str]:
 def _finish(ctx: QuestionContext, state: _State, action: Action, record: dict, *,
             cut_off: bool) -> LaneResult | None:
     answer, citations = action.arguments["answer"], action.arguments["citations"]
-    check, used = _check_answer(answer, citations, state.results, ctx.question, ctx.as_of)
+    check, used = _check_answer(answer, citations, state.results, ctx.question, ctx.as_of,
+                                NotesAbove(ctx))
     if cut_off:  # readable, but not known to be complete
         check = replace(check, ok=False, failures=(*check.failures, CheckFailure(
             "cut_off", "the reply was cut off at the length limit: be shorter")))
@@ -374,20 +381,23 @@ def _out_of_steps(results: ResultList) -> LaneResult:
 
 
 def check_agent_answer(answer: str, citations: Sequence[str], results: ResultList,
-                       question: str, as_of: date | datetime) -> CheckResult:
+                       question: str, as_of: date | datetime,
+                       notes: NotesAbove | None = None) -> CheckResult:
     """The same promises as the text lane's check, against tool results: see _check_answer."""
-    return _check_answer(answer, citations, results, question, as_of)[0]
+    return _check_answer(answer, citations, results, question, as_of, notes)[0]
 
 
 def _check_answer(answer: str, citations: Sequence[str], results: ResultList, question: str,
-                  as_of: date | datetime) -> tuple[CheckResult, list[str]]:
+                  as_of: date | datetime,
+                  notes: NotesAbove | None = None) -> tuple[CheckResult, list[str]]:
     """The check, and the number results that its figures rest on, cited themselves or not.
 
     Citations: at least one; every ID in the text or in `citations` exists; a filing ID typed
     into the text belongs to a result.
     Numbers: each must be supported by a source cited IN THE SAME SENTENCE: a number result
     whose value, correctly rounded, is the figure (matches_value) and whose direction the
-    sentence does not contradict (_contradicts), or a passage that contains it (text_mismatch).
+    sentence does not contradict (_contradicts), or a passage that contains it (text_mismatch),
+    with its scale, which may also stand above the passage in its section (`notes`; None: not read).
     Where the sentence names a company, a fiscal period or a metric, the number result must be
     about the same (subjects.py).
     A cited calculation also stands for its inputs, and cited inputs for their calculation
@@ -416,7 +426,7 @@ def _check_answer(answer: str, citations: Sequence[str], results: ResultList, qu
                                          "cite result IDs only"))
 
     text, excused, ends = _set_dates_aside(answer, results, as_of)
-    numbers, used = _check_numbers(text, results, question, as_of, ends)
+    numbers, used = _check_numbers(text, results, question, as_of, ends, notes)
     failures += numbers.failures
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), numbers.numbers_checked,
                        (*excused, *numbers.numbers_excused)), used
@@ -439,7 +449,7 @@ def check_clarifying_question(text: str, results: ResultList | None = None, ques
 
 
 def _check_numbers(text: str, results: ResultList, question: str, as_of: date | datetime,
-                   ends: Sequence[date]) -> tuple[CheckResult, list[str]]:
+                   ends: Sequence[date], notes: NotesAbove | None) -> tuple[CheckResult, list[str]]:
     """Every number in `text` against the sources of its sentence, and the number results that
     matched. Digits joined to letters ("H100", "approx.500") must stand in a passage cited in the
     text, letter for letter."""
@@ -467,7 +477,7 @@ def _check_numbers(text: str, results: ResultList, question: str, as_of: date | 
         if (short := _SHORT_YEAR.fullmatch(mention.raw)) and 2000 + int(short[1]) in years:
             continue  # "FY24"; subjects.py compares it with the result
         source, problem = _support(mention, before, after, as_read[start:end],
-                                   _sources(as_read, sentences, at), results, ends)
+                                   _sources(as_read, sentences, at), results, ends, notes)
         if problem:
             failures.append(CheckFailure("number", f"{mention.raw} {problem}"))
         elif source:
@@ -545,6 +555,8 @@ def _is_count(mention: NumberMention, before: str, after: str, results: ResultLi
         counts = {len({n.ticker for n in numbers if n.ticker})}
     elif unit == "quarter":
         counts = {len({p for p in periods if p.startswith("Q")})}
+    elif unit == "month":  # "the first 6 months": a filed total
+        counts = {int(p[0]) for p in periods if p[1:2] == "M"}
     else:
         years = {int(p[2:]) for p in periods if p.startswith("FY")}
         counts = {len(years), max(years) - min(years)} if years else set()
@@ -552,7 +564,8 @@ def _is_count(mention: NumberMention, before: str, after: str, results: ResultLi
 
 
 def _support(mention: NumberMention, before: str, after: str, sentence: str, cited: Sequence[str],
-             results: ResultList, ends: Sequence[date]) -> tuple[str | None, str | None]:
+             results: ResultList, ends: Sequence[date],
+             notes: NotesAbove | None) -> tuple[str | None, str | None]:
     """(the number result that supports the figure, None), (None, None) if a passage does, or
     (None, what is wrong and exactly what to change)."""
     numbers = results.numbers
@@ -572,7 +585,8 @@ def _support(mention: NumberMention, before: str, after: str, sentence: str, cit
                             percent=figure.scale == "percent", passages=texts)
 
     mention_text = sentence[len(before):len(sentence) - len(after)]
-    texts = [results.passages[i].text for i in cited if i in results.passages]
+    passages = [results.passages[i] for i in cited if i in results.passages]
+    texts = [p.text for p in passages]
     covered = _covered(cited, results)
     fitting = [i for i in dict.fromkeys([*covered, *numbers])
                if possible(i) and matches_value(figure, numbers[i].value, numbers[i].unit)]
@@ -582,7 +596,8 @@ def _support(mention: NumberMention, before: str, after: str, sentence: str, cit
     if source := next((i for i in told if not turned(i)), None):
         return source, None
     mismatches = {text_mismatch(mention, text) for text in texts}
-    if None in mismatches:
+    if None in mismatches or (notes is not None and any(
+            text_mismatch(mention, p.text) == NO_SCALE and notes.support(mention, p) for p in passages)):
         return None, None
 
     if told:

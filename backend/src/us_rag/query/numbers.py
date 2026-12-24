@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -344,6 +344,7 @@ class Period:
     label: str = ""   # "FY2025", "Q3 FY2025"
     end: str = ""     # "2025-06-28", or "2025-06" when only the month is given
     length: str = ""  # of a period given by its last day: "year", "quarter", "Q3", "13 weeks", ...
+    within: int | None = None  # the fiscal year named beside the last day; it must be the period's own
 
     @property
     def is_year(self) -> bool:
@@ -561,8 +562,16 @@ def _read_tokens(text: str, tokens: list[re.Match],
                 else int(token["fiscal_year"] or token["bare_year"]))
         explicit = bool(token["fiscal"] or token["short"])
         if periods and periods[-1].end and joined(i, _OF):
-            # "the quarter ended June 28, 2025 in fiscal 2025": one period or two?
-            return [], DAY_AND_YEAR.format(end=periods[-1].end, year=this)
+            # "the quarter ended June 28, 2025 in fiscal 2025": one period, if it lies in that year.
+            # Only the calendar knows, so it is checked when the question is answered.
+            if joined(i + 1, _LIST) or joined(i + 1, _RANGE):
+                return [], QUARTER_OR_YEAR
+            for k, period in enumerate(periods):
+                if period.end and not period.label:
+                    periods[k] = replace(period, within=this)
+            after_year = False
+            i += 1
+            continue
         spans = after_year and re.search(r"\bbetween\s+(?:the\s+)?$", text[:tokens[i - 1].start()])
         is_range = after_year and (joined(i, _RANGE) or (spans and joined(i, _LIST)))
         years = _through(year, this) if is_range else [this]
@@ -925,8 +934,11 @@ def _metric_answer(conn, question: str, read: Reading, decision, as_of,
         return _cannot(decision, "I could not tell which period is meant. Full fiscal years and single"
                                  " quarters can be looked up here, such as fiscal 2025 or Q3 of fiscal"
                                  " 2025", "unresolved_period")
+    if clash := _two_periods(conn, read, decision.tickers):
+        return Answer("clarify", decision.route, f"That's ambiguous: {clash}. Could you specify?",
+                      reason=clash)
 
-    metrics = read.metrics + [(None, name) for name in read.unheld]
+    metrics = read.metrics +[(None, name) for name in read.unheld]
     answers: list[tuple[str, Answer]] = []
     for key, name in metrics:
         if key is None:
@@ -958,6 +970,21 @@ def _metric_answer(conn, question: str, read: Reading, decision, as_of,
                   list(dict.fromkeys(c for a in found for c in a.citations)),
                   [n for a in found for n in a.numbers],
                   "; ".join(dict.fromkeys(reasons)) or None)
+
+
+def _two_periods(conn, read: Reading, tickers: list[str]) -> str | None:
+    """Why to ask back when a last day and a fiscal year are named together and, in some company's
+    calendar, the period with that last day lies in another fiscal year. A day that closes no
+    period is left to the ordinary refusal, which names the nearest ones."""
+    for period in read.periods:
+        if period.within is None:
+            continue
+        for ticker in tickers:
+            for key, _ in read.metrics:
+                label = _resolve(conn, ticker, key, period) if key else None
+                if isinstance(label, str) and int(label[-4:]) != period.within:
+                    return DAY_AND_YEAR.format(end=period.end, year=period.within)
+    return None
 
 
 _CANNOT = "I can't provide that: "

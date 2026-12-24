@@ -1,6 +1,6 @@
 -- R1: several chunk sets side by side, sparse vectors, parent passages, a small graph.
 -- Additive only: no existing row changes and no existing column changes meaning.
--- Design: docs/implementation/current/R1_lld.md §7.
+-- Design: docs/implementation/completed/R1_lld.md §7.
 
 -- ---------- larger passages that small "child" chunks point to ----------
 

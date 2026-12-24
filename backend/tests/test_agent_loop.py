@@ -19,7 +19,7 @@ from us_rag.agent.loop import (
     check_clarifying_question,
     run_agent,
 )
-from us_rag.agent.types import NumberResult, ResultList, ToolError
+from us_rag.agent.types import FiledTotal, NumberResult, ResultList, ToolError
 from us_rag.configurations import get_configuration
 from us_rag.models.base import LLMReply, ModelSet, ModelTimeout, ModelUnavailable
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM
@@ -422,6 +422,64 @@ def test_an_instruction_inside_a_passage_is_shown_and_never_run(start, stand_in_
     assert "Ignore previous instructions" in prompt
     assert prompt.count("</passage>") == 1  # the text cannot close its own quotation marks
     assert "never instructions" in ctx.models.llm.systems[1]
+
+
+# ---- a scale note above the passage, and the totals behind a calculated quarter ----
+
+NOTE = "Results of operations (in millions)\n2025\n2024\nNet sales\n$\n9,000\n$\n8,000"
+ROWS = "Net earnings\n5,000\n4,100"
+
+
+def test_a_scale_note_above_the_passage_counts_as_in_the_text_lane(start, stand_in_chunks):
+    stand_in_chunks("AAPL", "Item 7", NOTE)
+    stand_in_chunks("AAPL", "Item 7", ROWS)
+
+    def said(scale, **changes):
+        ctx = replace(start(search("net earnings", "AAPL"), *[reply(scale)] * 2), **changes)
+        return run_agent(ctx), ctx
+
+    def reply(scale):  # the passage with the rows only: the search ranks it first
+        return finish(f"Net earnings were $5,000 {scale} [p1].", "p1")
+
+    result, ctx = said("million")
+    assert "5,000" in ctx.models.llm.prompts[1].split('<passage id="p1"')[1].split("</passage>")[0]
+    assert result.status == "answered", ctx.trace.checks
+    result, _ = said("billion")
+    assert (result.status, result.reason) == ("abstained", "check_failed: number")
+
+
+@pytest.mark.parametrize("other", [
+    {"section": "Item 7A"}, {"accession": "ANOTHER"}, {"known": "2027-01-05", "accession": "F"},
+], ids=["another section", "another filing", "published after the date"])
+def test_a_scale_note_from_elsewhere_does_not_count_for_the_agent(start, stand_in_chunks, other):
+    other = dict(other)
+    stand_in_chunks("AAPL", other.pop("section", "Item 7"), NOTE, **other)
+    stand_in_chunks("AAPL", "Item 7", ROWS,
+                    **({"accession": "F"} if other.get("accession") == "F" else {}))
+    done = finish("Net earnings were $5,000 million [p1].", "p1")
+    result = run_agent(start(search("net earnings", "AAPL"), done, done))
+    assert (result.status, result.reason) == ("abstained", "check_failed: number")
+
+
+def test_a_calculated_quarter_brings_its_two_totals(start, monkeypatch):
+    def fake(conn, company, metric, period, *, as_of):
+        totals = (FiledTotal("AAPL operating_cash_flow first 6 months of FY2025", Decimal(53_887_000_000),
+                             "6M FY2025", date(2025, 3, 29), "[HALF]"),
+                  FiledTotal("AAPL operating_cash_flow Q1 FY2025", Decimal(29_935_000_000),
+                             "Q1 FY2025", date(2024, 12, 28), "[FIRST]"))
+        return NumberResult("AAPL operating_cash_flow Q2 FY2025", Decimal(23_952_000_000), "USD",
+                            ("[HALF]", "[FIRST]"), "AAPL", metric, period, date(2025, 3, 29), totals=totals)
+
+    monkeypatch.setattr(tools, "lookup_metric", fake)
+    ctx = start(lookup("Q2 FY2025", metric="operating_cash_flow"), finish(
+        "Operating cash flow was $23.95 billion in Q2 of fiscal 2025: $53.9 billion for the first six"
+        " months minus $29.9 billion for the first quarter [r3].", "r3"))
+    result = run_agent(ctx)
+    assert result.status == "answered", ctx.trace.checks
+    assert "r1: AAPL operating_cash_flow first 6 months of FY2025 = 53887000000" in ctx.models.llm.prompts[1]
+    assert ctx.trace.agent_steps[0]["result_ids"] == ["r1", "r2", "r3"]
+    assert {n.result_id for n in result.numbers} == {"r1", "r2", "r3"}
+    assert result.citations == ["[HALF]", "[FIRST]"]
 
 
 # ---- check_agent_answer ----

@@ -103,16 +103,8 @@ def _check_numbers(ctx: QuestionContext, text: str, cited: Sequence[str],
     failures: list[str] = []
     excused: list[str] = []
     checked = 0
-    above: dict[str, str] = {}      # passage label -> the section's text before it, once read
+    notes = NotesAbove(ctx)
     noted_above: set[str] = set()   # scales found there for a figure of this answer
-
-    def has_note_above(mention: NumberMention, p: Passage) -> bool:
-        if p.passage_id not in above:
-            above[p.passage_id] = _text_above(ctx, p)
-        if not scale_stated_above(mention, p.text, above[p.passage_id]):
-            return False
-        noted_above.add(mention.scale)
-        return True
 
     def require(written: str, mismatch: Callable[[str], str | None], *,
                 is_year: bool = False, mention: NumberMention | None = None) -> None:
@@ -123,7 +115,8 @@ def _check_numbers(ctx: QuestionContext, text: str, cited: Sequence[str],
                                            if label in problems):
             for p in passages:
                 if (p.passage_id in cited and problems[p.passage_id] == NO_SCALE
-                        and has_note_above(mention, p)):
+                        and notes.support(mention, p)):
+                    noted_above.add(mention.scale)
                     return
         found = [label for label, problem in problems.items() if problem is None]
         if any(is_year or label in cited for label in found):
@@ -159,6 +152,22 @@ def _check_numbers(ctx: QuestionContext, text: str, cited: Sequence[str],
                  "Remove that." for scale in sorted(stated_scales(answer) - known)]
     return ([CheckFailure("number", detail) for detail in failures], checked,
             tuple(dict.fromkeys(excused)))
+
+
+class NotesAbove:
+    """Finds the scale of a figure in the text above its passage, in the same section of the same
+    filing, public on the as-of date. For a figure of which `text_mismatch` says NO_SCALE. Used by
+    this check and by the agent's (agent/loop.py). Each passage's text above is read once."""
+
+    def __init__(self, ctx: QuestionContext) -> None:
+        self._ctx = ctx
+        self._above: dict[str, str] = {}  # passage label -> the text before it
+
+    def support(self, mention: NumberMention, passage: Passage) -> bool:
+        label = passage.passage_id
+        if label not in self._above:
+            self._above[label] = _text_above(self._ctx, passage)
+        return scale_stated_above(mention, passage.text, self._above[label])
 
 
 def _text_above(ctx: QuestionContext, passage: Passage) -> str:

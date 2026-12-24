@@ -3,16 +3,13 @@ server over a local socket. Only the models behind the server are stand-ins."""
 
 from __future__ import annotations
 
-import threading
-import time
-from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date
 
 import httpx
 import pytest
-import uvicorn
 from fastapi import FastAPI
+from local_server import running
 
 from us_rag.configurations import get_configuration
 from us_rag.ingest.chunksets import build_chunk_set
@@ -29,23 +26,6 @@ from us_rag.store.chunksets import find_chunk_set
 from us_rag.trace import Trace
 
 TEXTS = ["supply chain risk", "net income grew", "risk risk"]
-
-
-@contextmanager
-def running(app: FastAPI):
-    """The app on a free port of this machine; yields its address."""
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not server.started:
-        assert thread.is_alive() and time.monotonic() < deadline, "the server did not start"
-        time.sleep(0.01)
-    try:
-        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
-    finally:
-        server.should_exit = True
-        thread.join(timeout=10)
 
 
 def _app(embedder=None, reranker=None, **options) -> FastAPI:

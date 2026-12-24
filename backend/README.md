@@ -5,7 +5,7 @@ Python application code, database definitions, and backend checks live here.
 ```text
 backend/
 ├── src/us_rag/   ingestion, storage, retrieval, calculations, answering, evaluation
-│   └── serve/   reserved for the proposed local HTTP adapter
+│   └── serve/   the HTTP API (api.py) and the MCP server (mcp_server.py)
 ├── db/          PostgreSQL initialization and migrations
 ├── tests/       unit and database integration tests
 ├── gates/       phase verification scripts
@@ -31,7 +31,7 @@ it does not connect to Postgres or calculate financial answers.
 
 See the [runbook](../docs/production/04_runbook.md),
 [architecture](../docs/production/02_hld.md), and
-[frontend design](../frontend/docs/interview_ui_design.md).
+[frontend design](../frontend/docs/interview_ui_v1.md).
 
 Historical ADRs, completed plans, and archived walkthroughs retain their original path
 spellings. Their former `src/`, `db/`, `tests/`, `gates/`, and `scripts/` directories now
