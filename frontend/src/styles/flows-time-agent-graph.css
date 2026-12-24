@@ -1,0 +1,53 @@
+/* What only the as-of, agent and graph flows need on top of scene.css. */
+
+/* A box that is there but not used: dashed outline and quiet words, still readable. */
+.act.muted .node .shape { stroke-dasharray: 5 4; fill: var(--page); }
+.act.muted .node text { fill: var(--quiet); }
+
+/* The time line and the as-of line. */
+.node.axis .shape { fill: none; stroke: none; }
+.node.axis .axis-line { fill: none; stroke: var(--quiet); stroke-width: 1.5; }
+.node.axis .tick { font-size: 14px; fill: var(--quiet); }
+.as-of-stroke { stroke: var(--time); stroke-width: 3; }
+.as-of-shade { fill: var(--time); opacity: 0.12; }
+.as-of-grip { fill: transparent; }
+.moves .as-of-moves { transition: transform var(--time-token) var(--move); }
+.moves .as-of-line { animation: appear var(--time-light) linear; }
+
+/* While the reader holds the date, the line follows at once. */
+.held .as-of-moves, .held .token { transition: none; }
+.held .note, .held .token text { animation: none; }
+.as-of-player:has(.date-slider) :is(.as-of-line, [data-token='as-of']) { cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.date-slider { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s3); align-items: center; margin-top: var(--s2); }
+.date-slider input { width: 100%; height: 44px; margin: 0; accent-color: var(--time); cursor: ew-resize; }
+.date-stops { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.date-stops button {
+  min-height: 44px; padding: 0 var(--s3); border: 1.5px solid var(--quiet); border-radius: 2px;
+  background: var(--surface); color: var(--ink); font: 500 var(--size-mono) / 1.5 var(--mono); cursor: pointer;
+}
+.date-stops button:hover { border-color: var(--ink); }
+.date-stops button[aria-pressed='true'] { border-color: var(--time); color: var(--time); }
+
+/* The step lamps of the agent: round, and filled once a step is used. */
+.token[data-token^='lamp-'] .chip { rx: 13px; }
+.token[data-token^='lamp-'] text { font-size: 14px; }
+.token:is([data-token='r1'], [data-token='r2']) .chip { rx: 6px; }
+
+/* All stored links. The lines grow from the companies that filed them. */
+.web-links { fill: none; stroke: var(--graph); stroke-width: 1.2; opacity: 0.55; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.web.active .web-links { stroke-dashoffset: 0; }
+.moves .web.active .web-links { transition: stroke-dashoffset var(--time-line) var(--move) calc(var(--turn) * 90ms); }
+.web-point { fill: var(--surface); stroke: var(--graph); stroke-width: 1.5; }
+
+/* The sentence after the one that is lit: running text, no box. */
+.node[data-node='after'] .shape { fill: none; stroke: none; }
+.node[data-node='after'] .note { fill: var(--quiet); font-weight: 400; }
+/* Companies in the answer of the text lane carry its colour. */
+.node[data-node='text-costco'], .node[data-node^='rival-'] { --lane: var(--text); }
+
+/* player.css keeps the picture in view on a phone. These pictures are nearly as tall as the phone,
+   so a picture that stays would cover the words of the step. */
+@media (max-width: 759px) {
+  .player:is([data-lane='agent'], [data-lane='graph']) .player-picture, .player-picture:has(.date-slider) { position: static; }
+}

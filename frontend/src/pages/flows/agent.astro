@@ -1,0 +1,48 @@
+---
+import Fact from '../../components/Fact.astro';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('agent');
+const { story } = flow;
+---
+<Flow flow={flow} recorded={`One real question, recorded on ${flow.recordedOn}.`}>
+  <h2>What the model may do, and what it may not</h2>
+  <p>An <Term id="agent">agent</Term> is useful when one lookup is not enough. Here the <Term id="llm">LLM</Term> only chooses the next step and writes the last sentence. It cannot move the date, type a number into a calculation, or go on for ever.</p>
+  <p>The last sentence is not trusted either. Each figure in it must match a result that is cited in the same sentence. If one does not, the model gets one more try. After that there is no answer, and the reason is given.</p>
+  <h3>How far to trust this lane</h3>
+  <p data-story>{story.label}</p>
+  <details>
+    <summary>What the first try with a real model taught</summary>
+    <p>The growth was right, and our own check refused it twice: the sentence cited only the calculation, not the two revenues in it. Now a cited calculation also stands for its inputs. A check tuned on prepared replies fits the replies its author imagined.</p>
+  </details>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why does a result get a name such as <Fact id="stories/agent.items.results.r1.id" />?</summary>
+      <p>So that the model can point at it. A calculation accepts only names, so no invented number can enter it.</p>
+    </details>
+    <details>
+      <summary>Who adds the as-of date, and why?</summary>
+      <p>Our code adds it to every call. If the model could choose the date, it could look into the future of the question.</p>
+    </details>
+    <details>
+      <summary>What does the budget of steps protect against?</summary>
+      <p>A model that goes in circles. An unreadable reply costs a step too, and the same call is never run twice.</p>
+    </details>
+    <details>
+      <summary>The sentence says "billion", the result says "million". Why does it pass?</summary>
+      <p>An exact result may be rounded, if the rounding is correct and keeps at least two digits. A figure quoted from a passage must match exactly.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#85-agent-lane')}>High-level design: agent lane</a></li>
+    <li><a href={repositoryFile('docs/lld/agent_lane.md')}>Low-level design: agent lane</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

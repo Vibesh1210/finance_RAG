@@ -2,11 +2,14 @@
  * The list of flows that exist. The index page and the links read it. To add a flow, add its
  * scene to src/scenes, an entry here, and a page in src/pages/flows. See docs/design_notes.md.
  */
+import { agentFlow } from '../scenes/agent';
+import { asOfFlow } from '../scenes/as-of';
+import { graphFlow } from '../scenes/graph';
 import { numbersFlow } from '../scenes/numbers';
 import { story, terms } from './data';
 import { longDate } from './links';
 import { checkScene, resolveScene, type Panel, type Scene } from './scene';
-import { numbersItemsSchema, type Story } from './schemas';
+import { agentItemsSchema, asOfItemsSchema, graphItemsSchema, numbersItemsSchema, type Story } from './schemas';
 
 export type Flow = { slug: string; title: string; claim: string; scene: Scene; panels: Record<string, Panel>; story: Story; recordedOn: string | null };
 
@@ -19,6 +22,9 @@ function flow(slug: string, title: string, claim: string, from: Story, { scene, 
 }
 
 const numbers = story('numbers');
+const agent = story('agent');
+const graph = story('graph');
+const asOf = story('as-of');
 
 export const flows: Flow[] = [
   flow(
@@ -27,6 +33,27 @@ export const flows: Flow[] = [
     'A question about a reported number is answered by lookups in tables. No model takes part.',
     numbers,
     numbersFlow(numbers, numbersItemsSchema.parse(numbers.items)),
+  ),
+  flow(
+    'agent',
+    'How an agent is kept on a short lead',
+    'A question with several steps is planned by a language model. Code does everything that must be right.',
+    agent,
+    agentFlow(agent, agentItemsSchema.parse(agent.items)),
+  ),
+  flow(
+    'graph',
+    'How a link between companies is proved',
+    'Who supplies whom, and who competes with whom, is answered from stored links. Each link carries its sentence.',
+    graph,
+    graphFlow(graph, graphItemsSchema.parse(graph.items)),
+  ),
+  flow(
+    'as-of',
+    'How an answer stays free of hindsight',
+    'Every figure and every passage has two dates: what it is about, and when it became public.',
+    asOf,
+    asOfFlow(asOf, asOfItemsSchema.parse(asOf.items)),
   ),
 ];
 

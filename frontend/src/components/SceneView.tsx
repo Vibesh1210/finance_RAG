@@ -4,6 +4,9 @@
  */
 import { headPath, linePath, textWidth, wrap } from '../lib/geometry';
 import type { Layout, Picture, Point, Rect, Scene, SceneLine, SceneNode, Token } from '../lib/scene';
+import { AsOfLine } from './flows/as-of/AsOfLine';
+import { TimeAxis } from './flows/as-of/TimeAxis';
+import { CompanyWeb } from './flows/graph/CompanyWeb';
 
 const NAME_SIZE = 16;
 const SMALL_SIZE = 15;
@@ -25,19 +28,29 @@ export const viewOf = (layout: Layout): Rect => layout.view ?? { x: 0, y: 0, w: 
 export function SceneView({ scene, picture, shape, mini = false }: Props) {
   const layout = scene[shape];
   const view = viewOf(layout);
-  const away = (act?: string) => (act && act !== picture.act ? ' away' : '');
+  const away = (act?: string, id?: string) => ((act && act !== picture.act) || (id && picture.absent?.includes(id)) ? ' away' : '');
+  const linesOf = (over: boolean) => scene.lines.filter((line) => Boolean(line.over) === over).map((line) => (
+    <g key={line.id} class={`act${away(line.act)}`}>
+      <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} />
+    </g>
+  ));
   return (
     <svg class={`scene ${mini ? 'mini' : ''}`} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} aria-hidden="true" data-shape={shape}>
-      {scene.lines.map((line) => (
-        <g key={line.id} class={`act${away(line.act)}`}>
-          <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} />
-        </g>
-      ))}
+      {linesOf(false)}
       {scene.nodes.map((node) => (
-        <g key={node.id} class={`act${away(node.act)}`}>
-          <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} shape={shape} mini={mini} />
-        </g>
+        <>
+          <g key={node.id} class={`act${away(node.act, node.id)}${picture.muted?.includes(node.id) ? ' muted' : ''}`}>
+            {node.look === 'axis'
+              ? <TimeAxis node={node} rect={layout.boxes[node.id]!} />
+              : <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} shape={shape} mini={mini} />}
+            {layout.webs?.[node.id] && <CompanyWeb web={layout.webs[node.id]!} active={picture.active.includes(node.id)} />}
+          </g>
+          {layout.sweep?.above === node.id && picture.asOf && (
+            <AsOfLine id={`${scene.id}-${shape}`} frame={layout.sweep} x={layout.spots![picture.asOf]![0]} />
+          )}
+        </>
       ))}
+      {linesOf(true)}
       {picture.tokens.map((token) => (
         <Chip key={token.id} token={token} layout={layout} />
       ))}
@@ -51,7 +64,7 @@ function Link({ line, points, active, mini }: { line: SceneLine; points: Point[]
   const heads = [headPath(points.at(-2)!, points.at(-1)!)];
   if (line.both) heads.push(headPath(points[1]!, points[0]!));
   return (
-    <g class={`link${active ? ' active' : ''}${line.onlyActive ? ' only-active' : ''}`} data-line={line.id}>
+    <g class={`link${active ? ' active' : ''}${line.onlyActive ? ' only-active' : ''}`} data-line={line.id} data-lane={line.lane}>
       <path class="rest" d={path} />
       {heads.map((head) => <path class="rest-head" d={head} />)}
       <path class="drawn" d={path} pathLength={1} />

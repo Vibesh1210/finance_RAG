@@ -28,7 +28,17 @@ export type Layout = {
   spots?: Record<SpotId, Point>;
   /** Fixed sizes for tokens whose size carries a meaning, such as the pieces of a bar. */
   tokenSizes?: Record<TokenId, [number, number]>;
+  /** Where the as-of line may stand. It is drawn on top of the box `above`, below the boxes after it. */
+  sweep?: Rect & { above: NodeId };
+  /** Many small points and links drawn inside a box. */
+  webs?: Record<NodeId, Web>;
 };
+
+/** Points as [x, y], and links as pairs of point numbers, in groups that are drawn one after the other. */
+export type Web = { points: Point[]; groups: [number, number][][] };
+
+/** A mark on a time axis. `at` is its share of the way from the first to the last day. */
+export type Tick = { at: number; label: string };
 
 export type SceneNode = {
   id: NodeId;
@@ -44,8 +54,10 @@ export type SceneNode = {
   partsJoined?: boolean;
   /** On the wide layout the parts stand to the right of the name. */
   partsBeside?: boolean;
-  /** `box` is a normal box, `tray` an open tray for tokens, `frame` a plain area. */
-  look?: 'box' | 'tray' | 'frame';
+  /** `box` is a normal box, `tray` an open tray for tokens, `frame` a plain area, `axis` a time line. */
+  look?: 'box' | 'tray' | 'frame' | 'axis';
+  /** The marks of a node with the look `axis`. */
+  ticks?: Tick[];
   /** Switched off in the default configuration. Shown as the word "off". */
   off?: boolean;
   /** Notes in the typeface for filing IDs and tags. */
@@ -64,6 +76,10 @@ export type SceneLine = {
   both?: boolean;
   /** Drawn only while it is active, for rare paths that would clutter the resting picture. */
   onlyActive?: boolean;
+  /** Drawn on top of the boxes, for lines inside a larger box. */
+  over?: boolean;
+  /** Overrides the lane colour of the scene. */
+  lane?: Lane;
   act?: string;
 };
 
@@ -91,6 +107,14 @@ export type Step = {
   tokens: Token[];
   /** Lines of content written inside a box in this step. May contain {values.x}. */
   notes?: Record<NodeId, string[]>;
+  /** Boxes that are not in the picture in this step. */
+  absent?: NodeId[];
+  /** Boxes that are there but not used: a dashed outline and quiet text. */
+  muted?: NodeId[];
+  /** The spot at which the as-of line stands. What lies right of it is shaded. */
+  asOf?: SpotId;
+  /** Replaces the line about the recording under the picture, when a step has another origin. */
+  recording?: string;
   panel?: PanelRef;
   /** Key of a glossary term to explain beside this step. */
   term?: string;
@@ -107,7 +131,7 @@ export type Scene = {
   nodes: SceneNode[];
   lines: SceneLine[];
   /** Where tokens stand before step 1. Shown for a moment when the flow is played or replayed. */
-  opening?: Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'>;
+  opening?: Picture;
   steps: Step[];
   /** The picture to remember. */
   remember: string;
@@ -128,7 +152,7 @@ export type Panel =
     };
 
 /** The part of a step that the drawing needs. */
-export type Picture = Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'>;
+export type Picture = Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act' | 'absent' | 'muted' | 'asOf'>;
 
 export const MAX_STEP_TEXT = 160;
 
@@ -149,6 +173,10 @@ export function checkScene(scene: Scene, panels: Record<string, Panel>, values: 
   for (const [where, picture] of pictures) {
     for (const id of picture.active) if (!nodeIds.has(id)) problems.push(`${where}: unknown box "${id}"`);
     for (const id of picture.lines) if (!lineIds.has(id)) problems.push(`${where}: unknown line "${id}"`);
+    for (const id of [...(picture.absent ?? []), ...(picture.muted ?? [])]) if (!nodeIds.has(id)) problems.push(`${where}: unknown box "${id}"`);
+    if (picture.asOf) {
+      for (const layout of [scene.wide, scene.phone]) if (!layout.sweep || !layout.spots?.[picture.asOf]) problems.push(`${where}: the as-of line has no place "${picture.asOf}" in both layouts`);
+    }
     for (const id of Object.keys(picture.notes ?? {})) if (!nodeIds.has(id)) problems.push(`${where}: notes for unknown box "${id}"`);
     for (const token of picture.tokens) {
       if (token.via && !lineIds.has(token.via)) problems.push(`${where}: token "${token.id}" travels on unknown line "${token.via}"`);
@@ -171,7 +199,7 @@ export function checkScene(scene: Scene, panels: Record<string, Panel>, values: 
       if (!panel) problems.push(`${where}: unknown panel "${step.panel.ref}"`);
       else if (panel.kind !== step.panel.kind) problems.push(`${where}: panel "${step.panel.ref}" is a ${panel.kind}`);
     }
-    const written = [step.title, step.text, ...Object.values(step.notes ?? {}).flat(), ...step.tokens.map((token) => token.label)];
+    const written = [step.title, step.text, step.recording ?? '', ...Object.values(step.notes ?? {}).flat(), ...step.tokens.map((token) => token.label)];
     for (const text of written) {
       for (const match of text.matchAll(/\{values\.([\w-]+)\}/g)) {
         if (!known(match[1]!)) problems.push(`${where}: the story has no value "${match[1]}"`);
@@ -201,6 +229,8 @@ export function resolveScene(scene: Scene, values: Record<string, unknown>): Sce
   return {
     ...scene,
     opening: scene.opening && picture(scene.opening),
-    steps: scene.steps.map((step) => ({ ...picture(step), title: fill(step.title, values), text: fill(step.text, values) })),
+    steps: scene.steps.map((step) => ({
+      ...picture(step), title: fill(step.title, values), text: fill(step.text, values), recording: step.recording && fill(step.recording, values),
+    })),
   };
 }

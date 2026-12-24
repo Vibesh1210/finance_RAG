@@ -3,9 +3,9 @@
  * things from the last picture to this one. So pause, back, replay and links need no extra code.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { TargetedKeyboardEvent } from 'preact';
+import type { ComponentChildren, TargetedKeyboardEvent } from 'preact';
 import { alongLine } from '../lib/geometry';
-import type { Panel, Picture, Point, Scene } from '../lib/scene';
+import type { Panel, Picture, Point, Scene, Step } from '../lib/scene';
 import { Icon } from './Icon';
 import { PanelView } from './PanelView';
 import { SceneView, tokenPoint } from './SceneView';
@@ -19,6 +19,8 @@ type Props = {
   terms: Record<string, TermText>;
   /** For example "Run …, code …". Stands in small text under the picture. */
   recording: string;
+  /** Something of one flow's own to stand right under the picture, such as a slider. */
+  extra?: (step: Step) => ComponentChildren;
 };
 
 const TOKEN_MS = 700;
@@ -28,7 +30,7 @@ const MOVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const stayFor = (text: string) => 1200 + 55 * text.length;
 const movesLess = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
+export default function FlowPlayer({ scene, panels, terms, recording, extra }: Props) {
   const last = scene.steps.length - 1;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -116,7 +118,8 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
             <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
             <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
           </div>
-          <p class="player-recording quiet small">{recording}</p>
+          {extra?.(step)}
+          <p class="player-recording quiet small">{step.recording ?? recording}</p>
         </div>
 
         <div class="player-words">
