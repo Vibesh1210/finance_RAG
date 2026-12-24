@@ -1,10 +1,12 @@
 # Frontend
 
-This folder is for a user interface. **None is built on this branch**: there is only a design.
+This folder is for a user interface. **None is built on this branch**: there is only a plan.
 
-- [interview_ui_v1.md](docs/interview_ui_v1.md): a small local page that shows an answer with its
-  evidence, the evaluation results and the architecture. It has no place in the
-  [roadmap](../docs/implementation/roadmap.md) yet.
+- [showcase_site_plan.md](docs/showcase_site_plan.md): a static website with animated flows of the system, the
+  measured results as a dashboard, and recorded answers, for recruiters and for the owner's own learning. The
+  step is called **UI1** (user interface, step 1). The owner approved the plan on 24 December 2026.
+  Its place: [roadmap](../docs/implementation/roadmap.md#ui1-showcase-site). The decision:
+  [ADR-0029](../docs/production/adr/ADR-0029-showcase-site.md).
 
 An unfinished learning site is parked on the branch `px1/sources-preview`. Files that it left on this
 laptop (`dist/`, `node_modules/`) are ignored by git.

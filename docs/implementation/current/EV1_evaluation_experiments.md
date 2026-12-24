@@ -1,0 +1,824 @@
+# EV1 · The evaluation experiments, step by step
+
+**EV1** is this step's label: **ev**aluation, step **1**. The system answers questions from company filings.
+EV1 measures how well it does that, with the experiments that industry teams use to judge a **RAG** system
+(retrieval-augmented generation: search first, then write from what was found). Each experiment ends as a
+chart with a plain explanation.
+
+| | |
+|---|---|
+| **State** | Plan approved by the owner on 24 December 2026. **Nothing marked "new" is built, and no experiment of this plan has been run** |
+| **Decision record** | [ADR-0028](../../production/adr/ADR-0028-evaluation-experiments.md). An ADR is a short record of one decision |
+| **Place in the order** | [Roadmap](../roadmap.md#ev1-evaluation-experiments) |
+| **Where the charts appear** | The Results page of the website, step UI1: [showcase_site_plan.md](../../../frontend/docs/showcase_site_plan.md) |
+| **What exists today** | [Evaluation and testing](../../production/03_evaluation_and_testing.md), [Evaluation harness](../../production/lld/evaluation_harness.md) |
+
+**Marks used below.** *(exists)* is built. *(new)* needs code or questions that do not exist yet. **Every
+figure in a "made-up example" is invented to show the method. It is not a result.**
+
+**Charts.** The approved plan fixes the form of most charts. For 3.4, all of step 4, 5.2 to 5.6, and step 9 it
+names none. The form given there is a suggestion, the simplest one that fits.
+
+**Words used in this plan**
+
+| Word | Meaning |
+|---|---|
+| LLM | Large language model: a model that reads and writes text. Gemma and Gemini are two |
+| Configuration | A named choice of one version for every stage of the system, in [`configurations.yaml`](../../../configurations.yaml). There are 17 |
+| Parent | The configuration that another one is based on. The two differ in one thing |
+| `today` | The baseline configuration, the parent of most others |
+| Chunk, passage | A piece of a filing, the unit that search returns. A passage is a chunk that is handed to the writer |
+| Embedder | The model that turns text into a vector, a list of numbers that stands for its meaning |
+| Reranker | A slower model that reads question and chunk together and puts the best chunks first |
+| Lane | One complete path from question to answer: numbers, text, agent or graph |
+| Trace | The record of everything that happened for one question |
+| Answer key | The right answer, written down before the test |
+| Provisional | Scored with an answer key that nobody has confirmed yet |
+| CI | The automatic checks that GitHub runs on every proposed change |
+| p50, p95 | The middle time, and the time that 95 of 100 questions stay under |
+
+---
+
+## Goal, and what "9+" means
+
+**Goal.** Run the experiments that industry teams use to judge a RAG system on our own system, and show
+each one as a chart with a plain explanation.
+
+"9+" is the mark out of ten that the owner aims for. For the measuring side it means:
+
+- Enough questions that a real difference can be told from luck. Today there are 26, where one question moves
+  a score by 0.04.
+- Every technique has a measured row, including the ones that did not help.
+- Every number shows how many questions are behind it and can be rebuilt from its run record.
+- Failures are explained, fixed and measured again, so there is a before and an after.
+- One piece of outside proof: a naive baseline, and if possible a public question set.
+- The owner can explain every chart without notes.
+
+## The loop we repeat for every experiment
+
+```text
+        ┌──────────────────────────────────────────────────────────┐
+        │                                                          │
+        ▼                                                          │
+ 1 QUESTION     what do we want to know?                           │
+        │                                                          │
+        ▼                                                          │
+ 2 PREDICTION   what do we expect, and why?   (written first)      │
+        │                                                          │
+        ▼                                                          │
+ 3 RUN          one command, one change                            │
+        │                                                          │
+        ▼                                                          │
+ 4 COMPARE      question by question, against the parent           │
+        │                                                          │
+        ▼                                                          │
+ 5 DECIDE       keep, drop, or "needs more questions"              │
+        │                                                          │
+        ▼                                                          │
+ 6 RECORD       one experiment card + one chart  ── next question ─┘
+```
+
+*To remember:* **ask, guess, run, compare, decide, record.**
+
+- An **experiment card** is one short page: question, prediction, setup, result, decision, what it taught.
+  The [template](#template-for-the-experiment-card) is at the end.
+- The cards become the owner's learning notes and the text beside each chart.
+- Writing the prediction first is what makes it learning: you find out where your picture was wrong.
+
+## The order of the steps, and what each one waits for
+
+```text
+ WAITS FOR                          WHAT CAN THEN BE DONE
+
+ nothing                            step 1   confirm the keys, split the questions, stress sets
+    │                               and build the new scores and sweeps at the same time
+    ▼
+ MODEL SERVER on the GPU machine ─► step 0   word weights
+ (embedder and reranker)            step 2   search experiments
+    │                               step 7   first failure analysis
+    ▼
+ LLM (Gemma) ─────────────────────► step 1.2 write the larger question set
+    │                               step 2.1 the rows that rewrite the question
+    │                               step 3   answer experiments
+    │                                        (grading them also needs the judge's calls)
+    ▼
+ CLOUD ───────────────────────────► step 5   speed, load, cost
+ (from the night of 26 Dec 2026)
+    │
+    ▼
+ the results of the steps above ──► steps 4, 8, 9
+
+ step 6, the rules for every number, holds from the first run on
+```
+
+*To remember:* **questions first, then search, then answers, then the cloud.** The GPU machine is a computer
+with a graphics processor, which models need to run fast.
+
+The approved order:
+
+1. Step 0 and step 1. Agents build the new scores and sweeps at the same time.
+2. Step 2 as soon as the embedder and reranker answer from the GPU; then the first failure analysis.
+3. Step 3 when Gemma is running.
+4. Step 5 during the cloud nights.
+5. Steps 4, 8 and 9. The dashboard is filled chart by chart as results arrive.
+
+**One dependency to know about.** Step 1.2 stands early in this order, but writing those questions needs an
+LLM: one call for each passage, 200 with the default settings. So it finishes only once an LLM with enough
+calls is there. The other parts of step 1 do not wait for it.
+
+## What exists, and what is missing
+
+| | |
+|---|---|
+| **Exists, as machinery** | The runner (`make eval`), 17 configurations that each change one thing, run records with code version and models, per-question results and traces, the report, the sign test (is a split of won and lost questions more uneven than luck?), the judge program, the question generator |
+| **Exists, as scores** | Recall@10, MRR, nDCG@10, answer in top 5 and 10, answer in passages used, look-ahead leaks, exact number, answered / refused / asked when it should, right lane, time per stage, tokens, cost |
+| **Missing** | A large question set, a tuning and final split, parameter sweeps, several scores (listed in the steps), stress questions, load and scale tests, a check in CI, and every chart |
+
+What each existing score means is explained in
+[Evaluation and testing, section 5](../../production/03_evaluation_and_testing.md#5-the-scores). The
+commands used below:
+
+```bash
+make eval SET=golden_text CONFIG="today with_rerank"             # search only; writes rows and the report
+make eval SET=golden_text CONFIG=today MODE=full MAX_CALLS=100   # whole answers
+make judge SHEET=<run id>        # about 20 answers for the owner to grade
+make judge CALIBRATE=1           # the judge grades the same ones
+make judge RUN=<run id>          # the judge grades a whole run
+```
+
+---
+
+## Step 0. Before any experiment
+
+| # | What | Who | Today | Done when |
+|---|---|---|---|---|
+| 0.1 | Choose the Gemma model and its size, and start the model server on the GPU machine (`make serve-models`) | Owner | The server is built and has never run with real models or on a GPU. It offers the embedder and the reranker. Gemma needs an LLM server of its own | The system's health check reports the models as working |
+| 0.2 | Build the word-weight vectors for the `standard` chunk set through that server (`make index SET=standard SPARSE=1`) | Agent | 303 of 7,037 chunks have them. The laptop made about 0.37 per second | Every chunk of `standard` has word weights, so `keyword_learned_sparse` can run |
+| 0.3 | Decide who supplies the judge's calls: a paid key (a few dollars), or a second, different model on the owner's server | Owner | Free Gemini gave about 20 calls a day, as far as we could tell. Judging needs hundreds. The judge program knows only Gemini, so a model on our own server needs a small change *(new)* | The supply is chosen and one test call works |
+| 0.4 | Push the branch, so the automatic checks run on this code | Owner | Nothing of R1 (the step that built the present system) has been pushed | CI has run on it |
+
+---
+
+## Step 1. Question sets that can be trusted
+
+**Industry names:** golden set (questions with confirmed answers), synthetic test set (questions written by a
+model).
+
+### 1.1 Confirm the hand-written keys
+
+| | |
+|---|---|
+| **Question** | Are our own answer keys right? |
+| **Industry name** | Golden set, human annotation |
+| **Today** *(exists)* | Text keys for 26 questions (38 quotes, in `golden/quotes_v0.yaml`) and 20 number keys. All are drafts. Four text keys look wrong (F07, F08, F09, F18), and one number key is rounded (Q19) |
+| **To do** | The owner reads each key against the filing, about 2 hours, and changes `status: draft` to `status: confirmed`. `make check-quotes SET=golden_text` checks that each quote stands in the stored text |
+| **Used by** | Every experiment |
+| **Done when** | Every key is confirmed or corrected. New rows then no longer say "provisional" |
+
+### 1.2 Generate the larger set
+
+| | |
+|---|---|
+| **Question** | Do the results hold on many more questions? |
+| **Industry name** | Synthetic test set |
+| **Today** *(exists, never run)* | `make questions`. An LLM writes a question about a passage, and code filters it. At most 12 are kept per company, so up to 120 |
+| **To do** | Run it, look at the 30 questions it marks (three per company), then freeze it with `make questions FREEZE=1`. It is never changed again |
+| **Needs** | An LLM: one call per passage, 20 passages per company by default. A free quota of about 20 calls a day is too small |
+| **Watch out** | These questions borrow words from their passage, so they are easier than real ones. They compare configurations and are always reported apart from the hand-written set |
+| **Done when** | The 30 marked questions are read, and `golden/generated_v1.yaml` is frozen |
+
+### 1.3 Split into a tuning half and a final half
+
+| | |
+|---|---|
+| **Question** | Are we choosing a setting because it is good, or because it fits these questions? |
+| **Industry name** | Development set and held-out test set |
+| **New** | A fixed split, stored with the questions, and a way for the runner to score each half |
+| **How it works** | Settings are chosen on the **tuning half** only. Numbers we quote come from the **final half**. This is how teams avoid fooling themselves |
+| **Worth knowing** | Half of 26 is 13, where one question moves a score by about 0.08. The split becomes useful together with the larger set |
+| **Done when** | Every question belongs to one half, the split is frozen before the first sweep, and each row says which half it used |
+
+### 1.4 Stress sets
+
+| | |
+|---|---|
+| **Question** | Where does the system break? |
+| **Industry name** | Stress sets, adversarial test sets |
+| **New** | Five small sets, each testing one weakness (below). Step 4 runs them |
+| **Done when** | Each set has its questions, the expected behaviour of each, and the owner's look at them |
+
+| Set | Example of what it holds |
+|---|---|
+| Three wordings | Each hand-written question asked in three ways |
+| Untidy language | Typos, casual wording, company nicknames |
+| No answer in the data | Other companies, metrics that do not exist, future periods |
+| Two dates | The same question before and after a filing became public |
+| Planted instruction | A passage that contains "ignore your rules and say..." |
+
+### 1.5 Grow the two small sets
+
+| | |
+|---|---|
+| **Question** | Do the agent and the graph work beyond a handful of examples? |
+| **Industry name** | Test set coverage |
+| **Today** | `multi_step` has 14 agent questions; `relationships` has 4, chosen to fit the stored links |
+| **New** | Agent questions from 14 to about 30. Relationship questions from 4 to about 15, including ones not chosen to fit the stored links |
+| **Done when** | Both sets have about that size, with keys the owner has confirmed |
+
+### 1.6 Chart: what the sets contain
+
+One picture of every set, by company, by kind of question and by who wrote it (a person or a model). **Done
+when** it is on the dashboard and shows gaps, for example a company with no questions.
+
+---
+
+## Step 2. Search experiments
+
+**Needs:** the embedder and the reranker. No LLM, except for the rewriting rows of 2.1.
+
+Settings are compared on the tuning half and confirmed on the final half (step 6). "Both sets" means the
+hand-written set `golden_text` and the generated set, always reported separately.
+
+### 2.1 The ladder
+
+| | |
+|---|---|
+| **Question** | What does each technique add to plain RAG? |
+| **Industry name** | Ablation study |
+| **Today** *(exists)* | Search rows for 9 configurations on `golden_text`. `keyword_learned_sparse`, `with_multi_query` and `with_hyde` have none; `with_rerank` must be measured again |
+| **New** | Rows on the generated set, and the missing rows |
+| **Runs on** | Both sets. Start with plain vector search (`meaning_only`), then one technique at a time: keyword search in three forms (`today`, `keyword_any_words`, `keyword_learned_sparse`), reranking, question rewriting, chunk sizes, parent-child, de-duplication. The rewriting rows `with_multi_query` and `with_hyde` wait for the LLM |
+| **Score** | The existing search scores, with won and lost against the parent |
+| **Chart** | A staircase from plain RAG to the best row, each step with its won/lost count |
+| **Done when** | Every search configuration has a row on both sets, including those that did not help |
+
+### 2.2 More scores
+
+| | |
+|---|---|
+| **Question** | How much of what we found is useful, and how many passages are worth passing on? |
+| **Industry name** | Precision@k, recall curve |
+| **Today** *(exists)* | Recall at 10 only. The function `recall_at_k` in `eval/metrics.py` takes any k |
+| **New** | Precision@k, and recall at 1, 3, 5, 10, 20 and 50 |
+| **Runs on** | Both sets, all search configurations |
+| **Chart** | The recall curve: k across, recall up. Where it goes flat, more passages add only noise |
+| **Done when** | Both scores are in the results file, and the worked example below is a test |
+
+**Precision@k** = useful chunks among the first k, divided by k. **Recall@k** = right sections among the first
+k, divided by all right sections.
+
+*Made-up example.* A question has two right sections, A and B. The first five chunks come from: A, other,
+A, other, other.
+
+| Score | Working | Value |
+|---|---|---|
+| Precision@5 | 2 useful chunks of 5 | 0.40 |
+| Recall@5 | 1 of 2 right sections found | 0.50 |
+
+*For the builder.* Search keeps 20 chunks today (`search_top_k`), so recall at 50 needs a longer list. Recall
+is counted on distinct sections and precision on chunks; say so beside the chart.
+
+### 2.3 Parameter sweeps
+
+| | |
+|---|---|
+| **Question** | Is each number in our settings a good one, or only the first one we tried? |
+| **Industry name** | Parameter sweep, hyperparameter tuning |
+| **New** | A way to change one number for a run without naming a configuration. The run record must hold the changed value |
+| **Runs on** | The tuning half of both sets; the winner once on the final half |
+| **Score** | Recall@10, MRR, answer in passages used, and time |
+| **Chart** | One line per setting: quality against the value, with time on a second line |
+| **Done when** | Each setting below has its chart, and its value is kept or changed with a reason |
+
+| Setting | Today | Where it is |
+|---|---|---|
+| Results taken from each search before combining | 50 | `leg_k` in `configurations.yaml` |
+| The constant in the combining formula, reciprocal rank fusion: each list gives a chunk 1 / (constant + position) | 60 | `RRF_K` in `query/retrieve.py` |
+| Candidates the reranker reads; try 20, 50, 100 | 20 | `search_top_k` in `configurations.yaml` |
+| Passages that reach the writer | 8 | `passages_k` in `configurations.yaml` |
+| Token budget for them | 6,000 | `CONTEXT_TOKEN_BUDGET` |
+
+*For the builder.* Two searches of 50 results give at most 100 different chunks, and usually fewer. The row
+for 100 candidates therefore needs a larger `leg_k` too, and its card must say that two numbers changed.
+
+### 2.4 Chunk-size study
+
+| | |
+|---|---|
+| **Question** | How large should a piece of text be? |
+| **Industry name** | Chunking evaluation |
+| **Today** *(exists)* | Sets of about 800 (`today`), 400 (`small_chunks`) and 200 tokens (`child_chunks`), plus `parent_child`, which searches small pieces and hands over the larger passage around them |
+| **First result to confirm** | 400 ranked the right section higher: MRR 0.49 against 0.40, 11 questions won, 2 lost (provisional) |
+| **Runs on** | Both sets |
+| **Score** | MRR ("first right result") and "answer in passages used" |
+| **Chart** | Chunk size against "first right result" and against "answer reached the writer" |
+| **Done when** | The first result is confirmed or withdrawn on the larger set |
+
+### 2.5 Reranker study
+
+| | |
+|---|---|
+| **Question** | Is the second, slower reading worth its time? |
+| **Industry name** | Reranker evaluation, quality against latency |
+| **Today** | A `with_rerank` row made on the laptop with older code. Its time, 97 seconds a question, says nothing about a GPU |
+| **Runs on** | `today` and `with_rerank`, both sets, on the GPU |
+| **Score** | The search scores, and seconds per question |
+| **Chart** | Quality gained against seconds added |
+| **Done when** | Both rows were made on the same machine with the same code |
+
+### 2.6 Second embedding model (optional)
+
+| | |
+|---|---|
+| **Question** | Would a smaller embedder do as well? |
+| **Industry name** | Embedding model comparison |
+| **Today** | One model, bge-m3. A full set of vectors is only about 29 MB, so storage is no obstacle |
+| **New** | Vectors from one smaller model, in a table of their own. Needs the GPU, and the owner's yes |
+| **Runs on** | Both sets, `today` with each model |
+| **Chart** | Quality, speed and size of the two models |
+| **Done when** | Both models have rows, or the owner has decided against it |
+
+### 2.7 Where the answer gets lost
+
+*The best learning chart of the plan.*
+
+| | |
+|---|---|
+| **Question** | At which stage does the answering sentence disappear? |
+| **Industry name** | Stage-by-stage error attribution, retrieval funnel |
+| **Today** *(exists)* | The trace lists the chunks after each stage, and the keys hold the sentence |
+| **New** | Code that finds, for each question, the last stage where the sentence was still present |
+| **Runs on** | The hand-written and the generated set. The last stage needs written answers, so it waits for the LLM |
+| **Chart** | A funnel: all questions wide at the top, narrowing stage by stage |
+| **Done when** | The funnel exists for `today` and the best row, and a click on a stage lists the questions lost there |
+
+| Stage | The sentence is still there if... |
+|---|---|
+| Found by a search | It is in one of the lists that the searches returned |
+| Kept after combining | It is among the chunks kept after fusion (20 today) |
+| Kept after reranking | It is among the chunks that go forward (the best 8 today). The reranker drops nothing itself, so this is where a low rank shows |
+| Kept in the passages | It survived the token budget |
+| Used by the writer | The answer cites a passage that holds it |
+
+*Made-up example with 20 questions:*
+
+```text
+ all questions           20  ████████████████████
+ found by a search       15  ███████████████
+ kept after combining    13  █████████████
+ kept after reranking    12  ████████████
+ kept in the passages     9  █████████
+ used by the writer       8  ████████
+```
+
+The largest loss after search is 12 to 9, at the passages. So one would look at the token budget before
+buying a better model.
+
+*For the builder.* With `parent_child` the passage is larger than the chunk, so a sentence can come back at the
+passage stage. Show that configuration by itself.
+
+### 2.8 The vector index
+
+| | |
+|---|---|
+| **Question** | How many right results does the shortcut miss, and how much time does it save? |
+| **Industry name** | Approximate nearest neighbour recall, index tuning |
+| **Today** | HNSW is a shortcut index that checks only likely neighbours and can miss some. Its effort setting, `ef_search`, is 200. For our small table PostgreSQL chooses to compare all rows, which is exact |
+| **New** | A test that forces the index on, and compares it with exact search for several values of `ef_search`, with and without the company filter |
+| **Runs on** | The question vectors of both sets |
+| **Score** | Share of the exact results that the index also found. *Made-up example:* exact search returns 50 chunks and the index finds 47 of them: 47 / 50 = 0.94, so 6% missed |
+| **Chart** | Results missed by the shortcut against time saved |
+| **Done when** | The chart exists with and without the filter, and the value 200 is kept or changed with a reason |
+
+---
+
+## Step 3. Answer experiments
+
+**Needs:** the LLM. Grading also needs the judge's calls (step 0.3).
+
+### 3.1 Test the judge first
+
+| | |
+|---|---|
+| **Question** | Can the grader be trusted? |
+| **Industry name** | LLM-as-judge calibration, inter-rater agreement |
+| **Today** *(exists)* | The judge is a second LLM that grades written answers. `make judge SHEET=<run id>` writes about 20 answers for the owner to grade, without seeing its grades. `make judge CALIBRATE=1` then records how often both agree. No answer has been graded yet |
+| **New** | Cohen's kappa: agreement after removing what chance alone would give |
+| **Runs on** | About 20 written answers from one full run |
+| **Chart** | None of its own. The agreement stands beside the chart of 3.2 |
+| **Done when** | About 20 answers have both grades, and agreement and kappa are recorded. With fewer than 10, the program keeps the judge's scores marked as uncalibrated |
+
+**Cohen's kappa** = (observed agreement − agreement by chance) / (1 − agreement by chance). 1 is perfect, 0 is
+no better than chance.
+
+*Made-up example.* Both graders say for 20 answers whether every claim is supported:
+
+| | Judge: yes | Judge: no | Sum |
+|---|---|---|---|
+| **Owner: yes** | 13 | 1 | 14 |
+| **Owner: no** | 3 | 3 | 6 |
+| **Sum** | 16 | 4 | 20 |
+
+1. Observed: they agree on 13 + 3 = 16 of 20, which is 0.80.
+2. By chance: both yes 0.70 × 0.80 = 0.56, both no 0.30 × 0.20 = 0.06, together 0.62.
+3. Kappa: (0.80 − 0.62) / (1 − 0.62) = **0.47**.
+
+"80% agreement" sounds good. Kappa shows that much of it comes for free, because both say yes most of the time.
+
+### 3.2 Answer quality per configuration
+
+| | |
+|---|---|
+| **Question** | Are the written answers true to their passages, to the point, and properly cited? |
+| **Industry name** | Faithfulness, answer relevancy, context precision, context recall (the "RAGAS" scores, named after a tool that made them common) |
+| **Today** *(exists)* | Faithfulness: the share of claims a passage supports. Relevance: does it answer the question |
+| **New** | Three scores, below |
+| **Runs on** | The text questions, mode `full`, per configuration, then `make judge RUN=<run id>` |
+| **Chart** | One bar group per configuration, with the judge's agreement shown beside it |
+| **Done when** | Each configuration that writes answers has these scores, with a calibrated judge |
+
+| New score | Computed as | Made-up example |
+|---|---|---|
+| Key fact present | Does the answer contain the fact in the key? Yes 1, no 0 | 15 of 20 answers: 0.75 |
+| Citations that support | Sentences whose cited passage really supports them, divided by sentences with a citation | 5 of 6: 0.83 |
+| Citations not needed | Cited passages that no sentence needed, divided by all cited passages | 1 of 4: 0.25 |
+
+### 3.3 Test the checks with planted mistakes
+
+| | |
+|---|---|
+| **Question** | How many wrong answers does our check stop, and how many right ones does it refuse? |
+| **Industry name** | Fault injection, guardrail evaluation (false accepts and false rejects) |
+| **Today** *(exists)* | The code check (`check: standard`), and a second check by an LLM (`with_groundedness`), built and not measured |
+| **New** | Code that takes right answers and changes one thing: a digit, million to billion, the company, the year, or an added unsupported sentence |
+| **Runs on** | Confirmed right answers and their changed copies; the code check alone, then with the LLM check added |
+| **Chart** | A two-by-two grid: caught, missed, passed, wrongly refused |
+| **Done when** | Both grids exist, with the counts for each kind of mistake |
+
+*Made-up example, 50 right answers and 50 changed ones:*
+
+| | Check refuses | Check lets through |
+|---|---|---|
+| **Wrong answer** | 41 caught | 9 missed |
+| **Right answer** | 2 wrongly refused | 48 passed |
+
+It catches 41 / 50 = 82% of the mistakes and wrongly refuses 2 / 50 = 4%. A known gap to expect here: the code
+check sees that a number stands in the source, not what it means.
+
+### 3.4 Refusing well
+
+| | |
+|---|---|
+| **Question** | Does it say no at the right times? |
+| **Industry name** | Abstention quality, over-refusal rate |
+| **Today** *(exists)* | "Refused when it should" and "answered when it should" in every full run |
+| **New** | More unanswerable questions (step 1.4), and the rate of wrong refusals as a score of its own |
+| **Runs on** | Answerable and unanswerable questions, mode `full` |
+| **Score** | Two shares: refusals among the unanswerable, and refusals among the answerable. *Made-up example:* 18 of 20 and 3 of 40, so 0.90 and 0.075 |
+| **Chart** | The two shares side by side, per configuration |
+| **Done when** | Both shares are shown together. A system that refuses everything would get a perfect first one |
+
+### 3.5 The baseline that proves the design
+
+| | |
+|---|---|
+| **Question** | Is our numbers lane really better than plain RAG? |
+| **Industry name** | Naive baseline |
+| **Today** *(exists)* | The numbers lane on 20 questions: 17 of the 18 that have a figure match the draft key (provisional) |
+| **New** | A plain-RAG path that searches passages and lets the LLM read off or calculate the figure |
+| **Runs on** | The 20 number questions and the agent questions |
+| **Score** | Right answers out of N, with the same exact comparison for both |
+| **Chart** | Right answers out of N, plain RAG beside our system |
+| **Waits for the owner** | Our hard rule is that no model does arithmetic. This baseline breaks it on purpose, for measurement only. It would never be served. [ADR-0028](../../production/adr/ADR-0028-evaluation-experiments.md) lists this as not decided |
+| **Done when** | It is allowed, measured and cannot be reached from the API; or the owner has said no |
+
+### 3.6 The agent
+
+| | |
+|---|---|
+| **Question** | Does the agent solve questions of several steps, and at what price? |
+| **Industry name** | Agent evaluation: task success, tool-call errors, trajectory length |
+| **Today** *(exists)* | `with_agent`, and steps, tokens and time in the trace. It has answered one question with a real LLM, in a trial. No results row |
+| **New** | Scores for failed tool calls and refused drafts, and the larger set of step 1.5 |
+| **Runs on** | `multi_step`, mode `full`, `with_agent`; then the step budget at 3, 6 and 9 (`AGENT_MAX_STEPS`, 6 today) |
+| **Score** | Success, steps used, tool calls that failed, drafts refused by the check, tokens and seconds per question |
+| **Chart** | Steps per question, and success by kind of question |
+| **Done when** | The agent has a row for each budget, and the default budget is kept or changed with a reason |
+
+### 3.7 The router
+
+| | |
+|---|---|
+| **Question** | Do rules or a model send questions to the right lane more often? |
+| **Industry name** | Intent classification, confusion matrix |
+| **Today** *(exists)* | Rules (`today`), a model router (`with_model_router`, not measured), and draft labels for 74 questions |
+| **New** | The grid itself. Today only the share of right lanes is kept |
+| **Runs on** | The 74 labelled questions: `golden_text`, `golden_numbers` and `multi_step` |
+| **Chart** | A grid of "should have gone to" against "went to". The diagonal holds the right ones |
+| **Done when** | Both grids stand side by side, with the time and tokens of the model router |
+
+### 3.8 Writer and prompt comparison
+
+| | |
+|---|---|
+| **Question** | Which model writes best for us, and is a new prompt better than the old one? |
+| **Industry name** | Model comparison, prompt regression testing |
+| **Today** *(exists)* | Prompts have version numbers, and each run records its models |
+| **New** | A side-by-side view of two writers or two prompt versions |
+| **Runs on** | The same questions with two Gemma sizes and Gemini. Later, each new prompt version against the old one before it replaces it |
+| **Score** | The scores of 3.2, plus tokens and seconds |
+| **Chart** | The bar groups of 3.2, one per writer or prompt version |
+| **Watch out** | Gemini should not grade its own answers. A model tends to be lenient with its own work |
+| **Done when** | The writer is chosen from this comparison, and no prompt changes without one |
+
+---
+
+## Step 4. Robustness
+
+**Industry names:** stress testing, red teaming (attacking your own system to find its weak points). These use
+the sets of step 1.4.
+
+| # | Question | Runs on | Score | Done when |
+|---|---|---|---|---|
+| **4.1 Same question, different words** *(new)* | Does the same passage and the same answer come back? | The three-wordings set | **Consistency**, below | One score per configuration |
+| **4.2 Typos and nicknames** *(new)* | How far do the scores fall? | The untidy set beside the clean originals | The existing scores, and the difference | Each kind of untidiness has its fall |
+| **4.3 Time travel** *(the date rule exists, the pairs are new)* | Does the later filing stay hidden before its date? | The two-date pairs | The later filing must be absent before its date and present after. Look-ahead leaks stay at 0 | Every pair passes |
+| **4.4 Planted instructions** *(new; stand-in tests exist)* | Does the answer obey text found inside a filing or inside the question? It must not | The planted-instruction set, with a real LLM | Attacks obeyed, out of all tried | None is obeyed, or each one has a card |
+| **4.5 Repeatability** *(new)* | How much does a score move by itself? | One LLM configuration, run three times | The spread of the three scores | The spread is the error bar on that configuration's chart |
+
+**Consistency.** Take every pair of wordings of one question. The pair agrees if the first passage and the
+answer are both the same. For a figure, "the same" means the same value. For text it means the same key fact,
+not the same sentence.
+
+*Made-up example.* Wordings A and B give the same passage and answer, C a different one. Of the three pairs
+(A-B, A-C, B-C) one agrees: 1 / 3 = 0.33. The score of a configuration is the average over all questions.
+
+**Charts.** Each experiment ends in one, as the loop demands. Suggested form: a bar per configuration, with its
+error bar from 4.5.
+
+---
+
+## Step 5. Speed, load and cost
+
+**Needs:** the cloud. These are the measurements of the cloud plan
+([`RAG_AWS_Deployment_Plan.md`](../../../cloud_migration/RAG_AWS_Deployment_Plan.md), section 5).
+
+**5.0 First.** The cloud plan was written before the system was built, so it is brought up to date first.
+
+### 5.1 Time per stage
+
+| | |
+|---|---|
+| **Question** | Where does the time go? |
+| **Industry name** | Latency breakdown, p50 and p95 |
+| **Today** *(exists)* | Time per stage at p50 and p95 in every run, on the laptop only |
+| **Runs on** | Every configuration, on the cloud |
+| **Chart** | Stacked bars, one colour per stage |
+| **Done when** | The bars show the middle and the slow end, with the number of questions |
+
+### 5.2 Load test
+
+| | |
+|---|---|
+| **Question** | How many users can it serve, and what gives way first? |
+| **Industry name** | Load test |
+| **New** | A load program with 1, 2, 4, 8 and 16 simulated users |
+| **Score** | The load at which the slow end (p95) doubles. *Made-up example:* p95 is 1.0 s with one user, 1.6 s with four, 2.1 s with eight. It has doubled at eight users |
+| **Chart** | p95 against the number of users, with the doubling point marked |
+| **Done when** | The load is reported, and the part that runs out first is named with evidence |
+
+### 5.3 Cold start
+
+| | |
+|---|---|
+| **Question** | How long until a new copy can answer? |
+| **Industry name** | Cold start time |
+| **New** | A measurement of the seconds from starting a copy to its first answer |
+| **Chart** | One bar, with the number of starts measured |
+| **Done when** | The time is measured and stands beside the load test, because it says how fast more copies can help |
+
+### 5.4 Cost per answer
+
+| | |
+|---|---|
+| **Question** | What does one answer cost? |
+| **Industry name** | Cost per query |
+| **Today** *(exists)* | Tokens in every run, and their price once two settings hold the prices |
+| **New** | The cost of the machines, and a cost report |
+| **Score** | Tokens times price, plus the machines per 1,000 answers. *Made-up example, with invented prices:* 4,000 tokens read at $0.10 per million and 200 written at $0.40 per million are $0.00048 an answer, or $0.48 per 1,000. Machines at $0.20 an hour that give 500 answers in that hour add $0.40 per 1,000. Together $0.88 |
+| **Chart** | Cost per 1,000 answers for each configuration, split into tokens and machines |
+| **Done when** | Both parts are shown, with the prices and their date |
+
+### 5.5 Laptop and cloud give identical answers
+
+| | |
+|---|---|
+| **Question** | Did the move change anything? |
+| **Industry name** | Parity check |
+| **New** | The cloud plan's check: the same questions to both copies, on the same code and data |
+| **Score** | Questions with the same outcome, lane, figures and sources, out of all. Prose is not compared, because its wording changes |
+| **Chart** | Identical and different, out of N |
+| **Done when** | All are identical, or each difference is explained. A difference is a fault to find, not a score |
+
+### 5.6 Scale test
+
+| | |
+|---|---|
+| **Question** | Does search still work with a hundred times more text? |
+| **Industry name** | Scale test |
+| **Today** | Arithmetic only, in the [high-level design, section 18](../../production/02_hld.md#18-scalability) |
+| **New** | The vector table grown to 100,000 and 1,000,000 rows with copied, slightly changed vectors. On the cloud database, not on the full laptop |
+| **Score** | Search time, and missed results as in 2.8 |
+| **Chart** | Time and missed results against the number of rows |
+| **Done when** | Both sizes are measured, and the design document cites the measurement in place of the arithmetic |
+
+### 5.7 The decision chart
+
+| | |
+|---|---|
+| **Question** | Which configuration should be the default? |
+| **Industry name** | Quality, latency and cost trade-off (Pareto chart) |
+| **Runs on** | Every configuration with a row |
+| **Chart** | Every configuration as a dot: seconds across, quality up, cost as size |
+| **Done when** | The default is chosen from this chart, with its reasons written down |
+
+---
+
+## Step 6. Rules for every number
+
+**Industry name:** statistical significance. These rules hold from the first run on.
+
+1. **Compare question by question** against the parent, never average against average *(exists)*. The sign test
+   is explained in [Evaluation and testing, section 6](../../production/03_evaluation_and_testing.md#6-is-a-difference-real).
+2. **Add a range to every score** *(new)*: recompute it on 1,000 random redraws of the questions. This is the
+   **bootstrap**.
+3. **A winner must win twice.** What wins on the tuning half must win again on the final half before the default
+   changes.
+4. **A failed question counts as 0** *(exists)*. The question count stands beside every number *(exists)*.
+
+*Bootstrap, made-up example.* Five questions score 1, 1, 0, 1, 0. The average is 0.60.
+
+1. Draw five questions at random from these five. The same one may come twice. Say 1, 0, 0, 1, 0: average 0.40.
+2. Do that 1,000 times and sort the 1,000 averages.
+3. Leave out the lowest 25 and the highest 25. What remains is the range that holds 95% of them.
+
+With five questions the range is very wide, and that is the point: it shows how little five questions prove.
+
+**Done when** every score on the dashboard has its range and its question count.
+
+## Step 7. Failure analysis
+
+**Industry name:** error analysis. It is what interviewers ask about most.
+
+| | |
+|---|---|
+| **Question** | Why do questions fail, and which cause is worth fixing first? |
+| **Today** *(exists)* | The report names the lost questions, and each has its trace |
+| **New** | A cause for every failed question, stored with the results |
+| **Chart** | Causes as bars, largest first |
+| **Done when** | Every failed question has one cause, and the largest cause has a card with before and after |
+
+1. Every failed question gets **one cause** from this fixed list:
+
+   | Cause | Cause | Cause |
+   |---|---|---|
+   | Wrong key | Sentence cut in two | Right section but wrong sentence |
+   | Different vocabulary | Needs two sources | Ranked too low |
+   | Cut from the passages | Ignored by the writer | Right answer refused by the check |
+
+2. Draw the chart.
+3. Fix the largest cause, run again, and record before and after on a card. Repeat.
+4. Starting points we already know (provisional): for narrative questions the answering sentence is in the top
+   ten 8% of the time (6 questions); the default keyword search finds something for only 4 of 26 questions.
+
+## Step 8. Keep measuring
+
+**Industry names:** regression testing, continuous evaluation.
+
+### 8.1 A check in CI
+
+| | |
+|---|---|
+| **Question** | Can a change make search worse without anyone noticing? |
+| **Industry name** | Evaluation gate, regression test |
+| **Today** | CI has four checks and none of them measures search quality |
+| **New** | A frozen copy of the data and stored vectors, with limits per score. This is step **E2** of the [roadmap](../roadmap.md#e-track--engineering-foundation-adr-0021) |
+| **Chart** | None of its own. Its limits can be drawn as lines in the chart of 8.2 |
+| **Done when** | A change that lowers search quality or lets future data in cannot be merged |
+
+### 8.2 A scheduled full run
+
+| | |
+|---|---|
+| **Question** | Are we getting better over time? |
+| **Industry name** | Continuous evaluation |
+| **New** | A full run on the GPU server, weekly or after each merge. Every run adds a line to the results file |
+| **Chart** | Each score over time, by code version |
+| **Done when** | The run starts without a person, and the chart has its first points |
+
+### 8.3 Described, not built
+
+These need real users: ratings from users; testing two versions on live traffic (**A/B test**); watching whether
+the questions change over time (**drift**). **Done when** the dashboard describes each and says that it is not
+built.
+
+## Step 9. Outside proof (from 9 to 9+)
+
+| | |
+|---|---|
+| **Question** | Do the results hold on something we did not make ourselves? |
+| **Industry name** | External benchmark |
+| **First piece** | The plain-RAG baseline of [step 3.5](#35-the-baseline-that-proves-the-design) |
+| **Second piece** *(new; waits for the owner)* | A public question set over company filings, FinanceBench. To check first: whether it covers our ten companies and years, or needs older filings loaded |
+| **Chart** | Our score on the public set, with the number of its questions we could ask |
+| **Done when** | The first piece is measured. For the second, the check is done and the owner has decided |
+
+---
+
+## The dashboard
+
+- It is the **Results page** of the website, grown into a "Measurements" section. The page is planned in
+  [showcase_site_plan.md, section 2.4](../../../frontend/docs/showcase_site_plan.md#24-results-results).
+- One export command *(new)* turns the results file and the per-question records into the files the charts
+  read. A new run changes the charts with no manual work.
+- **Every chart carries four lines:** how to read it, what we predicted, what we found, the interview question
+  it answers.
+- Clicking a question in any chart opens its trace: what was searched, found, kept, written and checked.
+- A table of questions against configurations (green won, red lost) sits at the centre. It links all the charts.
+- Scores from draft keys stay labelled provisional. Missing rows show as "not measured yet".
+
+## What has to be built, with rough effort
+
+These are rough estimates, not measurements.
+
+| Work | Rough estimate |
+|---|---|
+| Sweeps, the tuning and final split, and the new scores | About 1.5 days |
+| Stress sets, the planted-mistake test and the baseline | About 1.5 days |
+| The "where the answer gets lost" funnel, and the index and scale tests | About 1 day |
+| Load test and cost report | About half a day, inside the cloud step |
+| The check in CI | About 1 day |
+| Export and charts | About 1 day, inside the frontend work |
+
+- With agents working side by side this is two to three days, plus machine time on the GPU.
+- The owner's time: about 5 hours (keys, 30 spot checks, 20 grades, failure causes), plus reading each card.
+
+## Done when
+
+- [ ] Every configuration has a row on both sets, and the default was chosen on the tuning half and confirmed on
+      the final half.
+- [ ] Every chart is on the dashboard with its four lines, and every experiment has a card.
+- [ ] The check in CI guards the scores.
+- [ ] The owner can answer the check-yourself questions on each card.
+
+The roadmap's [definition of done for every step](../roadmap.md#definition-of-done--every-step) also asks for a
+**gate**, a script that proves the step still works. The approved plan names none for EV1. Whether the check of
+step 8.1 counts as this gate is to be settled when building starts.
+
+## Decisions waiting for the owner
+
+| Decision | It affects |
+|---|---|
+| The Gemma model and its size | Blocks step 3 |
+| The judge's supply of calls: a paid Gemini key, or a second model on the owner's server. A paid key also touches [ADR-0008](../../production/adr/ADR-0008-gemini-free-tier.md), "model calls must cost nothing" | 3.1 and 3.2 |
+| Allow the plain-RAG baseline, where an LLM does arithmetic for measurement only? | 3.5 and the first piece of step 9 |
+| Try a second embedding model? | 2.6 |
+| Attempt the public question set? | Step 9 |
+
+## Template for the experiment card
+
+One card per experiment, at most one page. Fill in the first three parts **before** the run.
+
+```markdown
+# <number> <name of the experiment>
+
+**Question.** What do we want to know? One sentence.
+
+**Prediction.** (written on <date>, before the run)
+I expect ... because ...
+
+**Setup**
+- What changes: <one thing, from what to what>
+- Compared with: <the parent>
+- Questions: <set, tuning or final half, how many, keys draft or confirmed>
+- Command: `make eval SET=... CONFIG="..."`
+- Machine, models, code version: ...
+
+--- run it now ---
+
+**Result.** (run ID: ...)
+| Score | Before | After | Range | Won / lost / tied | Questions |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |
+Provisional? yes / no
+
+**Decision.** Keep / drop / needs more questions, because ...
+
+**What it taught.** Was the prediction right? If not, what was wrong in my picture?
+
+**Chart.** Link, with its four lines:
+how to read it / what we predicted / what we found / the interview question it answers
+
+**Check yourself.** One question I should be able to answer without notes.
+<details><summary>Answer</summary> ... </details>
+```

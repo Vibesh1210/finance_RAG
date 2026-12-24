@@ -26,5 +26,5 @@ in `docs/`.
 - `make` and `uv` commands are run from the root.
 - Calculations, database access and model calls belong in `backend/`. A user interface only shows the
   results.
-- No user interface is built on this branch. The web API in `backend/src/us_rag/serve/` can serve one.
+- No user interface is built on this branch. One is planned, step UI1 (ADR-0029). The web API in `backend/src/us_rag/serve/` can serve one.
 - The files in `docs/implementation/archive/` still show the paths from before the move.

@@ -13,8 +13,9 @@ Ideas that are not decided: [future_scope.md](future_scope.md).*
 |---|---|---|---|
 | ✅ | **M0** (first working version), **E1** (branches and automatic checks), **I1** (ingestion quality) | Built | See [status.md](status.md) |
 | **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met. Built on 2026-12-24; all its boxes are ticked, and six configurations are still to be measured. Not pushed yet |
+| Before or beside the cloud step | **UI1**: [showcase site](#ui1-showcase-site), phases 1 to 3 | Export of real data, the skeleton, then home, map and one flow. Phases 4 to 8 follow | The owner approves the look after phase 3; for the whole step see its section |
 | Next, from 26 December 2026 | **Cloud step** | Move the system to the cloud, a little at a time | Set in its own plan and ADR |
-| Continuing | **Evaluation runs** | Fill the results table, one row per configuration | Every planned row is measured |
+| When the model server is up; continues through and after the cloud step | **EV1**: [evaluation experiments](#ev1-evaluation-experiments) | Every experiment that industry teams run on a RAG system, each ending in a chart | Every configuration has a row on both question sets, every chart is on the dashboard, and a check in CI guards the scores |
 | Yours, any time | **M0 sign-off** | Check the answer key against the filings ([checklist](m0_signoff_checklist.md), 159 items) | Every item is ticked. Until then, scores stay provisional |
 
 ## R1 — staged text lane and agent lane *(current step)*
@@ -117,14 +118,54 @@ an ADR number that is taken. Still open:
 The no-LLM mode gives this step a working system even before model hosting is settled. The
 step needs its own ADR, because ADR-0021 put hosting out of scope.
 
+## EV1: evaluation experiments
+
+*Plan approved on 24 December 2026 ([ADR-0028](../production/adr/ADR-0028-evaluation-experiments.md)). None of
+its experiments has been run.* The full plan: [EV1_evaluation_experiments.md](current/EV1_evaluation_experiments.md).
+
+EV1 (evaluation, step 1) replaces the earlier row "Evaluation runs". Each experiment follows one loop: question,
+prediction, run, compare, decide, record. It ends in a one-page card and a chart.
+
+| Order | Part | Waits for |
+|---|---|---|
+| 1 | Preparation and question sets; new scores and sweeps are built at the same time | The owner, for the model server and the answer keys. Writing the larger set needs an LLM |
+| 2 | Search experiments, then the first failure analysis | The embedder and reranker on the GPU machine |
+| 3 | Answer experiments | Gemma; calls for the judge |
+| 4 | Speed, load and cost | The cloud step |
+| 5 | Robustness, the check in CI (step E2) and scheduled runs, outside proof | The parts before |
+
+**Done when**
+
+- every configuration has a row on both question sets, and the default was chosen on the tuning half of the
+  questions and confirmed on the final half;
+- every chart is on the dashboard with its four lines of explanation, and every experiment has a card;
+- the check in CI guards the scores;
+- the owner can answer the check-yourself questions on each card.
+
+## UI1: showcase site
+
+*Plan approved on 24 December 2026 ([ADR-0029](../production/adr/ADR-0029-showcase-site.md)). Nothing is built.*
+The full plan: [showcase_site_plan.md](../../frontend/docs/showcase_site_plan.md).
+
+UI1 (user interface, step 1) is a static website for recruiters and for the owner's own learning: one map of the
+system, nine stepped animations on real examples, the results as a dashboard, recorded answers, and a page on the
+future. It replaces the step "Demo page and video".
+
+- **Phases 1 to 3** (data export; skeleton and map; home and one flow) can run before or beside the cloud step.
+  Building then stops until the owner approves the look.
+- **Phases 4 to 8** follow: the other flows, results, recorded answers, future and practice, checks and publishing.
+  The charts of EV1 are added as their results arrive.
+- Publishing needs the branch to be pushed first.
+
+**Done when** all automatic checks of the plan pass, the site opens from its public address on a real phone, and
+the owner has tried the two-minute path on someone who does not know the project.
+
 ## Steps without a place in the order
 
-These were planned before R1. The owner has not placed them yet.
+This was planned before R1. The owner has not placed it yet.
 
 | Step | What it is | Done when |
 |---|---|---|
-| **Demo page and video** (was "Showcase 2") | One local page over the system: a question box, the answer, its sources and the trace, plus a video of about two minutes. Not hosted. Design: [interview_ui_v1.md](../../frontend/docs/interview_ui_v1.md) | The page runs on the real data, and the README links the video |
-| **E2** | Evaluation gates in CI, see [below](#e-track--engineering-foundation-adr-0021) | A change that lowers search quality or shows future data cannot merge |
 | **E3** | Releases, see [below](#e-track--engineering-foundation-adr-0021) | A version tag produces a container image |
 
 The earlier learning steps L1 to L4 (tracing and grading, chunk sizes, reranking, graph) and the
@@ -137,13 +178,13 @@ Enough that every change is checked automatically, and no more.
 - **E1, branches and CI: done.** Work happens on short-lived branches (`<step>/<topic>`) and reaches
   `main` by pull request. CI (the automatic checks on GitHub) runs four jobs: `lint`, `unit`,
   `integration` and `secrets`. Still the owner's: switch on the rule that protects `main`.
-- **E2, evaluation gates in CI.** A frozen copy of the database and vectors computed beforehand for the
+- **E2, evaluation gates in CI. Now step 8.1 of [EV1](#ev1-evaluation-experiments).** A frozen copy of the database and vectors computed beforehand for the
   test questions, so that gates 3 to 5 (search quality, no look-ahead, exact numbers) run on every pull
   request. Until then gates 2 to 5 run on the laptop before each merge.
 - **E3, releases.** A container image, built and published for each version tag.
 
-Hosting, Kubernetes and infrastructure as code are out of scope here. The cloud step revisits that in
-its own ADR.
+Hosting the system, Kubernetes and infrastructure as code are out of scope here. The cloud step revisits that in
+its own ADR. The static site of UI1 may be hosted ([ADR-0029](../production/adr/ADR-0029-showcase-site.md)).
 
 ## Definition of done — every step
 

@@ -27,10 +27,10 @@ empty database. A check that is always red teaches everyone to ignore it.
 - A test that uses the database is recognised by its fixture (`db_url`) and labelled automatically.
 - CI installs exactly the versions in `uv.lock` and never calls outside data services.
 
-Two further steps were planned and have no place in the order yet:
+Two further steps were planned:
 
-- **E2:** the evaluation gates in CI, on a frozen copy of the database.
-- **E3:** a container image published with each release.
+- **E2:** the evaluation gates in CI, on a frozen copy of the database. Now a part of step EV1 (ADR-0028).
+- **E3:** a container image published with each release. It has no place in the order yet.
 
 ## Consequences
 
@@ -38,5 +38,5 @@ Two further steps were planned and have no place in the order yet:
 - GitHub enforces the protection of `main` only for a public repository or a paid plan. Until the rule
   is switched on, "red cannot merge" is a habit.
 - Hosting, Kubernetes and infrastructure as code were left out of scope. The cloud step must revisit
-  that in its own ADR.
+  that in its own ADR. The static showcase site, which holds recorded answers only, may be hosted (ADR-0029).
 - False alarms of the secret scan are listed one by one in `.gitleaksignore`.

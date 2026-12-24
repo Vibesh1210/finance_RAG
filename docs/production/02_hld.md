@@ -384,7 +384,7 @@ Each part below answers the same questions: what it is for, how it works, which 
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /query` | Takes a question of at most 2,000 characters, an as-of date and, optionally, a configuration name. Returns the status, text, citations and exact values, and the trace if asked for |
+| `POST /query` | Takes a question of at most 2,000 characters, an as-of date and, optionally, a configuration name. Returns the status, lane, text, citations and reason, and the trace if asked for. The exact values behind a figure have no field of their own; they are in the trace |
 | `GET /health` | Reports whether the database, the chunk set and the models answer |
 
 **How it works.** The API is thin: it checks the request, calls `ask()` and formats the reply. It holds no logic of its own, so an answer is the same whether it comes through the API or from Python.
@@ -997,13 +997,13 @@ One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. 
 
 | Set | Chunk size (overlap) in tokens | Chunks loaded |
 |---|---|---|
-| `standard` | About 800 (about 100) | 7,037; 710.5 tokens on average, 1,632 at most |
+| `standard` | About 800 (at least about 100) | 7,037; 710.5 tokens on average, 1,632 at most |
 | `small` | 400 (50) | 11,932 |
 | `parent_child` | 200 (25), inside parents of 1,000 | 24,674 in 4,226 parents |
 
 **Why these sizes.** A small chunk matches a question precisely, but may lose the context. A large chunk keeps the context, but its vector mixes several topics. Three sizes make the trade-off visible. The parent size of 1,000 is close to a standard chunk, so the comparison is fair, and six of them fit the budget. The **overlap** repeats the end of one chunk at the start of the next, so that a sentence at the border is not lost.
 
-**Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. The two newer sets count exactly.
+**Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. Its overlap repeats whole paragraphs until at least 100 of these estimated tokens are reached, so it is often longer. The two newer sets count exactly, and their overlap is never longer than the number in the table.
 
 ```text
 ┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
@@ -1015,7 +1015,7 @@ One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. 
                                              ▼
               ┌──────────────────────────────────────────────────────────────┐
               │               CHUNKER, one rule per chunk set                │
-              │       standard ~800 (overlap ~100)  ·  small 400 (50)        │
+              │       standard ~800 (overlap 100+)  ·  small 400 (50)        │
               │   parent_child: children 200 (25) inside parents of 1,000    │
               └──────────────────────────────────────────────────────────────┘
                             │ 4                                │ 5
@@ -1917,7 +1917,7 @@ The full record is [`evaluation_results/report.md`](../../evaluation_results/rep
 - **The one wrong number** out of 18 is a question whose key is a rounded figure from a press release ($16,200 million); the system calculated $16,215 million.
 - **The four relationship questions were chosen to fit the stored links,** so they show that the lane works, not that a graph is better.
 
-**Not measured:** six configurations have no row at all: `keyword_learned_sparse`, `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router` and `with_agent`. The first needs word weights in a chunk set. The others need an LLM with enough calls.
+**Not measured:** six configurations have no row at all: `keyword_learned_sparse`, `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router` and `with_agent`. The first needs word weights in a chunk set. The others need an LLM with enough calls. How they and further experiments will be measured is planned in step EV1, the [evaluation experiments](../implementation/current/EV1_evaluation_experiments.md).
 
 **What we decided from this.** `today` stays the default. The evidence for `small_chunks` is interesting and too thin to act on.
 
@@ -2070,7 +2070,7 @@ The rule is: do less, say so, and never pretend. A **fallback** is a smaller ans
 
 ## 18. Scalability
 
-**Nothing in this section is built.** It is arithmetic from today's numbers, to show where the design would strain.
+**Nothing in this section is built.** It is arithmetic from today's numbers, to show where the design would strain. A load test and a scale test that would replace it with measurements are planned in step 5 of the [evaluation experiments, EV1](../implementation/current/EV1_evaluation_experiments.md).
 
 ### 18.1 Size
 
@@ -2171,13 +2171,13 @@ The as-of filter, the checks of figures and citations, the trace, the mode witho
 
 ## 21. Future scope
 
-**None of this is built.** Each item has a condition that would make it worth building.
+**None of this is built.** Each item has a condition that would make it worth building. Two items are planned by now: **UI1** is the step for a website, **EV1** the step for the evaluation experiments.
 
 | Topic | What it is | Worth building when |
 |---|---|---|
-| A web page | Ask questions in a browser, with sources beside the answer | Other people should use the system |
+| A web page | Ask questions in a browser, with sources beside the answer | **Planned: [UI1](../../frontend/docs/showcase_site_plan.md),** a site with recorded answers; live questions on the owner's laptop only. A public page for live questions: when other people should use the system |
 | Hosted LLM | Written answers and the agent, without a daily limit | The GPU server is connected. This also unlocks five missing results rows |
-| Larger, confirmed question set | Differences that 26 questions cannot show | Before any change of the default |
+| Larger, confirmed question set | Differences that 26 questions cannot show | **Planned: [EV1](../implementation/current/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
 | Cloud deployment | The same parts on rented machines | Hosting of the models is decided |
 | Login and permissions | Who may ask what | Anyone else gets access |
 | Cache | Keep earlier answers. The key must include date, configuration and data version | Questions repeat, or waiting becomes a problem |

@@ -111,7 +111,7 @@ uv run --no-sync python -m us_rag.ingest.facts_load [--tickers …]
 
 Arrows: 1 paragraphs of visible text, without scripts and hidden parts; 2 lines such as "Item 1A", but not
 the table of contents; 3 section name → its paragraphs; 4 pieces of at most about 800 tokens, repeating
-about 100, never across a section; 5 rows with the filing's knowledge time; 6 from bge-m3, for each chunk
+at least about 100, never across a section; 5 rows with the filing's knowledge time; 6 from bge-m3, for each chunk
 that has none.
 
 | Filing | Sections kept |
@@ -140,7 +140,8 @@ management's discussion; a section that opens with a list of page numbers. Gate 
 10-K and 10-Q. Size alone is no fault: JPMorgan's discussion is long.
 
 **Cutting.** Paragraphs are packed until 800 tokens are reached. A paragraph that is too long is split into
-sentences. Tokens are **estimated** here as characters divided by 4, so the largest real chunk has 1,632.
+sentences. The next chunk starts with the last paragraphs of the one before, whole, until they hold at least 100
+tokens; so the repeated part is often longer. Tokens are **estimated** here as characters divided by 4, so the largest real chunk has 1,632.
 This is the chunk set `standard`; the newer sets count exactly ([Chunk sets](#8-chunk-sets-ingestchunksetspy)).
 
 **Vectors.** Model `BAAI/bge-m3`, 1,024 numbers per chunk, on the processor (CPU) by default, 8 at a time.
@@ -201,7 +202,7 @@ them. `make index` builds them.
 
 | Set | Chunk size, overlap | Parents |
 |---|---|---|
-| `standard` | 800, 100 estimated tokens | None. Cut by the text step above |
+| `standard` | 800 estimated tokens. The overlap is whole paragraphs, until at least 100 are reached, so it is often more | None. Cut by the text step above |
 | `small` | 400, 50 exact tokens | None |
 | `parent_child` | 200, 25 exact tokens | 1,000 tokens. A search finds the small chunk; the answer may use the parent |
 

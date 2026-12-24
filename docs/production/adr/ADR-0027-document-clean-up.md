@@ -32,7 +32,7 @@ What was removed on 24 December 2026:
 | `docs/learning_docs/old_walkthroughs/` | Notes per old phase; the folder's own page listed errors in them |
 | `docs/implementation/current/E1_engineering_foundation.md` | A finished plan; its decisions are in ADR-0021 |
 | `docs/implementation/completed/m0_phases_0-5.md` | Results and limits that are no longer true; the current ones are in `status.md` |
-| `frontend/docs/interview_ui_design.md` | A larger design that had already been set aside for the short one, `interview_ui_v1.md` |
+| `frontend/docs/interview_ui_design.md` | A larger design that had already been set aside for the short one, `interview_ui_v1.md` (since replaced too, by ADR-0029) |
 | The old step order in `roadmap.md` | Replaced by R1 |
 
 ## Consequences

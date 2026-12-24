@@ -30,6 +30,8 @@ and is not built) · Process (how we work) · Operations (running it).
 | [ADR-0025](ADR-0025-staged-text-lane-and-agent-lane.md) | R1: a text lane of switchable stages, an agent lane, and building before measuring | Architecture and scope |
 | [ADR-0026](ADR-0026-quarterly-cash-flow-by-subtraction.md) | One quarter of a cash-flow figure is calculated from two filed totals | Data |
 | [ADR-0027](ADR-0027-document-clean-up.md) | Documents of the old plan are removed; git keeps them | Process |
+| [ADR-0028](ADR-0028-evaluation-experiments.md) | EV1: the evaluation experiments, each with a prediction, a card and a chart. Planned, not built | Process and scope |
+| [ADR-0029](ADR-0029-showcase-site.md) | UI1: the showcase is a static website with recorded answers. Planned, not built | Architecture and scope |
 
 ## Removed
 

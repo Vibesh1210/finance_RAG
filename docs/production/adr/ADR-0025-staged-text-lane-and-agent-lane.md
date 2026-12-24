@@ -69,7 +69,8 @@ The rebuild is one step, called **R1**.
   the [results](../../../evaluation_results/report.md) say which.
 - The API has no login, so it must stay on the laptop until access control exists.
 - The move to the cloud needs its own ADR, which must also revisit ADR-0021.
-- The demo page and the steps E2 and E3 (ADR-0021) have no place in the order; the owner decides.
+- The demo page became step UI1 (ADR-0029), and E2 a part of step EV1 (ADR-0028). E3 (ADR-0021) has no place in
+  the order; the owner decides.
 
 The parts are described in the [high-level design](../02_hld.md). How the work was divided is in the
 [build plan](../../implementation/completed/R1_build_plan.md).

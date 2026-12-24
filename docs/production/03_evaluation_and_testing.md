@@ -321,6 +321,9 @@ described in [Agent lane, "The first run with a real LLM"](lld/agent_lane.md#the
 
 ## 10. Known weaknesses of the evaluation
 
+How these will be worked on is planned, and not yet built, in step EV1:
+[the evaluation experiments](../implementation/current/EV1_evaluation_experiments.md).
+
 - The keys are drafts, written by an AI. Four look wrong to the engineer who collected the quotes:
   F07, F08, F09 and F18.
 - The number keys come from the same database that is being tested. They find mistakes in the

@@ -19,14 +19,21 @@ blocker changes (ADR-0007; an ADR is a short numbered record of one decision). L
   rely on it yet.
 - **Nothing has run on a machine with a graphics processor (GPU),** and nothing is hosted.
 - **Nothing is pushed.** All R1 work is local, on the branch `r1/target-design`.
+- **Two plans were approved on 24 December 2026, and nothing of either is built:**
+  - **EV1** (evaluation, step 1): [every evaluation experiment](current/EV1_evaluation_experiments.md), step by
+    step, each ending in a chart ([ADR-0028](../production/adr/ADR-0028-evaluation-experiments.md));
+  - **UI1** (user interface, step 1): [a showcase website](../../frontend/docs/showcase_site_plan.md) with animated
+    flows and the results as a dashboard ([ADR-0029](../production/adr/ADR-0029-showcase-site.md)).
 - **Next, in this order:**
   1. Start our model server on the GPU machine and connect to it
-     ([commands](../production/04_runbook.md#with-a-gpu-machine)).
+     ([commands](../production/04_runbook.md#with-a-gpu-machine)). EV1 starts then; its question sets and new
+     scores can be prepared before.
   2. Build `standard` for that embedder, with word weights, and measure `today` again before comparing
      anything with it.
   3. Host the LLM, then measure the six configurations that have no row, and write the larger question set.
 
-  Your items below come alongside. The cloud step is planned from the night of 26 December 2026.
+  Your items below come alongside. The cloud step is planned from the night of 26 December 2026. The first three
+  phases of UI1 can run before or beside it.
 
 ## What is built, and what shows that it works
 
@@ -75,7 +82,8 @@ commit before it.
 | | **I1** | Better section boundaries in the filings | Merged (PR #3) |
 | 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built; not pushed** |
 | 2 | **Cloud step** | Move the system to the cloud gradually | From 26 December 2026; needs its own ADR |
-| 3 | **Evaluation runs** | One results row per configuration | 11 of 17 |
+| 3 | **EV1** | The evaluation experiments, one after the other, each with a chart. Continues through and after the cloud step | Plan approved; not started. 11 of 17 configurations have a row from before |
+| | **UI1** | The showcase website. Phases 1 to 3 before or beside the cloud step | Plan approved; not started |
 | | **M0 sign-off** (yours) | Check the answer key against the filings | 0 of 159 items ticked |
 
 Specifications, and the steps without a place in the order: [roadmap.md](roadmap.md).
@@ -169,9 +177,10 @@ Older corrections of that day are in `git log`.
 ## Waiting for the owner
 
 1. **Choose the Gemma model and its size.** Without an LLM of our own, neither the agent nor written answers
-   can be measured.
-2. **Review the draft answer keys:** quotes for the 26 text questions, 74 route labels, 14 multi-step and 4
-   relationship questions. F07, F08, F09 and F18 look wrong to the engineer, and Q19 has a rounded key.
+   can be measured. It blocks step 3 of EV1.
+2. **Review the draft answer keys:** quotes for the 26 text questions, 20 number keys, 74 route labels, 14
+   multi-step and 4 relationship questions. F07, F08, F09 and F18 look wrong to the engineer, and Q19 has a rounded
+   key. This is step 1.1 of EV1; the text and number keys take about 2 hours, a rough estimate.
 3. **Review the 11 registry rows added in R1** (marked `r1-auto` in `fixtures/metric_mappings.yaml`):
    - cost of revenue and net income for Caterpillar, cost of revenue for Walmart and for NVIDIA;
    - `net_sales` and `sales`: a default for each that declines, Apple and Walmart for both, and Johnson &
@@ -185,23 +194,39 @@ Older corrections of that day are in `git log`.
 5. **Approve new text for `CLAUDE.md` and `START_HERE.md`.** Both still describe the old plan. The text is
    drafted. Four learning documents also describe the old plan in places.
 6. **Give the cloud plan a new number.** `cloud_migration/` calls itself ADR-0024, which is taken. The next free
-   number is 0028.
-7. **Push the branch and open a pull request.** CI has not run on R1.
+   number is 0030.
+7. **Push the branch and open a pull request.** CI has not run on R1, and UI1 cannot be published before.
 8. **Decide whether "Walmart's Sam's Club"** stays a competitor of Costco of its own, or counts as Walmart.
 9. **The older gate items,** all in [m0_signoff_checklist.md](m0_signoff_checklist.md): 20 spot checks, the Tiingo
-   key, the staged press-release rows, the countersignature on the Johnson & Johnson restatement, and the
+   key, the staged press-release rows, the countersignature on the Johnson & Johnson restatement (a main example of UI1, so it is needed first), and the
    frozen search baseline.
 10. **Grade about 20 written answers** once they exist, so that the judge (the LLM that grades answers) can be
-    trusted.
+    trusted. Before that, **decide who supplies the judge's calls:** a paid Gemini key, which would change
+    [ADR-0008](../production/adr/ADR-0008-gemini-free-tier.md) ("model calls must cost nothing"), or a second model on
+    your server.
 11. **Graph questions F29 to F32:** the filings do not name those suppliers and customers. With the graph on, the
     system abstains, while the question bank expects a refusal. Which is right?
 12. **Should a changed LLM request stop strict mode?** If a server refuses a separate system message or JSON mode,
     our client changes the request and sends it again. The trace records it; an evaluation lets it pass.
+13. **Three more decisions for EV1:**
+    - May a plain-RAG baseline, where an LLM does arithmetic, be built for measurement only? Until you say yes, the
+      rule "no model does arithmetic" stands and it is not built.
+    - Try a second embedding model?
+    - Attempt a public question set (FinanceBench)?
+14. **Decisions for UI1,** each with a recommendation in
+    [section 8 of its plan](../../frontend/docs/showcase_site_plan.md#8-decisions-for-the-owner). The main ones:
+    - where it is hosted: GitHub Pages if the repository is public, otherwise Cloudflare Pages;
+    - may provisional scores be shown in public, with a clear label? This page says "do not quote";
+    - which contact links appear;
+    - about 5 to 10 free Gemini calls for missing recordings;
+    - no public box for live questions; the refused draft is shown; the theme follows the visitor's system.
 
-Also yours: the `protect-main` rule on GitHub, and a place in the order for the demo page, E2 and E3.
+Also yours: the `protect-main` rule on GitHub, and a place in the order for E3.
 
 ## Recent changes
 
+- **2026-12-24**: the plans EV1 and UI1 approved and written down (ADR-0028, ADR-0029). The older proposal for a
+  Streamlit page was removed.
 - **2026-12-24**: R1 built on `r1/target-design`; first results for eleven configurations; reviews and
   corrections; the agent's first trials with a real LLM. Documents of the old plan removed (ADR-0027), the design
   documents rewritten.

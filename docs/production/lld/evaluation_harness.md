@@ -174,3 +174,6 @@ promises of the answering side. They use stand-in models and a small test corpus
 - No written answers have been graded, and no larger set has been generated.
 - `keyword_learned_sparse` and the five configurations that need an LLM (`with_multi_query`, `with_hyde`,
   `with_groundedness`, `with_model_router`, `with_agent`) have no row.
+
+How these limits will be worked on is planned, and not yet built, in step EV1:
+[the evaluation experiments](../../implementation/current/EV1_evaluation_experiments.md).
