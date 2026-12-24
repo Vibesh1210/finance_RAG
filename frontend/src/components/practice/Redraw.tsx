@@ -152,19 +152,30 @@ function Board({ scene, way, nth, seed, wideFrom, top, again, next, onClose }: B
     panel.current?.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true });
   };
 
+  /** Scrolls just far enough that the panel does not cover a box. */
+  const uncover = (id: NodeId) => {
+    const place = button(id)?.getBoundingClientRect();
+    const lies = panel.current?.getBoundingClientRect();
+    if (!place || !lies || lies.left > place.right) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A bar that a page keeps at the upper edge, such as the banner of Results, covers the top.
+    const top = (document.querySelector<HTMLElement>('[data-top-bar]')?.offsetHeight ?? 0) + 12;
+    const hidden = Math.max(0, place.bottom + 12 - lies.top);
+    const distance = place.top - hidden < top ? place.top - top : hidden;
+    if (distance) window.scrollBy({ top: distance, behavior: calm ? 'instant' : 'smooth' });
+  };
+
   // The list opens on a phone, or was open beside the picture: the reader goes on in it.
   useEffect(() => {
     if (!box) return;
     panel.current?.querySelector<HTMLElement>('.redraw-label')?.focus({ preventScroll: true });
-    // The list may cover the box that it asks about.
-    const place = button(box)?.getBoundingClientRect();
-    const lies = panel.current?.getBoundingClientRect();
-    if (!place || !lies || lies.left > place.right) return;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hidden = Math.max(0, place.bottom + 12 - lies.top);
-    const distance = place.top - hidden < 12 ? place.top - 12 : hidden;
-    if (distance) window.scrollBy({ top: distance, behavior: calm ? 'instant' : 'smooth' });
+    uncover(box);
   }, [box]);
+  // A label was placed, and the focus went on to the next empty box.
+  useEffect(() => {
+    const next = (document.activeElement as HTMLElement | null)?.dataset.box;
+    if (next && root.current?.contains(document.activeElement)) uncover(next);
+  }, [placed]);
 
   const press = (id: NodeId) => {
     if (open.has(id)) return;
