@@ -1,0 +1,909 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:04:55+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/runs/20261223T223029Z_today_relationships/traces.jsonl",
+   "sha256": "1fe62ab61846abb25dce142452f9a25d92b3b3e5f920fbded2900191ee4ae6b6"
+  }
+ ],
+ "id": "cost-named-text",
+ "group": "graph",
+ "teaches": "The same question from passages: the direction is lost",
+ "request": {
+  "question": "Which companies name Costco as a competitor?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "hybrid",
+  "text": "Walmart, Target, Kroger, and Amazon are among Costco's significant general merchandise retail competitors in the U.S. [0000909832-24-000049 · Item 1]. Costco also competes with other warehouse clubs, including Walmart's Sam's Club and BJ's Wholesale Club in the U.S. [0000909832-24-000049 · Item 1].\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000909832-24-000049 · Item 1]"
+  ],
+  "reason": null,
+  "trace_id": "f9105014a91442cdad7184e5739da82a",
+  "trace": {
+   "question": "Which companies name Costco as a competitor?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": "BAAI/bge-reranker-v2-m3",
+    "llm": "gemini-2.5-flash-lite"
+   },
+   "trace_id": "f9105014a91442cdad7184e5739da82a",
+   "started_at": "2026-12-23T22:31:04.133115+00:00",
+   "trace_version": 1,
+   "code_version": "a9e9729",
+   "chunk_set": {
+    "name": "standard",
+    "table_name": "chunks",
+    "embedder_identity": "BAAI/bge-m3/in-process/2048/normalized"
+   },
+   "routing": {
+    "version": "rules",
+    "route": "hybrid",
+    "first_route": "hybrid",
+    "reason": "unclear → hybrid (both legs), reconcile at generation",
+    "confidence": 0.5,
+    "tickers": [
+     "COST"
+    ],
+    "ms": 5.8
+   },
+   "stages": [
+    {
+     "stage": "rewrite",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {},
+     "output": {
+      "queries": [
+       {
+        "text": "Which companies name Costco as a competitor?",
+        "kind": "original",
+        "company_ids": null,
+        "keyword": true
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "search",
+     "version": "meaning+all_words",
+     "attempt": 1,
+     "ms": 485.9,
+     "input": {
+      "queries": 1,
+      "companies": [
+       3
+      ],
+      "leg_k": 50,
+      "top_k": 20
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 1078,
+        "accession": "0000909832-24-000049",
+        "section": "Item 1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1040,
+        "accession": "0000909832-24-000020",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1171,
+        "accession": "0000909832-25-000031",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1202,
+        "accession": "0000909832-25-000101",
+        "section": "Item 1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1020,
+        "accession": "0000909832-24-000012",
+        "section": "EX-99.1",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 989,
+        "accession": "0000909832-23-000038",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1145,
+        "accession": "0000909832-25-000012",
+        "section": "EX-99.1",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1170,
+        "accession": "0000909832-25-000031",
+        "section": "EX-99.1",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 996,
+        "accession": "0000909832-23-000062",
+        "section": "EX-99.1",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1119,
+        "accession": "0000909832-24-000075",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1120,
+        "accession": "0000909832-24-000075",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1073,
+        "accession": "0000909832-24-000049",
+        "section": "Item 1",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1019,
+        "accession": "0000909832-24-000012",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1041,
+        "accession": "0000909832-24-000020",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1043,
+        "accession": "0000909832-24-000026",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1066,
+        "accession": "0000909832-24-000036",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1197,
+        "accession": "0000909832-25-000093",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1169,
+        "accession": "0000909832-25-000023",
+        "section": "EX-99.1",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1042,
+        "accession": "0000909832-24-000026",
+        "section": "EX-99.1",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1144,
+        "accession": "0000909832-25-000012",
+        "section": "EX-99.1",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "rerank",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "chunk_ids": [
+       1078,
+       1040,
+       1171,
+       1202,
+       1020,
+       989,
+       1145,
+       1170,
+       996,
+       1119,
+       1120,
+       1073,
+       1019,
+       1041,
+       1043,
+       1066,
+       1197,
+       1169,
+       1042,
+       1144
+      ]
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 1078,
+        "accession": "0000909832-24-000049",
+        "section": "Item 1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1040,
+        "accession": "0000909832-24-000020",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1171,
+        "accession": "0000909832-25-000031",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1202,
+        "accession": "0000909832-25-000101",
+        "section": "Item 1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1020,
+        "accession": "0000909832-24-000012",
+        "section": "EX-99.1",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 989,
+        "accession": "0000909832-23-000038",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1145,
+        "accession": "0000909832-25-000012",
+        "section": "EX-99.1",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1170,
+        "accession": "0000909832-25-000031",
+        "section": "EX-99.1",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 996,
+        "accession": "0000909832-23-000062",
+        "section": "EX-99.1",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1119,
+        "accession": "0000909832-24-000075",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1120,
+        "accession": "0000909832-24-000075",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1073,
+        "accession": "0000909832-24-000049",
+        "section": "Item 1",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1019,
+        "accession": "0000909832-24-000012",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1041,
+        "accession": "0000909832-24-000020",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1043,
+        "accession": "0000909832-24-000026",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1066,
+        "accession": "0000909832-24-000036",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1197,
+        "accession": "0000909832-25-000093",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1169,
+        "accession": "0000909832-25-000023",
+        "section": "EX-99.1",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1042,
+        "accession": "0000909832-24-000026",
+        "section": "EX-99.1",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 1144,
+        "accession": "0000909832-25-000012",
+        "section": "EX-99.1",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "context",
+     "version": "top_results",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passages_k": 8,
+      "token_budget": 6000
+     },
+     "output": {
+      "passages": [
+       {
+        "passage_id": "p1",
+        "accession": "0000909832-24-000049",
+        "section": "Item 1",
+        "chunk_ids": [
+         1078
+        ],
+        "parent_id": null,
+        "tokens": 679
+       },
+       {
+        "passage_id": "p2",
+        "accession": "0000909832-24-000020",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         1040
+        ],
+        "parent_id": null,
+        "tokens": 562
+       },
+       {
+        "passage_id": "p3",
+        "accession": "0000909832-25-000031",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         1171
+        ],
+        "parent_id": null,
+        "tokens": 801
+       },
+       {
+        "passage_id": "p4",
+        "accession": "0000909832-25-000101",
+        "section": "Item 1",
+        "chunk_ids": [
+         1202
+        ],
+        "parent_id": null,
+        "tokens": 727
+       },
+       {
+        "passage_id": "p5",
+        "accession": "0000909832-24-000012",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         1020
+        ],
+        "parent_id": null,
+        "tokens": 791
+       },
+       {
+        "passage_id": "p6",
+        "accession": "0000909832-23-000038",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         989
+        ],
+        "parent_id": null,
+        "tokens": 784
+       },
+       {
+        "passage_id": "p7",
+        "accession": "0000909832-25-000012",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         1145
+        ],
+        "parent_id": null,
+        "tokens": 790
+       },
+       {
+        "passage_id": "p8",
+        "accession": "0000909832-25-000031",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         1170
+        ],
+        "parent_id": null,
+        "tokens": 509
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "generate",
+     "version": "written",
+     "attempt": 1,
+     "ms": 1318.6,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8"
+      ],
+      "feedback": null
+     },
+     "output": {
+      "mode": "written",
+      "cited": [
+       "p1"
+      ],
+      "no_answer": false,
+      "prompt_version": "generate.v3",
+      "text": "[left out: unverified text of the language model; the trace file has it]"
+     },
+     "error": null
+    },
+    {
+     "stage": "check",
+     "version": "standard",
+     "attempt": 1,
+     "ms": 1.0,
+     "input": {},
+     "output": {
+      "ok": true,
+      "numbers_checked": 0,
+      "numbers_excused": [],
+      "failures": []
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [
+    {
+     "purpose": "generate",
+     "prompt_version": "generate.v3",
+     "model": "gemini-2.5-flash-lite",
+     "prompt_tokens": 6044,
+     "completion_tokens": 60,
+     "ms": 1316.4,
+     "finish_reason": "stop",
+     "reply": "[left out: unverified text of the language model; the trace file has it]",
+     "error": null,
+     "adjustments": []
+    }
+   ],
+   "checks": [
+    {
+     "lane": "text",
+     "attempt": 1,
+     "ok": true,
+     "numbers_checked": 0,
+     "numbers_excused": [],
+     "failures": []
+    }
+   ],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "hybrid",
+    "text": "Walmart, Target, Kroger, and Amazon are among Costco's significant general merchandise retail competitors in the U.S. [0000909832-24-000049 · Item 1]. Costco also competes with other warehouse clubs, including Walmart's Sam's Club and BJ's Wholesale Club in the U.S. [0000909832-24-000049 · Item 1].\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000909832-24-000049 · Item 1]"
+    ],
+    "reason": null
+   },
+   "total_ms": 1811.7
+  }
+ },
+ "filings": {
+  "0000909832-23-000038": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2023-09-26T20:37:40Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983223000038/cost-20230926.htm"
+  },
+  "0000909832-23-000062": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2023-12-14T21:39:35Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983223000062/cost-20231213.htm"
+  },
+  "0000909832-24-000012": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2024-03-07T21:37:05Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000012/cost-20240307.htm"
+  },
+  "0000909832-24-000020": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2024-04-10T20:38:33Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000020/cost-20240410.htm"
+  },
+  "0000909832-24-000026": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2024-05-30T20:26:46Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000026/cost-20240530.htm"
+  },
+  "0000909832-24-000036": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2024-07-10T20:19:12Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000036/cost-20240710.htm"
+  },
+  "0000909832-24-000049": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "10-K",
+   "public_at": "2024-10-08T22:40:07Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+  },
+  "0000909832-24-000075": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2024-12-12T21:18:05Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000075/cost-20241212.htm"
+  },
+  "0000909832-25-000012": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2025-03-06T21:21:08Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000012/cost-20250306.htm"
+  },
+  "0000909832-25-000023": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2025-04-16T21:13:44Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000023/cost-20250416.htm"
+  },
+  "0000909832-25-000031": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2025-05-29T20:24:57Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000031/cost-20250529.htm"
+  },
+  "0000909832-25-000093": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "8-K",
+   "public_at": "2025-09-25T20:16:57Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000093/cost-20250925.htm"
+  },
+  "0000909832-25-000101": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "10-K",
+   "public_at": "2025-10-08T01:16:06Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000101/cost-20250831.htm"
+  }
+ },
+ "passages": {
+  "1078": {
+   "text": "Costco strives to provide our employees with competitive wages and excellent benefits. In July 2024, we increased the starting wage to at least $19.50 for all entry-level positions in the U.S. and Canada. We also increased the top of wage scales by $1 per hour, and increased all other steps of the wage scales by $0.50 per hour, bringing our average hourly rate at the end of 2024 for hourly employees in the U.S. to approximately $31 per hour. We continue to offer expansive benefits in the U.S. that provide physical, emotional and financial well-being support for employees and their dependents at little cost to our employees. Costco remains committed to protecting the health and safety of our members and employees and to serving our communities.\n6\nTable of Contents\nFor more detailed information regarding our programs and initiatives, see “Employees” within our Sustainability Commitment (located on our website). The Sustainability Commitment and other information on our website are not incorporated by reference into and do not form any part of this Annual Report.\nCompetition\nOur industry is highly competitive, based on factors such as price, merchandise quality and selection, location, convenience, distribution strategy, and customer service. We compete on a worldwide basis with global, national, and regional wholesalers and retailers, including supermarkets, supercenters, online retailers, gasoline stations, hard discounters, department and specialty stores, and operators selling a single category or narrow range of merchandise. Walmart, Target, Kroger, and Amazon are among our significant general merchandise retail competitors in the U.S. We also compete with other warehouse clubs, including Walmart’s Sam’s Club and BJ’s Wholesale Club in the U.S. Many of the major metropolitan areas in the U.S. and certain of our Other International locations have multiple competing clubs.\nIntellectual Property\nWe believe that, to varying degrees, our trademarks, trade names, copyrights, proprietary processes, trade secrets, trade dress, domain names and similar intellectual property add significant value to our business and are important to our success. We have invested significantly in the development and protection of our well-recognized brands, including the Costco Wholesale trademarks and our private-label brand, Kirkland Signature. We believe that Kirkland Signature products are high quality, offered at prices that are generally lower than national brands, and help lower costs, differentiate our merchandise offerings, and generally earn higher margins. We expect to continue to increase the sales penetration of our private-label items.\nWe rely on trademark and copyright laws, trade-secret protection, and confidentiality, license and other agreements with our suppliers, employees and others to protect our intellectual property. The availability and duration of trademark registrations vary by country; however, trademarks are generally valid and may be renewed indefinitely as long as they are in use and registrations are maintained.\nAvailable Information",
+   "accession": "0000909832-24-000049",
+   "section": "Item 1"
+  },
+  "1040": {
+   "text": "Exhibit 99.1\nPress Release\nCOSTCO WHOLESALE CORPORATION REPORTS MARCH SALES RESULTS AND ANNOUNCES AN INCREASE IN ITS QUARTERLY CASH DIVIDEND\nISSAQUAH, Wash., April 10, 2024 – Costco Wholesale Corporation (“Costco” or the “Company”) (Nasdaq: COST) today reported net sales of $23.48 billion for the retail month of March, the five weeks ended April 7, 2024, an increase of 9.4 percent from $21.46 billion last year.\nNet sales for the first 31 weeks were $146.64 billion, an increase of 6.4 percent from $137.77 billion last year.\nComparable sales for the periods ended April 7, 2024 were as follows:\n5 Weeks\n31 Weeks\nU.S.\n7.3%\n3.8%\nCanada\n8.9%\n8.1%\nOther International\n8.6%\n9.6%\nTotal Company\n7.7%\n5.2%\nE-commerce\n28.3%\n14.8%\nComparable sales excluding the impacts from changes in gasoline prices and foreign exchange were as follows:\n5 Weeks\n31 Weeks\nU.S.\n7.4%\n4.3%\nCanada\n7.3%\n8.5%\nOther International\n8.4%\n7.9%\nTotal Company\n7.5%\n5.3%\nE-commerce\n28.0%\n14.5%\nThis year's retail month of March was impacted by the shift in timing of Easter. The shift positively impacted total and comparable sales by approximately one-half percent.\nAdditional discussion of these results is available in a recorded message. It can be accessed by visiting investor.costco.com (click on \"Events & Presentations\"). This message will be available through 4:00 p.m. (PT) on Wednesday, April 17, 2024.\nThe company also announced today that its Board of Directors has declared a quarterly cash dividend on Costco common stock and approved a quarterly increase from $1.02 to $1.16 per share, $4.64 on an annualized basis. The dividend is payable May 10, 2024, to shareholders of record at the close of business on April 26, 2024.\nCostco currently operates 876 warehouses, including 604 in the United States and Puerto Rico, 108 in Canada, 40 in Mexico, 33 in Japan, 29 in the United Kingdom, 18 in Korea, 15 in Australia, 14 in Taiwan, six in China, four in Spain, two in France, and one each in Iceland, New Zealand and Sweden. Costco also operates e-commerce sites in the U.S., Canada, the U.K., Mexico, Korea, Taiwan, Japan and Australia.\nPress Release",
+   "accession": "0000909832-24-000020",
+   "section": "EX-99.1"
+  },
+  "1171": {
+   "text": "Costco currently operates 905 warehouses, including 624 in the United States and Puerto Rico, 109 in Canada, 41 in Mexico, 37 in Japan, 29 in the United Kingdom, 19 in Korea, 15 in Australia, 14 in Taiwan, seven in China, five in Spain, two in France, and one each in Iceland, New Zealand and Sweden. Costco also operates e-commerce sites in the U.S., Canada, the U.K., Mexico, Korea, Taiwan, Japan and Australia.\nA conference call to discuss these results is scheduled for 2:00 p.m. (PT) today, May 29, 2025, and is available via a webcast on investor.costco.com (click on “Events & Presentations”).\nPress Release\nCertain statements contained in this document constitute forward-looking statements within the meaning of the Private Securities Litigation Reform Act of 1995. For these purposes, forward-looking statements are statements that address activities, events, conditions or developments that the Company expects or anticipates may occur in the future. In some cases forward-looking statements can be identified because they contain words such as “anticipate,” “believe,” “continue,” “could,” “estimate,” “expect,” “intend,” “likely,” “may,” “might,” “plan,” “potential,” “predict,” “project,” “seek,” “should,” “target,” “will,” “would,” or similar expressions and the negatives of those terms. Such forward-looking statements involve risks and uncertainties that may cause actual events, results or performance to differ materially from those indicated by such statements. These risks and uncertainties include, but are not limited to, domestic and international economic conditions, including exchange rates, inflation or deflation, the effects of competition and regulation, uncertainties in the financial markets, consumer and small business spending patterns and debt levels, breaches of security or privacy of member or business information, conditions affecting the acquisition, development, ownership or use of real estate, capital spending, actions of vendors, rising costs associated with employees (generally including health-care costs and wages), workforce interruptions, energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain effective internal control over financial reporting, regulatory and other impacts related to environmental and social matters, public-health related factors, and other risks identified from time to time in the Company’s public statements and reports filed with the Securities and Exchange Commission. Forward-looking statements speak only as of the date they are made, and the Company does not undertake to update these statements, except as required by law. Comparable sales and comparable sales excluding impacts from changes in gasoline prices and foreign exchange are intended as supplemental information and are not a substitute for net sales presented in accordance with U.S. GAAP.\nCONTACTS: Costco Wholesale Corporation\nJosh Dahmen, 425/313-8254\nAndrew Yoon, 425/313-6305\nCOST-Earn\nPress Release\nCOSTCO WHOLESALE CORPORATION\nCONDENSED CONSOLIDATED STATEMENTS OF INCOME\n(dollars in millions, except per share data)\n(unaudited)\n12 Weeks Ended\n36 Weeks Ended\nMay 11,2025\nMay 12,2024\nMay 11,2025\nMay 12,2024\nREVENUE\nNet sales\n$\n61,965\n$\n57,392\n$\n185,480\n$\n171,440",
+   "accession": "0000909832-25-000031",
+   "section": "EX-99.1"
+  },
+  "1202": {
+   "text": "Costco Wholesale Corporation and its subsidiaries (Costco or the Company) began operations in 1983, in Seattle, Washington. We are principally engaged in the operation of membership warehouses in the United States (U.S.) and Puerto Rico, Canada, Mexico, Japan, the United Kingdom (U.K.), Korea, Australia, Taiwan, China, Spain, France, Sweden, Iceland, and New Zealand. Costco operated 914, 890, and 861 warehouses worldwide at August 31, 2025, September 1, 2024, and September 3, 2023. The Company operates e-commerce sites in the U.S., Canada, Mexico, the U.K., Korea, Taiwan, Japan, and Australia. Our common stock trades on the NASDAQ Global Select Market, under the symbol “COST.”\nWe report on a 52/53-week fiscal year, consisting of thirteen four-week periods and ending on the Sunday nearest the end of August. The first three quarters consist of three periods each, and the fourth quarter consists of four periods (five weeks in the thirteenth period in a 53-week year). The material seasonal impact in our operations is increased net sales and earnings during the winter holiday season. References to 2025 and 2024 relate to the 52-week fiscal years ended August 31, 2025, and September 1, 2024. References to 2023 relate to the 53-week fiscal year ended September 3, 2023.\nGeneral\nWe operate membership warehouses and e-commerce sites based on the concept that offering low prices on a limited selection of nationally-branded and private-label products in a wide range of categories will produce high sales volumes and rapid inventory turnover. When combined with the operating efficiencies achieved by volume purchasing, efficient distribution and reduced handling of merchandise in no-frills, self-service warehouse facilities, these volumes and turnover enable us to operate profitably at significantly lower gross margins (net sales less merchandise costs) than most other retailers. We often sell inventory before we are required to pay for it, even while taking advantage of early payment discounts.\nWe buy most of our merchandise directly from suppliers and route it to cross-docking consolidation points (depots) or directly to our warehouses. Our depots receive large shipments from suppliers and quickly ship these goods to warehouses. This process creates freight volume and handling efficiencies, lowering\n3\nTable of Contents\ncosts associated with traditional multiple-step distribution channels. Our e-commerce operations ship merchandise through our depots and logistics operations, as well as through drop-ship and other delivery arrangements with our suppliers.\nOur average warehouse space is approximately 147,000 square feet, with newer units being slightly larger. Floor plans are designed for efficiency in the use of selling space, the handling of merchandise, and the control of inventory. Because shoppers are attracted principally by the quality of merchandise and low prices, our warehouses are not elaborate. By strictly controlling the entrances and exits and using a membership format, we believe our inventory losses (shrinkage) are well below those of typical retail operations.",
+   "accession": "0000909832-25-000101",
+   "section": "Item 1"
+  },
+  "1020": {
+   "text": "Costco currently operates 875 warehouses, including 603 in the United States and Puerto Rico, 108 in Canada, 40 in Mexico, 33 in Japan, 29 in the United Kingdom, 18 in Korea, 15 in Australia, 14 in Taiwan, six in China, four in Spain, two in France, and one each in Iceland, New Zealand and Sweden. Costco also operates e-commerce sites in the U.S., Canada, the United Kingdom, Mexico, Korea, Taiwan, Japan and Australia.\nA conference call to discuss these results is scheduled for 2:00 p.m. (PT) today, March 7, 2024, and is available via a webcast on investor.costco.com (click on \"Events & Presentations”).\nCertain statements contained in this document constitute forward-looking statements within the meaning of the Private Securities Litigation Reform Act of 1995. For these purposes, forward-looking statements are statements that address activities, events, conditions or developments that the Company expects or anticipates may occur in the future. In some cases forward-looking statements can be identified because they contain words such as “anticipate,” “believe,” “continue,” “could,” “estimate,” “expect,” “intend,” “likely,” “may,” “might,” “plan,” “potential,” “predict,” “project,” “seek,” “should,” “target,” “will,” “would,” or similar expressions and the negatives of those terms. Such forward-looking statements involve risks and uncertainties that may cause actual events, results or performance to differ materially from those indicated by such statements. These risks and uncertainties include, but are not limited to, domestic and international economic conditions, including exchange rates, inflation or deflation, the effects of competition and regulation, uncertainties in the financial markets, consumer and small business spending patterns and debt levels, breaches of security or privacy of member or business information, conditions affecting the acquisition, development, ownership or use of real estate, capital spending, actions of vendors, rising costs associated with employees (generally including health-care costs), energy and certain commodities, geopolitical conditions (including tariffs and the Ukraine conflict), the ability to maintain effective internal control over financial reporting, regulatory and other impacts related to climate change, public-health related factors, and other risks identified from time to time in the Company’s public statements and reports filed with the Securities and Exchange Commission. Forward-looking statements speak only as of the date they are made, and the Company does not undertake to update these statements, except as required by law. Comparable sales and comparable sales excluding impacts from changes in gasoline prices and foreign exchange are intended as supplemental information and are not a substitute for net sales presented in accordance with GAAP.\nCONTACTS: Costco Wholesale Corporation\nDavid Sherwood, 425/313-8239\nJosh Dahmen, 425/313-8254\nAndrew Yoon, 425/313-6305\nCOST-Earn\nCOST-Sales\nPress Release\nCOSTCO WHOLESALE CORPORATION\nCONDENSED CONSOLIDATED STATEMENTS OF INCOME\n(dollars in millions, except per share data)\n(unaudited)\n12 Weeks Ended\n24 Weeks Ended\nFebruary 18,2024\nFebruary 12,2023\nFebruary 18,2024\nFebruary 12,2023\nREVENUE\nNet sales\n$",
+   "accession": "0000909832-24-000012",
+   "section": "EX-99.1"
+  },
+  "989": {
+   "text": "Costco currently operates 861 warehouses, including 591 in the United States and Puerto Rico, 107 in Canada, 40 in Mexico, 33 in Japan, 29 in the United Kingdom, 18 in Korea, 15 in Australia, 14 in Taiwan, five in China, four in Spain, two in France, and one each in Iceland, New Zealand and Sweden. Costco also operates e-commerce sites in the U.S., Canada, the U.K., Mexico, Korea, Taiwan, Japan and Australia.\nA conference call to discuss these results is scheduled for 2:00 p.m. (PT) today, September 26, 2023, and will be available via a webcast on investor.costco.com (click \"Events & Presentations”).\nCertain statements contained in this document constitute forward-looking statements within the meaning of the Private Securities Litigation Reform Act of 1995. For these purposes, forward-looking statements are statements that address activities, events, conditions or developments that the Company expects or anticipates may occur in the future. In some cases forward-looking statements can be identified because they contain words such as “anticipate,” “believe,” “continue,” “could,” “estimate,” “expect,” “intend,” “likely,” “may,” “might,” “plan,” “potential,” “predict,” “project,” “seek,” “should,” “target,” “will,” “would,” or similar expressions and the negatives of those terms. Such forward-looking statements involve risks and uncertainties that may cause actual events, results or performance to differ materially from those indicated by such statements. These risks and uncertainties include, but are not limited to, domestic and international economic conditions, including exchange rates, inflation or deflation, the effects of competition and regulation, uncertainties in the financial markets, consumer and small business spending patterns and debt levels, breaches of security or privacy of member or business information, conditions affecting the acquisition, development, ownership or use of real estate, capital spending, actions of vendors, rising\nPress Release\ncosts associated with employees (generally including health-care costs), energy and certain commodities, geopolitical conditions (including tariffs and the Ukraine conflict), the ability to maintain effective internal control over financial reporting, regulatory and other impacts related to climate change, public-health related factors, and other risks identified from time to time in the Company’s public statements and reports filed with the Securities and Exchange Commission. Forward-looking statements speak only as of the date they are made, and the Company does not undertake to update these statements, except as required by law. Comparable sales and comparable sales excluding impacts from changes in gasoline prices and foreign exchange are intended as supplemental information and are not a substitute for net sales presented in accordance with GAAP.\nCONTACTS: Costco Wholesale Corporation\nRichard Galanti, 425/313-8203\nDavid Sherwood, 425/313-8239\nJosh Dahmen, 425/313-8254\nPress Release\nCOSTCO WHOLESALE CORPORATION\nCONSOLIDATED STATEMENTS OF INCOME\n(dollars in millions, except per share data)\n(unaudited)\n17 Weeks Ended\n16 Weeks Ended\n53 Weeks Ended\n52 Weeks Ended\nSeptember 3,2023\nAugust 28,2022\nSeptember 3,2023\nAugust 28,2022\nREVENUE\nNet sales",
+   "accession": "0000909832-23-000038",
+   "section": "EX-99.1"
+  },
+  "1145": {
+   "text": "Costco currently operates 897 warehouses, including 617 in the United States and Puerto Rico, 109 in Canada, 41 in Mexico, 36 in Japan, 29 in the United Kingdom, 19 in Korea, 15 in Australia, 14 in Taiwan, seven in China, five in Spain, two in France, and one each in Iceland, New Zealand and Sweden. Costco also operates e-commerce sites in the U.S., Canada, the U.K., Mexico, Korea, Taiwan, Japan and Australia.\nA conference call to discuss these results is scheduled for 2:00 p.m. (PT) today, March 6, 2025, and is available via a webcast on investor.costco.com (click on \"Events & Presentations”).\nCertain statements contained in this document constitute forward-looking statements within the meaning of the Private Securities Litigation Reform Act of 1995. For these purposes, forward-looking statements are statements that address activities, events, conditions or developments that the Company expects or anticipates may occur in the future. In some cases forward-looking statements can be identified because they contain words such as “anticipate,” “believe,” “continue,” “could,” “estimate,” “expect,” “intend,” “likely,” “may,” “might,” “plan,” “potential,” “predict,” “project,” “seek,” “should,” “target,” “will,” “would,” or similar expressions and the negatives of those terms. Such forward-looking statements involve risks and uncertainties that may cause actual events, results or performance to differ materially from those indicated by such statements. These risks and uncertainties include, but are not limited to, domestic and international economic conditions, including exchange rates, inflation or deflation, the effects of competition and regulation, uncertainties in the financial markets, consumer and small business spending patterns and debt levels, breaches of security or privacy of member or business information, conditions affecting the acquisition, development, ownership or use of real estate, capital spending, actions of vendors, rising costs associated with employees (generally including health-care costs and wages), workforce interruptions, energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain effective internal control over financial reporting, regulatory and other impacts related to environmental and social matters, public-health related factors, and other risks identified from time to time in the Company’s public statements and reports filed with the Securities and Exchange Commission. Forward-looking statements speak only as of the date they are made, and the Company does not undertake to update these statements, except as required by law. Comparable sales and comparable sales excluding impacts from changes in gasoline prices and foreign exchange are intended as supplemental information and are not a substitute for net sales presented in accordance with U.S. GAAP.\nCONTACTS: Costco Wholesale Corporation\nDavid Sherwood, 425/313-8239\nJosh Dahmen, 425/313-8254\nAndrew Yoon, 425/313-6305\nCOST-Earn\nCOST-Sales\nPress Release\nCOSTCO WHOLESALE CORPORATION\nCONDENSED CONSOLIDATED STATEMENTS OF INCOME\n(dollars in millions, except per share data)\n(unaudited)\n12 Weeks Ended\n24 Weeks Ended\nFebruary 16,2025\nFebruary 18,2024\nFebruary 16,2025",
+   "accession": "0000909832-25-000012",
+   "section": "EX-99.1"
+  },
+  "1170": {
+   "text": "Exhibit 99.1\nPress Release\nCOSTCO WHOLESALE CORPORATION REPORTS THIRD QUARTER AND YEAR-TO-DATE OPERATING RESULTS FOR FISCAL 2025\nISSAQUAH, Wash., May 29, 2025 - Costco Wholesale Corporation (“Costco” or the “Company”) (Nasdaq: COST) today announced its operating results for the third quarter (twelve weeks) and the first 36 weeks of fiscal 2025, ended May 11, 2025.\nNet sales for the quarter increased 8.0 percent, to $61.96 billion, from $57.39 billion last year. Net sales for the first 36 weeks increased 8.2 percent, to $185.48 billion, from $171.44 billion last year.\nComparable sales for the third quarter and first 36 weeks of fiscal 2025 were as follows:\n12 Weeks\n12 Weeks\n36 Weeks\n36 Weeks\nAdjusted*\nAdjusted*\nU.S.\n6.6%\n7.9%\n6.7%\n7.9%\nCanada\n2.9%\n7.8%\n4.4%\n8.3%\nOther International\n3.2%\n8.5%\n3.2%\n8.7%\nTotal Company\n5.7%\n8.0%\n5.9%\n8.1%\nE-commerce\n14.8%\n15.7%\n16.4%\n17.2%\n*Excluding the impacts from changes in gasoline prices and foreign exchange.\nNet income for the quarter was $1.90 billion, $4.28 per diluted share, compared to $1.68 billion, $3.78 per diluted share, last year. Net income for the first 36 weeks was $5.49 billion, $12.34 per diluted share, compared to $5.01 billion, $11.27 per diluted share, last year.\nCostco currently operates 905 warehouses, including 624 in the United States and Puerto Rico, 109 in Canada, 41 in Mexico, 37 in Japan, 29 in the United Kingdom, 19 in Korea, 15 in Australia, 14 in Taiwan, seven in China, five in Spain, two in France, and one each in Iceland, New Zealand and Sweden. Costco also operates e-commerce sites in the U.S., Canada, the U.K., Mexico, Korea, Taiwan, Japan and Australia.\nA conference call to discuss these results is scheduled for 2:00 p.m. (PT) today, May 29, 2025, and is available via a webcast on investor.costco.com (click on “Events & Presentations”).\nPress Release",
+   "accession": "0000909832-25-000031",
+   "section": "EX-99.1"
+  }
+ },
+ "recorded_at": "2026-12-23T22:31:04.133115+00:00",
+ "code_version": "a9e9729",
+ "llm": "gemini-2.5-flash-lite",
+ "label": "Recorded on 23 December 2026 with an earlier version of the code. An LLM wrote it from passages, and it answers the question the wrong way round: these are the companies that Costco names.",
+ "notes": []
+}

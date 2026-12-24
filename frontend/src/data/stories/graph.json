@@ -1,0 +1,2195 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:29+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: graph_nodes, graph_links, chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/runs/20261223T223029Z_today_relationships/traces.jsonl",
+   "sha256": "1fe62ab61846abb25dce142452f9a25d92b3b3e5f920fbded2900191ee4ae6b6"
+  },
+  {
+   "path": "evaluation_results/runs/20261224T124423.099401Z-4b82_with_graph_relationships/traces.jsonl",
+   "sha256": "8ecf8c7197b3cc530f426b2ae2d4980516112d7fbe31e0e5591a26917b8814b5"
+  },
+  {
+   "path": "traces/graph_extraction.jsonl",
+   "sha256": "08eeee1a78eb57e58a512c1747e2269f17d1c0ec818a52b13bf2f4e9f8ee9a57"
+  }
+ ],
+ "id": "graph",
+ "question": "Who are NVIDIA's suppliers?",
+ "as_of": "2026-03-01",
+ "run_id": "20261224T124423.099401Z-4b82_with_graph_relationships",
+ "trace_id": "731ab33c5655474282c098cd3e1d7986",
+ "recorded_at": "2026-12-24T12:44:44.297407+00:00",
+ "code_version": "dc93a4b",
+ "label": "Four questions, chosen to fit the stored links. This shows that the lane works, not that a graph is better.",
+ "items": {
+  "nodes": [
+   {
+    "node_id": 29,
+    "name": "TSMC",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 30,
+    "name": "NVIDIA",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 31,
+    "name": "Samsung",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 33,
+    "name": "SK Hynix Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 35,
+    "name": "Micron Technology, Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 39,
+    "name": "Hon Hai Precision Industry Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 41,
+    "name": "Wistron Corporation",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 43,
+    "name": "Fabrinet",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 45,
+    "name": "Alibaba Group",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 47,
+    "name": "Alphabet Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 49,
+    "name": "Amazon",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 51,
+    "name": "Baidu, Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 53,
+    "name": "Huawei",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 55,
+    "name": "Microsoft",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 57,
+    "name": "AMD",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 61,
+    "name": "Intel",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 63,
+    "name": "AGCO Corporation",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 64,
+    "name": "Deere",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 65,
+    "name": "CLAAS KGaA mbH",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 67,
+    "name": "CNH Industrial N.V.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 69,
+    "name": "Kubota Tractor Corporation",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 71,
+    "name": "The Toro Company",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 73,
+    "name": "Caterpillar",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 77,
+    "name": "Doosan Infracore Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 79,
+    "name": "Doosan Bobcat Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 81,
+    "name": "Fayat Group",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 83,
+    "name": "GOMACO Corporation",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 85,
+    "name": "Hitachi Construction Machinery",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 87,
+    "name": "Komatsu Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 91,
+    "name": "LGMG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 93,
+    "name": "Liugong",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 95,
+    "name": "Ponsse Plc",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 97,
+    "name": "SANY Group Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 99,
+    "name": "SDLG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 101,
+    "name": "Terex",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 103,
+    "name": "Tigercat Industries Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 105,
+    "name": "Volvo Construction Equipment",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 107,
+    "name": "XCMG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 109,
+    "name": "CASE",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 123,
+    "name": "Hyundai Construction Equipment Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 125,
+    "name": "Hyundai Doosan Infracore Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 129,
+    "name": "J.C. Bamford Excavators Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 131,
+    "name": "Kobelco Construction Machinery",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 137,
+    "name": "Kubota Farm & Industrial Machinery",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 141,
+    "name": "Sany Heavy Industry Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 149,
+    "name": "Longking Holdings Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 153,
+    "name": "XCMG Construction Machinery Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 161,
+    "name": "Shantui Construction Machinery Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 169,
+    "name": "Epiroc AB",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 175,
+    "name": "Liebherr-International AG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 177,
+    "name": "Sandvik AB",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 187,
+    "name": "Cummins Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 189,
+    "name": "Deutz AG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 191,
+    "name": "Rolls-Royce Power Systems AG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 193,
+    "name": "Siemens Energy AG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 195,
+    "name": "Volvo Penta AB",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 197,
+    "name": "FPT Industrial SpA",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 199,
+    "name": "INNIO Group",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 201,
+    "name": "GE Vernova Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 203,
+    "name": "Kawasaki Heavy Industries Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 205,
+    "name": "Everllence SE",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 207,
+    "name": "Weichai Power Co., Ltd.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 209,
+    "name": "Aggreko plc",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 211,
+    "name": "Generac Holdings Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 213,
+    "name": "Discovery Energy, LLC",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 215,
+    "name": "Baker Hughes Co.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 217,
+    "name": "Wabtec Corp",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 219,
+    "name": "Greenbrier Companies, Inc.",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 221,
+    "name": "Voestalpine AG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 223,
+    "name": "Vossloh AG",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 225,
+    "name": "Alstom SA",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 227,
+    "name": "Siemens Mobility A/S",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 229,
+    "name": "Walmart",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 230,
+    "name": "Costco",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 231,
+    "name": "Target",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 233,
+    "name": "Kroger",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 237,
+    "name": "Walmart’s Sam’s Club",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 239,
+    "name": "BJ’s Wholesale Club",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 245,
+    "name": "Broadcom",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 249,
+    "name": "IBM",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 251,
+    "name": "Oracle",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 257,
+    "name": "Anthropic",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 259,
+    "name": "OpenAI",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 261,
+    "name": "Meta",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 263,
+    "name": "Palo Alto Networks",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 265,
+    "name": "Cisco",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 267,
+    "name": "Hewlett-Packard",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 283,
+    "name": "Databricks",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 289,
+    "name": "SAP",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 291,
+    "name": "Snowflake",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 293,
+    "name": "BMC",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 301,
+    "name": "Adobe",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 307,
+    "name": "Eclipse",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 315,
+    "name": "Apple",
+    "one_of_ours": true
+   },
+   {
+    "node_id": 323,
+    "name": "Proofpoint",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 325,
+    "name": "Slack",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 327,
+    "name": "Symantec",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 329,
+    "name": "Zoom",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 333,
+    "name": "Salesforce",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 337,
+    "name": "Service Now",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 339,
+    "name": "UI Path",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 341,
+    "name": "WorkDay",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 343,
+    "name": "CrowdStrike",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 357,
+    "name": "Tencent",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 359,
+    "name": "Nintendo",
+    "one_of_ours": false
+   },
+   {
+    "node_id": 361,
+    "name": "Sony",
+    "one_of_ours": false
+   }
+  ],
+  "links": [
+   {
+    "link_id": 15,
+    "source": 29,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 16,
+    "source": 31,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 17,
+    "source": 33,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 18,
+    "source": 35,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 20,
+    "source": 39,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 21,
+    "source": 41,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 22,
+    "source": 43,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 23,
+    "source": 45,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 24,
+    "source": 47,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 25,
+    "source": 49,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 26,
+    "source": 51,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 27,
+    "source": 53,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 28,
+    "source": 55,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 29,
+    "source": 57,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 31,
+    "source": 61,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;",
+    "accession": "0001045810-25-000023",
+    "section": "Item 1",
+    "public_at": "2025-02-26T21:48:33Z"
+   },
+   {
+    "link_id": 32,
+    "source": 63,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "The competitive environment for the agriculture and turf operations includes some global competitors, such as AGCO Corporation, CLAAS KGaA mbH, CNH Industrial N.V., Kubota Tractor Corporation, and The Toro Company.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 33,
+    "source": 65,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "The competitive environment for the agriculture and turf operations includes some global competitors, such as AGCO Corporation, CLAAS KGaA mbH, CNH Industrial N.V., Kubota Tractor Corporation, and The Toro Company.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 34,
+    "source": 67,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "The competitive environment for the agriculture and turf operations includes some global competitors, such as AGCO Corporation, CLAAS KGaA mbH, CNH Industrial N.V., Kubota Tractor Corporation, and The Toro Company.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 35,
+    "source": 69,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "The competitive environment for the agriculture and turf operations includes some global competitors, such as AGCO Corporation, CLAAS KGaA mbH, CNH Industrial N.V., Kubota Tractor Corporation, and The Toro Company.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 36,
+    "source": 71,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "The competitive environment for the agriculture and turf operations includes some global competitors, such as AGCO Corporation, CLAAS KGaA mbH, CNH Industrial N.V., Kubota Tractor Corporation, and The Toro Company.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 37,
+    "source": 73,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 39,
+    "source": 77,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 40,
+    "source": 79,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 41,
+    "source": 81,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 42,
+    "source": 83,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 43,
+    "source": 85,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 44,
+    "source": 87,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 46,
+    "source": 91,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 47,
+    "source": 93,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 48,
+    "source": 95,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 49,
+    "source": 97,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 50,
+    "source": 99,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 51,
+    "source": 101,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 52,
+    "source": 103,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 53,
+    "source": 105,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 54,
+    "source": 107,
+    "relation": "competitor_of",
+    "target": 64,
+    "named_by": 64,
+    "quote": "Global competitors of the CF segment include Caterpillar Inc., CNH Industrial N.V., Doosan Infracore Co., Ltd. and its subsidiary Doosan Bobcat Inc., Fayat Group, GOMACO Corporation, Hitachi Construction Machinery, Komatsu Ltd., Kubota Tractor Corporation, LGMG, Liugong, Ponsse Plc, SANY Group Co., Ltd., SDLG, Terex, Tigercat Industries Inc., Volvo Construction Equipment (part of Volvo Group AB), and XCMG.",
+    "accession": "0001104659-25-122321",
+    "section": "Item 1",
+    "public_at": "2025-12-18T13:15:12Z"
+   },
+   {
+    "link_id": 55,
+    "source": 109,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 58,
+    "source": 64,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 59,
+    "source": 79,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 61,
+    "source": 85,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 62,
+    "source": 123,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 63,
+    "source": 125,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 65,
+    "source": 129,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 66,
+    "source": 131,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 68,
+    "source": 87,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 69,
+    "source": 137,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 71,
+    "source": 141,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 72,
+    "source": 105,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hitachi Construction Machinery Co., Ltd., Hyundai Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai Heavy Industries Group), J.C. Bamford Excavators Ltd., Kobelco Construction Machinery (part of Kobe Steel, Ltd), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota Corporation), Sany Heavy Industry Co., Ltd., and Volvo Construction Equipment (part of the Volvo Group).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 74,
+    "source": 93,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "As an example of regional and local competitors, our competitors in China also include Guangxi LiuGong Machinery Co., Ltd., Longking Holdings Ltd., Sany Heavy Industry Co, XCMG Construction Machinery Co., Ltd., Shandong Lingong Construction Machinery Co., Ltd. (SDLG, JV with Volvo Construction Equipment) and Shantui Construction Machinery Co., Ltd., (part of Shandong Heavy Industry Group Co.).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 75,
+    "source": 149,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "As an example of regional and local competitors, our competitors in China also include Guangxi LiuGong Machinery Co., Ltd., Longking Holdings Ltd., Sany Heavy Industry Co, XCMG Construction Machinery Co., Ltd., Shandong Lingong Construction Machinery Co., Ltd. (SDLG, JV with Volvo Construction Equipment) and Shantui Construction Machinery Co., Ltd., (part of Shandong Heavy Industry Group Co.).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 77,
+    "source": 153,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "As an example of regional and local competitors, our competitors in China also include Guangxi LiuGong Machinery Co., Ltd., Longking Holdings Ltd., Sany Heavy Industry Co, XCMG Construction Machinery Co., Ltd., Shandong Lingong Construction Machinery Co., Ltd. (SDLG, JV with Volvo Construction Equipment) and Shantui Construction Machinery Co., Ltd., (part of Shandong Heavy Industry Group Co.).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 79,
+    "source": 99,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "As an example of regional and local competitors, our competitors in China also include Guangxi LiuGong Machinery Co., Ltd., Longking Holdings Ltd., Sany Heavy Industry Co, XCMG Construction Machinery Co., Ltd., Shandong Lingong Construction Machinery Co., Ltd. (SDLG, JV with Volvo Construction Equipment) and Shantui Construction Machinery Co., Ltd., (part of Shandong Heavy Industry Group Co.).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 81,
+    "source": 161,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "As an example of regional and local competitors, our competitors in China also include Guangxi LiuGong Machinery Co., Ltd., Longking Holdings Ltd., Sany Heavy Industry Co, XCMG Construction Machinery Co., Ltd., Shandong Lingong Construction Machinery Co., Ltd. (SDLG, JV with Volvo Construction Equipment) and Shantui Construction Machinery Co., Ltd., (part of Shandong Heavy Industry Group Co.).",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 85,
+    "source": 169,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Our global surface competitors include Deere Construction & Forestry (part of Deere & Company), Epiroc AB, Hitachi Construction Machinery Co., Ltd., Komatsu Ltd., Liebherr-International AG, Sandvik AB, and Volvo Construction Equipment.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 88,
+    "source": 175,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Our global surface competitors include Deere Construction & Forestry (part of Deere & Company), Epiroc AB, Hitachi Construction Machinery Co., Ltd., Komatsu Ltd., Liebherr-International AG, Sandvik AB, and Volvo Construction Equipment.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 89,
+    "source": 177,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Our global surface competitors include Deere Construction & Forestry (part of Deere & Company), Epiroc AB, Hitachi Construction Machinery Co., Ltd., Komatsu Ltd., Liebherr-International AG, Sandvik AB, and Volvo Construction Equipment.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 94,
+    "source": 187,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Principal global competitors include Cummins Inc., Deutz AG, Rolls-Royce Power Systems AG and Siemens Energy AG.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 95,
+    "source": 189,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Principal global competitors include Cummins Inc., Deutz AG, Rolls-Royce Power Systems AG and Siemens Energy AG.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 96,
+    "source": 191,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Principal global competitors include Cummins Inc., Deutz AG, Rolls-Royce Power Systems AG and Siemens Energy AG.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 97,
+    "source": 193,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Principal global competitors include Cummins Inc., Deutz AG, Rolls-Royce Power Systems AG and Siemens Energy AG.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 98,
+    "source": 195,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 99,
+    "source": 197,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 100,
+    "source": 199,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 101,
+    "source": 201,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 102,
+    "source": 203,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 103,
+    "source": 205,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 104,
+    "source": 207,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "Other competitors, such as Volvo Penta AB, FPT Industrial SpA (Iveco Group), INNIO Group, GE Vernova Inc., Kawasaki Heavy Industries Ltd., Everllence SE (formerly MAN Energy Solutions SE), Weichai Power Co., Ltd., and other emerging market competitors compete in certain markets in which Caterpillar competes.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 105,
+    "source": 209,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "An additional set of competitors, including Aggreko plc, Generac Holdings Inc., Discovery Energy, LLC (Rehlko, formerly Kohler Energy), Baker Hughes Co., and others, are primarily packagers who source engines and/or other components from domestic and international suppliers and market products regionally and internationally through a variety of distribution channels.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 106,
+    "source": 211,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "An additional set of competitors, including Aggreko plc, Generac Holdings Inc., Discovery Energy, LLC (Rehlko, formerly Kohler Energy), Baker Hughes Co., and others, are primarily packagers who source engines and/or other components from domestic and international suppliers and market products regionally and internationally through a variety of distribution channels.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 107,
+    "source": 213,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "An additional set of competitors, including Aggreko plc, Generac Holdings Inc., Discovery Energy, LLC (Rehlko, formerly Kohler Energy), Baker Hughes Co., and others, are primarily packagers who source engines and/or other components from domestic and international suppliers and market products regionally and internationally through a variety of distribution channels.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 108,
+    "source": 215,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "An additional set of competitors, including Aggreko plc, Generac Holdings Inc., Discovery Energy, LLC (Rehlko, formerly Kohler Energy), Baker Hughes Co., and others, are primarily packagers who source engines and/or other components from domestic and international suppliers and market products regionally and internationally through a variety of distribution channels.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 109,
+    "source": 217,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "In rail-related businesses, our global competitors include Wabtec Corp, Greenbrier Companies, Inc., Voestalpine AG, Vossloh AG, Alstom SA, and Siemens Mobility A/S.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 110,
+    "source": 219,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "In rail-related businesses, our global competitors include Wabtec Corp, Greenbrier Companies, Inc., Voestalpine AG, Vossloh AG, Alstom SA, and Siemens Mobility A/S.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 111,
+    "source": 221,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "In rail-related businesses, our global competitors include Wabtec Corp, Greenbrier Companies, Inc., Voestalpine AG, Vossloh AG, Alstom SA, and Siemens Mobility A/S.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 112,
+    "source": 223,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "In rail-related businesses, our global competitors include Wabtec Corp, Greenbrier Companies, Inc., Voestalpine AG, Vossloh AG, Alstom SA, and Siemens Mobility A/S.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 113,
+    "source": 225,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "In rail-related businesses, our global competitors include Wabtec Corp, Greenbrier Companies, Inc., Voestalpine AG, Vossloh AG, Alstom SA, and Siemens Mobility A/S.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 114,
+    "source": 227,
+    "relation": "competitor_of",
+    "target": 73,
+    "named_by": 73,
+    "quote": "In rail-related businesses, our global competitors include Wabtec Corp, Greenbrier Companies, Inc., Voestalpine AG, Vossloh AG, Alstom SA, and Siemens Mobility A/S.",
+    "accession": "0000018230-26-000008",
+    "section": "Item 1",
+    "public_at": "2026-02-13T15:18:27Z"
+   },
+   {
+    "link_id": 115,
+    "source": 229,
+    "relation": "competitor_of",
+    "target": 230,
+    "named_by": 230,
+    "quote": "Walmart, Target, Kroger, and Amazon are among our significant general merchandise retail competitors in the U.S.",
+    "accession": "0000909832-25-000101",
+    "section": "Item 1",
+    "public_at": "2025-10-08T01:16:06Z"
+   },
+   {
+    "link_id": 116,
+    "source": 231,
+    "relation": "competitor_of",
+    "target": 230,
+    "named_by": 230,
+    "quote": "Walmart, Target, Kroger, and Amazon are among our significant general merchandise retail competitors in the U.S.",
+    "accession": "0000909832-25-000101",
+    "section": "Item 1",
+    "public_at": "2025-10-08T01:16:06Z"
+   },
+   {
+    "link_id": 117,
+    "source": 233,
+    "relation": "competitor_of",
+    "target": 230,
+    "named_by": 230,
+    "quote": "Walmart, Target, Kroger, and Amazon are among our significant general merchandise retail competitors in the U.S.",
+    "accession": "0000909832-25-000101",
+    "section": "Item 1",
+    "public_at": "2025-10-08T01:16:06Z"
+   },
+   {
+    "link_id": 118,
+    "source": 49,
+    "relation": "competitor_of",
+    "target": 230,
+    "named_by": 230,
+    "quote": "Walmart, Target, Kroger, and Amazon are among our significant general merchandise retail competitors in the U.S.",
+    "accession": "0000909832-25-000101",
+    "section": "Item 1",
+    "public_at": "2025-10-08T01:16:06Z"
+   },
+   {
+    "link_id": 119,
+    "source": 237,
+    "relation": "competitor_of",
+    "target": 230,
+    "named_by": 230,
+    "quote": "We also compete with other warehouse clubs, including Walmart’s Sam’s Club and BJ’s Wholesale Club in the U.S.",
+    "accession": "0000909832-25-000101",
+    "section": "Item 1",
+    "public_at": "2025-10-08T01:16:06Z"
+   },
+   {
+    "link_id": 120,
+    "source": 239,
+    "relation": "competitor_of",
+    "target": 230,
+    "named_by": 230,
+    "quote": "We also compete with other warehouse clubs, including Walmart’s Sam’s Club and BJ’s Wholesale Club in the U.S.",
+    "accession": "0000909832-25-000101",
+    "section": "Item 1",
+    "public_at": "2025-10-08T01:16:06Z"
+   },
+   {
+    "link_id": 121,
+    "source": 230,
+    "relation": "competitor_of",
+    "target": 229,
+    "named_by": 229,
+    "quote": "Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco, as well as with discount retailers, retail and wholesale grocers, general merchandise wholesalers and distributors, gasoline stations as well as omni-channel and eCommerce retailers and catalog businesses.",
+    "accession": "0000104169-24-000056",
+    "section": "Item 1",
+    "public_at": "2024-03-15T20:54:48Z"
+   },
+   {
+    "link_id": 122,
+    "source": 49,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Azure faces diverse competition from companies such as Amazon, Broadcom, Google, IBM, Oracle, and open source offerings.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 123,
+    "source": 245,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Azure faces diverse competition from companies such as Amazon, Broadcom, Google, IBM, Oracle, and open source offerings.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 124,
+    "source": 47,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Azure faces diverse competition from companies such as Amazon, Broadcom, Google, IBM, Oracle, and open source offerings.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 125,
+    "source": 249,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Azure faces diverse competition from companies such as Amazon, Broadcom, Google, IBM, Oracle, and open source offerings.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 126,
+    "source": 251,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Azure faces diverse competition from companies such as Amazon, Broadcom, Google, IBM, Oracle, and open source offerings.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 129,
+    "source": 257,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our AI offerings compete with AI products from hyperscalers such as Amazon and Google, as well as products from other emerging competitors, including Anthropic, OpenAI, Meta, and other open source offerings, many of which are also current or potential partners.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 130,
+    "source": 259,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our AI offerings compete with AI products from hyperscalers such as Amazon and Google, as well as products from other emerging competitors, including Anthropic, OpenAI, Meta, and other open source offerings, many of which are also current or potential partners.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 131,
+    "source": 261,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our AI offerings compete with AI products from hyperscalers such as Amazon and Google, as well as products from other emerging competitors, including Anthropic, OpenAI, Meta, and other open source offerings, many of which are also current or potential partners.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 132,
+    "source": 263,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our Azure Security offerings include our cloud security solution and security information and event management solution, which compete with companies such as Palo Alto Networks and Cisco.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 133,
+    "source": 265,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our Azure Security offerings include our cloud security solution and security information and event management solution, which compete with companies such as Palo Alto Networks and Cisco.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 134,
+    "source": 267,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Vertically integrated computer manufacturers such as Hewlett-Packard, IBM, and Oracle offer their own versions of the Unix operating system preinstalled on server hardware and nearly all computer manufacturers offer server hardware for the Linux operating system.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 142,
+    "source": 283,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our database, business intelligence, and data warehousing solutions offerings compete with products from Databricks, IBM, Oracle, SAP, Snowflake, and other companies.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 145,
+    "source": 289,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our database, business intelligence, and data warehousing solutions offerings compete with products from Databricks, IBM, Oracle, SAP, Snowflake, and other companies.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 146,
+    "source": 291,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our database, business intelligence, and data warehousing solutions offerings compete with products from Databricks, IBM, Oracle, SAP, Snowflake, and other companies.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 147,
+    "source": 293,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our system management solutions compete with server management and server virtualization platform providers, such as BMC, Broadcom, Hewlett-Packard, and IBM.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 151,
+    "source": 301,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our products for software developers compete against offerings from Adobe, IBM, Oracle, and other companies, and also against open source projects, including Eclipse (sponsored by IBM, Oracle, and SAP), PHP, and Ruby on Rails.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 154,
+    "source": 307,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our products for software developers compete against offerings from Adobe, IBM, Oracle, and other companies, and also against open source projects, including Eclipse (sponsored by IBM, Oracle, and SAP), PHP, and Ruby on Rails.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 158,
+    "source": 315,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Competitors to Office include software and global application vendors, such as Apple, Cisco Systems, Google, Meta, Proofpoint, Slack, Symantec, Zoom, and numerous web-based and mobile application competitors as well as local application developers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 162,
+    "source": 323,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Competitors to Office include software and global application vendors, such as Apple, Cisco Systems, Google, Meta, Proofpoint, Slack, Symantec, Zoom, and numerous web-based and mobile application competitors as well as local application developers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 163,
+    "source": 325,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Competitors to Office include software and global application vendors, such as Apple, Cisco Systems, Google, Meta, Proofpoint, Slack, Symantec, Zoom, and numerous web-based and mobile application competitors as well as local application developers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 164,
+    "source": 327,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Competitors to Office include software and global application vendors, such as Apple, Cisco Systems, Google, Meta, Proofpoint, Slack, Symantec, Zoom, and numerous web-based and mobile application competitors as well as local application developers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 165,
+    "source": 329,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Competitors to Office include software and global application vendors, such as Apple, Cisco Systems, Google, Meta, Proofpoint, Slack, Symantec, Zoom, and numerous web-based and mobile application competitors as well as local application developers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 167,
+    "source": 333,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Dynamics competes with cloud-based and on-premises business solution providers such as Oracle, Salesforce, SAP, Service Now, UI Path, and WorkDay.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 169,
+    "source": 337,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Dynamics competes with cloud-based and on-premises business solution providers such as Oracle, Salesforce, SAP, Service Now, UI Path, and WorkDay.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 170,
+    "source": 339,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Dynamics competes with cloud-based and on-premises business solution providers such as Oracle, Salesforce, SAP, Service Now, UI Path, and WorkDay.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 171,
+    "source": 341,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Dynamics competes with cloud-based and on-premises business solution providers such as Oracle, Salesforce, SAP, Service Now, UI Path, and WorkDay.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 172,
+    "source": 343,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Microsoft Defender for Endpoint competes with CrowdStrike on endpoint security solutions.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 179,
+    "source": 357,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Xbox and our cloud gaming services face competition from various online gaming ecosystems and game streaming services, including those operated by Amazon, Apple, Meta, and Tencent.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 180,
+    "source": 359,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our gaming platform competes with console platforms from Nintendo and Sony, both of which have a large, established base of customers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 181,
+    "source": 361,
+    "relation": "competitor_of",
+    "target": 55,
+    "named_by": 55,
+    "quote": "Our gaming platform competes with console platforms from Nintendo and Sony, both of which have a large, established base of customers.",
+    "accession": "0000950170-24-087843",
+    "section": "Item 1",
+    "public_at": "2024-07-30T20:06:22Z"
+   },
+   {
+    "link_id": 185,
+    "source": 29,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 186,
+    "source": 31,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 187,
+    "source": 35,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We purchase memory from Micron Technology, Inc., SK Hynix Inc., and Samsung.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 188,
+    "source": 33,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We purchase memory from Micron Technology, Inc., SK Hynix Inc., and Samsung.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 190,
+    "source": 39,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 191,
+    "source": 41,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 192,
+    "source": 43,
+    "relation": "supplier_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 193,
+    "source": 57,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 194,
+    "source": 53,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 195,
+    "source": 61,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 196,
+    "source": 45,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 197,
+    "source": 47,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 198,
+    "source": 49,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 199,
+    "source": 51,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   },
+   {
+    "link_id": 201,
+    "source": 55,
+    "relation": "competitor_of",
+    "target": 30,
+    "named_by": 30,
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;",
+    "accession": "0001045810-24-000029",
+    "section": "Item 1",
+    "public_at": "2024-02-21T21:36:57Z"
+   }
+  ],
+  "passage": {
+   "chunk_id": 5524,
+   "accession": "0001045810-25-000023",
+   "section": "Item 1",
+   "text": "We have expanded our supplier relationships to build redundancy and resilience in our operations to provide long-term manufacturing capacity aligned with growing customer demand. Our supply chain is mainly concentrated in the Asia-Pacific region. We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers. We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung. We utilize CoWoS technology for semiconductor packaging. We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.\nCompetition\nThe market for our products is intensely competitive and is characterized by rapid technological change and evolving industry standards. We believe that the principal competitive factors in this market are performance, breadth of product offerings, access to customers and partners and distribution channels, software support, conformity to industry standard APIs, manufacturing capabilities, processor pricing, and total system costs. We believe that our ability to remain competitive will depend on how well we are able to anticipate the features and functions that customers and partners will demand and whether we are able to deliver consistent volumes of our products at acceptable levels of quality and at competitive prices. We expect competition to increase from both existing competitors and new market entrants with products that may be lower priced than ours or may provide better performance or additional features not provided by our products. In addition, it is possible that new competitors or alliances among competitors could emerge and acquire significant market share.\nA significant source of competition comes from companies that provide or intend to provide GPUs, CPUs, DPUs, embedded SoCs, and other accelerated, AI computing processor products, and providers of semiconductor-based high-performance interconnect products based on InfiniBand, Ethernet, Fibre Channel, and proprietary technologies. Some of our competitors may have greater marketing, financial, distribution and manufacturing resources than we do and may be more able to adapt to customers or technological changes. We expect an increasingly competitive environment in the future.\nOur current competitors include:\n•suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;\n•large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+  },
+  "proposed": [
+   {
+    "relation": "supplier_of",
+    "name": "Taiwan Semiconductor Manufacturing Company Limited",
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "Samsung Electronics Co., Ltd.",
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "SK Hynix Inc.",
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "Micron Technology, Inc.",
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "Samsung",
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "Hon Hai Precision Industry Co., Ltd.",
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "Wistron Corporation",
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products."
+   },
+   {
+    "relation": "supplier_of",
+    "name": "Fabrinet",
+    "quote": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products."
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Alibaba Group",
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Alphabet Inc.",
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Amazon, Inc.",
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Baidu, Inc.",
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Huawei",
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Microsoft Corporation",
+    "quote": "large cloud services companies with internal teams designing hardware and software that incorporate accelerated or AI computing functionality as part of their internal solutions or platforms, such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Advanced Micro Devices, Inc.",
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Huawei Technologies Co. Ltd.",
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;"
+   },
+   {
+    "relation": "competitor_of",
+    "name": "Intel Corporation",
+    "quote": "Our current competitors include: suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel;"
+   }
+  ],
+  "gate": [
+   "The sentence stands in the passage word for word",
+   "The sentence names the company",
+   "The sentence holds no figure",
+   "The company is not the filer itself"
+  ],
+  "questions": [
+   {
+    "question": "Who are NVIDIA's suppliers?",
+    "recording": "nvda-suppliers",
+    "trace_id": "731ab33c5655474282c098cd3e1d7986",
+    "links": [
+     15,
+     16,
+     17,
+     18,
+     20,
+     21,
+     22
+    ],
+    "answer": "Suppliers of NVIDIA, in filings public by 2026-03-01: Fabrinet, Hon Hai Precision Industry Co., Ltd., Micron Technology, Inc., Samsung, SK Hynix Inc., TSMC, Wistron Corporation\n\n- NVIDIA's 10-K filed 2025-02-26 names Samsung, TSMC as suppliers: “We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.” [0001045810-25-000023 · Item 1]\n- NVIDIA's 10-K filed 2025-02-26 names Micron Technology, Inc., SK Hynix Inc. as suppliers: “We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.” [0001045810-25-000023 · Item 1]\n- NVIDIA's 10-K filed 2025-02-26 names Fabrinet, Hon Hai Precision Industry Co., Ltd., Wistron Corporation as suppliers: “We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.” [0001045810-25-000023 · Item 1]\n\nThis is sourced information for decision support, not investment advice."
+   },
+   {
+    "question": "Which companies name Costco as a competitor?",
+    "recording": "cost-named",
+    "trace_id": "247a6d61871749c4afaab62f7aa4583b",
+    "links": [
+     121
+    ],
+    "answer": "Companies that name Costco as a competitor, in filings public by 2026-03-01: Walmart\n\n- Walmart's 10-K filed 2024-03-15 names Costco as a competitor: “Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco, as well as with discount retailers, retail and wholesale grocers, general merchandise wholesalers and distributors, gasoline stations as well as omni-channel and eCommerce retailers and catalog businesses.” [0000104169-24-000056 · Item 1]\n\nThis is sourced information for decision support, not investment advice."
+   }
+  ],
+  "text_lane": {
+   "question": "Which companies name Costco as a competitor?",
+   "recording": "cost-named-text",
+   "run_id": "20261223T223029Z_today_relationships",
+   "trace_id": "f9105014a91442cdad7184e5739da82a",
+   "code_version": "a9e9729",
+   "llm": "gemini-2.5-flash-lite",
+   "answer": "Walmart, Target, Kroger, and Amazon are among Costco's significant general merchandise retail competitors in the U.S. [0000909832-24-000049 · Item 1]. Costco also competes with other warehouse clubs, including Walmart's Sam's Club and BJ's Wholesale Club in the U.S. [0000909832-24-000049 · Item 1].\n\nThis is sourced information for decision support, not investment advice."
+  }
+ },
+ "values": {
+  "links": "129",
+  "companies": "106",
+  "filings": "7",
+  "our_companies": "10",
+  "suppliers": "Fabrinet, Hon Hai Precision Industry Co., Ltd., Micron Technology, Inc., Samsung, SK Hynix Inc., TSMC, Wistron Corporation",
+  "supplier_count": "7",
+  "names_costco": "Walmart",
+  "names_costco_day": "15 Mar 2024",
+  "names_costco_quote": "Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco, as well as with discount retailers, retail and wholesale grocers, general merchandise wholesalers and distributors, gasoline stations as well as omni-channel and eCommerce retailers and catalog businesses."
+ },
+ "missing": [
+  {
+   "what": "A refused link for step 3",
+   "why": "The log of the extraction holds none"
+  }
+ ],
+ "filings": {
+  "0000018230-26-000008": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "10-K",
+   "public_at": "2026-02-13T15:18:27Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000008/cat-20251231.htm"
+  },
+  "0000104169-24-000056": {
+   "ticker": "WMT",
+   "company": "Walmart",
+   "form": "10-K",
+   "public_at": "2024-03-15T20:54:48Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416924000056/wmt-20240131.htm"
+  },
+  "0000909832-24-000049": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "10-K",
+   "public_at": "2024-10-08T22:40:07Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+  },
+  "0000909832-25-000101": {
+   "ticker": "COST",
+   "company": "Costco",
+   "form": "10-K",
+   "public_at": "2025-10-08T01:16:06Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000101/cost-20250831.htm"
+  },
+  "0000950170-24-087843": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-K",
+   "public_at": "2024-07-30T20:06:22Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm"
+  },
+  "0001045810-24-000029": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-K",
+   "public_at": "2024-02-21T21:36:57Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm"
+  },
+  "0001045810-25-000023": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-K",
+   "public_at": "2025-02-26T21:48:33Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+  },
+  "0001104659-25-122321": {
+   "ticker": "DE",
+   "company": "Deere",
+   "form": "10-K",
+   "public_at": "2025-12-18T13:15:12Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/de-20251102x10k.htm"
+  }
+ }
+}

@@ -1,0 +1,178 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:06+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/aapl-cash-q3.jsonl",
+   "sha256": "926a0ae9bbfa31eb99ea531b40086311b4b38c55ea2135794802a20261d9414c"
+  }
+ ],
+ "id": "aapl-cash-q3",
+ "group": "figures",
+ "teaches": "A quarter calculated from filed totals",
+ "request": {
+  "question": "What was Apple's operating cash flow in the third quarter of fiscal 2025?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "metric",
+  "text": "AAPL's operating cash flow for Q3 FY2025 was $27,867 million (calculated, not filed: $81,754 million for the fiscal year up to 2025-06-28 minus $53,887 million up to 2025-03-29) [0000320193-25-000073 · Q3 FY2025 · as-of 2026-03-01] [0000320193-25-000057 · Q2 FY2025 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000320193-25-000073 · Q3 FY2025 · as-of 2026-03-01]",
+   "[0000320193-25-000057 · Q2 FY2025 · as-of 2026-03-01]"
+  ],
+  "reason": null,
+  "trace_id": "78d3f217282848d689d7c969c6fdc9ec",
+  "trace": {
+   "question": "What was Apple's operating cash flow in the third quarter of fiscal 2025?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "78d3f217282848d689d7c969c6fdc9ec",
+   "started_at": "2026-12-24T16:06:06.481025+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "AAPL"
+    ],
+    "ms": 5.8
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "MetricResult",
+     "result": {
+      "metric_key": "operating_cash_flow",
+      "ticker": "AAPL",
+      "value": "27867000000",
+      "unit": "USD",
+      "comparable": true,
+      "period_end": "2025-06-28",
+      "citation": {
+       "accession": "0000320193-25-000073",
+       "period": "Q3 FY2025",
+       "as_of": "2026-03-01"
+      },
+      "caveat": null,
+      "computation": "81754000000 - 53887000000 = 27867000000",
+      "inputs": [
+       {
+        "metric_key": "operating_cash_flow",
+        "ticker": "AAPL",
+        "value": "81754000000",
+        "unit": "USD",
+        "comparable": true,
+        "period_end": "2025-06-28",
+        "citation": {
+         "accession": "0000320193-25-000073",
+         "period": "Q3 FY2025",
+         "as_of": "2026-03-01"
+        },
+        "caveat": null,
+        "computation": null,
+        "inputs": []
+       },
+       {
+        "metric_key": "operating_cash_flow",
+        "ticker": "AAPL",
+        "value": "53887000000",
+        "unit": "USD",
+        "comparable": true,
+        "period_end": "2025-03-29",
+        "citation": {
+         "accession": "0000320193-25-000057",
+         "period": "Q2 FY2025",
+         "as_of": "2026-03-01"
+        },
+        "caveat": null,
+        "computation": null,
+        "inputs": []
+       }
+      ]
+     },
+     "query": {
+      "template": "metric_value",
+      "parameters": {
+       "ticker": "AAPL",
+       "metric_key": "operating_cash_flow",
+       "period": "Q3 FY2025",
+       "as_of": "2026-03-01"
+      }
+     }
+    }
+   ],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "metric",
+    "text": "AAPL's operating cash flow for Q3 FY2025 was $27,867 million (calculated, not filed: $81,754 million for the fiscal year up to 2025-06-28 minus $53,887 million up to 2025-03-29) [0000320193-25-000073 · Q3 FY2025 · as-of 2026-03-01] [0000320193-25-000057 · Q2 FY2025 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000320193-25-000073 · Q3 FY2025 · as-of 2026-03-01]",
+     "[0000320193-25-000057 · Q2 FY2025 · as-of 2026-03-01]"
+    ],
+    "reason": null
+   },
+   "total_ms": 27.5
+  }
+ },
+ "filings": {
+  "0000320193-25-000057": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-Q",
+   "public_at": "2025-05-02T10:00:46Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000057/aapl-20250329.htm"
+  },
+  "0000320193-25-000073": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-Q",
+   "public_at": "2025-08-01T10:00:42Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000073/aapl-20250628.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:06.481025+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

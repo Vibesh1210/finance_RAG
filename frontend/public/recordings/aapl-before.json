@@ -1,0 +1,105 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:06+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/aapl-before.jsonl",
+   "sha256": "04fb7a52373a509528a54319cc2f24da339d220d6f56b39d1444e0f4f989921d"
+  }
+ ],
+ "id": "aapl-before",
+ "group": "figures",
+ "teaches": "Nothing was public yet",
+ "request": {
+  "question": "What was Apple's revenue for fiscal year 2025?",
+  "as_of": "2025-10-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "abstained",
+  "route": "metric",
+  "text": "I can't provide that: the data loaded from filings known as of 2025-10-01 has no revenue for Apple for fiscal 2025.",
+  "citations": [],
+  "reason": "no_data_as_of",
+  "trace_id": "e3f33933a2584cbc91d7a427c103e8d7",
+  "trace": {
+   "question": "What was Apple's revenue for fiscal year 2025?",
+   "as_of": "2025-10-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "e3f33933a2584cbc91d7a427c103e8d7",
+   "started_at": "2026-12-24T16:06:06.605103+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "AAPL"
+    ],
+    "ms": 47.2,
+    "missing": [
+     {
+      "metric_key": "revenue",
+      "ticker": "AAPL",
+      "reason": "no_data_as_of",
+      "detail": "no RevenueFromContractWithCustomerExcludingAssessedTax for AAPL FY2025 as of 2025-10-01",
+      "reported": [],
+      "needs": []
+     }
+    ]
+   },
+   "stages": [],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "abstained",
+    "route": "metric",
+    "text": "I can't provide that: the data loaded from filings known as of 2025-10-01 has no revenue for Apple for fiscal 2025.",
+    "citations": [],
+    "reason": "no_data_as_of"
+   },
+   "total_ms": 57.3
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:06.605103+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

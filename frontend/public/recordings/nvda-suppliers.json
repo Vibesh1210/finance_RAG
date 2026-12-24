@@ -1,0 +1,138 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:12+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/nvda-suppliers.jsonl",
+   "sha256": "08cfd30ffc628ad49f6bb6257d7620363c3132a266ba00da1a4c8dbfde6c5819"
+  }
+ ],
+ "id": "nvda-suppliers",
+ "group": "graph",
+ "teaches": "Links that carry a quote",
+ "request": {
+  "question": "Who are NVIDIA's suppliers?",
+  "as_of": "2026-03-01",
+  "configuration": "with_graph"
+ },
+ "response": {
+  "status": "answered",
+  "route": "graph",
+  "text": "Suppliers of NVIDIA, in filings public by 2026-03-01: Fabrinet, Hon Hai Precision Industry Co., Ltd., Micron Technology, Inc., Samsung, SK Hynix Inc., TSMC, Wistron Corporation\n\n- NVIDIA's 10-K filed 2025-02-26 names Samsung, TSMC as suppliers: “We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.” [0001045810-25-000023 · Item 1]\n- NVIDIA's 10-K filed 2025-02-26 names Micron Technology, Inc., SK Hynix Inc. as suppliers: “We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.” [0001045810-25-000023 · Item 1]\n- NVIDIA's 10-K filed 2025-02-26 names Fabrinet, Hon Hai Precision Industry Co., Ltd., Wistron Corporation as suppliers: “We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.” [0001045810-25-000023 · Item 1]\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0001045810-25-000023 · Item 1]"
+  ],
+  "reason": null,
+  "trace_id": "6c9db091da75490a880dad1bb1274150",
+  "trace": {
+   "question": "Who are NVIDIA's suppliers?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "with_graph",
+    "based_on": "today",
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": true,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "6c9db091da75490a880dad1bb1274150",
+   "started_at": "2026-12-24T16:06:12.479372+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "graph",
+    "first_route": "graph",
+    "reason": "asks who is a supplier, customer or competitor",
+    "confidence": 0.8,
+    "tickers": [
+     "NVDA"
+    ],
+    "ms": 14.8
+   },
+   "stages": [
+    {
+     "stage": "graph",
+     "version": "links",
+     "attempt": 1,
+     "ms": 72.0,
+     "input": {
+      "entities": [
+       "NVIDIA"
+      ],
+      "directions": [
+       "either"
+      ],
+      "relations": [
+       "supplier_of"
+      ],
+      "shared": false
+     },
+     "output": {
+      "links": [
+       15,
+       16,
+       17,
+       18,
+       20,
+       21,
+       22
+      ]
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "graph",
+    "text": "Suppliers of NVIDIA, in filings public by 2026-03-01: Fabrinet, Hon Hai Precision Industry Co., Ltd., Micron Technology, Inc., Samsung, SK Hynix Inc., TSMC, Wistron Corporation\n\n- NVIDIA's 10-K filed 2025-02-26 names Samsung, TSMC as suppliers: “We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers.” [0001045810-25-000023 · Item 1]\n- NVIDIA's 10-K filed 2025-02-26 names Micron Technology, Inc., SK Hynix Inc. as suppliers: “We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.” [0001045810-25-000023 · Item 1]\n- NVIDIA's 10-K filed 2025-02-26 names Fabrinet, Hon Hai Precision Industry Co., Ltd., Wistron Corporation as suppliers: “We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products.” [0001045810-25-000023 · Item 1]\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0001045810-25-000023 · Item 1]"
+    ],
+    "reason": null
+   },
+   "total_ms": 118.0
+  }
+ },
+ "filings": {
+  "0001045810-25-000023": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-K",
+   "public_at": "2025-02-26T21:48:33Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:12.479372+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

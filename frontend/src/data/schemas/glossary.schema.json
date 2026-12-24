@@ -1,0 +1,91 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The glossary",
+ "description": "HLD section 24. Decided here: id is the term in address form, group is the heading above it.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "exported_at",
+  "code_version",
+  "sources",
+  "terms"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "exported_at": {
+   "description": "Not part of the content: the only thing that differs between two exports without a change, with the exporter's code version",
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "code_version": {
+   "description": "The code that wrote this file",
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "description": "Where the values come from. `path#section` is one section of a document, hashed by itself. sha256 is null for a database, which has no hash.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "minItems": 0
+  },
+  "terms": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "term",
+     "group",
+     "meaning",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "term": {
+      "type": "string",
+      "minLength": 1
+     },
+     "group": {
+      "type": "string",
+      "minLength": 1
+     },
+     "meaning": {
+      "type": "string",
+      "minLength": 1
+     },
+     "source": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The drawings of the high-level design",
+ "description": "Drawn by the same program as the PDF. id is the address of its section. note says what was changed for the public.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "exported_at",
+  "code_version",
+  "sources",
+  "diagrams"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "exported_at": {
+   "description": "Not part of the content: the only thing that differs between two exports without a change, with the exporter's code version",
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "code_version": {
+   "description": "The code that wrote this file",
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "description": "Where the values come from. `path#section` is one section of a document, hashed by itself. sha256 is null for a database, which has no hash.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "minItems": 0
+  },
+  "diagrams": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "section",
+     "title",
+     "labels",
+     "text",
+     "svg",
+     "note",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "section": {
+      "type": "string",
+      "minLength": 1
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1
+     },
+     "svg": {
+      "type": "string",
+      "minLength": 1
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "source": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ }
+}

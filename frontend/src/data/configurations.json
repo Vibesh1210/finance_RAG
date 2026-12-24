@@ -1,0 +1,497 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:27+00:00",
+ "code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "backend/src/us_rag/site_export/texts.yaml",
+   "sha256": "c54f65dc5f0f9f1e397c7d8270b73b3c234f0e6ae71ba5e8e19f6c9ce399251f"
+  },
+  {
+   "path": "configurations.yaml",
+   "sha256": "3804846866069a62cb56427e06f3af4b4ac4ce20698c9415d218d635f2dd7109"
+  },
+  {
+   "path": "docs/status.md#not-measured",
+   "sha256": "f6f76e6dbdc040d1edb0fbc59a8ffea3ab7ed33d2dc336147917098b0f1dab01"
+  },
+  {
+   "path": "evaluation_results/results.jsonl",
+   "sha256": "a2436a87b84f5f99c9b9931c150e3a2c8a6d1f448e2e9e600bd9ad49021fd751"
+  }
+ ],
+ "configurations": [
+  {
+   "name": "today",
+   "based_on": null,
+   "plain_name": "Today's default",
+   "purpose": "The baseline. Search by meaning, and by words where a chunk must hold every word. Every optional stage is off.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": null,
+   "needs": null
+  },
+  {
+   "name": "meaning_only",
+   "based_on": "today",
+   "plain_name": "Search by meaning only",
+   "purpose": "Shows what search by words adds. This is plain RAG.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "off",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "keyword",
+    "from": "all_words",
+    "to": "off"
+   },
+   "needs": null
+  },
+  {
+   "name": "keyword_any_words",
+   "based_on": "today",
+   "plain_name": "Any word may match",
+   "purpose": "Search by words where some of the words are enough, and more of them rank higher.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "any_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "keyword",
+    "from": "all_words",
+    "to": "any_words"
+   },
+   "needs": null
+  },
+  {
+   "name": "keyword_learned_sparse",
+   "based_on": "today",
+   "plain_name": "Learned word weights",
+   "purpose": "Search by words where the embedder decides how much each word counts.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "learned_sparse",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "keyword",
+    "from": "all_words",
+    "to": "learned_sparse"
+   },
+   "needs": "Word weights for a whole set. This 8 GB laptop made about 0.37 chunks per second and ran out of memory twice"
+  },
+  {
+   "name": "with_rerank",
+   "based_on": "today",
+   "plain_name": "A second, careful reading",
+   "purpose": "A slower model reads the question and each found chunk together and orders them again.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "cross_encoder",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "rerank",
+    "from": "off",
+    "to": "cross_encoder"
+   },
+   "needs": null
+  },
+  {
+   "name": "with_multi_query",
+   "based_on": "today",
+   "plain_name": "Several wordings",
+   "purpose": "An LLM words the question in several ways, and all of them are searched.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "multi_query",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "rewrite",
+    "from": "off",
+    "to": "multi_query"
+   },
+   "needs": "An LLM with enough calls"
+  },
+  {
+   "name": "with_hyde",
+   "based_on": "today",
+   "plain_name": "Search with an imagined answer",
+   "purpose": "An LLM imagines an answer, and the search looks for text that resembles it.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "hyde",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "rewrite",
+    "from": "off",
+    "to": "hyde"
+   },
+   "needs": "An LLM with enough calls"
+  },
+  {
+   "name": "with_decompose",
+   "based_on": "today",
+   "plain_name": "One search per company",
+   "purpose": "A question about several companies becomes one search for each.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "decompose",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "rewrite",
+    "from": "off",
+    "to": "decompose"
+   },
+   "needs": null
+  },
+  {
+   "name": "small_chunks",
+   "based_on": "today",
+   "plain_name": "Smaller chunks",
+   "purpose": "The filings are cut into pieces of 400 tokens instead of about 800.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "small",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "chunk_set",
+    "from": "standard",
+    "to": "small"
+   },
+   "needs": null
+  },
+  {
+   "name": "child_chunks",
+   "based_on": "today",
+   "plain_name": "Very small chunks",
+   "purpose": "Pieces of 200 tokens. The step between that lets parent_child change one thing only.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "parent_child",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "chunk_set",
+    "from": "standard",
+    "to": "parent_child"
+   },
+   "needs": null
+  },
+  {
+   "name": "parent_child",
+   "based_on": "child_chunks",
+   "plain_name": "Search small, read large",
+   "purpose": "Finds very small pieces, and hands on the larger passage around each.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "parent_expansion",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "parent_child",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "context",
+    "from": "top_results",
+    "to": "parent_expansion"
+   },
+   "needs": null
+  },
+  {
+   "name": "with_dedup",
+   "based_on": "today",
+   "plain_name": "Repeats left out",
+   "purpose": "Leaves out a chunk that repeats another one, if its numbers repeat too.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "dedup",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "context",
+    "from": "top_results",
+    "to": "dedup"
+   },
+   "needs": null
+  },
+  {
+   "name": "passages_only",
+   "based_on": "today",
+   "plain_name": "No written answer",
+   "purpose": "Shows the best passages with their sources and writes nothing. The mode without an LLM, chosen on purpose.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "passages",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "generate",
+    "from": "written",
+    "to": "passages"
+   },
+   "needs": null
+  },
+  {
+   "name": "with_groundedness",
+   "based_on": "today",
+   "plain_name": "Each claim checked by an LLM",
+   "purpose": "After the check by code, an LLM compares every claim with the passages.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "with_groundedness",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "check",
+    "from": "standard",
+    "to": "with_groundedness"
+   },
+   "needs": "An LLM with enough calls"
+  },
+  {
+   "name": "with_model_router",
+   "based_on": "today",
+   "plain_name": "An LLM chooses the lane",
+   "purpose": "An LLM instead of rules decides which way a question goes.",
+   "stages": {
+    "router": "model",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "router",
+    "from": "rules",
+    "to": "model"
+   },
+   "needs": "An LLM with enough calls"
+  },
+  {
+   "name": "with_agent",
+   "based_on": "today",
+   "plain_name": "Agent lane on",
+   "purpose": "Questions with several steps go to an LLM that plans and calls tools.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "on",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "agent",
+    "from": "off",
+    "to": "on"
+   },
+   "needs": "An LLM with enough calls"
+  },
+  {
+   "name": "with_graph",
+   "based_on": "today",
+   "plain_name": "Graph lane on",
+   "purpose": "Questions about suppliers and competitors are answered from stored links.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "on",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "graph",
+    "from": "off",
+    "to": "on"
+   },
+   "needs": null
+  }
+ ]
+}

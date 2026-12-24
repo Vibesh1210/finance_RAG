@@ -1,0 +1,230 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:06+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/cat-q4-2024.jsonl",
+   "sha256": "2f8c7cd7aa9548af9dbec979d26ab2e8529532f3f270f9b6b330e9c6eba44bf4"
+  }
+ ],
+ "id": "cat-q4-2024",
+ "group": "figures",
+ "teaches": "A subtraction, with four sources",
+ "request": {
+  "question": "What did Caterpillar report as its fourth-quarter 2024 revenue?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "metric",
+  "text": "CAT's revenue for Q4 FY2024 was $16,215 million [0000018230-26-000008 · FY2024 · as-of 2026-03-01] [0000018230-25-000016 · Q1 FY2024 · as-of 2026-03-01] [0000018230-25-000040 · Q2 FY2024 · as-of 2026-03-01] [0000018230-25-000048 · Q3 FY2024 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000018230-26-000008 · FY2024 · as-of 2026-03-01]",
+   "[0000018230-25-000016 · Q1 FY2024 · as-of 2026-03-01]",
+   "[0000018230-25-000040 · Q2 FY2024 · as-of 2026-03-01]",
+   "[0000018230-25-000048 · Q3 FY2024 · as-of 2026-03-01]"
+  ],
+  "reason": null,
+  "trace_id": "058b3d5c83c54812ae37c2c5608b44c3",
+  "trace": {
+   "question": "What did Caterpillar report as its fourth-quarter 2024 revenue?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "058b3d5c83c54812ae37c2c5608b44c3",
+   "started_at": "2026-12-24T16:06:06.082560+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "CAT"
+    ],
+    "ms": 9.7
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "Q4Result",
+     "result": {
+      "ticker": "CAT",
+      "metric_key": "revenue",
+      "fiscal_year": 2024,
+      "value": "16215000000",
+      "unit": "USD",
+      "source": "derived",
+      "preliminary": false,
+      "derived": true,
+      "citation": {
+       "accession": "0000018230-26-000008",
+       "period": "FY2024",
+       "as_of": "2026-03-01"
+      },
+      "computation": "64809000000 - 15799000000 - 16689000000 - 16106000000 = 16215000000",
+      "caveat": null,
+      "inputs": [
+       {
+        "metric_key": "revenue",
+        "ticker": "CAT",
+        "value": "64809000000",
+        "unit": "USD",
+        "comparable": true,
+        "period_end": "2024-12-31",
+        "citation": {
+         "accession": "0000018230-26-000008",
+         "period": "FY2024",
+         "as_of": "2026-03-01"
+        },
+        "caveat": null,
+        "computation": null,
+        "inputs": []
+       },
+       {
+        "metric_key": "revenue",
+        "ticker": "CAT",
+        "value": "15799000000",
+        "unit": "USD",
+        "comparable": true,
+        "period_end": "2024-03-31",
+        "citation": {
+         "accession": "0000018230-25-000016",
+         "period": "Q1 FY2024",
+         "as_of": "2026-03-01"
+        },
+        "caveat": null,
+        "computation": null,
+        "inputs": []
+       },
+       {
+        "metric_key": "revenue",
+        "ticker": "CAT",
+        "value": "16689000000",
+        "unit": "USD",
+        "comparable": true,
+        "period_end": "2024-06-30",
+        "citation": {
+         "accession": "0000018230-25-000040",
+         "period": "Q2 FY2024",
+         "as_of": "2026-03-01"
+        },
+        "caveat": null,
+        "computation": null,
+        "inputs": []
+       },
+       {
+        "metric_key": "revenue",
+        "ticker": "CAT",
+        "value": "16106000000",
+        "unit": "USD",
+        "comparable": true,
+        "period_end": "2024-09-30",
+        "citation": {
+         "accession": "0000018230-25-000048",
+         "period": "Q3 FY2024",
+         "as_of": "2026-03-01"
+        },
+        "caveat": null,
+        "computation": null,
+        "inputs": []
+       }
+      ]
+     },
+     "query": {
+      "template": "q4_value",
+      "parameters": {
+       "ticker": "CAT",
+       "metric_key": "revenue",
+       "fiscal_year": 2024,
+       "as_of": "2026-03-01"
+      }
+     }
+    }
+   ],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "metric",
+    "text": "CAT's revenue for Q4 FY2024 was $16,215 million [0000018230-26-000008 · FY2024 · as-of 2026-03-01] [0000018230-25-000016 · Q1 FY2024 · as-of 2026-03-01] [0000018230-25-000040 · Q2 FY2024 · as-of 2026-03-01] [0000018230-25-000048 · Q3 FY2024 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000018230-26-000008 · FY2024 · as-of 2026-03-01]",
+     "[0000018230-25-000016 · Q1 FY2024 · as-of 2026-03-01]",
+     "[0000018230-25-000040 · Q2 FY2024 · as-of 2026-03-01]",
+     "[0000018230-25-000048 · Q3 FY2024 · as-of 2026-03-01]"
+    ],
+    "reason": null
+   },
+   "total_ms": 76.5
+  }
+ },
+ "filings": {
+  "0000018230-25-000016": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "10-Q",
+   "public_at": "2025-05-07T13:31:50Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000016/cat-20250331.htm"
+  },
+  "0000018230-25-000040": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "10-Q",
+   "public_at": "2025-08-06T13:35:30Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/cat-20250630.htm"
+  },
+  "0000018230-25-000048": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "10-Q",
+   "public_at": "2025-11-03T16:06:23Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823025000048/cat-20250930.htm"
+  },
+  "0000018230-26-000008": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "10-K",
+   "public_at": "2026-02-13T15:18:27Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000008/cat-20251231.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:06.082560+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

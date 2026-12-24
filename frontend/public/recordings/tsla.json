@@ -1,0 +1,94 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:13+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/tsla.jsonl",
+   "sha256": "b06d6ccf1d1247726e13f44870eb6b373c30c3e5031f96164aea3b20fd4417c6"
+  }
+ ],
+ "id": "tsla",
+ "group": "declined",
+ "teaches": "Not one of the ten companies",
+ "request": {
+  "question": "What was Tesla's revenue for fiscal year 2025?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "refused",
+  "route": "unanswerable",
+  "text": "I can't answer that — Tesla is not one of the 10 companies covered.",
+  "citations": [],
+  "reason": "Tesla is not one of the 10 companies covered",
+  "trace_id": "716318ae3ceb4e56b9970f796c832cdc",
+  "trace": {
+   "question": "What was Tesla's revenue for fiscal year 2025?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "716318ae3ceb4e56b9970f796c832cdc",
+   "started_at": "2026-12-24T16:06:13.442371+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "unanswerable",
+    "first_route": "unanswerable",
+    "reason": "Tesla is not one of the 10 companies covered",
+    "confidence": 0.9,
+    "tickers": [],
+    "segment": "tesla",
+    "ms": 3.5
+   },
+   "stages": [],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "refused",
+    "route": "unanswerable",
+    "text": "I can't answer that — Tesla is not one of the 10 companies covered.",
+    "citations": [],
+    "reason": "Tesla is not one of the 10 companies covered"
+   },
+   "total_ms": 3.5
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:13.442371+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

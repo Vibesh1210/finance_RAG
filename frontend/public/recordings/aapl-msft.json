@@ -1,0 +1,174 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:06+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/aapl-msft.jsonl",
+   "sha256": "9411a49115789d327b2a058b6b1c8548d3ec3419d75fd945a3ff4addeb08eb55"
+  }
+ ],
+ "id": "aapl-msft",
+ "group": "figures",
+ "teaches": "Two companies",
+ "request": {
+  "question": "Compare Apple's and Microsoft's total revenue for fiscal year 2025.",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "metric",
+  "text": "Revenue for FY2025 — AAPL $416,161 million; MSFT $281,724 million. This is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000320193-25-000079 · FY2025 · as-of 2026-03-01]",
+   "[0000950170-25-100235 · FY2025 · as-of 2026-03-01]"
+  ],
+  "reason": null,
+  "trace_id": "d4a477b7ca684b788b788c9a41ad0c30",
+  "trace": {
+   "question": "Compare Apple's and Microsoft's total revenue for fiscal year 2025.",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "d4a477b7ca684b788b788c9a41ad0c30",
+   "started_at": "2026-12-24T16:06:06.367088+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "AAPL",
+     "MSFT"
+    ],
+    "ms": 14.8
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "MetricResult",
+     "result": {
+      "metric_key": "revenue",
+      "ticker": "AAPL",
+      "value": "416161000000",
+      "unit": "USD",
+      "comparable": true,
+      "period_end": "2025-09-27",
+      "citation": {
+       "accession": "0000320193-25-000079",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      },
+      "caveat": null,
+      "computation": null,
+      "inputs": []
+     },
+     "query": {
+      "template": "metric_value",
+      "parameters": {
+       "ticker": "AAPL",
+       "metric_key": "revenue",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      }
+     }
+    },
+    {
+     "type": "MetricResult",
+     "result": {
+      "metric_key": "revenue",
+      "ticker": "MSFT",
+      "value": "281724000000",
+      "unit": "USD",
+      "comparable": true,
+      "period_end": "2025-06-30",
+      "citation": {
+       "accession": "0000950170-25-100235",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      },
+      "caveat": null,
+      "computation": null,
+      "inputs": []
+     },
+     "query": {
+      "template": "metric_value",
+      "parameters": {
+       "ticker": "MSFT",
+       "metric_key": "revenue",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      }
+     }
+    }
+   ],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "metric",
+    "text": "Revenue for FY2025 — AAPL $416,161 million; MSFT $281,724 million. This is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000320193-25-000079 · FY2025 · as-of 2026-03-01]",
+     "[0000950170-25-100235 · FY2025 · as-of 2026-03-01]"
+    ],
+    "reason": null
+   },
+   "total_ms": 39.3
+  }
+ },
+ "filings": {
+  "0000320193-25-000079": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  },
+  "0000950170-25-100235": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-K",
+   "public_at": "2025-07-30T20:11:40Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:06.367088+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

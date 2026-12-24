@@ -1,0 +1,285 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:28+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "blobs/AAPL/0000320193-25-000079/aapl-20250927.htm",
+   "sha256": "548ae59778cf08ee0f2ee088e7ece20d947076c3c01f74d2d65db4c2777e436a"
+  },
+  {
+   "path": "blobs/companyfacts/CIK0000320193.json",
+   "sha256": "31f9ab4398402faabc733178497af89dbf94dd5038c6e36d4c894317de8a4647"
+  },
+  {
+   "path": "database: documents, facts, chunks",
+   "sha256": null
+  }
+ ],
+ "id": "ingestion",
+ "question": null,
+ "as_of": null,
+ "run_id": null,
+ "trace_id": null,
+ "recorded_at": null,
+ "code_version": null,
+ "label": null,
+ "items": {
+  "filing": {
+   "accession": "0000320193-25-000079",
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+   "file": "aapl-20250927.htm"
+  },
+  "facts": [
+   {
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "value": 383285000000,
+    "display": "383,285,000,000",
+    "start": "2022-09-25",
+    "end": "2023-09-30",
+    "label_fy": "2025",
+    "label_fp": "FY",
+    "newest_year": false
+   },
+   {
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "value": 391035000000,
+    "display": "391,035,000,000",
+    "start": "2023-10-01",
+    "end": "2024-09-28",
+    "label_fy": "2025",
+    "label_fp": "FY",
+    "newest_year": false
+   },
+   {
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "value": 416161000000,
+    "display": "416,161,000,000",
+    "start": "2024-09-29",
+    "end": "2025-09-27",
+    "label_fy": "2025",
+    "label_fp": "FY",
+    "newest_year": true
+   }
+  ],
+  "sections": [
+   {
+    "section": "Item 1",
+    "part": "I",
+    "title": "Business",
+    "characters": 15923,
+    "kept": true
+   },
+   {
+    "section": "Item 1A",
+    "part": "I",
+    "title": "Risk Factors",
+    "characters": 67903,
+    "kept": true
+   },
+   {
+    "section": "Item 1B",
+    "part": "I",
+    "title": null,
+    "characters": 5,
+    "kept": false
+   },
+   {
+    "section": "Item 1C",
+    "part": "I",
+    "title": null,
+    "characters": 2672,
+    "kept": false
+   },
+   {
+    "section": "Item 2",
+    "part": "I",
+    "title": null,
+    "characters": 496,
+    "kept": false
+   },
+   {
+    "section": "Item 3",
+    "part": "I",
+    "title": null,
+    "characters": 5365,
+    "kept": false
+   },
+   {
+    "section": "Item 4",
+    "part": "I",
+    "title": null,
+    "characters": 54,
+    "kept": false
+   },
+   {
+    "section": "Item 5",
+    "part": "II",
+    "title": null,
+    "characters": 2453,
+    "kept": false
+   },
+   {
+    "section": "Item 6",
+    "part": "II",
+    "title": null,
+    "characters": 32,
+    "kept": false
+   },
+   {
+    "section": "Item 7",
+    "part": "II",
+    "title": "Management's Discussion and Analysis",
+    "characters": 17558,
+    "kept": true
+   },
+   {
+    "section": "Item 7A",
+    "part": "II",
+    "title": "Market Risk",
+    "characters": 2924,
+    "kept": true
+   },
+   {
+    "section": "Item 8",
+    "part": "II",
+    "title": "Financial Statements",
+    "characters": 58819,
+    "kept": false
+   },
+   {
+    "section": "Item 9",
+    "part": "II",
+    "title": null,
+    "characters": 5,
+    "kept": false
+   },
+   {
+    "section": "Item 9A",
+    "part": "II",
+    "title": null,
+    "characters": 4451,
+    "kept": false
+   },
+   {
+    "section": "Item 9B",
+    "part": "II",
+    "title": null,
+    "characters": 540,
+    "kept": false
+   },
+   {
+    "section": "Item 9C",
+    "part": "II",
+    "title": null,
+    "characters": 23,
+    "kept": false
+   },
+   {
+    "section": "Item 10",
+    "part": "III",
+    "title": null,
+    "characters": 333,
+    "kept": false
+   },
+   {
+    "section": "Item 11",
+    "part": "III",
+    "title": null,
+    "characters": 124,
+    "kept": false
+   },
+   {
+    "section": "Item 12",
+    "part": "III",
+    "title": null,
+    "characters": 124,
+    "kept": false
+   },
+   {
+    "section": "Item 13",
+    "part": "III",
+    "title": null,
+    "characters": 124,
+    "kept": false
+   },
+   {
+    "section": "Item 14",
+    "part": "III",
+    "title": null,
+    "characters": 163,
+    "kept": false
+   },
+   {
+    "section": "Item 15",
+    "part": "IV",
+    "title": null,
+    "characters": 11399,
+    "kept": false
+   },
+   {
+    "section": "Item 16",
+    "part": "IV",
+    "title": null,
+    "characters": 2002,
+    "kept": false
+   }
+  ],
+  "chunks_per_section": [
+   {
+    "section": "Item 1",
+    "chunks": 8
+   },
+   {
+    "section": "Item 1A",
+    "chunks": 37
+   },
+   {
+    "section": "Item 7",
+    "chunks": 8
+   },
+   {
+    "section": "Item 7A",
+    "chunks": 1
+   }
+  ]
+ },
+ "values": {
+  "accession": "0000320193-25-000079",
+  "file": "aapl-20250927.htm",
+  "requests_per_second": "8",
+  "requests_allowed": "10",
+  "public_day": "31 Oct 2025",
+  "public_at": "2025-10-31T10:01:26Z",
+  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+  "value_exact": "416,161,000,000",
+  "period_start": "29 Sep 2024",
+  "period_end": "27 Sep 2025",
+  "label_fy": "2025",
+  "label_fp": "FY",
+  "sections_kept": "4",
+  "sections_all": "23",
+  "statements_characters": "58,819",
+  "facts_from_filing": "427",
+  "chunks_from_filing": "54"
+ },
+ "missing": [
+  {
+   "what": "The contact name and address that the program gives to the SEC",
+   "why": "It is private and stays out of the site"
+  }
+ ],
+ "filings": {
+  "0000320193-25-000079": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  }
+ }
+}

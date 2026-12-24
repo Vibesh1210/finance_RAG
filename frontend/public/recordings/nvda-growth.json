@@ -1,0 +1,362 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:59+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/nvda-growth.jsonl",
+   "sha256": "df61f60992e999cda6490de52227d6b756d850fa530cceba0f287944c316cbff"
+  }
+ ],
+ "id": "nvda-growth",
+ "group": "agent",
+ "teaches": "An agent plans, code calculates",
+ "request": {
+  "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+  "as_of": "2026-03-01",
+  "configuration": "with_agent"
+ },
+ "response": {
+  "status": "answered",
+  "route": "agent",
+  "text": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [0001045810-25-000023 · FY2024 · as-of 2026-03-01] [0001045810-25-000023 · FY2025 · as-of 2026-03-01].\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]",
+   "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+  ],
+  "reason": null,
+  "trace_id": "dc63b03617a04872a69d20cfa3cb5d19",
+  "trace": {
+   "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "with_agent",
+    "based_on": "today",
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": true,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": "gemini-2.5-flash-lite"
+   },
+   "trace_id": "dc63b03617a04872a69d20cfa3cb5d19",
+   "started_at": "2026-12-24T16:06:22.109465+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "agent",
+    "first_route": "agent",
+    "reason": "needs a calculation over several figures",
+    "confidence": 0.8,
+    "tickers": [
+     "NVDA"
+    ],
+    "ms": 38.1
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "NumberResult",
+     "result": {
+      "label": "percent_change: NVDA revenue FY2024 to NVDA revenue FY2025",
+      "value": "1.142034076359935655428252520",
+      "unit": "ratio",
+      "citations": [
+       "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]",
+       "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+      ],
+      "ticker": "NVDA",
+      "metric": null,
+      "period": null,
+      "period_end": null,
+      "computation": "(130497000000 - 60922000000) / 60922000000 = 1.142034076359935655428252520",
+      "caveat": null,
+      "result_id": "r3",
+      "inputs": [
+       "r1",
+       "r2"
+      ],
+      "also_called": [],
+      "about": [
+       {
+        "ticker": "NVDA",
+        "metric": "revenue",
+        "period": "FY2024",
+        "period_end": "2024-01-28",
+        "also_called": []
+       },
+       {
+        "ticker": "NVDA",
+        "metric": "revenue",
+        "period": "FY2025",
+        "period_end": "2025-01-26",
+        "also_called": []
+       }
+      ],
+      "totals": []
+     },
+     "query": {
+      "template": "calculate",
+      "parameters": {
+       "computation": "(130497000000 - 60922000000) / 60922000000 = 1.142034076359935655428252520",
+       "as_of": "2026-03-01"
+      }
+     }
+    },
+    {
+     "type": "NumberResult",
+     "result": {
+      "label": "NVDA revenue FY2024",
+      "value": "60922000000",
+      "unit": "USD",
+      "citations": [
+       "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]"
+      ],
+      "ticker": "NVDA",
+      "metric": "revenue",
+      "period": "FY2024",
+      "period_end": "2024-01-28",
+      "computation": null,
+      "caveat": null,
+      "result_id": "r1",
+      "inputs": [],
+      "also_called": [],
+      "about": [],
+      "totals": []
+     },
+     "query": {
+      "template": "lookup_metric",
+      "parameters": {
+       "company": "NVDA",
+       "metric": "revenue",
+       "period": "FY2024",
+       "as_of": "2026-03-01"
+      }
+     }
+    },
+    {
+     "type": "NumberResult",
+     "result": {
+      "label": "NVDA revenue FY2025",
+      "value": "130497000000",
+      "unit": "USD",
+      "citations": [
+       "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+      ],
+      "ticker": "NVDA",
+      "metric": "revenue",
+      "period": "FY2025",
+      "period_end": "2025-01-26",
+      "computation": null,
+      "caveat": null,
+      "result_id": "r2",
+      "inputs": [],
+      "also_called": [],
+      "about": [],
+      "totals": []
+     },
+     "query": {
+      "template": "lookup_metric",
+      "parameters": {
+       "company": "NVDA",
+       "metric": "revenue",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      }
+     }
+    }
+   ],
+   "llm_calls": [
+    {
+     "purpose": "agent_step",
+     "prompt_version": "agent_step.v6",
+     "model": "gemini-2.5-flash-lite",
+     "prompt_tokens": 873,
+     "completion_tokens": 29,
+     "ms": 978.7,
+     "finish_reason": "stop",
+     "reply": "[left out: unverified text of the language model; the trace file has it]",
+     "error": null,
+     "adjustments": []
+    },
+    {
+     "purpose": "agent_step",
+     "prompt_version": "agent_step.v6",
+     "model": "gemini-2.5-flash-lite",
+     "prompt_tokens": 940,
+     "completion_tokens": 25,
+     "ms": 813.2,
+     "finish_reason": "stop",
+     "reply": "[left out: unverified text of the language model; the trace file has it]",
+     "error": null,
+     "adjustments": []
+    },
+    {
+     "purpose": "agent_step",
+     "prompt_version": "agent_step.v6",
+     "model": "gemini-2.5-flash-lite",
+     "prompt_tokens": 1058,
+     "completion_tokens": 75,
+     "ms": 970.7,
+     "finish_reason": "stop",
+     "reply": "[left out: unverified text of the language model; the trace file has it]",
+     "error": null,
+     "adjustments": []
+    }
+   ],
+   "checks": [
+    {
+     "lane": "agent",
+     "attempt": 1,
+     "ok": true,
+     "numbers_checked": 4,
+     "numbers_excused": [
+      "2025",
+      "2025"
+     ],
+     "failures": []
+    }
+   ],
+   "agent_steps": [
+    {
+     "step": 1,
+     "action": "get_series",
+     "arguments": {
+      "company": "NVDA",
+      "metric": "revenue",
+      "last_n": 2
+     },
+     "result_ids": [
+      "r1",
+      "r2"
+     ],
+     "error": null,
+     "ms": 1297.2,
+     "results": [
+      {
+       "id": "r1",
+       "label": "NVDA revenue FY2024",
+       "value": "60922000000",
+       "unit": "USD",
+       "computation": null,
+       "caveat": null,
+       "citations": [
+        "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]"
+       ]
+      },
+      {
+       "id": "r2",
+       "label": "NVDA revenue FY2025",
+       "value": "130497000000",
+       "unit": "USD",
+       "computation": null,
+       "caveat": null,
+       "citations": [
+        "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+       ]
+      }
+     ],
+     "metrics_not_looked_up": [],
+     "prompt_version": "agent_step.v6",
+     "prompt_tokens": 873,
+     "completion_tokens": 29
+    },
+    {
+     "step": 2,
+     "action": "calculate",
+     "arguments": {
+      "operation": "percent_change",
+      "inputs": [
+       "r1",
+       "r2"
+      ]
+     },
+     "result_ids": [
+      "r3"
+     ],
+     "error": null,
+     "ms": 818.0,
+     "results": [
+      {
+       "id": "r3",
+       "label": "percent_change: NVDA revenue FY2024 to NVDA revenue FY2025",
+       "value": "1.142034076359935655428252520",
+       "unit": "ratio",
+       "computation": "(130497000000 - 60922000000) / 60922000000 = 1.142034076359935655428252520",
+       "caveat": null,
+       "citations": [
+        "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]",
+        "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+       ]
+      }
+     ],
+     "metrics_not_looked_up": [],
+     "prompt_version": "agent_step.v6",
+     "prompt_tokens": 940,
+     "completion_tokens": 25
+    },
+    {
+     "step": 3,
+     "action": "finish",
+     "arguments": "[left out: unverified text of the language model; the trace file has it]",
+     "result_ids": [
+      "r3"
+     ],
+     "error": null,
+     "ms": 976.1,
+     "results": [],
+     "metrics_not_looked_up": [],
+     "prompt_version": "agent_step.v6",
+     "prompt_tokens": 1058,
+     "completion_tokens": 75
+    }
+   ],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "agent",
+    "text": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [0001045810-25-000023 · FY2024 · as-of 2026-03-01] [0001045810-25-000023 · FY2025 · as-of 2026-03-01].\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]",
+     "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+    ],
+    "reason": null
+   },
+   "total_ms": 3248.9
+  }
+ },
+ "filings": {
+  "0001045810-25-000023": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-K",
+   "public_at": "2025-02-26T21:48:33Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:22.109465+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": "gemini-2.5-flash-lite",
+ "label": null,
+ "notes": []
+}

@@ -1,0 +1,387 @@
+# The words of the site's data that a person wrote. Everything else is read from the database, the
+# documents or a recorded run. Each statement about the system names its source; `make site-check`
+# fails if a source is gone. No scores here: they belong to results.json.
+
+configurations:
+  today:
+    plain_name: Today's default
+    purpose: The baseline. Search by meaning, and by words where a chunk must hold every word. Every optional stage is off.
+  meaning_only:
+    plain_name: Search by meaning only
+    purpose: Shows what search by words adds. This is plain RAG.
+  keyword_any_words:
+    plain_name: Any word may match
+    purpose: Search by words where some of the words are enough, and more of them rank higher.
+  keyword_learned_sparse:
+    plain_name: Learned word weights
+    purpose: Search by words where the embedder decides how much each word counts.
+  with_rerank:
+    plain_name: A second, careful reading
+    purpose: A slower model reads the question and each found chunk together and orders them again.
+  with_multi_query:
+    plain_name: Several wordings
+    purpose: An LLM words the question in several ways, and all of them are searched.
+  with_hyde:
+    plain_name: Search with an imagined answer
+    purpose: An LLM imagines an answer, and the search looks for text that resembles it.
+  with_decompose:
+    plain_name: One search per company
+    purpose: A question about several companies becomes one search for each.
+  small_chunks:
+    plain_name: Smaller chunks
+    purpose: The filings are cut into pieces of 400 tokens instead of about 800.
+  child_chunks:
+    plain_name: Very small chunks
+    purpose: Pieces of 200 tokens. The step between that lets parent_child change one thing only.
+  parent_child:
+    plain_name: Search small, read large
+    purpose: Finds very small pieces, and hands on the larger passage around each.
+  with_dedup:
+    plain_name: Repeats left out
+    purpose: Leaves out a chunk that repeats another one, if its numbers repeat too.
+  passages_only:
+    plain_name: No written answer
+    purpose: Shows the best passages with their sources and writes nothing. The mode without an LLM, chosen on purpose.
+  with_groundedness:
+    plain_name: Each claim checked by an LLM
+    purpose: After the check by code, an LLM compares every claim with the passages.
+  with_model_router:
+    plain_name: An LLM chooses the lane
+    purpose: An LLM instead of rules decides which way a question goes.
+  with_agent:
+    plain_name: Agent lane on
+    purpose: Questions with several steps go to an LLM that plans and calls tools.
+  with_graph:
+    plain_name: Graph lane on
+    purpose: Questions about suppliers and competitors are answered from stored links.
+
+# The choice and the reason come from HLD section 23. Null: the documents name nothing.
+decisions:
+  1:
+    title: No model touches the arithmetic
+    group: trust
+    asked_often: true
+    adr: null
+    turned_down: Letting an LLM read figures out of passages, as a general RAG system does.
+    turned_down_source: docs/hld.md#3-background-what-makes-financial-questions-hard
+    would_change: null
+    would_change_source: null
+  2:
+    title: Two dates on every row
+    group: trust
+    asked_often: false
+    adr: null
+    turned_down: A default date. A request without a date is refused.
+    turned_down_source: docs/lld/api_and_mcp.md
+    would_change: null
+    would_change_source: null
+  3:
+    title: One database for everything
+    group: data
+    asked_often: true
+    adr: null
+    turned_down: Separate vector databases and search engines (Qdrant, Milvus, Pinecone, OpenSearch).
+    turned_down_source: docs/hld.md#111-database-postgresql-with-pgvector
+    would_change: Filtered search too slow with many companies, vectors that no longer fit in memory, or keyword search that stays too weak.
+    would_change_source: docs/hld.md#111-database-postgresql-with-pgvector
+  4:
+    title: Two searches, joined by rank
+    group: search
+    asked_often: false
+    adr: ADR-0025
+    turned_down: null
+    turned_down_source: null
+    would_change: null
+    would_change_source: null
+  5:
+    title: Every stage can be switched
+    group: measurement
+    asked_often: false
+    adr: null
+    turned_down: Comparing two changes at once. Parent-child would differ from the baseline in two ways, so a step stands in between.
+    turned_down_source: docs/hld.md#89-configuration
+    would_change: null
+    would_change_source: null
+  6:
+    title: Rules pick the lane
+    group: models
+    asked_often: true
+    adr: ADR-0014
+    turned_down: An LLM as the router, which the first design used. It is built as an option.
+    turned_down_source: docs/adr/ADR-0014-rule-based-router.md
+    would_change: More varied questions, once the model router has been measured.
+    would_change_source: docs/hld.md#182-what-would-strain-first-and-what-would-change
+  7:
+    title: Code checks every draft
+    group: trust
+    asked_often: false
+    adr: ADR-0025
+    turned_down: Relying on instructions in the prompt.
+    turned_down_source: docs/hld.md#16-security-safety-and-time-correctness
+    would_change: null
+    would_change_source: null
+  8:
+    title: A small agent of our own
+    group: models
+    asked_often: false
+    adr: ADR-0025
+    turned_down: The tool calling built into a provider, and an agent framework.
+    turned_down_source: docs/hld.md#1112-agent-our-own-json-format
+    would_change: For the format only, not for the rule on arithmetic. A chosen model that breaks our JSON format too often.
+    would_change_source: docs/hld.md#1112-agent-our-own-json-format
+  9:
+    title: It works without an LLM
+    group: models
+    asked_often: true
+    adr: ADR-0025
+    turned_down: null
+    turned_down_source: null
+    would_change: null
+    would_change_source: null
+  10:
+    title: Models behind one gateway
+    group: models
+    asked_often: false
+    adr: ADR-0025
+    turned_down: Running every model only inside our own process. The laptop has too little memory for three models.
+    turned_down_source: docs/hld.md#118-models-behind-an-interface-here-or-over-http
+    would_change: null
+    would_change_source: null
+  11:
+    title: No framework
+    group: models
+    asked_often: true
+    adr: ADR-0025
+    turned_down: LangChain and LlamaIndex, which hide the steps this project exists to teach. For the agent, an agent framework.
+    turned_down_source: docs/hld.md#119-plain-python-instead-of-a-framework
+    would_change: A need for many outside connections that a framework already has.
+    would_change_source: docs/hld.md#119-plain-python-instead-of-a-framework
+  12:
+    title: Questions of our own, with quotes
+    group: measurement
+    asked_often: false
+    adr: ADR-0025
+    turned_down: Answer keys that name a chunk. Chunk IDs change whenever the text is cut differently.
+    turned_down_source: docs/hld.md#103-answer-keys-never-use-chunk-ids
+    would_change: null
+    would_change_source: null
+  13:
+    title: Traces in plain files
+    group: measurement
+    asked_often: false
+    adr: ADR-0025
+    turned_down: Langfuse and OpenTelemetry. Both add a system to run.
+    turned_down_source: docs/hld.md#1111-traces-lines-of-json-in-files
+    would_change: Several people who look at traces, or a service that runs all day.
+    would_change_source: docs/hld.md#1111-traces-lines-of-json-in-files
+  14:
+    title: A judge that is not the writer
+    group: measurement
+    asked_often: false
+    adr: ADR-0025
+    turned_down: The writer judging itself, a self-hosted second model, a paid model, and people only.
+    turned_down_source: docs/hld.md#115-judge-gemini
+    would_change: Poor agreement with the grades given by a person, or a daily limit that blocks the work.
+    would_change_source: docs/hld.md#115-judge-gemini
+
+future:
+  # [text, source]; `part` is the box of the HLD's architecture diagram (section 7) it plugs into
+  groups:
+    next: Next in line
+    others: When other people depend on it
+    data: Richer data
+    scale: Larger scale
+  cards:
+    - id: gpu-models
+      group: next
+      title: Models on a GPU server
+      part: MODEL GATEWAY
+      one_breath: ["The models move from the laptop to a machine with a graphics processor, and answer over the network.", docs/hld.md#118-models-behind-an-interface-here-or-over-http]
+      today: ["The embedder and the reranker run inside the process on a laptop with 8 GB of memory.", docs/hld.md#151-on-the-laptop]
+      next: ["Our own model server runs on a GPU machine. It is built, and has not run there yet.", docs/hld.md#1115-software-that-serves-the-models]
+      why_not_yet: ["The project's GPU server has not been connected yet.", docs/hld.md#54-environment]
+      brings_it_in: ["Starting the model server on the GPU machine and connecting to it.", docs/status.md#now-in-short]
+      room_left: ["Every model is reached through one gateway, in this process or over HTTP. A setting decides.", docs/hld.md#118-models-behind-an-interface-here-or-over-http]
+    - id: hosted-llm
+      group: next
+      title: A hosted LLM
+      part: MODEL GATEWAY
+      one_breath: ["Written answers and the agent, without a daily limit.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["Without an LLM, a text question gets the best passages with their sources. Gemini has written a few answers.", docs/status.md#what-is-built-and-what-shows-that-it-works]
+      next: ["An open model on the owner's own server writes the answers and runs the agent. Gemma is preferred.", docs/hld.md#114-working-llm-gemma-preferred-none-hosted]
+      why_not_yet: ["No model and no server has been chosen.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["The GPU server is connected.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The gateway already speaks the OpenAI-style format, which many model servers offer.", docs/hld.md#114-working-llm-gemma-preferred-none-hosted]
+    - id: missing-rows
+      group: next
+      title: The six missing rows
+      part: CONFIGURATION
+      one_breath: ["Six techniques are built and have no result yet. They get one.", docs/hld.md#125-results-so-far]
+      today: ["Eleven of the seventeen configurations have a result, and all scores are provisional.", docs/status.md#now-in-short]
+      next: ["All seventeen configurations have a row in the results table.", docs/plans/EV1_evaluation_experiments.md]
+      why_not_yet: ["One needs word weights for a whole chunk set. Five need an LLM with enough calls.", docs/status.md#not-measured]
+      brings_it_in: ["The model server on the GPU machine, and a hosted LLM.", docs/status.md#now-in-short]
+      room_left: ["The configurations exist, and one command runs any of them over a question set and writes its row.", docs/lld/testing_and_evaluation.md]
+    - id: larger-question-set
+      group: next
+      title: A larger, confirmed question set
+      part: null
+      one_breath: ["More questions, checked by a person, so that differences become visible that 26 questions cannot show.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["Search is scored on 26 questions, and the owner has not confirmed the answer keys.", docs/hld.md#121-question-sets]
+      next: ["A program writes more questions from the filings, and a person checks a sample of them.", docs/hld.md#121-question-sets]
+      why_not_yet: ["It needs the owner's time and many LLM calls.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["It comes before any change of the default configuration.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The generator is built. Answer keys are quotes, so they fit every way of cutting the text.", docs/hld.md#103-answer-keys-never-use-chunk-ids]
+    - id: cloud
+      group: next
+      title: Cloud deployment
+      part: WAYS IN
+      one_breath: ["The same parts on rented machines.", docs/hld.md#212-larger-additions]
+      today: ["Everything runs on one laptop. There is no cloud deployment.", docs/hld.md#152-cloud]
+      next: ["The system moves to the cloud step by step.", docs/status.md#the-steps]
+      why_not_yet: ["Where the models run, and at what cost, is open.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["The cloud step, with a decision record of its own.", docs/hld.md#212-larger-additions]
+      room_left: ["A small container that holds no model, one ordinary PostgreSQL database, and models behind addresses.", docs/hld.md#152-cloud]
+
+    - id: login
+      group: others
+      title: Login and permissions
+      part: WAYS IN
+      one_breath: ["The system knows who is asking, and who may ask what.", docs/hld.md#212-larger-additions]
+      today: ["The API has no login and listens on this machine only.", docs/hld.md#81-api]
+      next: ["Nobody can ask without being known.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["It runs on one laptop for one person.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["It must be there before anyone else can reach the system.", docs/hld.md#212-larger-additions]
+      room_left: ["The API is one thin layer in front of everything, and answering uses a login that can only read.", docs/hld.md#81-api]
+    - id: answer-cache
+      group: others
+      title: Answer cache
+      part: WAYS IN
+      one_breath: ["An answer that was given once is kept and given again.", docs/hld.md#212-larger-additions]
+      today: ["Every question is worked out from the start.", docs/hld.md#224-limits-of-operation]
+      next: ["Earlier answers are kept under question, as-of date, configuration and version of the data.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["Nothing is slow or repeated enough.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["Questions repeat, or waiting becomes a problem.", docs/hld.md#212-larger-additions]
+      room_left: ["The date, the configuration and the chunk set are recorded for each answer. A version of the data is not, and would be needed.", docs/hld.md#810-tracing]
+    - id: automatic-loading
+      group: others
+      title: New filings by themselves
+      part: PostgreSQL 16 + pgvector
+      one_breath: ["New filings are picked up without anybody asking for them.", docs/hld.md#212-larger-additions]
+      today: ["Filings are loaded by hand, in one process.", docs/hld.md#182-what-would-strain-first-and-what-would-change]
+      next: ["Queues and schedules start the loading steps.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["The collection is fixed to two fiscal years.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["The data must stay current.", docs/hld.md#212-larger-additions]
+      room_left: ["The loading steps can be stopped and continued: building a chunk set saves as it goes.", docs/hld.md#812-indexing-pipeline]
+    - id: live-monitoring
+      group: others
+      title: Live monitoring and trace export
+      part: TRACE WRITER
+      one_breath: ["Screens and alarms show how the running service is doing.", docs/hld.md#212-larger-additions]
+      today: ["Each question leaves one trace in a file.", docs/hld.md#810-tracing]
+      next: ["Traces go to a tool such as Langfuse or OpenTelemetry.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["One person reads the traces, and a file is enough.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["A service that runs all day, or several people who need the traces.", docs/hld.md#212-larger-additions]
+      room_left: ["The trace already holds times, tokens, checks and fallbacks.", docs/hld.md#810-tracing]
+    - id: streaming
+      group: others
+      title: Streaming answers
+      part: TEXT LANE
+      one_breath: ["The text appears while it is being written.", docs/hld.md#212-larger-additions]
+      today: ["The reply comes when it is complete.", docs/lld/api_and_mcp.md]
+      next: ["Text is shown piece by piece.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["It conflicts with checking an answer before it is shown.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["Waiting becomes a problem.", docs/hld.md#212-larger-additions]
+      room_left: ["None. This one costs a change of the design.", frontend/docs/showcase_site_plan.md#27-future-future]
+    - id: follow-up
+      group: others
+      title: Follow-up questions
+      part: WAYS IN
+      one_breath: ["After one answer, \"And for Costco?\" works as the next question.", docs/hld.md#212-larger-additions]
+      today: ["Each question stands alone.", docs/lld/api_and_mcp.md]
+      next: ["The system remembers the conversation.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["It adds state to every part.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["The system is used in conversation, or a user interface needs it.", docs/hld.md#212-larger-additions]
+      room_left: ["None in the API today.", frontend/docs/showcase_site_plan.md#27-future-future]
+
+    - id: segment-figures
+      group: data
+      title: Exact segment figures
+      part: NUMBERS LANE
+      one_breath: ["Figures of products and business units become as exact as company totals.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["Such questions are answered from the text of the filings.", docs/adr/ADR-0013-segment-sql-deferred.md]
+      next: ["The tags inside each filing are read, and each unit's figures become rows.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["It is a new, error-prone loading step, with checks by hand.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["Segment questions that need exact values, not passages.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The facts table has columns for a segment, and the lookup for it exists and declines.", docs/lld/numbers_engine.md]
+    - id: reported-then-and-now
+      group: data
+      title: "\"Reported then\" beside \"reported now\""
+      part: NUMBERS LANE
+      one_breath: ["One answer shows the figure first reported and the one restated later.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["The database holds both. An answer shows the one that was valid on the as-of date.", docs/hld.md#104-two-clocks-the-as-of-rule]
+      next: ["Both values stand side by side, each with its date.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["No answer shows them together, and no test question asks for it.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["A test question asks for it.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The old row already points to the row that replaced it.", docs/adr/ADR-0005-append-only-write-once-supersession.md]
+    - id: press-release-figures
+      group: data
+      title: Press-release figures
+      part: NUMBERS LANE
+      one_breath: ["Figures are known from the day of the announcement, before the full report.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["63 figures from three companies wait for a check by a person. None is loaded.", docs/hld.md#32-what-is-loaded]
+      next: ["Checked press-release figures of all ten companies, marked as preliminary.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["Gemini's free quota ran out.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["Questions about first-announced figures matter.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The steps that read out and load such figures exist.", docs/lld/ingestion.md]
+    - id: share-prices
+      group: data
+      title: Share prices
+      part: NUMBERS LANE
+      one_breath: ["Questions about a share price are answered from daily prices, corrected for splits.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["The tables are empty, and such questions are refused.", docs/hld.md#221-limits-of-the-content]
+      next: ["Daily prices are loaded.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["There is no key for Tiingo, a free price service.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["The key is there.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The tables and the loader exist.", docs/hld.md#211-gaps-in-what-is-built]
+    - id: tables-and-notes
+      group: data
+      title: Tables read as tables, and the notes to the statements
+      part: TEXT LANE
+      one_breath: ["Tables keep their rows and columns, and the notes to the statements can be searched.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["A table is stored as plain text. The notes are left out.", docs/hld.md#211-gaps-in-what-is-built]
+      next: ["Tables are cut along their rows, and the notes become chunks.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["The extraction is fragile, and no test question needs it.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["Such questions fail, or are added.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["Raw filings stay on disk, so every table can be built again without the SEC.", docs/hld.md#105-where-records-are-kept]
+
+    - id: larger-graph
+      group: scale
+      title: A larger graph
+      part: PostgreSQL 16 + pgvector
+      one_breath: ["More relationships between more companies, followed over several steps.", docs/hld.md#212-larger-additions]
+      today: ["129 links between 106 companies, from 7 filings. The lane is off by default.", docs/hld.md#87-graphrag-example]
+      next: ["More relationships, more companies, merged names, perhaps a graph database.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["The small example comes first.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["It proves useful on more questions.", docs/hld.md#212-larger-additions]
+      room_left: ["The graph is two ordinary tables, and each link carries its quote, its filing and its date.", docs/lld/data_model.md]
+    - id: training-the-embedder
+      group: scale
+      title: Training the embedder
+      part: MODEL GATEWAY
+      one_breath: ["The model that turns text into vectors is adjusted to filings.", docs/hld.md#212-larger-additions]
+      today: ["bge-m3 is used as it was published.", docs/hld.md#112-embedder-bge-m3]
+      next: ["A trained version is built beside the old one, and the index is switched safely.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["It is a specialised task of its own.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["Search stops improving by other means.", docs/hld.md#212-larger-additions]
+      room_left: ["The same chunk set can exist for two embedders side by side.", docs/hld.md#102-chunk-sets]
+    - id: split-index
+      group: scale
+      title: An index split by company
+      part: PostgreSQL 16 + pgvector
+      one_breath: ["A search for one company never walks through the others.", docs/hld.md#182-what-would-strain-first-and-what-would-change]
+      today: ["Each chunk set has one vector index for all companies.", docs/hld.md#102-chunk-sets]
+      next: ["The index is split by company, with smaller vectors and tuned filters.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["About 7,000 chunks do not need it.", docs/hld.md#212-larger-additions]
+      brings_it_in: ["Hundreds of companies.", docs/hld.md#212-larger-additions]
+      room_left: ["Each chunk already names its company, and every search already filters by it.", docs/lld/retrieval.md]

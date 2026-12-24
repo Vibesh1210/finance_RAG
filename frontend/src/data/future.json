@@ -1,0 +1,701 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:27+00:00",
+ "code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "backend/src/us_rag/site_export/texts.yaml",
+   "sha256": "c54f65dc5f0f9f1e397c7d8270b73b3c234f0e6ae71ba5e8e19f6c9ce399251f"
+  },
+  {
+   "path": "docs/hld.md#18-scalability",
+   "sha256": "183eb1c66c9b5e9dae8bda10555bc7368300b36f9ff3352b387b77872a497383"
+  },
+  {
+   "path": "docs/hld.md#21-future-scope",
+   "sha256": "849d072f5c4db9eddbe42667700bd09995ca8f8ef93b14e75135149d29e8337b"
+  },
+  {
+   "path": "docs/hld.md#7-architecture-overview",
+   "sha256": "b4bbb605c0fa16b96063e0aa5f4dac3c5744112b5c907634511f559dfc7791f5"
+  }
+ ],
+ "groups": [
+  {
+   "id": "next",
+   "title": "Next in line"
+  },
+  {
+   "id": "others",
+   "title": "When other people depend on it"
+  },
+  {
+   "id": "data",
+   "title": "Richer data"
+  },
+  {
+   "id": "scale",
+   "title": "Larger scale"
+  }
+ ],
+ "cards": [
+  {
+   "id": "gpu-models",
+   "group": "next",
+   "title": "Models on a GPU server",
+   "part": "MODEL GATEWAY",
+   "one_breath": {
+    "text": "The models move from the laptop to a machine with a graphics processor, and answer over the network.",
+    "source": "docs/hld.md#118-models-behind-an-interface-here-or-over-http"
+   },
+   "today": {
+    "text": "The embedder and the reranker run inside the process on a laptop with 8 GB of memory.",
+    "source": "docs/hld.md#151-on-the-laptop"
+   },
+   "next": {
+    "text": "Our own model server runs on a GPU machine. It is built, and has not run there yet.",
+    "source": "docs/hld.md#1115-software-that-serves-the-models"
+   },
+   "why_not_yet": {
+    "text": "The project's GPU server has not been connected yet.",
+    "source": "docs/hld.md#54-environment"
+   },
+   "brings_it_in": {
+    "text": "Starting the model server on the GPU machine and connecting to it.",
+    "source": "docs/status.md#now-in-short"
+   },
+   "room_left": {
+    "text": "Every model is reached through one gateway, in this process or over HTTP. A setting decides.",
+    "source": "docs/hld.md#118-models-behind-an-interface-here-or-over-http"
+   }
+  },
+  {
+   "id": "hosted-llm",
+   "group": "next",
+   "title": "A hosted LLM",
+   "part": "MODEL GATEWAY",
+   "one_breath": {
+    "text": "Written answers and the agent, without a daily limit.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "Without an LLM, a text question gets the best passages with their sources. Gemini has written a few answers.",
+    "source": "docs/status.md#what-is-built-and-what-shows-that-it-works"
+   },
+   "next": {
+    "text": "An open model on the owner's own server writes the answers and runs the agent. Gemma is preferred.",
+    "source": "docs/hld.md#114-working-llm-gemma-preferred-none-hosted"
+   },
+   "why_not_yet": {
+    "text": "No model and no server has been chosen.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "The GPU server is connected.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "The gateway already speaks the OpenAI-style format, which many model servers offer.",
+    "source": "docs/hld.md#114-working-llm-gemma-preferred-none-hosted"
+   }
+  },
+  {
+   "id": "missing-rows",
+   "group": "next",
+   "title": "The six missing rows",
+   "part": "CONFIGURATION",
+   "one_breath": {
+    "text": "Six techniques are built and have no result yet. They get one.",
+    "source": "docs/hld.md#125-results-so-far"
+   },
+   "today": {
+    "text": "Eleven of the seventeen configurations have a result, and all scores are provisional.",
+    "source": "docs/status.md#now-in-short"
+   },
+   "next": {
+    "text": "All seventeen configurations have a row in the results table.",
+    "source": "docs/plans/EV1_evaluation_experiments.md"
+   },
+   "why_not_yet": {
+    "text": "One needs word weights for a whole chunk set. Five need an LLM with enough calls.",
+    "source": "docs/status.md#not-measured"
+   },
+   "brings_it_in": {
+    "text": "The model server on the GPU machine, and a hosted LLM.",
+    "source": "docs/status.md#now-in-short"
+   },
+   "room_left": {
+    "text": "The configurations exist, and one command runs any of them over a question set and writes its row.",
+    "source": "docs/lld/testing_and_evaluation.md"
+   }
+  },
+  {
+   "id": "larger-question-set",
+   "group": "next",
+   "title": "A larger, confirmed question set",
+   "part": null,
+   "one_breath": {
+    "text": "More questions, checked by a person, so that differences become visible that 26 questions cannot show.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "Search is scored on 26 questions, and the owner has not confirmed the answer keys.",
+    "source": "docs/hld.md#121-question-sets"
+   },
+   "next": {
+    "text": "A program writes more questions from the filings, and a person checks a sample of them.",
+    "source": "docs/hld.md#121-question-sets"
+   },
+   "why_not_yet": {
+    "text": "It needs the owner's time and many LLM calls.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "It comes before any change of the default configuration.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "The generator is built. Answer keys are quotes, so they fit every way of cutting the text.",
+    "source": "docs/hld.md#103-answer-keys-never-use-chunk-ids"
+   }
+  },
+  {
+   "id": "cloud",
+   "group": "next",
+   "title": "Cloud deployment",
+   "part": "WAYS IN",
+   "one_breath": {
+    "text": "The same parts on rented machines.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "Everything runs on one laptop. There is no cloud deployment.",
+    "source": "docs/hld.md#152-cloud"
+   },
+   "next": {
+    "text": "The system moves to the cloud step by step.",
+    "source": "docs/status.md#the-steps"
+   },
+   "why_not_yet": {
+    "text": "Where the models run, and at what cost, is open.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "The cloud step, with a decision record of its own.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "A small container that holds no model, one ordinary PostgreSQL database, and models behind addresses.",
+    "source": "docs/hld.md#152-cloud"
+   }
+  },
+  {
+   "id": "login",
+   "group": "others",
+   "title": "Login and permissions",
+   "part": "WAYS IN",
+   "one_breath": {
+    "text": "The system knows who is asking, and who may ask what.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "The API has no login and listens on this machine only.",
+    "source": "docs/hld.md#81-api"
+   },
+   "next": {
+    "text": "Nobody can ask without being known.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "It runs on one laptop for one person.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "It must be there before anyone else can reach the system.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "The API is one thin layer in front of everything, and answering uses a login that can only read.",
+    "source": "docs/hld.md#81-api"
+   }
+  },
+  {
+   "id": "answer-cache",
+   "group": "others",
+   "title": "Answer cache",
+   "part": "WAYS IN",
+   "one_breath": {
+    "text": "An answer that was given once is kept and given again.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "Every question is worked out from the start.",
+    "source": "docs/hld.md#224-limits-of-operation"
+   },
+   "next": {
+    "text": "Earlier answers are kept under question, as-of date, configuration and version of the data.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "Nothing is slow or repeated enough.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "Questions repeat, or waiting becomes a problem.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "The date, the configuration and the chunk set are recorded for each answer. A version of the data is not, and would be needed.",
+    "source": "docs/hld.md#810-tracing"
+   }
+  },
+  {
+   "id": "automatic-loading",
+   "group": "others",
+   "title": "New filings by themselves",
+   "part": "PostgreSQL 16 + pgvector",
+   "one_breath": {
+    "text": "New filings are picked up without anybody asking for them.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "Filings are loaded by hand, in one process.",
+    "source": "docs/hld.md#182-what-would-strain-first-and-what-would-change"
+   },
+   "next": {
+    "text": "Queues and schedules start the loading steps.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "The collection is fixed to two fiscal years.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "The data must stay current.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "The loading steps can be stopped and continued: building a chunk set saves as it goes.",
+    "source": "docs/hld.md#812-indexing-pipeline"
+   }
+  },
+  {
+   "id": "live-monitoring",
+   "group": "others",
+   "title": "Live monitoring and trace export",
+   "part": "TRACE WRITER",
+   "one_breath": {
+    "text": "Screens and alarms show how the running service is doing.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "Each question leaves one trace in a file.",
+    "source": "docs/hld.md#810-tracing"
+   },
+   "next": {
+    "text": "Traces go to a tool such as Langfuse or OpenTelemetry.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "One person reads the traces, and a file is enough.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "A service that runs all day, or several people who need the traces.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "The trace already holds times, tokens, checks and fallbacks.",
+    "source": "docs/hld.md#810-tracing"
+   }
+  },
+  {
+   "id": "streaming",
+   "group": "others",
+   "title": "Streaming answers",
+   "part": "TEXT LANE",
+   "one_breath": {
+    "text": "The text appears while it is being written.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "The reply comes when it is complete.",
+    "source": "docs/lld/api_and_mcp.md"
+   },
+   "next": {
+    "text": "Text is shown piece by piece.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "It conflicts with checking an answer before it is shown.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "Waiting becomes a problem.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "None. This one costs a change of the design.",
+    "source": "frontend/docs/showcase_site_plan.md#27-future-future"
+   }
+  },
+  {
+   "id": "follow-up",
+   "group": "others",
+   "title": "Follow-up questions",
+   "part": "WAYS IN",
+   "one_breath": {
+    "text": "After one answer, \"And for Costco?\" works as the next question.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "Each question stands alone.",
+    "source": "docs/lld/api_and_mcp.md"
+   },
+   "next": {
+    "text": "The system remembers the conversation.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "It adds state to every part.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "The system is used in conversation, or a user interface needs it.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "None in the API today.",
+    "source": "frontend/docs/showcase_site_plan.md#27-future-future"
+   }
+  },
+  {
+   "id": "segment-figures",
+   "group": "data",
+   "title": "Exact segment figures",
+   "part": "NUMBERS LANE",
+   "one_breath": {
+    "text": "Figures of products and business units become as exact as company totals.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "Such questions are answered from the text of the filings.",
+    "source": "docs/adr/ADR-0013-segment-sql-deferred.md"
+   },
+   "next": {
+    "text": "The tags inside each filing are read, and each unit's figures become rows.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "why_not_yet": {
+    "text": "It is a new, error-prone loading step, with checks by hand.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "Segment questions that need exact values, not passages.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "The facts table has columns for a segment, and the lookup for it exists and declines.",
+    "source": "docs/lld/numbers_engine.md"
+   }
+  },
+  {
+   "id": "reported-then-and-now",
+   "group": "data",
+   "title": "\"Reported then\" beside \"reported now\"",
+   "part": "NUMBERS LANE",
+   "one_breath": {
+    "text": "One answer shows the figure first reported and the one restated later.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "The database holds both. An answer shows the one that was valid on the as-of date.",
+    "source": "docs/hld.md#104-two-clocks-the-as-of-rule"
+   },
+   "next": {
+    "text": "Both values stand side by side, each with its date.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "why_not_yet": {
+    "text": "No answer shows them together, and no test question asks for it.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "A test question asks for it.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "The old row already points to the row that replaced it.",
+    "source": "docs/adr/ADR-0005-append-only-write-once-supersession.md"
+   }
+  },
+  {
+   "id": "press-release-figures",
+   "group": "data",
+   "title": "Press-release figures",
+   "part": "NUMBERS LANE",
+   "one_breath": {
+    "text": "Figures are known from the day of the announcement, before the full report.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "63 figures from three companies wait for a check by a person. None is loaded.",
+    "source": "docs/hld.md#32-what-is-loaded"
+   },
+   "next": {
+    "text": "Checked press-release figures of all ten companies, marked as preliminary.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "why_not_yet": {
+    "text": "Gemini's free quota ran out.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "Questions about first-announced figures matter.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "The steps that read out and load such figures exist.",
+    "source": "docs/lld/ingestion.md"
+   }
+  },
+  {
+   "id": "share-prices",
+   "group": "data",
+   "title": "Share prices",
+   "part": "NUMBERS LANE",
+   "one_breath": {
+    "text": "Questions about a share price are answered from daily prices, corrected for splits.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "The tables are empty, and such questions are refused.",
+    "source": "docs/hld.md#221-limits-of-the-content"
+   },
+   "next": {
+    "text": "Daily prices are loaded.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "why_not_yet": {
+    "text": "There is no key for Tiingo, a free price service.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "The key is there.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "The tables and the loader exist.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   }
+  },
+  {
+   "id": "tables-and-notes",
+   "group": "data",
+   "title": "Tables read as tables, and the notes to the statements",
+   "part": "TEXT LANE",
+   "one_breath": {
+    "text": "Tables keep their rows and columns, and the notes to the statements can be searched.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "today": {
+    "text": "A table is stored as plain text. The notes are left out.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "next": {
+    "text": "Tables are cut along their rows, and the notes become chunks.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "why_not_yet": {
+    "text": "The extraction is fragile, and no test question needs it.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "brings_it_in": {
+    "text": "Such questions fail, or are added.",
+    "source": "docs/hld.md#211-gaps-in-what-is-built"
+   },
+   "room_left": {
+    "text": "Raw filings stay on disk, so every table can be built again without the SEC.",
+    "source": "docs/hld.md#105-where-records-are-kept"
+   }
+  },
+  {
+   "id": "larger-graph",
+   "group": "scale",
+   "title": "A larger graph",
+   "part": "PostgreSQL 16 + pgvector",
+   "one_breath": {
+    "text": "More relationships between more companies, followed over several steps.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "129 links between 106 companies, from 7 filings. The lane is off by default.",
+    "source": "docs/hld.md#87-graphrag-example"
+   },
+   "next": {
+    "text": "More relationships, more companies, merged names, perhaps a graph database.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "The small example comes first.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "It proves useful on more questions.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "The graph is two ordinary tables, and each link carries its quote, its filing and its date.",
+    "source": "docs/lld/data_model.md"
+   }
+  },
+  {
+   "id": "training-the-embedder",
+   "group": "scale",
+   "title": "Training the embedder",
+   "part": "MODEL GATEWAY",
+   "one_breath": {
+    "text": "The model that turns text into vectors is adjusted to filings.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "today": {
+    "text": "bge-m3 is used as it was published.",
+    "source": "docs/hld.md#112-embedder-bge-m3"
+   },
+   "next": {
+    "text": "A trained version is built beside the old one, and the index is switched safely.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "It is a specialised task of its own.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "Search stops improving by other means.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "The same chunk set can exist for two embedders side by side.",
+    "source": "docs/hld.md#102-chunk-sets"
+   }
+  },
+  {
+   "id": "split-index",
+   "group": "scale",
+   "title": "An index split by company",
+   "part": "PostgreSQL 16 + pgvector",
+   "one_breath": {
+    "text": "A search for one company never walks through the others.",
+    "source": "docs/hld.md#182-what-would-strain-first-and-what-would-change"
+   },
+   "today": {
+    "text": "Each chunk set has one vector index for all companies.",
+    "source": "docs/hld.md#102-chunk-sets"
+   },
+   "next": {
+    "text": "The index is split by company, with smaller vectors and tuned filters.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "why_not_yet": {
+    "text": "About 7,000 chunks do not need it.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "brings_it_in": {
+    "text": "Hundreds of companies.",
+    "source": "docs/hld.md#212-larger-additions"
+   },
+   "room_left": {
+    "text": "Each chunk already names its company, and every search already filters by it.",
+    "source": "docs/lld/retrieval.md"
+   }
+  }
+ ],
+ "scale": {
+  "label": "Estimate, not built",
+  "today": "Today",
+  "later": "500 companies over 10 years (estimate)",
+  "sizes": [
+   {
+    "what": "Annual and quarterly reports",
+    "today": "80",
+    "later": "About 20,000"
+   },
+   {
+    "what": "Chunks",
+    "today": "7,037",
+    "later": "About 1.8 million"
+   },
+   {
+    "what": "Vectors",
+    "today": "About 29 MB",
+    "later": "About 7 GB"
+   }
+  ],
+  "strains": [
+   {
+    "order": 1,
+    "strain": "Models on a laptop's processor",
+    "change": "Model servers with graphics processors. The interface for this is built"
+   },
+   {
+    "order": 2,
+    "strain": "The LLM under many users",
+    "change": "More LLM servers side by side"
+   },
+   {
+    "order": 3,
+    "strain": "Vector search with a filter over many companies",
+    "change": "Split the index by company, so that a search never walks through others"
+   },
+   {
+    "order": 4,
+    "strain": "Rules for routing as questions become more varied",
+    "change": "The model router, once it is measured"
+   },
+   {
+    "order": 5,
+    "strain": "Loading by hand, in one process",
+    "change": "A queue and several workers, started by new filings"
+   }
+  ],
+  "source": "docs/hld.md#18-scalability"
+ },
+ "left_out": [
+  {
+   "topic": "Transcripts of earnings calls",
+   "why": "No official source; sellers restrict their use",
+   "brings_it_in": "At least five test questions need them",
+   "source": "docs/hld.md#213-data-left-out-by-choice"
+  },
+  {
+   "topic": "Prices in real time or within the day",
+   "why": "Licensed and expensive",
+   "brings_it_in": null,
+   "source": "docs/hld.md#213-data-left-out-by-choice"
+  },
+  {
+   "topic": "CUSIP and ISIN numbers (identifiers of securities)",
+   "why": "Licensed",
+   "brings_it_in": null,
+   "source": "docs/hld.md#213-data-left-out-by-choice"
+  },
+  {
+   "topic": "Figures by country or region",
+   "why": "Not loaded",
+   "brings_it_in": "Segment questions need them",
+   "source": "docs/hld.md#213-data-left-out-by-choice"
+  },
+  {
+   "topic": "Proxy statements (form DEF 14A)",
+   "why": "Not in the first version",
+   "brings_it_in": "Questions about pay or governance appear",
+   "source": "docs/hld.md#213-data-left-out-by-choice"
+  },
+  {
+   "topic": "More than the ten companies",
+   "why": "A fixed list, chosen to be difficult",
+   "brings_it_in": "A deliberate decision to grow",
+   "source": "docs/hld.md#213-data-left-out-by-choice"
+  }
+ ]
+}

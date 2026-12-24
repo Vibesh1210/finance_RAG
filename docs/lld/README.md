@@ -42,6 +42,7 @@ If a page and the code disagree, the code is right, and the page has a mistake t
  used by all      MODEL GATEWAY: embedder, reranker, LLM
                   CONFIGURATIONS AND TRACING: which version runs, and a record of it
  beside it        TESTING AND EVALUATION: proves the promises, and scores the answers
+                  SITE EXPORT: writes real data for the showcase website
 ```
 
 ## 3. Reading order
@@ -59,6 +60,7 @@ If a page and the code disagree, the code is right, and the page has a mistake t
 | [API and MCP](api_and_mcp.md) | How do other programs use the system? |
 | [Configurations and tracing](configurations_and_tracing.md) | How is a technique switched on, and how is an answer explained later? |
 | [Testing and evaluation](testing_and_evaluation.md) | How do we know that it works, and how are two versions compared? |
+| [Site export](site_export.md) | How does real data get into the showcase website? |
 
 In a hurry? Read Data model, Numbers engine, Retrieval and Answering. They hold the ideas that are special to finance: exact numbers without a
 model, no look into the future, and a check of everything a model writes.

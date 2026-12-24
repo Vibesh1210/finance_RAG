@@ -1,0 +1,496 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:27+00:00",
+ "code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "docs/hld.md#24-glossary",
+   "sha256": "85a5706ebd89ffc7cb62df9cfb8e15b48d45db3f6dc0d5fdf1286fe43452b56e"
+  }
+ ],
+ "terms": [
+  {
+   "id": "10-k-10-q-8-k",
+   "term": "10-K, 10-Q, 8-K",
+   "group": "Finance and data",
+   "meaning": "Annual report, quarterly report, announcement of an event",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "accession-number",
+   "term": "Accession number",
+   "group": "Finance and data",
+   "meaning": "The SEC's ID of one filing, such as 0000320193-25-000079",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "append-only",
+   "term": "Append-only",
+   "group": "Finance and data",
+   "meaning": "Rows are added and never changed; a correction is a new row",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "as-of-date",
+   "term": "As-of date",
+   "group": "Finance and data",
+   "meaning": "The date whose knowledge is used; nothing published later may appear",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "bitemporal",
+   "term": "Bitemporal",
+   "group": "Finance and data",
+   "meaning": "Storing two times: the period described, and the moment of becoming known",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "cik",
+   "term": "CIK",
+   "group": "Finance and data",
+   "meaning": "The SEC's permanent number of a company. A ticker, such as AAPL, can change",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "edgar-sec",
+   "term": "EDGAR, SEC",
+   "group": "Finance and data",
+   "meaning": "The public archive of filings; the US stock-market regulator that runs it",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "exhibit-991",
+   "term": "Exhibit 99.1",
+   "group": "Finance and data",
+   "meaning": "The press release attached to an 8-K",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "fact",
+   "term": "Fact",
+   "group": "Finance and data",
+   "meaning": "One tagged figure from a filing",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "fiscal-year",
+   "term": "Fiscal year",
+   "group": "Finance and data",
+   "meaning": "A company's own accounting year, which may end in any month",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "look-ahead",
+   "term": "Look-ahead",
+   "group": "Finance and data",
+   "meaning": "The mistake of using information from after the as-of date",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "mda",
+   "term": "MD&A",
+   "group": "Finance and data",
+   "meaning": "Management's discussion and analysis: where a company explains its results",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "preliminary-figure",
+   "term": "Preliminary figure",
+   "group": "Finance and data",
+   "meaning": "A figure from a press release, before the formal report",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "restatement",
+   "term": "Restatement",
+   "group": "Finance and data",
+   "meaning": "An official revision of an earlier figure",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "segment",
+   "term": "Segment",
+   "group": "Finance and data",
+   "meaning": "A part of a company that is reported separately, such as a product group",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "supersession",
+   "term": "Supersession",
+   "group": "Finance and data",
+   "meaning": "The link from an old row to the new row that replaces it",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "year-to-date",
+   "term": "Year to date",
+   "group": "Finance and data",
+   "meaning": "From the start of the fiscal year until a given day",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "xbrl",
+   "term": "XBRL",
+   "group": "Finance and data",
+   "meaning": "The format in which figures are tagged for computers",
+   "source": "docs/hld.md#finance-and-data"
+  },
+  {
+   "id": "bm25",
+   "term": "BM25",
+   "group": "Search",
+   "meaning": "The standard formula for ranking by words",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "chunk-chunk-set",
+   "term": "Chunk, chunk set",
+   "group": "Search",
+   "meaning": "A piece of text used for search; all filings cut in one way",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "cosine-distance",
+   "term": "Cosine distance",
+   "group": "Search",
+   "meaning": "How far apart the directions of two vectors are",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "cross-encoder-reranker",
+   "term": "Cross-encoder, reranker",
+   "group": "Search",
+   "meaning": "A model that reads question and passage together and scores them",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "embedder-embedding-vector",
+   "term": "Embedder, embedding, vector",
+   "group": "Search",
+   "meaning": "The model that turns text into numbers; the numbers it produces",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "graphrag",
+   "term": "GraphRAG",
+   "group": "Search",
+   "meaning": "Answering from a map of things and their relationships",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "hnsw",
+   "term": "HNSW",
+   "group": "Search",
+   "meaning": "An index that finds similar vectors without comparing with all",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "hybrid-search",
+   "term": "Hybrid search",
+   "group": "Search",
+   "meaning": "Search by meaning and by words together",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "hyde",
+   "term": "HyDE",
+   "group": "Search",
+   "meaning": "Searching with an imagined answer",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "overlap",
+   "term": "Overlap",
+   "group": "Search",
+   "meaning": "Text repeated at the start of the next chunk, so that a sentence on the border is not cut apart",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "parent-child-retrieval",
+   "term": "Parent-child retrieval",
+   "group": "Search",
+   "meaning": "Searching small pieces and reading the larger passage around them",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "pgvector",
+   "term": "pgvector",
+   "group": "Search",
+   "meaning": "The PostgreSQL extension for vectors",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "rag",
+   "term": "RAG",
+   "group": "Search",
+   "meaning": "Retrieval-augmented generation: find the source, then answer from it",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "rrf",
+   "term": "RRF",
+   "group": "Search",
+   "meaning": "Reciprocal rank fusion: combining lists by position",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "sparse-vector",
+   "term": "Sparse vector",
+   "group": "Search",
+   "meaning": "Weights for the words of a text; zero for all others",
+   "source": "docs/hld.md#search"
+  },
+  {
+   "id": "agent",
+   "term": "Agent",
+   "group": "Models and agents",
+   "meaning": "An LLM that chooses the next step itself, using tools",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "gateway",
+   "term": "Gateway",
+   "group": "Models and agents",
+   "meaning": "The one place in the code that talks to models",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "grounded",
+   "term": "Grounded",
+   "group": "Models and agents",
+   "meaning": "Supported by the supplied sources",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "llm",
+   "term": "LLM",
+   "group": "Models and agents",
+   "meaning": "Large language model",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "mcp",
+   "term": "MCP",
+   "group": "Models and agents",
+   "meaning": "Model Context Protocol: a standard for offering tools to LLM applications",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "prompt",
+   "term": "Prompt",
+   "group": "Models and agents",
+   "meaning": "The text sent to an LLM: instructions, question and sources",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "prompt-injection",
+   "term": "Prompt injection",
+   "group": "Models and agents",
+   "meaning": "Text that tries to give a model unwanted orders",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "stand-in",
+   "term": "Stand-in",
+   "group": "Models and agents",
+   "meaning": "A fake model with predictable replies, for tests",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "token",
+   "term": "Token",
+   "group": "Models and agents",
+   "meaning": "The unit a model reads, roughly three quarters of an English word",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "baseline",
+   "term": "Baseline",
+   "group": "Evaluation",
+   "meaning": "The plain version that others are compared with",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "calibration",
+   "term": "Calibration",
+   "group": "Evaluation",
+   "meaning": "Testing the judge against grades given by a person",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "faithfulness",
+   "term": "Faithfulness",
+   "group": "Evaluation",
+   "meaning": "The share of claims that the sources support",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "frozen",
+   "term": "Frozen",
+   "group": "Evaluation",
+   "meaning": "Confirmed and not changed any more, said of a question set or a baseline",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "golden-set",
+   "term": "Golden set",
+   "group": "Evaluation",
+   "meaning": "Questions with known answers",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "judge-llm-as-judge",
+   "term": "Judge, LLM-as-judge",
+   "group": "Evaluation",
+   "meaning": "An LLM that grades the answers of another one",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "mrr-ndcg-recall10",
+   "term": "MRR, nDCG, Recall@10",
+   "group": "Evaluation",
+   "meaning": "Scores for search, explained in 12.3",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "p50-p95",
+   "term": "p50, p95",
+   "group": "Evaluation",
+   "meaning": "The middle value; the value that 95% of cases stay under",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "provisional",
+   "term": "Provisional",
+   "group": "Evaluation",
+   "meaning": "Measured with an answer key that no person has confirmed",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "sign-test",
+   "term": "Sign test",
+   "group": "Evaluation",
+   "meaning": "How likely a won-lost split is by luck",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "abstain-refuse-clarify",
+   "term": "Abstain, refuse, clarify",
+   "group": "Project",
+   "meaning": "No support in the sources; out of scope; a detail is missing",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "adr",
+   "term": "ADR",
+   "group": "Project",
+   "meaning": "A short record of one decision",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "ci",
+   "term": "CI",
+   "group": "Project",
+   "meaning": "Checks that run automatically for each pushed change",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "configuration",
+   "term": "Configuration",
+   "group": "Project",
+   "meaning": "A named choice of one version for each stage",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "ev1-ui1",
+   "term": "EV1, UI1",
+   "group": "Project",
+   "meaning": "Two planned steps: the evaluation experiments, and the showcase website",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "fallback",
+   "term": "Fallback",
+   "group": "Project",
+   "meaning": "A smaller answer, planned for a failure",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "gate",
+   "term": "Gate",
+   "group": "Project",
+   "meaning": "A script that proves that a step still works",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "human",
+   "term": "[human]",
+   "group": "Project",
+   "meaning": "A task that only the owner may do",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "hld-lld",
+   "term": "HLD, LLD",
+   "group": "Project",
+   "meaning": "High-level design (this document); low-level design (one per part)",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "l1-to-l5",
+   "term": "L1 to L5",
+   "group": "Project",
+   "meaning": "Learning steps of an older plan; most of them were built inside R1",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "lane",
+   "term": "Lane",
+   "group": "Project",
+   "meaning": "One complete path from question to answer",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "m0-r1",
+   "term": "M0, R1",
+   "group": "Project",
+   "meaning": "The first working version; the step that rebuilt the answering side",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "migration",
+   "term": "Migration",
+   "group": "Project",
+   "meaning": "A script that changes the shape of the database, applied once",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "runbook",
+   "term": "Runbook",
+   "group": "Project",
+   "meaning": "Instructions for running and repairing the system",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "ssh-tunnel",
+   "term": "SSH tunnel",
+   "group": "Project",
+   "meaning": "An encrypted connection that makes a distant port look local",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "strict-mode",
+   "term": "Strict mode",
+   "group": "Project",
+   "meaning": "Evaluation mode in which every fallback is an error",
+   "source": "docs/hld.md#project"
+  },
+  {
+   "id": "trace",
+   "term": "Trace",
+   "group": "Project",
+   "meaning": "The record of everything that happened for one question",
+   "source": "docs/hld.md#project"
+  }
+ ]
+}

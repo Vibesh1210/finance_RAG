@@ -1,0 +1,963 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:07:01+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/runs/20261223T204340Z_with_rerank_golden_text/traces.jsonl",
+   "sha256": "cca5dc02358ae513956790a8e434f30d2d6ea6d9a3ca8300e698b02d77f341f8"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_keyword_any_words_golden_text/traces.jsonl",
+   "sha256": "bfe84b5637c2bd3e69d80e1e78d4dc5b93e125a724555bd17cbc01cf2e8a8029"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_today_golden_text/traces.jsonl",
+   "sha256": "17807a14fbf980916c858e7d8b95b620c91b50775681fb5ff209888c45334731"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T223202Z_with_agent_multi_step/traces.jsonl",
+   "sha256": "b3d3a157d676be53c6f8db703ee0564eea83b8e920d3048c7a2a698a4710e058"
+  },
+  {
+   "path": "golden/factual_v0.yaml",
+   "sha256": "3891dc2a367864b51fa0651d84780367dc980573ad0cf17e83a4c0cd9896976e"
+  },
+  {
+   "path": "golden/quotes_v0.yaml",
+   "sha256": "9b66b7058905fdfccc3eab21387b0940e080df2f714a0b055b39f5e436b71923"
+  },
+  {
+   "path": "traces/site_export/aapl-risks-written.jsonl",
+   "sha256": "02f5048173d566108391a2fd0ab83fa84a162ba5e33fb6490902cd5da3c8daf2"
+  },
+  {
+   "path": "traces/site_export/question_vector.json",
+   "sha256": "ec78e76a22d82b7ef32a604f2951ed1bc1ad5e2ff471a6cec67b277cb87c0a3c"
+  }
+ ],
+ "id": "text",
+ "question": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+ "as_of": "2026-03-01",
+ "run_id": "20261223T222647Z_keyword_any_words_golden_text",
+ "trace_id": "057fed009cd34964929c80329438976a",
+ "recorded_at": "2026-12-23T22:27:33.694577+00:00",
+ "code_version": "99c7335",
+ "label": "Three runs of the same question. The fused list and the passages come from the run with any_words, the reranked order from a run that started from the list by meaning.",
+ "items": {
+  "chunks": [
+   {
+    "chunk_id": 151,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "Many of the Company’s operations and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control. For example, global supply chains can be highly concentrated and geopolitical tensions or conflict could result in significant disruptions.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.\nFollowing any interruption to its business, the Company can require substantial recovery time, experience significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise.\nApple Inc. | 2024 Form 10-K | 6\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.",
+    "tokens": 628,
+    "dense_rank": 2,
+    "cosine_distance": 0.4038,
+    "keyword_rank": 1,
+    "fused_rank": 1,
+    "fused_score": 0.032522,
+    "fusion": "1/62 + 1/61 = 0.0325",
+    "default_rank": 2,
+    "rerank_rank": 2,
+    "rerank_score": 0.8669,
+    "passage_id": "p1"
+   },
+   {
+    "chunk_id": 226,
+    "accession": "0000320193-25-000057",
+    "section": "Part II Item 1A (Risk Factors)",
+    "form": "10-Q",
+    "public_at": "2025-05-02T10:00:46Z",
+    "text": "Tariffs or other measures are announced or imposed, to what extent other countries implement tariffs or other retaliatory measures in response, and the overall magnitude and duration of these measures.\nIf disputes and conflicts further escalate, actions by governments in response could be significantly more severe and restrictive.\nAny of the foregoing could materially adversely affect the Company’s business, results of operations, financial condition and stock price.\nMany of the Company’s operations and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control. For example, global supply chains can be highly concentrated and geopolitical tensions or conflict could result in significant disruptions.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nApple Inc. | Q2 2025 Form 10-Q | 20\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.",
+    "tokens": 584,
+    "dense_rank": 7,
+    "cosine_distance": 0.421,
+    "keyword_rank": 2,
+    "fused_rank": 2,
+    "fused_score": 0.031054,
+    "fusion": "1/67 + 1/62 = 0.0311",
+    "default_rank": 7,
+    "rerank_rank": 1,
+    "rerank_score": 0.9301,
+    "passage_id": "p2"
+   },
+   {
+    "chunk_id": 261,
+    "accession": "0000320193-25-000079",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2025-10-31T10:01:26Z",
+    "text": "Many of the Company’s operations, retail stores and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations, retail stores and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.\nApple Inc. | 2025 Form 10-K | 6\nFollowing any interruption to its business, the Company can require substantial recovery time, incur significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise. Any of the foregoing can materially adversely affect the Company’s business, results of operations, financial condition and stock price.\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.",
+    "tokens": 638,
+    "dense_rank": 4,
+    "cosine_distance": 0.4086,
+    "keyword_rank": 5,
+    "fused_rank": 3,
+    "fused_score": 0.03101,
+    "fusion": "1/64 + 1/65 = 0.0310",
+    "default_rank": 4,
+    "rerank_rank": 3,
+    "rerank_score": 0.772,
+    "passage_id": "p3"
+   },
+   {
+    "chunk_id": 269,
+    "accession": "0000320193-25-000079",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2025-10-31T10:01:26Z",
+    "text": "Additionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\nThe Company offers complex hardware and software products and services that can be affected by design and manufacturing defects. Sophisticated operating system software and applications, such as those offered by the Company, often have issues that can unexpectedly interfere with the intended operation of hardware or software products and services. Defects can also exist in components and products the Company purchases from third parties. Component defects could make the Company’s products unsafe and create a risk of environmental or property damage and personal injury. These risks may increase as the Company’s products are introduced into specialized applications, including health. In addition, the Company’s service offerings can have quality issues and from time to time experience outages, service slowdowns or errors. As a result, from time to time the Company’s services have not performed as anticipated and may not meet customer expectations. The introduction of new and complex technologies, such as artificial intelligence features, can increase these and other safety risks, including exposing users to harmful, inaccurate or other negative content and experiences. The Company may not be able to detect and fix all issues and defects in the hardware, software and services it offers, which can result in widespread technical and performance issues affecting the Company’s products and services. Errors, bugs and vulnerabilities can be exploited by third parties, compromising the safety and security of a user’s device. In addition, the Company can be exposed to product liability claims, recalls, product replacements or modifications, write-offs of inventory, property, plant and equipment or intangible assets, and significant warranty and other expenses, including litigation costs and regulatory fines. Quality problems can adversely affect the experience for users of the Company’s products and services, and result in harm to the Company’s reputation, loss of competitive advantage, poor market acceptance, reduced demand for products and services, delay in new product and service introductions and lost sales.",
+    "tokens": 721,
+    "dense_rank": 1,
+    "cosine_distance": 0.3993,
+    "keyword_rank": 9,
+    "fused_rank": 4,
+    "fused_score": 0.030886,
+    "fusion": "1/61 + 1/69 = 0.0309",
+    "default_rank": 1,
+    "rerank_rank": 6,
+    "rerank_score": 0.6069,
+    "passage_id": "p4"
+   },
+   {
+    "chunk_id": 268,
+    "accession": "0000320193-25-000079",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2025-10-31T10:01:26Z",
+    "text": "Because the Company currently obtains certain components from single or limited sources, the Company is subject to significant supply and pricing risks. Many components, including those that are available from multiple sources, are at times subject to industry-wide shortages and significant commodity pricing fluctuations that can materially adversely affect the Company’s business, results of operations, financial condition and stock price. For example, the global semiconductor industry has in the past experienced high demand and shortages of supply, which adversely affected the Company’s ability to obtain sufficient quantities of components and products on commercially reasonable terms, or at all. Such disruptions could occur in the future.\nAdditionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.",
+    "tokens": 438,
+    "dense_rank": 3,
+    "cosine_distance": 0.4055,
+    "keyword_rank": 12,
+    "fused_rank": 5,
+    "fused_score": 0.029762,
+    "fusion": "1/63 + 1/72 = 0.0298",
+    "default_rank": 3,
+    "rerank_rank": 4,
+    "rerank_score": 0.7343,
+    "passage_id": "p5"
+   },
+   {
+    "chunk_id": 159,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "The Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The continued availability of these components at acceptable prices, or at all, can be affected for any number of reasons, including if suppliers decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements. When the Company’s supply of components for a new or existing product has been delayed or constrained, or when an outsourcing partner has delayed shipments of completed products to the Company, the Company’s business, results of operations and financial condition have been adversely affected and future delays or constraints could materially adversely affect the Company’s business, results of operations and financial condition. The Company’s business and financial performance could also be materially adversely affected depending on the time required to obtain sufficient quantities from the source, or to identify and obtain sufficient quantities from an alternative source.\nApple Inc. | 2024 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\nThe Company offers complex hardware and software products and services that can be affected by design and manufacturing defects. Sophisticated operating system software and applications, such as those offered by the Company, often have issues that can unexpectedly interfere with the intended operation of hardware or software products and services. Defects can also exist in components and products the Company purchases from third parties. Component defects could make the Company’s products unsafe and create a risk of environmental or property damage and personal injury. These risks may increase as the Company’s products are introduced into specialized applications, including health. In addition, the Company’s service offerings can have quality issues and from time to time experience outages, service slowdowns or errors. As a result, from time to time the Company’s services have not performed as anticipated and may not meet customer expectations. The introduction of new and complex technologies, such as artificial intelligence features, can increase these and other safety risks, including exposing users to harmful, inaccurate or other negative content and experiences. There can be no assurance the Company will be able to detect and fix all issues and defects in the hardware, software and services it offers. Failure to do so can result in widespread technical and performance issues affecting the Company’s products and services. Errors, bugs and vulnerabilities can be exploited by third parties, compromising the safety and security of a user’s device. In addition, the Company can be exposed to product liability claims, recalls, product replacements or modifications, write-offs of inventory, property, plant and equipment or intangible assets, and significant warranty and other expenses, including litigation costs and regulatory fines. Quality problems can adversely affect the experience for users of the Company’s products and services, and result in harm to the Company’s reputation, loss of competitive advantage, poor market acceptance, reduced demand for products and services, delay in new product and service introductions and lost sales.",
+    "tokens": 742,
+    "dense_rank": 6,
+    "cosine_distance": 0.4207,
+    "keyword_rank": 13,
+    "fused_rank": 6,
+    "fused_score": 0.02885,
+    "fusion": "1/66 + 1/73 = 0.0289",
+    "default_rank": 6,
+    "rerank_rank": 14,
+    "rerank_score": 0.3907,
+    "passage_id": "p6"
+   },
+   {
+    "chunk_id": 168,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "The Company and its global supply chain are dependent on complex information technology systems and are exposed to information technology system failures or network disruptions caused by natural disasters, accidents, power disruptions, telecommunications failures, acts of terrorism or war, computer viruses, physical or electronic break-ins, ransomware or other cybersecurity incidents, or other events or disruptions. System upgrades, redundancy and other continuity measures may be ineffective or inadequate, and the Company’s or its vendors’ business continuity and disaster recovery planning may not be sufficient for all eventualities. Such failures or disruptions can adversely impact the Company’s business by, among other things, preventing access to the Company’s online services, interfering with customer transactions or impeding the manufacturing and shipping of the Company’s products. These events could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nLosses or unauthorized access to or releases of confidential information, including personal information, could subject the Company to significant reputational, financial, legal and operational consequences.\nThe Company’s business requires it to use and store confidential information, including personal information with respect to the Company’s customers and employees. The Company devotes significant resources to systems and data security, including through the use of encryption and other security measures intended to protect its systems and data. But these measures cannot provide absolute security, and losses or unauthorized access to or releases of confidential information occur and could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nThe Company’s business also requires it to share confidential information with suppliers and other third parties. The Company relies on global suppliers that are also exposed to ransomware and other malicious attacks that can disrupt business operations. Although the Company takes steps to secure confidential information that is provided to or accessible by third parties working on the Company’s behalf, such measures are not always effective and losses or unauthorized access to, or releases of, confidential information occur. Such incidents and other malicious attacks could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nApple Inc. | 2024 Form 10-K | 11",
+    "tokens": 505,
+    "dense_rank": 5,
+    "cosine_distance": 0.4169,
+    "keyword_rank": 25,
+    "fused_rank": 7,
+    "fused_score": 0.027149,
+    "fusion": "1/65 + 1/85 = 0.0271",
+    "default_rank": 5,
+    "rerank_rank": 15,
+    "rerank_score": 0.3064,
+    "passage_id": "p7"
+   },
+   {
+    "chunk_id": 174,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "The Company’s global operations are subject to complex and changing laws and regulations on subjects, including antitrust; privacy, data security and data localization; consumer protection; advertising, sales, billing and e-commerce; financial services and technology; product liability; intellectual property ownership and infringement; digital platforms; machine learning and artificial intelligence; internet, telecommunications and mobile communications; media, television, film and digital content; availability of third-party software applications and services; labor and employment; anticorruption; import, export and trade; foreign exchange controls and cash repatriation restrictions; anti–money laundering; foreign ownership and investment; tax; and environmental, health and safety, including electronic waste, recycling, product design and climate change.\nCompliance with these laws and regulations is onerous and expensive. New and changing laws and regulations can adversely affect the Company’s business by increasing the Company’s costs, limiting the Company’s ability to offer a product, service or feature to customers, imposing changes to the design of the Company’s products and services, impacting customer demand for the Company’s products and services, and requiring changes to the Company’s business or supply chain. New and changing laws and regulations can also create uncertainty about how such laws and regulations will be interpreted and applied. These risks and costs may increase as the Company’s products and services are introduced into specialized applications, including health and financial services, or as the Company expands the use of technologies, such as machine learning and artificial intelligence features, and must navigate new legal, regulatory and ethical considerations relating to such technologies. The Company has implemented policies and procedures designed to ensure compliance with applicable laws and regulations, but there can be no assurance the Company’s employees, contractors or agents will not violate such laws and regulations or the Company’s policies and procedures. If the Company is found to have violated laws and regulations, it could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nApple Inc. | 2024 Form 10-K | 13\nRegulatory changes and other actions that materially adversely affect the Company’s business may be announced with little or no advance notice and the Company may not be able to effectively mitigate all adverse impacts from such measures. For example, the Company is subject to changing regulations relating to the export and import of its products. Although the Company has programs, policies and procedures in place that are designed to satisfy regulatory requirements, there can be no assurance that such policies and procedures will be effective in preventing a violation or a claim of a violation. As a result, the Company’s products could be banned, delayed or prohibited from importation, which could materially adversely affect the Company’s business, reputation, results of operations and financial condition.",
+    "tokens": 633,
+    "dense_rank": 9,
+    "cosine_distance": 0.4303,
+    "keyword_rank": 26,
+    "fused_rank": 8,
+    "fused_score": 0.026121,
+    "fusion": "1/69 + 1/86 = 0.0261",
+    "default_rank": 9,
+    "rerank_rank": 16,
+    "rerank_score": 0.1399,
+    "passage_id": "p8"
+   },
+   {
+    "chunk_id": 236,
+    "accession": "0000320193-25-000073",
+    "section": "Part I Item 2 (MD&A)",
+    "form": "10-Q",
+    "public_at": "2025-08-01T10:00:42Z",
+    "text": "During the third quarter of 2025, the Company announced iOS 26, macOS® Tahoe 26, iPadOS® 26, watchOS® 26, visionOS® 26 and tvOS® 26.\nMacroeconomic Conditions\nMacroeconomic conditions, including inflation, interest rates and currency fluctuations, have directly and indirectly impacted, and could in the future materially impact, the Company’s results of operations and financial condition.\nApple Inc. | Q3 2025 Form 10-Q | 13\nTariffs and Other Measures\nBeginning in the second quarter of 2025, new tariffs were announced on imports to the U.S. (“U.S. Tariffs”), including additional tariffs on imports from China, India, Japan, South Korea, Taiwan, Vietnam and the European Union (“EU”), among others. In response, several countries have imposed, or threatened to impose, reciprocal tariffs on imports from the U.S. and other retaliatory measures. Various modifications to the U.S. Tariffs have been announced and further changes could be made in the future, which may include additional sector-based tariffs or other measures. For example, the U.S. Department of Commerce has initiated an investigation under Section 232 of the Trade Expansion Act of 1962, as amended, into, among other things, imports of semiconductors, semiconductor manufacturing equipment, and their derivative products, including downstream products that contain semiconductors. Tariffs and other measures that are applied to the Company’s products or their components can have a material adverse impact on the Company’s business, results of operations and financial condition, including impacting the Company’s supply chain, the availability of rare earths and other raw materials and components, pricing and gross margin. The ultimate impact remains uncertain and will depend on several factors, including whether additional or incremental U.S. Tariffs or other measures are announced or imposed, to what extent other countries implement tariffs or other retaliatory measures in response, and the overall magnitude and duration of these measures. Trade and other international disputes can have an adverse impact on the overall macroeconomic environment and result in shifts and reductions in consumer spending and negative consumer sentiment for the Company’s products and services, all of which can further adversely affect the Company’s business and results of operations.\nSegment Operating Performance\nThe following table shows net sales by reportable segment for the three- and nine-month periods ended June 28, 2025 and June 29, 2024 (dollars in millions):\nThree Months Ended\nNine Months Ended\nJune 28,2025\nJune 29,2024\nChange\nJune 28,2025\nJune 29,2024\nChange\nAmericas\n$\n41,198\n$\n37,678\n9\n%\n$\n134,161\n$\n125,381\n7\n%\nEurope\n24,014\n21,884\n10\n%\n82,329\n76,404\n8\n%\nGreater China\n15,369\n14,728\n4\n%\n49,884\n51,919\n(4)\n%\nJapan\n5,782\n5,097\n13\n%\n22,067\n19,126\n15\n%\nRest of Asia Pacific\n7,673\n6,390\n20\n%\n25,254\n23,275\n9\n%\nTotal net sales\n$\n94,036\n$\n85,777\n10\n%\n$\n313,695\n$\n296,105\n6\n%\nAmericas",
+    "tokens": 719,
+    "dense_rank": 8,
+    "cosine_distance": 0.4232,
+    "keyword_rank": 29,
+    "fused_rank": 9,
+    "fused_score": 0.025942,
+    "fusion": "1/68 + 1/89 = 0.0259",
+    "default_rank": 8,
+    "rerank_rank": 17,
+    "rerank_score": 0.1307,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 215,
+    "accession": "0000320193-25-000057",
+    "section": "Part I Item 2 (MD&A)",
+    "form": "10-Q",
+    "public_at": "2025-05-02T10:00:46Z",
+    "text": "During the second quarter of 2025, the Company announced the following new or updated products:\n•iPhone 16e\n•iPad Air®\n•iPad\n•MacBook Air®\n•Mac Studio®\nMacroeconomic Conditions\nMacroeconomic conditions, including inflation, interest rates and currency fluctuations, have directly and indirectly impacted, and could in the future materially impact, the Company’s results of operations and financial condition.\nApple Inc. | Q2 2025 Form 10-Q | 12\nTariffs and Other Trade Measures\nBeginning in the second quarter of 2025, new tariffs were announced on imports to the U.S. (“U.S. Tariffs”), including additional tariffs on imports from China, India, Japan, South Korea, Taiwan, Vietnam and the European Union (“EU”), among others. In response, several countries have imposed, or threatened to impose, reciprocal tariffs on imports from the U.S. and other retaliatory measures. Various modifications and delays to the U.S. Tariffs have been announced and further changes are expected to be made in the future, which may include additional sector-based tariffs or other measures. For example, the U.S. Department of Commerce has initiated an investigation under Section 232 of the Trade Expansion Act of 1962, as amended, into, among other things, imports of semiconductors, semiconductor manufacturing equipment, and their derivative products, including downstream products that contain semiconductors. Tariffs and other measures that are applied to the Company’s products or their components can have a material adverse impact on the Company’s business, results of operations and financial condition, including impacting the Company’s supply chain, the availability of rare earths and other raw materials and components, pricing and gross margin. The ultimate impact remains uncertain and will depend on several factors, including whether additional or incremental U.S. Tariffs or other measures are announced or imposed, to what extent other countries implement tariffs or other retaliatory measures in response, and the overall magnitude and duration of these measures. Trade and other international disputes can have an adverse impact on the overall macroeconomic environment and result in shifts and reductions in consumer spending and negative consumer sentiment for the Company’s products and services, all of which can further adversely affect the Company’s business and results of operations.\nSegment Operating Performance\nThe following table shows net sales by reportable segment for the three- and six-month periods ended March 29, 2025 and March 30, 2024 (dollars in millions):\nThree Months Ended\nSix Months Ended\nMarch 29,2025\nMarch 30,2024\nChange\nMarch 29,2025\nMarch 30,2024\nChange\nAmericas\n$\n40,315\n$\n37,273\n8\n%\n$\n92,963\n$\n87,703\n6\n%\nEurope\n24,454\n24,123\n1\n%\n58,315\n54,520\n7\n%\nGreater China\n16,002\n16,372\n(2)\n%\n34,515\n37,191\n(7)\n%\nJapan\n7,298\n6,262\n17\n%\n16,285\n14,029\n16\n%\nRest of Asia Pacific\n7,290\n6,723\n8\n%\n17,581\n16,885\n4\n%\nTotal net sales\n$\n95,359\n$\n90,753\n5\n%\n$\n219,659\n$\n210,328\n4\n%\nAmericas",
+    "tokens": 731,
+    "dense_rank": 12,
+    "cosine_distance": 0.4402,
+    "keyword_rank": 27,
+    "fused_rank": 10,
+    "fused_score": 0.025383,
+    "fusion": "1/72 + 1/87 = 0.0254",
+    "default_rank": 12,
+    "rerank_rank": 18,
+    "rerank_score": 0.1223,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 155,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "Due to the highly volatile and competitive nature of the markets and industries in which the Company competes, the Company must continually introduce new products, services and technologies, enhance existing products and services, effectively stimulate customer demand for new and upgraded products and services, and successfully manage the transition to these new and upgraded products and services. The success of new product and service introductions depends on a number of factors, including timely and successful development, market acceptance, the Company’s ability to manage the risks associated with new technologies and production ramp-up issues, the availability of application software or other third-party support for the Company’s products and services, the effective management of purchase commitments and inventory levels in line with anticipated product demand, the availability of products in appropriate quantities and at expected costs to meet anticipated demand, and the risk that new products and services may have quality or other defects or deficiencies. New products, services and technologies may replace or supersede existing offerings and may produce lower revenues and lower profit margins, which can materially adversely impact the Company’s business, results of operations and financial condition. There can be no assurance the Company will successfully manage future introductions and transitions of products and services.\nApple Inc. | 2024 Form 10-K | 7\nThe Company depends on component and product manufacturing and logistical services provided by outsourcing partners, many of which are located outside of the U.S.\nSubstantially all of the Company’s manufacturing is performed in whole or in part by outsourcing partners located primarily in China mainland, India, Japan, South Korea, Taiwan and Vietnam, and a significant concentration of this manufacturing is currently performed by a small number of outsourcing partners, often in single locations. The Company has also outsourced much of its transportation and logistics management. While these arrangements can lower operating costs, they also reduce the Company’s direct control over production and distribution. Such diminished control has from time to time and may in the future have an adverse effect on the quality or quantity of products manufactured or services provided, or adversely affect the Company’s flexibility to respond to changing conditions. Although arrangements with these partners may contain provisions for product defect expense reimbursement, the Company generally remains responsible to the consumer for warranty and out-of-warranty service in the event of product defects and experiences unanticipated product defect liabilities from time to time. While the Company relies on its partners to adhere to its supplier code of conduct, violations of the supplier code of conduct occur from time to time and can materially adversely affect the Company’s business, reputation, results of operations and financial condition.",
+    "tokens": 595,
+    "dense_rank": 19,
+    "cosine_distance": 0.4484,
+    "keyword_rank": 19,
+    "fused_rank": 11,
+    "fused_score": 0.025316,
+    "fusion": "1/79 + 1/79 = 0.0253",
+    "default_rank": 19,
+    "rerank_rank": 5,
+    "rerank_score": 0.707,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 184,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "The Company distributes its products and certain of its services through third-party cellular network carriers, wholesalers, retailers and resellers. The Company also sells its products and services directly to small and mid-sized businesses and education, enterprise and government customers. A substantial majority of the Company’s outstanding trade receivables are not covered by collateral, third-party bank support or financing arrangements, or credit insurance, and a significant portion of the Company’s trade receivables can be concentrated within cellular network carriers or other resellers. The Company’s exposure to credit and collectibility risk on its trade receivables is higher in certain international markets and its ability to mitigate such risks may be limited. The Company also has unsecured vendor non-trade receivables resulting from purchases of components by outsourcing partners and other vendors that manufacture subassemblies or assemble final products for the Company. In addition, the Company has made prepayments associated with long-term supply agreements to secure supply of inventory components. As of September 28, 2024, the Company’s vendor non-trade receivables and prepayments related to long-term supply agreements were concentrated among a few individual vendors located primarily in Asia. While the Company has procedures to monitor and limit exposure to credit risk on its trade and vendor non-trade receivables, as well as long-term prepayments, there can be no assurance such procedures will effectively limit its credit risk and avoid losses.\nThe Company is subject to changes in tax rates, the adoption of new U.S. or international tax legislation and exposure to additional tax liabilities.\nThe Company is subject to taxes in the U.S. and numerous foreign jurisdictions, including Ireland and Singapore, where a number of the Company’s subsidiaries are organized. Due to economic and political conditions, tax laws and tax rates for income taxes and other non-income taxes in various jurisdictions may be subject to significant change. For example, the Organisation for Economic Co-operation and Development continues to advance proposals for modernizing international tax rules, including the introduction of global minimum tax standards. The Company’s effective tax rates are affected by changes in the mix of earnings in countries with differing statutory tax rates, changes in the valuation of deferred tax assets and liabilities, the introduction of new taxes, and changes in tax laws or their interpretation. The application of tax laws may be uncertain, require significant judgment and be subject to differing interpretations.\nApple Inc. | 2024 Form 10-K | 16",
+    "tokens": 578,
+    "dense_rank": 36,
+    "cosine_distance": 0.4638,
+    "keyword_rank": 8,
+    "fused_rank": 12,
+    "fused_score": 0.025123,
+    "fusion": "1/96 + 1/68 = 0.0251",
+    "default_rank": null,
+    "rerank_rank": null,
+    "rerank_score": null,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 123,
+    "accession": "0000320193-24-000080",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2024-08-01T20:30:26Z",
+    "text": "Apple will provide live streaming of its Q3 2024 financial results conference call beginning at 2:00 p.m. PT on August 1, 2024 at apple.com/investor/earnings-call. The webcast will be available for replay for approximately two weeks thereafter.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about payment of the Company’s quarterly dividend and future business plans. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, war, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, AirPods, Apple Watch, and Apple Vision Pro. Apple’s six software platforms — iOS, iPadOS, macOS, watchOS, visionOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, iCloud, and Apple TV+. Apple’s more than 150,000 employees are dedicated to making the best products on earth and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nSuhasini Chandramouli\nApple\n[e-mail address left out]\n(408) 974-3123",
+    "tokens": 681,
+    "dense_rank": 10,
+    "cosine_distance": 0.4321,
+    "keyword_rank": 34,
+    "fused_rank": 13,
+    "fused_score": 0.024924,
+    "fusion": "1/70 + 1/94 = 0.0249",
+    "default_rank": 10,
+    "rerank_rank": 9,
+    "rerank_score": 0.5123,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 158,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "Because the Company currently obtains certain components from single or limited sources, the Company is subject to significant supply and pricing risks. Many components, including those that are available from multiple sources, are at times subject to industry-wide shortages and significant commodity pricing fluctuations that can materially adversely affect the Company’s business, results of operations and financial condition. For example, the global semiconductor industry has in the past experienced high demand and shortages of supply, which adversely affected the Company’s ability to obtain sufficient quantities of components and products on commercially reasonable terms, or at all. Such disruptions could occur in the future. While the Company has entered into agreements for the supply of many components, there can be no assurance the Company will be able to extend or renew these agreements on similar terms, or at all. In addition, component suppliers may suffer from poor financial conditions, which can lead to business failure for the supplier or consolidation within a particular industry, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations and financial condition.\nThe Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The continued availability of these components at acceptable prices, or at all, can be affected for any number of reasons, including if suppliers decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements. When the Company’s supply of components for a new or existing product has been delayed or constrained, or when an outsourcing partner has delayed shipments of completed products to the Company, the Company’s business, results of operations and financial condition have been adversely affected and future delays or constraints could materially adversely affect the Company’s business, results of operations and financial condition. The Company’s business and financial performance could also be materially adversely affected depending on the time required to obtain sufficient quantities from the source, or to identify and obtain sufficient quantities from an alternative source.\nApple Inc. | 2024 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.",
+    "tokens": 585,
+    "dense_rank": 41,
+    "cosine_distance": 0.4678,
+    "keyword_rank": 7,
+    "fused_rank": 14,
+    "fused_score": 0.024826,
+    "fusion": "1/101 + 1/67 = 0.0248",
+    "default_rank": null,
+    "rerank_rank": null,
+    "rerank_score": null,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 6,
+    "accession": "0000320193-24-000005",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2024-02-01T21:30:30Z",
+    "text": "Apple will provide live streaming of its Q1 2024 financial results conference call beginning at 2:00 p.m. PT on February 1, 2024 at apple.com/investor/earnings-call. The webcast will be available for replay for approximately two weeks thereafter.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about payment of the Company’s quarterly dividend. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, war, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, Apple Watch, and Apple TV. Apple’s five software platforms — iOS, iPadOS, macOS, watchOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, and iCloud. Apple’s more than 100,000 employees are dedicated to making the best products on earth, and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nSuhasini Chandramouli\nApple\n[e-mail address left out]\n(408) 974-3123\nNOTE TO EDITORS: For additional information visit Apple Newsroom (www.apple.com/newsroom), or email Apple’s Media Helpline at [e-mail address left out].",
+    "tokens": 709,
+    "dense_rank": 13,
+    "cosine_distance": 0.4407,
+    "keyword_rank": 31,
+    "fused_rank": 15,
+    "fused_score": 0.024688,
+    "fusion": "1/73 + 1/91 = 0.0247",
+    "default_rank": 13,
+    "rerank_rank": 13,
+    "rerank_score": 0.4912,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 2,
+    "accession": "0000320193-23-000104",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2023-11-02T20:30:32Z",
+    "text": "Apple will provide live streaming of its Q4 2023 financial results conference call beginning at 2:00 p.m. PT on November 2, 2023 at apple.com/investor/earnings-call. The webcast will be available for replay for approximately two weeks thereafter.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about payment of the Company’s quarterly dividend and its environmental goals and initiatives. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, war, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, Apple Watch, and Apple TV. Apple’s five software platforms — iOS, iPadOS, macOS, watchOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, and iCloud. Apple’s more than 100,000 employees are dedicated to making the best products on earth, and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nInvestor Relations\nApple\n[e-mail address left out]\n(408) 974-3123",
+    "tokens": 670,
+    "dense_rank": 11,
+    "cosine_distance": 0.4364,
+    "keyword_rank": 38,
+    "fused_rank": 16,
+    "fused_score": 0.024289,
+    "fusion": "1/71 + 1/98 = 0.0243",
+    "default_rank": 11,
+    "rerank_rank": 7,
+    "rerank_score": 0.5348,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 136,
+    "accession": "0000320193-24-000120",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2024-10-31T20:30:25Z",
+    "text": "1. Non-GAAP measure. See the section titled “Reconciliation of Non-GAAP to GAAP Results of Operations” at the end of the accompanying financial statements.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about payment of the Company’s quarterly dividend and future business plans. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, geopolitical tensions, conflict, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, support, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, AirPods, Apple Watch, and Apple Vision Pro. Apple’s six software platforms — iOS, iPadOS, macOS, watchOS, visionOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, iCloud, and Apple TV+. Apple’s more than 150,000 employees are dedicated to making the best products on earth and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nSuhasini Chandramouli\nApple\n[e-mail address left out]\n(408) 974-3123\nNOTE TO EDITORS: For additional information visit Apple Newsroom (www.apple.com/newsroom), or email Apple’s Media Helpline at [e-mail address left out].",
+    "tokens": 712,
+    "dense_rank": 16,
+    "cosine_distance": 0.4433,
+    "keyword_rank": 32,
+    "fused_rank": 17,
+    "fused_score": 0.024027,
+    "fusion": "1/76 + 1/92 = 0.0240",
+    "default_rank": 16,
+    "rerank_rank": 8,
+    "rerank_score": 0.5207,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 210,
+    "accession": "0000320193-25-000055",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2025-05-01T20:30:21Z",
+    "text": "Apple will provide live streaming of its Q2 2025 financial results conference call beginning at 2:00 p.m. PT on May 1, 2025 at apple.com/investor/earnings-call. The webcast will be available for replay for approximately two weeks thereafter.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about the Company’s plan for return of capital, payment of its quarterly dividend, and future business plans. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, trade and other international disputes, geopolitical tensions, conflict, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, support, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, AirPods, Apple Watch, and Apple Vision Pro. Apple’s six software platforms — iOS, iPadOS, macOS, watchOS, visionOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, iCloud, and Apple TV+. Apple’s more than 150,000 employees are dedicated to making the best products on earth and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nSuhasini Chandramouli\nApple",
+    "tokens": 687,
+    "dense_rank": 14,
+    "cosine_distance": 0.4418,
+    "keyword_rank": 36,
+    "fused_rank": 18,
+    "fused_score": 0.02393,
+    "fusion": "1/74 + 1/96 = 0.0239",
+    "default_rank": 14,
+    "rerank_rank": 12,
+    "rerank_score": 0.4915,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 231,
+    "accession": "0000320193-25-000071",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2025-07-31T20:30:25Z",
+    "text": "Apple will provide live streaming of its Q3 2025 financial results conference call beginning at 2:00 p.m. PT on July 31, 2025, at apple.com/investor/earnings-call. The webcast will be available for replay for approximately two weeks thereafter.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about payment of the Company’s quarterly dividend and future business plans. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, trade and other international disputes, geopolitical tensions, conflict, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, support, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, AirPods, Apple Watch, and Apple Vision Pro. Apple’s six software platforms — iOS, iPadOS, macOS, watchOS, visionOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, iCloud, and Apple TV+. Apple’s more than 150,000 employees are dedicated to making the best products on earth and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nSuhasini Chandramouli\nApple\n[e-mail address left out]\n(408) 974-3123",
+    "tokens": 693,
+    "dense_rank": 15,
+    "cosine_distance": 0.443,
+    "keyword_rank": 37,
+    "fused_rank": 19,
+    "fused_score": 0.023643,
+    "fusion": "1/75 + 1/97 = 0.0236",
+    "default_rank": 15,
+    "rerank_rank": 11,
+    "rerank_score": 0.4958,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 194,
+    "accession": "0000320193-25-000007",
+    "section": "EX-99.1",
+    "form": "8-K",
+    "public_at": "2025-01-30T21:30:23Z",
+    "text": "Apple will provide live streaming of its Q1 2025 financial results conference call beginning at 2:00 p.m. PT on January 30, 2025 at apple.com/investor/earnings-call. The webcast will be available for replay for approximately two weeks thereafter.\nApple periodically provides information for investors on its corporate website, apple.com, and its investor relations website, investor.apple.com. This includes press releases and other information about financial performance, reports filed or furnished with the SEC, information on corporate governance, and details related to its annual meeting of shareholders.\nThis press release contains forward-looking statements, within the meaning of the Private Securities Litigation Reform Act of 1995. These forward-looking statements include without limitation those about payment of the Company’s quarterly dividend and future business plans. These statements involve risks and uncertainties, and actual results may differ materially from any future results expressed or implied by the forward-looking statements. Risks and uncertainties include without limitation: effects of global and regional economic conditions, including as a result of government policies, geopolitical tensions, conflict, terrorism, natural disasters, and public health issues; risks relating to the design, manufacture, introduction, and transition of products and services in highly competitive and rapidly changing markets, including from reliance on third parties for components, technology, manufacturing, applications, support, and content; risks relating to information technology system failures, network disruptions, and failure to protect, loss of, or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government investigations, and complex and changing laws and regulations. More information on these risks and other potential factors that could affect the Company’s business, reputation, results of operations, financial condition, and stock price is included in the Company’s filings with the SEC, including in the “Risk Factors” and “Management’s Discussion and Analysis of Financial Condition and Results of Operations” sections of the Company’s most recently filed periodic reports on Form 10-K and Form 10-Q and subsequent filings. The Company assumes no obligation to update any forward-looking statements, which speak only as of the date they are made.\nApple revolutionized personal technology with the introduction of the Macintosh in 1984. Today, Apple leads the world in innovation with iPhone, iPad, Mac, AirPods, Apple Watch, and Apple Vision Pro. Apple’s six software platforms — iOS, iPadOS, macOS, watchOS, visionOS, and tvOS — provide seamless experiences across all Apple devices and empower people with breakthrough services including the App Store, Apple Music, Apple Pay, iCloud, and Apple TV+. Apple’s more than 150,000 employees are dedicated to making the best products on earth and to leaving the world better than we found it.\nPress Contact:\nJosh Rosenstock\nApple\n[e-mail address left out]\n(408) 862-1142\nInvestor Relations Contact:\nSuhasini Chandramouli\nApple\n[e-mail address left out]\n(408) 974-3123",
+    "tokens": 686,
+    "dense_rank": 17,
+    "cosine_distance": 0.4474,
+    "keyword_rank": 35,
+    "fused_rank": 20,
+    "fused_score": 0.023513,
+    "fusion": "1/77 + 1/95 = 0.0235",
+    "default_rank": 17,
+    "rerank_rank": 10,
+    "rerank_score": 0.5076,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 152,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "Following any interruption to its business, the Company can require substantial recovery time, experience significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise.\nApple Inc. | 2024 Form 10-K | 6\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.\nThe Company’s products and services are offered in highly competitive global markets characterized by aggressive price competition and resulting downward pressure on gross margins, frequent introduction of new products and services, short product life cycles, evolving industry standards, continual improvement in product price and performance characteristics, rapid adoption of technological advancements by competitors, and price sensitivity on the part of consumers and businesses.\nThe Company’s ability to compete successfully depends heavily on ensuring the continuing and timely introduction of innovative new products, services and technologies to the marketplace. The Company designs and develops nearly the entire solution for its products, including the hardware, operating system, numerous software applications and related services. As a result, the Company must make significant investments in R&D. There can be no assurance these investments will achieve expected returns, and the Company may not be able to develop and market new products and services successfully.\nThe Company currently holds a significant number of patents, trademarks and copyrights and has registered, and applied to register, additional patents, trademarks and copyrights. In contrast, many of the Company’s competitors seek to compete primarily through aggressive pricing and very low cost structures, and by imitating the Company’s products and infringing on its intellectual property. Effective intellectual property protection is not consistently available in every country in which the Company operates. If the Company is unable to continue to develop and sell innovative new products with attractive margins or if competitors infringe on the Company’s intellectual property, the Company’s ability to maintain a competitive advantage could be materially adversely affected.",
+    "tokens": 520,
+    "dense_rank": 18,
+    "cosine_distance": 0.4478,
+    "keyword_rank": null,
+    "fused_rank": null,
+    "fused_score": null,
+    "fusion": null,
+    "default_rank": 18,
+    "rerank_rank": 20,
+    "rerank_score": 0.044,
+    "passage_id": null
+   },
+   {
+    "chunk_id": 169,
+    "accession": "0000320193-24-000123",
+    "section": "Item 1A",
+    "form": "10-K",
+    "public_at": "2024-11-01T10:01:36Z",
+    "text": "The Company’s business also requires it to share confidential information with suppliers and other third parties. The Company relies on global suppliers that are also exposed to ransomware and other malicious attacks that can disrupt business operations. Although the Company takes steps to secure confidential information that is provided to or accessible by third parties working on the Company’s behalf, such measures are not always effective and losses or unauthorized access to, or releases of, confidential information occur. Such incidents and other malicious attacks could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nApple Inc. | 2024 Form 10-K | 11\nThe Company experiences malicious attacks and other attempts to gain unauthorized access to its systems on a regular basis. These attacks seek to compromise the confidentiality, integrity or availability of confidential information or disrupt normal business operations, and can, among other things, impair the Company’s ability to attract and retain customers for its products and services, impact the Company’s stock price, materially damage commercial relationships, and expose the Company to litigation or government investigations, which can result in penalties, fines or judgments against the Company. Globally, attacks are expected to continue accelerating in both frequency and sophistication with increasing use by actors of tools and techniques that are designed to circumvent controls, avoid detection, and remove or obfuscate forensic evidence, all of which hinders the Company’s ability to identify, investigate and recover from incidents. In addition, attacks against the Company and its customers can escalate during periods of geopolitical tensions or conflict.\nAlthough malicious attacks perpetrated to gain access to confidential information, including personal information, affect many companies across various industries, the Company is at a relatively greater risk of being targeted because of its high profile and the value of the confidential information it creates, owns, manages, stores and processes.",
+    "tokens": 439,
+    "dense_rank": 20,
+    "cosine_distance": 0.4496,
+    "keyword_rank": null,
+    "fused_rank": null,
+    "fused_score": null,
+    "fusion": null,
+    "default_rank": 20,
+    "rerank_rank": 19,
+    "rerank_score": 0.0906,
+    "passage_id": null
+   }
+  ],
+  "closest": [
+   {
+    "rank": 1,
+    "chunk_id": 269,
+    "cosine_distance": 0.3993
+   },
+   {
+    "rank": 2,
+    "chunk_id": 151,
+    "cosine_distance": 0.4038
+   },
+   {
+    "rank": 3,
+    "chunk_id": 268,
+    "cosine_distance": 0.4055
+   },
+   {
+    "rank": 4,
+    "chunk_id": 261,
+    "cosine_distance": 0.4086
+   },
+   {
+    "rank": 5,
+    "chunk_id": 168,
+    "cosine_distance": 0.4169
+   },
+   {
+    "rank": 6,
+    "chunk_id": 159,
+    "cosine_distance": 0.4207
+   },
+   {
+    "rank": 7,
+    "chunk_id": 226,
+    "cosine_distance": 0.421
+   },
+   {
+    "rank": 8,
+    "chunk_id": 236,
+    "cosine_distance": 0.4232
+   },
+   {
+    "rank": 9,
+    "chunk_id": 174,
+    "cosine_distance": 0.4303
+   },
+   {
+    "rank": 10,
+    "chunk_id": 123,
+    "cosine_distance": 0.4321
+   },
+   {
+    "rank": 11,
+    "chunk_id": 2,
+    "cosine_distance": 0.4364
+   },
+   {
+    "rank": 12,
+    "chunk_id": 215,
+    "cosine_distance": 0.4402
+   },
+   {
+    "rank": 13,
+    "chunk_id": 6,
+    "cosine_distance": 0.4407
+   },
+   {
+    "rank": 14,
+    "chunk_id": 210,
+    "cosine_distance": 0.4418
+   },
+   {
+    "rank": 15,
+    "chunk_id": 231,
+    "cosine_distance": 0.443
+   },
+   {
+    "rank": 16,
+    "chunk_id": 136,
+    "cosine_distance": 0.4433
+   },
+   {
+    "rank": 17,
+    "chunk_id": 194,
+    "cosine_distance": 0.4474
+   },
+   {
+    "rank": 18,
+    "chunk_id": 152,
+    "cosine_distance": 0.4478
+   },
+   {
+    "rank": 19,
+    "chunk_id": 155,
+    "cosine_distance": 0.4484
+   },
+   {
+    "rank": 20,
+    "chunk_id": 169,
+    "cosine_distance": 0.4496
+   },
+   {
+    "rank": 21,
+    "chunk_id": 19,
+    "cosine_distance": 0.4498
+   },
+   {
+    "rank": 22,
+    "chunk_id": 127,
+    "cosine_distance": 0.4504
+   },
+   {
+    "rank": 23,
+    "chunk_id": 277,
+    "cosine_distance": 0.4517
+   },
+   {
+    "rank": 24,
+    "chunk_id": 246,
+    "cosine_distance": 0.4529
+   },
+   {
+    "rank": 25,
+    "chunk_id": 229,
+    "cosine_distance": 0.455
+   },
+   {
+    "rank": 26,
+    "chunk_id": 3,
+    "cosine_distance": 0.4563
+   },
+   {
+    "rank": 27,
+    "chunk_id": 7,
+    "cosine_distance": 0.4573
+   },
+   {
+    "rank": 28,
+    "chunk_id": 10,
+    "cosine_distance": 0.4607
+   },
+   {
+    "rank": 29,
+    "chunk_id": 20,
+    "cosine_distance": 0.4608
+   },
+   {
+    "rank": 30,
+    "chunk_id": 137,
+    "cosine_distance": 0.461
+   },
+   {
+    "rank": 31,
+    "chunk_id": 23,
+    "cosine_distance": 0.4617
+   },
+   {
+    "rank": 32,
+    "chunk_id": 181,
+    "cosine_distance": 0.4631
+   },
+   {
+    "rank": 33,
+    "chunk_id": 195,
+    "cosine_distance": 0.4633
+   },
+   {
+    "rank": 34,
+    "chunk_id": 124,
+    "cosine_distance": 0.4633
+   },
+   {
+    "rank": 35,
+    "chunk_id": 235,
+    "cosine_distance": 0.4636
+   },
+   {
+    "rank": 36,
+    "chunk_id": 184,
+    "cosine_distance": 0.4638
+   },
+   {
+    "rank": 37,
+    "chunk_id": 296,
+    "cosine_distance": 0.4638
+   },
+   {
+    "rank": 38,
+    "chunk_id": 160,
+    "cosine_distance": 0.4656
+   },
+   {
+    "rank": 39,
+    "chunk_id": 162,
+    "cosine_distance": 0.4656
+   },
+   {
+    "rank": 40,
+    "chunk_id": 247,
+    "cosine_distance": 0.4672
+   },
+   {
+    "rank": 41,
+    "chunk_id": 158,
+    "cosine_distance": 0.4678
+   },
+   {
+    "rank": 42,
+    "chunk_id": 271,
+    "cosine_distance": 0.4683
+   },
+   {
+    "rank": 43,
+    "chunk_id": 211,
+    "cosine_distance": 0.4685
+   },
+   {
+    "rank": 44,
+    "chunk_id": 278,
+    "cosine_distance": 0.4687
+   },
+   {
+    "rank": 45,
+    "chunk_id": 232,
+    "cosine_distance": 0.4691
+   },
+   {
+    "rank": 46,
+    "chunk_id": 214,
+    "cosine_distance": 0.4698
+   },
+   {
+    "rank": 47,
+    "chunk_id": 80,
+    "cosine_distance": 0.4702
+   },
+   {
+    "rank": 48,
+    "chunk_id": 260,
+    "cosine_distance": 0.4702
+   },
+   {
+    "rank": 49,
+    "chunk_id": 242,
+    "cosine_distance": 0.4728
+   },
+   {
+    "rank": 50,
+    "chunk_id": 144,
+    "cosine_distance": 0.4731
+   }
+  ],
+  "passages": [
+   {
+    "passage_id": "p1",
+    "chunk_id": 151,
+    "tokens": 628,
+    "tokens_so_far": 628
+   },
+   {
+    "passage_id": "p2",
+    "chunk_id": 226,
+    "tokens": 584,
+    "tokens_so_far": 1212
+   },
+   {
+    "passage_id": "p3",
+    "chunk_id": 261,
+    "tokens": 638,
+    "tokens_so_far": 1850
+   },
+   {
+    "passage_id": "p4",
+    "chunk_id": 269,
+    "tokens": 721,
+    "tokens_so_far": 2571
+   },
+   {
+    "passage_id": "p5",
+    "chunk_id": 268,
+    "tokens": 438,
+    "tokens_so_far": 3009
+   },
+   {
+    "passage_id": "p6",
+    "chunk_id": 159,
+    "tokens": 742,
+    "tokens_so_far": 3751
+   },
+   {
+    "passage_id": "p7",
+    "chunk_id": 168,
+    "tokens": 505,
+    "tokens_so_far": 4256
+   },
+   {
+    "passage_id": "p8",
+    "chunk_id": 174,
+    "tokens": 633,
+    "tokens_so_far": 4889
+   }
+  ],
+  "runs": [
+   {
+    "part": "default",
+    "run_id": "20261223T222647Z_today_golden_text",
+    "trace_id": "fe1686943d4441ee85038049ae2b7b6f",
+    "code_version": "99c7335",
+    "recorded_at": "2026-12-23T22:27:26.790828+00:00",
+    "configuration": "today",
+    "words_found": 0,
+    "passages": 8,
+    "passage_tokens": 4975
+   },
+   {
+    "part": "any_words",
+    "run_id": "20261223T222647Z_keyword_any_words_golden_text",
+    "trace_id": "057fed009cd34964929c80329438976a",
+    "code_version": "99c7335",
+    "recorded_at": "2026-12-23T22:27:33.694577+00:00",
+    "configuration": "keyword_any_words",
+    "words_found": 20,
+    "passages": 8,
+    "passage_tokens": 4889
+   },
+   {
+    "part": "rerank",
+    "run_id": "20261223T204340Z_with_rerank_golden_text",
+    "trace_id": "db0bda823d53478e996b5b5e199031c5",
+    "code_version": "881dbad",
+    "recorded_at": "2026-12-23T21:22:59.860037+00:00",
+    "configuration": "with_rerank",
+    "words_found": 0,
+    "passages": 7,
+    "passage_tokens": 5991
+   }
+  ],
+  "answer_key": {
+   "question_id": "F23",
+   "confirmed": false,
+   "sections": [
+    {
+     "accession": "0000320193-25-000079",
+     "section": "Item 1A"
+    }
+   ],
+   "right_section_rank": 3,
+   "sentences": [
+    {
+     "text": "The Company relies on single-source partners in the U.S., Asia and Europe to supply and manufacture many components",
+     "in_passages": false
+    },
+    {
+     "text": "A significant majority of the Company’s manufacturing is performed in whole or in part by outsourcing partners located primarily in China mainland, India, Japan, South Korea, Taiwan and Vietnam",
+     "in_passages": false
+    }
+   ]
+  },
+  "written": {
+   "question": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+   "trace_id": "368ff0751ed04feba7ae960ea9bdd380",
+   "code_version": "1b24a18-dirty",
+   "recorded_at": "2026-12-24T16:06:13.824582+00:00",
+   "llm": "gemini-2.5-flash-lite",
+   "draft": "Apple disclosed that its new products often use custom components available from only one source, which can lead to supply shortages and price increases if suppliers fail, consolidate, or shift production [p1, p3]. The company's operations and those of its suppliers are located in areas prone to natural disasters, and are also subject to risks like fires, power shortages, industrial accidents, and cyberattacks [p2, p4]. Global supply chains can be highly concentrated, and geopolitical tensions could cause significant disruptions [p2, p7]. Reliance on single or limited sources for critical components exacerbates the negative consequences of any business interruption [p2, p4].",
+   "answer": "Apple disclosed that its new products often use custom components available from only one source, which can lead to supply shortages and price increases if suppliers fail, consolidate, or shift production [0000320193-25-000079 · Item 1A]. The company's operations and those of its suppliers are located in areas prone to natural disasters, and are also subject to risks like fires, power shortages, industrial accidents, and cyberattacks [0000320193-24-000123 · Item 1A] [0000320193-25-000079 · Item 1A]. Global supply chains can be highly concentrated, and geopolitical tensions could cause significant disruptions [0000320193-24-000123 · Item 1A] [0000320193-25-000057 · Part II Item 1A (Risk Factors)]. Reliance on single or limited sources for critical components exacerbates the negative consequences of any business interruption [0000320193-24-000123 · Item 1A] [0000320193-25-000079 · Item 1A].\n\nThis is sourced information for decision support, not investment advice.",
+   "cited": [
+    "p1",
+    "p3",
+    "p2",
+    "p4",
+    "p7"
+   ],
+   "figures_checked": 0,
+   "attempts": 1,
+   "label": null,
+   "recording": "aapl-risks-written"
+  },
+  "second_question": {
+   "question": "How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?",
+   "trace_id": "cc79d2a4ec104326bbc18e70c61a77d3",
+   "code_version": "efe8af4",
+   "recorded_at": "2026-12-23T22:32:07.828684+00:00",
+   "llm": "gemini-2.5-flash-lite",
+   "draft": "Apple's total gross margin was $195,201 million in fiscal 2025, an increase from $180,683 million in fiscal 2024 [p1]. The total gross margin percentage also increased to 46.9% in fiscal 2025 from 46.2% in fiscal 2024 [p1]. Products gross margin increased in fiscal 2025 compared to fiscal 2024 due to favorable costs and a different product mix, partially offset by tariff costs [p1]. Services gross margin increased in fiscal 2025 compared to fiscal 2024 due to higher Services net sales and a different mix of services [p1].",
+   "answer": "Apple's total gross margin was $195,201 million in fiscal 2025, an increase from $180,683 million in fiscal 2024 [0000320193-25-000079 · Item 7]. The total gross margin percentage also increased to 46.9% in fiscal 2025 from 46.2% in fiscal 2024 [0000320193-25-000079 · Item 7]. Products gross margin increased in fiscal 2025 compared to fiscal 2024 due to favorable costs and a different product mix, partially offset by tariff costs [0000320193-25-000079 · Item 7]. Services gross margin increased in fiscal 2025 compared to fiscal 2024 due to higher Services net sales and a different mix of services [0000320193-25-000079 · Item 7].\n\nThis is sourced information for decision support, not investment advice.",
+   "cited": [
+    "p1"
+   ],
+   "figures_checked": 4,
+   "attempts": 1,
+   "label": "A second question, recorded on 23 Dec 2026 with code version efe8af4. Today's router sends it to the agent, or to the numbers lane when the agent is off."
+  }
+ },
+ "values": {
+  "as_of": "1 Mar 2026",
+  "company": "Apple",
+  "leg_k": "50",
+  "rrf_k": "60",
+  "winner": "151",
+  "winner_fusion": "1/62 + 1/61 = 0.0325",
+  "budget": "6,000",
+  "budget_used": "4,889",
+  "passages": "8",
+  "right_section_rank": "3"
+ },
+ "missing": [
+  {
+   "what": "E-mail addresses of press contacts in the passages",
+   "why": "They are public, and are shown as '[e-mail address left out]'"
+  }
+ ],
+ "filings": {
+  "0000320193-23-000104": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2023-11-02T20:30:32Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000104/aapl-20231102.htm"
+  },
+  "0000320193-24-000005": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2024-02-01T21:30:30Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000005/aapl-20240201.htm"
+  },
+  "0000320193-24-000080": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2024-08-01T20:30:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000080/aapl-20240801.htm"
+  },
+  "0000320193-24-000120": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2024-10-31T20:30:25Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000120/aapl-20241031.htm"
+  },
+  "0000320193-24-000123": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2024-11-01T10:01:36Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm"
+  },
+  "0000320193-25-000007": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2025-01-30T21:30:23Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000007/aapl-20250130.htm"
+  },
+  "0000320193-25-000055": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2025-05-01T20:30:21Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000055/aapl-20250501.htm"
+  },
+  "0000320193-25-000057": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-Q",
+   "public_at": "2025-05-02T10:00:46Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000057/aapl-20250329.htm"
+  },
+  "0000320193-25-000071": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2025-07-31T20:30:25Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000071/aapl-20250731.htm"
+  },
+  "0000320193-25-000073": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-Q",
+   "public_at": "2025-08-01T10:00:42Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000073/aapl-20250628.htm"
+  },
+  "0000320193-25-000079": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  }
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:29+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: documents",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/runs/20261224T112755Z_with_agent_multi_step/traces.jsonl",
+   "sha256": "1e76d418bcda96c29990ace94e8169f5be8e840461f1518615f01c56ea40e9f2"
+  }
+ ],
+ "id": "agent",
+ "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+ "as_of": "2026-03-01",
+ "run_id": "20261224T112755Z_with_agent_multi_step",
+ "trace_id": "10cbeabe0b6047609206c0fec339d83b",
+ "recorded_at": "2026-12-24T11:27:55.100686+00:00",
+ "code_version": "6f51cd5",
+ "label": "One question answered with a real LLM. This lane has no results row and is off by default. The rules have become stricter since this run.",
+ "items": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "get_series",
+    "arguments": {
+     "company": "NVDA",
+     "metric": "revenue",
+     "last_n": 3
+    },
+    "reply": "{\"action\": \"get_series\", \"company\": \"NVDA\", \"metric\": \"revenue\", \"last_n\": 3}",
+    "result_ids": [
+     "r1",
+     "r2"
+    ],
+    "ms": 2429.8,
+    "llm_ms": 1043.7
+   },
+   {
+    "step": 2,
+    "action": "calculate",
+    "arguments": {
+     "operation": "percent_change",
+     "inputs": [
+      "r1",
+      "r2"
+     ]
+    },
+    "reply": "{\"action\": \"calculate\", \"operation\": \"percent_change\", \"inputs\": [\"r1\", \"r2\"]}",
+    "result_ids": [
+     "r3"
+    ],
+    "ms": 868.0,
+    "llm_ms": 866.6
+   },
+   {
+    "step": 3,
+    "action": "finish",
+    "arguments": {
+     "answer": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [r3].",
+     "citations": [
+      "r3"
+     ]
+    },
+    "reply": "{\"action\": \"finish\", \"answer\": \"NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [r3].\", \"citations\": [\"r3\"]}",
+    "result_ids": [
+     "r3"
+    ],
+    "ms": 1077.5,
+    "llm_ms": 1071.2
+   }
+  ],
+  "results": [
+   {
+    "id": "r1",
+    "label": "NVDA revenue FY2024",
+    "value": "60922000000",
+    "unit": "USD",
+    "display": "$60,922 million",
+    "computation": null,
+    "citations": [
+     "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]"
+    ]
+   },
+   {
+    "id": "r2",
+    "label": "NVDA revenue FY2025",
+    "value": "130497000000",
+    "unit": "USD",
+    "display": "$130,497 million",
+    "computation": null,
+    "citations": [
+     "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+    ]
+   },
+   {
+    "id": "r3",
+    "label": "percent_change: NVDA revenue FY2024 to NVDA revenue FY2025",
+    "value": "1.142034076359935655428252520",
+    "unit": "ratio",
+    "display": "114.2%",
+    "computation": "(130497000000 - 60922000000) / 60922000000 = 1.142034076359935655428252520",
+    "citations": [
+     "[0001045810-25-000023 · FY2024 · as-of 2026-03-01]",
+     "[0001045810-25-000023 · FY2025 · as-of 2026-03-01]"
+    ]
+   }
+  ],
+  "answer": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [0001045810-25-000023 · FY2024 · as-of 2026-03-01] [0001045810-25-000023 · FY2025 · as-of 2026-03-01].\n\nThis is sourced information for decision support, not investment advice.",
+  "tools": [
+   "lookup_metric",
+   "get_series",
+   "compare_metrics",
+   "search_filings",
+   "calculate"
+  ]
+ },
+ "values": {
+  "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+  "as_of": "1 Mar 2026",
+  "max_steps": "6",
+  "steps_used": "3",
+  "llm": "gemini-2.5-flash-lite",
+  "llm_replies": "3",
+  "total_seconds": "4.65 s",
+  "r1": "$60,922 million",
+  "r2": "$130,497 million",
+  "r3": "114.2%",
+  "figures_checked": "4"
+ },
+ "missing": [],
+ "filings": {
+  "0001045810-25-000023": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-K",
+   "public_at": "2025-02-26T21:48:33Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+  }
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:13+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/nvda-price.jsonl",
+   "sha256": "c7d9cf25b4920736c9baa74a9f512f166e0c278edb0edc2d500dfd2c005a2293"
+  }
+ ],
+ "id": "nvda-price",
+ "group": "declined",
+ "teaches": "Share prices are not covered",
+ "request": {
+  "question": "What was NVIDIA's stock price at 2 p.m. yesterday?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "refused",
+  "route": "unanswerable",
+  "text": "I can't answer that — stock prices and analyst estimates are not covered.",
+  "citations": [],
+  "reason": "stock prices and analyst estimates are not covered",
+  "trace_id": "7ce1d33aa6aa4ceb8d76d94d65736d04",
+  "trace": {
+   "question": "What was NVIDIA's stock price at 2 p.m. yesterday?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "7ce1d33aa6aa4ceb8d76d94d65736d04",
+   "started_at": "2026-12-24T16:06:13.704115+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "unanswerable",
+    "first_route": "unanswerable",
+    "reason": "stock prices and analyst estimates are not covered",
+    "confidence": 0.9,
+    "tickers": [
+     "NVDA"
+    ],
+    "ms": 21.2
+   },
+   "stages": [],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "refused",
+    "route": "unanswerable",
+    "text": "I can't answer that — stock prices and analyst estimates are not covered.",
+    "citations": [],
+    "reason": "stock prices and analyst estimates are not covered"
+   },
+   "total_ms": 21.2
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:13.704115+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

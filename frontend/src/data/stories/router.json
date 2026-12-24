@@ -1,0 +1,221 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:28+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "backend/src/us_rag/query/router.py",
+   "sha256": "ccdd4d7d7c0beeab86f5fadf05f09e268ccfb054e9228e966d618bf10ecc5c75"
+  },
+  {
+   "path": "database: name_aliases, tickers",
+   "sha256": null
+  },
+  {
+   "path": "docs/hld.md#82-router",
+   "sha256": "cd8c516cb302d899d07eaae3b3bf205d65c851971b98b2b85d70eec13d67bb50"
+  }
+ ],
+ "id": "router",
+ "question": null,
+ "as_of": "2026-03-01",
+ "run_id": null,
+ "trace_id": null,
+ "recorded_at": null,
+ "code_version": null,
+ "label": null,
+ "items": {
+  "tests": [
+   {
+    "number": 1,
+    "title": "Out of scope?",
+    "leads_to": "refuse"
+   },
+   {
+    "number": 2,
+    "title": "A company we do not cover?",
+    "leads_to": "ask_back"
+   },
+   {
+    "number": 3,
+    "title": "Several steps?",
+    "leads_to": "agent"
+   },
+   {
+    "number": 4,
+    "title": "About what a filing says?",
+    "leads_to": "text"
+   },
+   {
+    "number": 5,
+    "title": "About suppliers or competitors?",
+    "leads_to": "graph"
+   },
+   {
+    "number": 6,
+    "title": "Can it be read in two ways?",
+    "leads_to": "ask_back"
+   },
+   {
+    "number": 7,
+    "title": "Not the company's reported total?",
+    "leads_to": "text"
+   },
+   {
+    "number": 8,
+    "title": "A metric and a company?",
+    "leads_to": "numbers"
+   }
+  ],
+  "questions": [
+   {
+    "question": "What is Apple's CUSIP number?",
+    "recording": "aapl-cusip",
+    "tickers": [
+     "AAPL"
+    ],
+    "agent_off": {
+     "test": 1,
+     "route": "unanswerable",
+     "lane": "refuse",
+     "reason": "security identifiers such as the CUSIP are not held here"
+    },
+    "agent_on": {
+     "test": 1,
+     "route": "unanswerable",
+     "lane": "refuse",
+     "reason": "security identifiers such as the CUSIP are not held here"
+    }
+   },
+   {
+    "question": "Compare ExxonMobil's revenue to Chevron's for fiscal 2024.",
+    "recording": null,
+    "tickers": [
+     "XOM"
+    ],
+    "agent_off": {
+     "test": 2,
+     "route": "clarify",
+     "lane": "ask_back",
+     "reason": "Chevron is not one of the companies covered, so only the other can be answered"
+    },
+    "agent_on": {
+     "test": 2,
+     "route": "clarify",
+     "lane": "ask_back",
+     "reason": "Chevron is not one of the companies covered, so only the other can be answered"
+    }
+   },
+   {
+    "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+    "recording": "nvda-growth",
+    "tickers": [
+     "NVDA"
+    ],
+    "agent_off": {
+     "test": 8,
+     "route": "metric",
+     "lane": "numbers",
+     "reason": "quantitative → exact-numbers SQL path"
+    },
+    "agent_on": {
+     "test": 3,
+     "route": "agent",
+     "lane": "agent",
+     "reason": "needs a calculation over several figures"
+    }
+   },
+   {
+    "question": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+    "recording": "aapl-risks",
+    "tickers": [
+     "AAPL"
+    ],
+    "agent_off": {
+     "test": 4,
+     "route": "narrative",
+     "lane": "text",
+     "reason": "qualitative / narrative question"
+    },
+    "agent_on": {
+     "test": 4,
+     "route": "narrative",
+     "lane": "text",
+     "reason": "qualitative / narrative question"
+    }
+   },
+   {
+    "question": "What was Apple's Q3 2024 revenue?",
+    "recording": "aapl-q3",
+    "tickers": [
+     "AAPL"
+    ],
+    "agent_off": {
+     "test": 6,
+     "route": "clarify",
+     "lane": "ask_back",
+     "reason": "'Q# YYYY' is ambiguous: fiscal vs calendar quarter"
+    },
+    "agent_on": {
+     "test": 6,
+     "route": "clarify",
+     "lane": "ask_back",
+     "reason": "'Q# YYYY' is ambiguous: fiscal vs calendar quarter"
+    }
+   },
+   {
+    "question": "What was Apple's iPhone revenue in fiscal 2025?",
+    "recording": "aapl-iphone",
+    "tickers": [
+     "AAPL"
+    ],
+    "agent_off": {
+     "test": 7,
+     "route": "narrative",
+     "lane": "text",
+     "reason": "a figure other than the company's reported total (iPhone)"
+    },
+    "agent_on": {
+     "test": 7,
+     "route": "narrative",
+     "lane": "text",
+     "reason": "a figure other than the company's reported total (iPhone)"
+    }
+   },
+   {
+    "question": "What was Apple's total net sales for fiscal year 2025?",
+    "recording": "aapl-net-sales-fy2025",
+    "tickers": [
+     "AAPL"
+    ],
+    "agent_off": {
+     "test": 8,
+     "route": "metric",
+     "lane": "numbers",
+     "reason": "quantitative → exact-numbers SQL path"
+    },
+    "agent_on": {
+     "test": 8,
+     "route": "metric",
+     "lane": "numbers",
+     "reason": "quantitative → exact-numbers SQL path"
+    }
+   }
+  ]
+ },
+ "values": {
+  "tests": "8",
+  "questions": "7"
+ },
+ "missing": [
+  {
+   "what": "\"What was Apple's iPhone revenue?\" at test 7",
+   "why": "Today's router stops it at test 6: metric without a period — needs the fiscal period (and basis). With \"in fiscal 2025\" it reaches test 7, so that wording is used"
+  },
+  {
+   "what": "run_id and trace_id",
+   "why": "The router's own code decided when this file was written; the recordings hold the traces"
+  }
+ ],
+ "filings": {}
+}

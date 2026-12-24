@@ -1,0 +1,201 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:29+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: facts, documents, tickers",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_today_golden_text/traces.jsonl",
+   "sha256": "17807a14fbf980916c858e7d8b95b620c91b50775681fb5ff209888c45334731"
+  },
+  {
+   "path": "fixtures/supersession_confirmed.json",
+   "sha256": "3affecb9ac350dde10238dd1ab8e4346248d877989a907ab1be5a140fc418124"
+  }
+ ],
+ "id": "as-of",
+ "question": "As of late April 2024, what quarterly revenue had Caterpillar reported for the first quarter of 2024?",
+ "as_of": "2024-04-28",
+ "run_id": "20261223T222647Z_today_golden_text",
+ "trace_id": "8859650999f7439991b079a4d372152b",
+ "recorded_at": "2026-12-23T22:27:18.898522+00:00",
+ "code_version": "99c7335",
+ "label": "Awaiting the owner's check",
+ "items": {
+  "period": {
+   "ticker": "JNJ",
+   "start": "2023-01-02",
+   "end": "2023-07-02"
+  },
+  "figures": [
+   {
+    "id": "original",
+    "fact_id": 18266,
+    "value": 50276000000,
+    "display": "$50,276 million",
+    "public_at": "2023-07-31T20:06:04Z",
+    "accession": "0000200406-23-000082",
+    "replaced_by": 19475
+   },
+   {
+    "id": "superseding",
+    "fact_id": 19475,
+    "value": 42413000000,
+    "display": "$42,413 million",
+    "public_at": "2024-07-25T20:02:29Z",
+    "accession": "0000200406-24-000075",
+    "replaced_by": null
+   }
+  ],
+  "stops": [
+   {
+    "as_of": "2023-07-01",
+    "shows": null,
+    "display": "nothing public yet"
+   },
+   {
+    "as_of": "2024-01-01",
+    "shows": "original",
+    "display": "$50,276 million"
+   },
+   {
+    "as_of": "2025-01-01",
+    "shows": "superseding",
+    "display": "$42,413 million"
+   }
+  ],
+  "changes": [
+   {
+    "from": "2023-07-31T20:06:04Z",
+    "shows": "original"
+   },
+   {
+    "from": "2024-07-25T20:02:29Z",
+    "shows": "superseding"
+   }
+  ],
+  "countersigned": false,
+  "text": {
+   "question": "As of late April 2024, what quarterly revenue had Caterpillar reported for the first quarter of 2024?",
+   "recording": "cat-april",
+   "as_of": "2024-04-28",
+   "documents": [
+    {
+     "kind": "press_release",
+     "accession": "0000018230-24-000016",
+     "form": "8-K",
+     "public_at": "2024-04-25T10:31:31Z",
+     "visible": true
+    },
+    {
+     "kind": "report",
+     "accession": "0000018230-24-000020",
+     "form": "10-Q",
+     "public_at": "2024-05-01T14:05:24Z",
+     "visible": false
+    }
+   ],
+   "passages": [
+    {
+     "passage_id": "p1",
+     "accession": "0000018230-24-000016",
+     "section": "EX-99.1"
+    },
+    {
+     "passage_id": "p2",
+     "accession": "0000018230-24-000016",
+     "section": "EX-99.1"
+    },
+    {
+     "passage_id": "p3",
+     "accession": "0000018230-24-000016",
+     "section": "EX-99.1"
+    },
+    {
+     "passage_id": "p4",
+     "accession": "0000018230-24-000016",
+     "section": "EX-99.1"
+    },
+    {
+     "passage_id": "p5",
+     "accession": "0000018230-24-000005",
+     "section": "EX-99.1"
+    },
+    {
+     "passage_id": "p6",
+     "accession": "0000018230-24-000005",
+     "section": "EX-99.1"
+    },
+    {
+     "passage_id": "p7",
+     "accession": "0000018230-24-000016",
+     "section": "EX-99.2"
+    }
+   ]
+  },
+  "filter": "knowledge_time <= as_of"
+ },
+ "values": {
+  "period_start": "2 Jan 2023",
+  "period_end": "2 Jul 2023",
+  "first_value": "$50,276 million",
+  "first_day": "31 Jul 2023",
+  "first_accession": "0000200406-23-000082",
+  "second_value": "$42,413 million",
+  "second_day": "25 Jul 2024",
+  "second_accession": "0000200406-24-000075",
+  "press_release_day": "25 Apr 2024",
+  "report_day": "1 May 2024",
+  "text_as_of": "28 Apr 2024"
+ },
+ "missing": [
+  {
+   "what": "A recorded question for the Johnson & Johnson figure",
+   "why": "It cannot be asked: fiscal 2023 is not in the loaded calendar, and the numbers lane declines totals over two quarters. These are stored rows"
+  },
+  {
+   "what": "run_id and trace_id for the Johnson & Johnson part",
+   "why": "Those given above belong to the Caterpillar question of step 7"
+  }
+ ],
+ "filings": {
+  "0000018230-24-000005": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "8-K",
+   "public_at": "2024-02-05T11:31:52Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000005/cat-20240205.htm"
+  },
+  "0000018230-24-000016": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "8-K",
+   "public_at": "2024-04-25T10:31:31Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000016/cat-20240425.htm"
+  },
+  "0000018230-24-000020": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "10-Q",
+   "public_at": "2024-05-01T14:05:24Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000020/cat-20240331.htm"
+  },
+  "0000200406-23-000082": {
+   "ticker": "JNJ",
+   "company": "Johnson & Johnson",
+   "form": "10-Q",
+   "public_at": "2023-07-31T20:06:04Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040623000082/0000200406-23-000082-index.htm"
+  },
+  "0000200406-24-000075": {
+   "ticker": "JNJ",
+   "company": "Johnson & Johnson",
+   "form": "10-Q",
+   "public_at": "2024-07-25T20:02:29Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040624000075/jnj-20240630.htm"
+  }
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:29+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "backend/src/us_rag/query/numbers_in_text.py",
+   "sha256": "9a3f61fa165c7ea4bfd4cc99019fec3b9e00774033000cace06e7523071dc0c9"
+  },
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/runs/20261223T223202Z_with_agent_multi_step/traces.jsonl",
+   "sha256": "b3d3a157d676be53c6f8db703ee0564eea83b8e920d3048c7a2a698a4710e058"
+  },
+  {
+   "path": "evaluation_results/runs/20261224T112755Z_with_agent_multi_step/traces.jsonl",
+   "sha256": "1e76d418bcda96c29990ace94e8169f5be8e840461f1518615f01c56ea40e9f2"
+  }
+ ],
+ "id": "checking",
+ "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+ "as_of": "2026-03-01",
+ "run_id": "20261223T223202Z_with_agent_multi_step",
+ "trace_id": "3aa5db22a72448db8fe37c2408679c8b",
+ "recorded_at": "2026-12-23T22:32:02.881621+00:00",
+ "code_version": "efe8af4",
+ "label": "Refused draft, shown to explain the check",
+ "items": {
+  "passage": {
+   "chunk_id": 297,
+   "passage_id": "p1",
+   "accession": "0000320193-25-000079",
+   "section": "Item 7",
+   "note": "The following table shows net sales by reportable segment for 2025, 2024 and 2023 (dollars in millions):",
+   "row": "Total net sales",
+   "digits": "416,161",
+   "text": "Segment Operating Performance\nThe following table shows net sales by reportable segment for 2025, 2024 and 2023 (dollars in millions):\n2025\nChange\n2024\nChange\n2023\nAmericas\n$\n178,353\n7\n%\n$\n167,045\n3\n%\n$\n162,560\nEurope\n111,032\n10\n%\n101,328\n7\n%\n94,294\nGreater China\n64,377\n(4)\n%\n66,952\n(8)\n%\n72,559\nJapan\n28,703\n15\n%\n25,052\n3\n%\n24,257\nRest of Asia Pacific\n33,696\n10\n%\n30,658\n4\n%\n29,615\nTotal net sales\n$\n416,161\n6\n%\n$\n391,035\n2\n%\n$\n383,285\nAmericas\nAmericas net sales increased during 2025 compared to 2024 primarily due to higher net sales of iPhone and Services. The weakness in foreign currencies relative to the U.S. dollar had an unfavorable year-over-year impact on Americas net sales during 2025.\nEurope\nEurope net sales increased during 2025 compared to 2024 primarily due to higher net sales of Services, iPhone and Mac.\nGreater China\nGreater China net sales decreased during 2025 compared to 2024 primarily due to lower net sales of iPhone, partially offset by higher net sales of Mac.\nJapan\nJapan net sales increased during 2025 compared to 2024 primarily due to higher net sales of iPhone, Services and iPad.\nRest of Asia Pacific\nRest of Asia Pacific net sales increased during 2025 compared to 2024 primarily due to higher net sales of iPhone, Services and Mac.\nApple Inc. | 2025 Form 10-K | 22\nProducts and Services Performance\nThe following table shows net sales by category for 2025, 2024 and 2023 (dollars in millions):\n2025\nChange\n2024\nChange\n2023\niPhone\n$\n209,586\n4\n%\n$\n201,183\n—\n%\n$\n200,583\nMac\n33,708\n12\n%\n29,984\n2\n%\n29,357\niPad\n28,023\n5\n%\n26,694\n(6)\n%\n28,300\nWearables, Home and Accessories\n35,686\n(4)\n%\n37,005\n(7)\n%\n39,845\nServices (1)\n109,158\n14\n%\n96,169\n13\n%\n85,200\nTotal net sales\n$\n416,161\n6\n%\n$\n391,035\n2\n%\n$\n383,285\n(1)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.\niPhone\niPhone net sales increased during 2025 compared to 2024 due to higher net sales of Pro models.\nMac\nMac net sales increased during 2025 compared to 2024 primarily due to higher net sales of laptops and desktops.\niPad\niPad net sales increased during 2025 compared to 2024 primarily due to higher net sales of iPad Air, iPad mini and iPad, partially offset by lower net sales of iPad Pro.\nWearables, Home and Accessories\nWearables, Home and Accessories net sales decreased during 2025 compared to 2024 primarily due to lower net sales of Accessories and Wearables.\nServices\nServices net sales increased during 2025 compared to 2024 primarily due to higher net sales from advertising, the App Store and cloud services.\nApple Inc. | 2025 Form 10-K | 23\nGross Margin\nProducts and Services gross margin and gross margin percentage for 2025, 2024 and 2023 were as follows (dollars in millions):\n2025\n2024\n2023\nGross margin:\nProducts\n$\n112,887\n$\n109,633\n$\n108,803\nServices\n82,314\n71,050\n60,345\nTotal gross margin\n$\n195,201\n$\n180,683\n$\n169,148\nGross margin percentage:\nProducts\n36.8\n%\n37.2\n%\n36.5\n%\nServices\n75.4\n%\n73.9\n%\n70.8\n%\nTotal gross margin percentage\n46.9\n%\n46.2\n%\n44.1\n%\nProducts Gross Margin\nProducts gross margin increased during 2025 compared to 2024 primarily due to favorable costs and a different mix of products, partially offset by tariff costs."
+  },
+  "claims": [
+   {
+    "id": "bare",
+    "claim": "416,161",
+    "passes": true,
+    "reason": null
+   },
+   {
+    "id": "million",
+    "claim": "$416,161 million",
+    "passes": true,
+    "reason": null
+   },
+   {
+    "id": "billion",
+    "claim": "$416,161 billion",
+    "passes": false,
+    "reason": "states it in million"
+   },
+   {
+    "id": "rounded",
+    "claim": "$416.2 billion",
+    "passes": false,
+    "reason": "does not contain it"
+   },
+   {
+    "id": "known_limit",
+    "claim": "Net income was 416,161 million",
+    "passes": true,
+    "reason": null
+   }
+  ],
+  "refused": [
+   {
+    "attempt": 1,
+    "draft": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [r3].",
+    "failures": [
+     {
+      "kind": "number",
+      "detail": "$60.92 billion is the value of r1, which its sentence does not cite: put the ID of the result a figure comes from in the same sentence"
+     },
+     {
+      "kind": "number",
+      "detail": "$130.50 billion is the value of r2, which its sentence does not cite: put the ID of the result a figure comes from in the same sentence"
+     }
+    ]
+   },
+   {
+    "attempt": 2,
+    "draft": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 [r1] to $130.50 billion in fiscal 2025 [r2].",
+    "failures": [
+     {
+      "kind": "number",
+      "detail": "114.2% is the value of r3, which its sentence does not cite: put the ID of the result a figure comes from in the same sentence"
+     }
+    ]
+   }
+  ],
+  "shown_instead": {
+   "status": "abstained",
+   "text": "I found some data, but could not write a reply that it supports.",
+   "reason": "check_failed: number"
+  },
+  "accepted": {
+   "run_id": "20261224T112755Z_with_agent_multi_step",
+   "trace_id": "10cbeabe0b6047609206c0fec339d83b",
+   "code_version": "6f51cd5",
+   "recorded_at": "2026-12-24T11:27:55.100686+00:00",
+   "draft": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [r3].",
+   "figures_checked": 4,
+   "answer": "NVIDIA's revenue grew by 114.2% in fiscal 2025, from $60.92 billion in fiscal 2024 to $130.50 billion in fiscal 2025 [0001045810-25-000023 · FY2024 · as-of 2026-03-01] [0001045810-25-000023 · FY2025 · as-of 2026-03-01].\n\nThis is sourced information for decision support, not investment advice."
+  }
+ },
+ "values": {
+  "note": "The following table shows net sales by reportable segment for 2025, 2024 and 2023 (dollars in millions):",
+  "figure": "416,161",
+  "shown_instead": "I found some data, but could not write a reply that it supports.",
+  "refusals": "2"
+ },
+ "missing": [
+  {
+   "what": "A run for example A",
+   "why": "The claims are examples from the documentation. The passage is real, and today's check decided about them when this file was written"
+  }
+ ],
+ "filings": {
+  "0000320193-25-000079": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  },
+  "0001045810-25-000023": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-K",
+   "public_at": "2025-02-26T21:48:33Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+  }
+ }
+}

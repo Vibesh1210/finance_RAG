@@ -1,0 +1,886 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:08+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/aapl-risks.jsonl",
+   "sha256": "e6f1f8896544e1cdbf37228728d4de408c93c1cb0568b659041c6dc43e6e8650"
+  }
+ ],
+ "id": "aapl-risks",
+ "group": "passages",
+ "teaches": "The best passages, without an LLM",
+ "request": {
+  "question": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "narrative",
+  "text": "No language model was used. The most relevant passages are:\n\n[0000320193-25-000079 · Item 1A] Additionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\nThe Company offers complex hardware and software products and services that can be affected by design and manufacturing defects. Sophisticated operating system software and applications, such as those offered by the Company, often have issues that can unexpectedly interfere with the intended operation of hardware or software products and services. Defects can also exist in components and products the Company purchases from third parties. Component defects could make the Company’s products unsafe and create a risk of environmental or property damage and personal injury. These risks may increase as the Company’s products are introduced into specialized applications, including health. In addition, the Company’s service offerings can have quality issues and from time to time experience outages, service slowdowns or errors. As a result, from time to time the Company’s services have not performed as anticipated and may not meet customer expectations. The introduction of new and complex technologies, such as artificial intelligence features, can increase these and other safety risks, including exposing users to harmful, inaccurate or other negative content and experiences. The Company may not be able to detect and fix all issues and defects in the hardware, software and services it offers, which can result in widespread technical and performance issues affecting the Company’s products and services. Errors, bugs and vulnerabilities can be exploited by third parties, compromising the safety and security of a user’s device. In addition, the Company can be exposed to product liability claims, recalls, product replacements or modifications, write-offs of inventory, property, plant and equipment or intangible assets, and significant warranty and other expenses, including litigation costs and regulatory fines. Quality problems can adversely affect the experience for users of the Company’s products and services, and result in harm to the Company’s reputation, loss of competitive advantage, poor market acceptance, reduced demand for products and services, delay in new product and service introductions and lost sales.\n\n[0000320193-24-000123 · Item 1A] Many of the Company’s operations and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control. For example, global supply chains can be highly concentrated and geopolitical tensions or conflict could result in significant disruptions.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.\nFollowing any interruption to its business, the Company can require substantial recovery time, experience significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise.\nApple Inc. | 2024 Form 10-K | 6\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.\n\n[0000320193-25-000079 · Item 1A] Because the Company currently obtains certain components from single or limited sources, the Company is subject to significant supply and pricing risks. Many components, including those that are available from multiple sources, are at times subject to industry-wide shortages and significant commodity pricing fluctuations that can materially adversely affect the Company’s business, results of operations, financial condition and stock price. For example, the global semiconductor industry has in the past experienced high demand and shortages of supply, which adversely affected the Company’s ability to obtain sufficient quantities of components and products on commercially reasonable terms, or at all. Such disruptions could occur in the future.\nAdditionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000320193-25-000079 · Item 1A]",
+   "[0000320193-24-000123 · Item 1A]"
+  ],
+  "reason": "no_llm",
+  "trace_id": "7f4f0a8018464cebb7abcc701500c0f0",
+  "trace": {
+   "question": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "7f4f0a8018464cebb7abcc701500c0f0",
+   "started_at": "2026-12-24T16:06:06.718008+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": {
+    "name": "standard",
+    "table_name": "chunks",
+    "embedder_identity": "BAAI/bge-m3/in-process/2048/normalized"
+   },
+   "routing": {
+    "version": "rules",
+    "route": "narrative",
+    "first_route": "narrative",
+    "reason": "qualitative / narrative question",
+    "confidence": 0.85,
+    "tickers": [
+     "AAPL"
+    ],
+    "ms": 6.4
+   },
+   "stages": [
+    {
+     "stage": "rewrite",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {},
+     "output": {
+      "queries": [
+       {
+        "text": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+        "kind": "original",
+        "company_ids": null,
+        "keyword": true
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "search",
+     "version": "meaning+all_words",
+     "attempt": 1,
+     "ms": 1873.5,
+     "input": {
+      "queries": 1,
+      "companies": [
+       1
+      ],
+      "leg_k": 50,
+      "top_k": 20
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 269,
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 151,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 268,
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 261,
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 168,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 159,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 226,
+        "accession": "0000320193-25-000057",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 236,
+        "accession": "0000320193-25-000073",
+        "section": "Part I Item 2 (MD&A)",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 174,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 123,
+        "accession": "0000320193-24-000080",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 2,
+        "accession": "0000320193-23-000104",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 215,
+        "accession": "0000320193-25-000057",
+        "section": "Part I Item 2 (MD&A)",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 6,
+        "accession": "0000320193-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 210,
+        "accession": "0000320193-25-000055",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 231,
+        "accession": "0000320193-25-000071",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 136,
+        "accession": "0000320193-24-000120",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 194,
+        "accession": "0000320193-25-000007",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 152,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 155,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 169,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "rerank",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "chunk_ids": [
+       269,
+       151,
+       268,
+       261,
+       168,
+       159,
+       226,
+       236,
+       174,
+       123,
+       2,
+       215,
+       6,
+       210,
+       231,
+       136,
+       194,
+       152,
+       155,
+       169
+      ]
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 269,
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 151,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 268,
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 261,
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 168,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 159,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 226,
+        "accession": "0000320193-25-000057",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 236,
+        "accession": "0000320193-25-000073",
+        "section": "Part I Item 2 (MD&A)",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 174,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 123,
+        "accession": "0000320193-24-000080",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 2,
+        "accession": "0000320193-23-000104",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 215,
+        "accession": "0000320193-25-000057",
+        "section": "Part I Item 2 (MD&A)",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 6,
+        "accession": "0000320193-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 210,
+        "accession": "0000320193-25-000055",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 231,
+        "accession": "0000320193-25-000071",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 136,
+        "accession": "0000320193-24-000120",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 194,
+        "accession": "0000320193-25-000007",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 152,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 155,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 169,
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "context",
+     "version": "top_results",
+     "attempt": 1,
+     "ms": 0.2,
+     "input": {
+      "passages_k": 8,
+      "token_budget": 6000
+     },
+     "output": {
+      "passages": [
+       {
+        "passage_id": "p1",
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "chunk_ids": [
+         269
+        ],
+        "parent_id": null,
+        "tokens": 721
+       },
+       {
+        "passage_id": "p2",
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "chunk_ids": [
+         151
+        ],
+        "parent_id": null,
+        "tokens": 628
+       },
+       {
+        "passage_id": "p3",
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "chunk_ids": [
+         268
+        ],
+        "parent_id": null,
+        "tokens": 438
+       },
+       {
+        "passage_id": "p4",
+        "accession": "0000320193-25-000079",
+        "section": "Item 1A",
+        "chunk_ids": [
+         261
+        ],
+        "parent_id": null,
+        "tokens": 638
+       },
+       {
+        "passage_id": "p5",
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "chunk_ids": [
+         168
+        ],
+        "parent_id": null,
+        "tokens": 505
+       },
+       {
+        "passage_id": "p6",
+        "accession": "0000320193-24-000123",
+        "section": "Item 1A",
+        "chunk_ids": [
+         159
+        ],
+        "parent_id": null,
+        "tokens": 742
+       },
+       {
+        "passage_id": "p7",
+        "accession": "0000320193-25-000057",
+        "section": "Part II Item 1A (Risk Factors)",
+        "chunk_ids": [
+         226
+        ],
+        "parent_id": null,
+        "tokens": 584
+       },
+       {
+        "passage_id": "p8",
+        "accession": "0000320193-25-000073",
+        "section": "Part I Item 2 (MD&A)",
+        "chunk_ids": [
+         236
+        ],
+        "parent_id": null,
+        "tokens": 719
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "generate",
+     "version": "written",
+     "attempt": 1,
+     "ms": 0.9,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8"
+      ],
+      "feedback": null
+     },
+     "output": {},
+     "error": "ModelUnavailable: LLM at not configured: set LLM_URL or LLM_PROVIDER"
+    },
+    {
+     "stage": "generate",
+     "version": "passages",
+     "attempt": 1,
+     "ms": 1.4,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8"
+      ],
+      "feedback": null
+     },
+     "output": {
+      "mode": "passages",
+      "cited": [
+       "p1",
+       "p2",
+       "p3"
+      ],
+      "no_answer": false,
+      "prompt_version": null,
+      "text": null
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [
+    "generate: written -> passages (LLM at not configured: set LLM_URL or LLM_PROVIDER)"
+   ],
+   "outcome": {
+    "status": "answered",
+    "route": "narrative",
+    "text": "No language model was used. The most relevant passages are:\n\n[0000320193-25-000079 · Item 1A] Additionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\nThe Company offers complex hardware and software products and services that can be affected by design and manufacturing defects. Sophisticated operating system software and applications, such as those offered by the Company, often have issues that can unexpectedly interfere with the intended operation of hardware or software products and services. Defects can also exist in components and products the Company purchases from third parties. Component defects could make the Company’s products unsafe and create a risk of environmental or property damage and personal injury. These risks may increase as the Company’s products are introduced into specialized applications, including health. In addition, the Company’s service offerings can have quality issues and from time to time experience outages, service slowdowns or errors. As a result, from time to time the Company’s services have not performed as anticipated and may not meet customer expectations. The introduction of new and complex technologies, such as artificial intelligence features, can increase these and other safety risks, including exposing users to harmful, inaccurate or other negative content and experiences. The Company may not be able to detect and fix all issues and defects in the hardware, software and services it offers, which can result in widespread technical and performance issues affecting the Company’s products and services. Errors, bugs and vulnerabilities can be exploited by third parties, compromising the safety and security of a user’s device. In addition, the Company can be exposed to product liability claims, recalls, product replacements or modifications, write-offs of inventory, property, plant and equipment or intangible assets, and significant warranty and other expenses, including litigation costs and regulatory fines. Quality problems can adversely affect the experience for users of the Company’s products and services, and result in harm to the Company’s reputation, loss of competitive advantage, poor market acceptance, reduced demand for products and services, delay in new product and service introductions and lost sales.\n\n[0000320193-24-000123 · Item 1A] Many of the Company’s operations and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control. For example, global supply chains can be highly concentrated and geopolitical tensions or conflict could result in significant disruptions.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.\nFollowing any interruption to its business, the Company can require substantial recovery time, experience significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise.\nApple Inc. | 2024 Form 10-K | 6\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.\n\n[0000320193-25-000079 · Item 1A] Because the Company currently obtains certain components from single or limited sources, the Company is subject to significant supply and pricing risks. Many components, including those that are available from multiple sources, are at times subject to industry-wide shortages and significant commodity pricing fluctuations that can materially adversely affect the Company’s business, results of operations, financial condition and stock price. For example, the global semiconductor industry has in the past experienced high demand and shortages of supply, which adversely affected the Company’s ability to obtain sufficient quantities of components and products on commercially reasonable terms, or at all. Such disruptions could occur in the future.\nAdditionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000320193-25-000079 · Item 1A]",
+     "[0000320193-24-000123 · Item 1A]"
+    ],
+    "reason": "no_llm"
+   },
+   "total_ms": 1885.5
+  }
+ },
+ "filings": {
+  "0000320193-23-000104": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2023-11-02T20:30:32Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000104/aapl-20231102.htm"
+  },
+  "0000320193-24-000005": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2024-02-01T21:30:30Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000005/aapl-20240201.htm"
+  },
+  "0000320193-24-000080": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2024-08-01T20:30:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000080/aapl-20240801.htm"
+  },
+  "0000320193-24-000120": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2024-10-31T20:30:25Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000120/aapl-20241031.htm"
+  },
+  "0000320193-24-000123": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2024-11-01T10:01:36Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm"
+  },
+  "0000320193-25-000007": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2025-01-30T21:30:23Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000007/aapl-20250130.htm"
+  },
+  "0000320193-25-000055": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2025-05-01T20:30:21Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000055/aapl-20250501.htm"
+  },
+  "0000320193-25-000057": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-Q",
+   "public_at": "2025-05-02T10:00:46Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000057/aapl-20250329.htm"
+  },
+  "0000320193-25-000071": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "8-K",
+   "public_at": "2025-07-31T20:30:25Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000071/aapl-20250731.htm"
+  },
+  "0000320193-25-000073": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-Q",
+   "public_at": "2025-08-01T10:00:42Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000073/aapl-20250628.htm"
+  },
+  "0000320193-25-000079": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  }
+ },
+ "passages": {
+  "269": {
+   "text": "Additionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\nThe Company offers complex hardware and software products and services that can be affected by design and manufacturing defects. Sophisticated operating system software and applications, such as those offered by the Company, often have issues that can unexpectedly interfere with the intended operation of hardware or software products and services. Defects can also exist in components and products the Company purchases from third parties. Component defects could make the Company’s products unsafe and create a risk of environmental or property damage and personal injury. These risks may increase as the Company’s products are introduced into specialized applications, including health. In addition, the Company’s service offerings can have quality issues and from time to time experience outages, service slowdowns or errors. As a result, from time to time the Company’s services have not performed as anticipated and may not meet customer expectations. The introduction of new and complex technologies, such as artificial intelligence features, can increase these and other safety risks, including exposing users to harmful, inaccurate or other negative content and experiences. The Company may not be able to detect and fix all issues and defects in the hardware, software and services it offers, which can result in widespread technical and performance issues affecting the Company’s products and services. Errors, bugs and vulnerabilities can be exploited by third parties, compromising the safety and security of a user’s device. In addition, the Company can be exposed to product liability claims, recalls, product replacements or modifications, write-offs of inventory, property, plant and equipment or intangible assets, and significant warranty and other expenses, including litigation costs and regulatory fines. Quality problems can adversely affect the experience for users of the Company’s products and services, and result in harm to the Company’s reputation, loss of competitive advantage, poor market acceptance, reduced demand for products and services, delay in new product and service introductions and lost sales.",
+   "accession": "0000320193-25-000079",
+   "section": "Item 1A"
+  },
+  "151": {
+   "text": "Many of the Company’s operations and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control. For example, global supply chains can be highly concentrated and geopolitical tensions or conflict could result in significant disruptions.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.\nFollowing any interruption to its business, the Company can require substantial recovery time, experience significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise.\nApple Inc. | 2024 Form 10-K | 6\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.",
+   "accession": "0000320193-24-000123",
+   "section": "Item 1A"
+  },
+  "268": {
+   "text": "Because the Company currently obtains certain components from single or limited sources, the Company is subject to significant supply and pricing risks. Many components, including those that are available from multiple sources, are at times subject to industry-wide shortages and significant commodity pricing fluctuations that can materially adversely affect the Company’s business, results of operations, financial condition and stock price. For example, the global semiconductor industry has in the past experienced high demand and shortages of supply, which adversely affected the Company’s ability to obtain sufficient quantities of components and products on commercially reasonable terms, or at all. Such disruptions could occur in the future.\nAdditionally, the Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The Company may not be able to extend or renew agreements for the supply of components on similar terms, or at all, and may not be successful in obtaining sufficient quantities from its suppliers in a timely manner, or in identifying and obtaining sufficient quantities from an alternative source. In addition, component suppliers may fail, be subject to consolidation within a particular industry, or decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements, further limiting the Company’s ability to obtain sufficient quantities of components on commercially reasonable terms, or at all. Therefore, the Company remains subject to significant risks of supply shortages and price increases that can materially adversely affect its business, results of operations, financial condition and stock price.\nApple Inc. | 2025 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.",
+   "accession": "0000320193-25-000079",
+   "section": "Item 1A"
+  },
+  "261": {
+   "text": "Many of the Company’s operations, retail stores and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations, retail stores and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.\nApple Inc. | 2025 Form 10-K | 6\nFollowing any interruption to its business, the Company can require substantial recovery time, incur significant expenditures to resume operations, and lose significant sales. Because the Company relies on single or limited sources for the supply and manufacture of many critical components, a business interruption affecting such sources would exacerbate any negative consequences to the Company. While the Company maintains insurance coverage for certain types of losses, such insurance coverage may be insufficient to cover all losses that may arise. Any of the foregoing can materially adversely affect the Company’s business, results of operations, financial condition and stock price.\nGlobal markets for the Company’s products and services are highly competitive and subject to rapid technological change, and the Company may be unable to compete effectively in these markets.",
+   "accession": "0000320193-25-000079",
+   "section": "Item 1A"
+  },
+  "168": {
+   "text": "The Company and its global supply chain are dependent on complex information technology systems and are exposed to information technology system failures or network disruptions caused by natural disasters, accidents, power disruptions, telecommunications failures, acts of terrorism or war, computer viruses, physical or electronic break-ins, ransomware or other cybersecurity incidents, or other events or disruptions. System upgrades, redundancy and other continuity measures may be ineffective or inadequate, and the Company’s or its vendors’ business continuity and disaster recovery planning may not be sufficient for all eventualities. Such failures or disruptions can adversely impact the Company’s business by, among other things, preventing access to the Company’s online services, interfering with customer transactions or impeding the manufacturing and shipping of the Company’s products. These events could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nLosses or unauthorized access to or releases of confidential information, including personal information, could subject the Company to significant reputational, financial, legal and operational consequences.\nThe Company’s business requires it to use and store confidential information, including personal information with respect to the Company’s customers and employees. The Company devotes significant resources to systems and data security, including through the use of encryption and other security measures intended to protect its systems and data. But these measures cannot provide absolute security, and losses or unauthorized access to or releases of confidential information occur and could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nThe Company’s business also requires it to share confidential information with suppliers and other third parties. The Company relies on global suppliers that are also exposed to ransomware and other malicious attacks that can disrupt business operations. Although the Company takes steps to secure confidential information that is provided to or accessible by third parties working on the Company’s behalf, such measures are not always effective and losses or unauthorized access to, or releases of, confidential information occur. Such incidents and other malicious attacks could materially adversely affect the Company’s business, reputation, results of operations and financial condition.\nApple Inc. | 2024 Form 10-K | 11",
+   "accession": "0000320193-24-000123",
+   "section": "Item 1A"
+  },
+  "159": {
+   "text": "The Company’s new products often utilize custom components available from only one source. When a component or product uses new technologies, initial capacity constraints may exist until the suppliers’ yields have matured or their manufacturing capacities have increased. The continued availability of these components at acceptable prices, or at all, can be affected for any number of reasons, including if suppliers decide to concentrate on the production of common components instead of components customized to meet the Company’s requirements. When the Company’s supply of components for a new or existing product has been delayed or constrained, or when an outsourcing partner has delayed shipments of completed products to the Company, the Company’s business, results of operations and financial condition have been adversely affected and future delays or constraints could materially adversely affect the Company’s business, results of operations and financial condition. The Company’s business and financial performance could also be materially adversely affected depending on the time required to obtain sufficient quantities from the source, or to identify and obtain sufficient quantities from an alternative source.\nApple Inc. | 2024 Form 10-K | 8\nThe Company’s products and services may be affected from time to time by design and manufacturing defects that could materially adversely affect the Company’s business and result in harm to the Company’s reputation.\nThe Company offers complex hardware and software products and services that can be affected by design and manufacturing defects. Sophisticated operating system software and applications, such as those offered by the Company, often have issues that can unexpectedly interfere with the intended operation of hardware or software products and services. Defects can also exist in components and products the Company purchases from third parties. Component defects could make the Company’s products unsafe and create a risk of environmental or property damage and personal injury. These risks may increase as the Company’s products are introduced into specialized applications, including health. In addition, the Company’s service offerings can have quality issues and from time to time experience outages, service slowdowns or errors. As a result, from time to time the Company’s services have not performed as anticipated and may not meet customer expectations. The introduction of new and complex technologies, such as artificial intelligence features, can increase these and other safety risks, including exposing users to harmful, inaccurate or other negative content and experiences. There can be no assurance the Company will be able to detect and fix all issues and defects in the hardware, software and services it offers. Failure to do so can result in widespread technical and performance issues affecting the Company’s products and services. Errors, bugs and vulnerabilities can be exploited by third parties, compromising the safety and security of a user’s device. In addition, the Company can be exposed to product liability claims, recalls, product replacements or modifications, write-offs of inventory, property, plant and equipment or intangible assets, and significant warranty and other expenses, including litigation costs and regulatory fines. Quality problems can adversely affect the experience for users of the Company’s products and services, and result in harm to the Company’s reputation, loss of competitive advantage, poor market acceptance, reduced demand for products and services, delay in new product and service introductions and lost sales.",
+   "accession": "0000320193-24-000123",
+   "section": "Item 1A"
+  },
+  "226": {
+   "text": "Tariffs or other measures are announced or imposed, to what extent other countries implement tariffs or other retaliatory measures in response, and the overall magnitude and duration of these measures.\nIf disputes and conflicts further escalate, actions by governments in response could be significantly more severe and restrictive.\nAny of the foregoing could materially adversely affect the Company’s business, results of operations, financial condition and stock price.\nMany of the Company’s operations and facilities, as well as critical business operations of the Company’s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company’s and its suppliers’ operations and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company’s control. For example, global supply chains can be highly concentrated and geopolitical tensions or conflict could result in significant disruptions.\nSuch events can make it difficult or impossible for the Company to manufacture and deliver products to its customers, create delays and inefficiencies in the Company’s supply and manufacturing chain, result in slowdowns and outages to the Company’s service offerings, increase the Company’s costs, and negatively impact consumer spending and demand in affected areas.\nApple Inc. | Q2 2025 Form 10-Q | 20\nThe Company’s operations are also subject to the risks of industrial accidents at its suppliers and contract manufacturers. While the Company’s suppliers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company’s business, and harm to the Company’s reputation. Major public health issues, including pandemics such as the COVID-19 pandemic, have adversely affected, and could in the future materially adversely affect, the Company due to their impact on the global economy and demand for consumer products; the imposition of protective public safety measures, such as stringent employee travel restrictions and limitations on freight services and the movement of products between regions; and disruptions in the Company’s operations, supply chain and sales and distribution channels, resulting in interruptions to the supply of current products and offering of existing services, and delays in production ramps of new products and development of new services.",
+   "accession": "0000320193-25-000057",
+   "section": "Part II Item 1A (Risk Factors)"
+  },
+  "236": {
+   "text": "During the third quarter of 2025, the Company announced iOS 26, macOS® Tahoe 26, iPadOS® 26, watchOS® 26, visionOS® 26 and tvOS® 26.\nMacroeconomic Conditions\nMacroeconomic conditions, including inflation, interest rates and currency fluctuations, have directly and indirectly impacted, and could in the future materially impact, the Company’s results of operations and financial condition.\nApple Inc. | Q3 2025 Form 10-Q | 13\nTariffs and Other Measures\nBeginning in the second quarter of 2025, new tariffs were announced on imports to the U.S. (“U.S. Tariffs”), including additional tariffs on imports from China, India, Japan, South Korea, Taiwan, Vietnam and the European Union (“EU”), among others. In response, several countries have imposed, or threatened to impose, reciprocal tariffs on imports from the U.S. and other retaliatory measures. Various modifications to the U.S. Tariffs have been announced and further changes could be made in the future, which may include additional sector-based tariffs or other measures. For example, the U.S. Department of Commerce has initiated an investigation under Section 232 of the Trade Expansion Act of 1962, as amended, into, among other things, imports of semiconductors, semiconductor manufacturing equipment, and their derivative products, including downstream products that contain semiconductors. Tariffs and other measures that are applied to the Company’s products or their components can have a material adverse impact on the Company’s business, results of operations and financial condition, including impacting the Company’s supply chain, the availability of rare earths and other raw materials and components, pricing and gross margin. The ultimate impact remains uncertain and will depend on several factors, including whether additional or incremental U.S. Tariffs or other measures are announced or imposed, to what extent other countries implement tariffs or other retaliatory measures in response, and the overall magnitude and duration of these measures. Trade and other international disputes can have an adverse impact on the overall macroeconomic environment and result in shifts and reductions in consumer spending and negative consumer sentiment for the Company’s products and services, all of which can further adversely affect the Company’s business and results of operations.\nSegment Operating Performance\nThe following table shows net sales by reportable segment for the three- and nine-month periods ended June 28, 2025 and June 29, 2024 (dollars in millions):\nThree Months Ended\nNine Months Ended\nJune 28,2025\nJune 29,2024\nChange\nJune 28,2025\nJune 29,2024\nChange\nAmericas\n$\n41,198\n$\n37,678\n9\n%\n$\n134,161\n$\n125,381\n7\n%\nEurope\n24,014\n21,884\n10\n%\n82,329\n76,404\n8\n%\nGreater China\n15,369\n14,728\n4\n%\n49,884\n51,919\n(4)\n%\nJapan\n5,782\n5,097\n13\n%\n22,067\n19,126\n15\n%\nRest of Asia Pacific\n7,673\n6,390\n20\n%\n25,254\n23,275\n9\n%\nTotal net sales\n$\n94,036\n$\n85,777\n10\n%\n$\n313,695\n$\n296,105\n6\n%\nAmericas",
+   "accession": "0000320193-25-000073",
+   "section": "Part I Item 2 (MD&A)"
+  }
+ },
+ "recorded_at": "2026-12-24T16:06:06.718008+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

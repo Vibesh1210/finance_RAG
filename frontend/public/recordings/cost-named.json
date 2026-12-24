@@ -1,0 +1,132 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:12+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/cost-named.jsonl",
+   "sha256": "7033716163235a1190d4b99c982e5da0b507a905cd82138fafc71c48910bbbc7"
+  }
+ ],
+ "id": "cost-named",
+ "group": "graph",
+ "teaches": "The direction of a link",
+ "request": {
+  "question": "Which companies name Costco as a competitor?",
+  "as_of": "2026-03-01",
+  "configuration": "with_graph"
+ },
+ "response": {
+  "status": "answered",
+  "route": "graph",
+  "text": "Companies that name Costco as a competitor, in filings public by 2026-03-01: Walmart\n\n- Walmart's 10-K filed 2024-03-15 names Costco as a competitor: “Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco, as well as with discount retailers, retail and wholesale grocers, general merchandise wholesalers and distributors, gasoline stations as well as omni-channel and eCommerce retailers and catalog businesses.” [0000104169-24-000056 · Item 1]\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000104169-24-000056 · Item 1]"
+  ],
+  "reason": null,
+  "trace_id": "d38db688eaaa4321855fe4469a4fb3b7",
+  "trace": {
+   "question": "Which companies name Costco as a competitor?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "with_graph",
+    "based_on": "today",
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": true,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "d38db688eaaa4321855fe4469a4fb3b7",
+   "started_at": "2026-12-24T16:06:12.813922+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "graph",
+    "first_route": "graph",
+    "reason": "asks who is a supplier, customer or competitor",
+    "confidence": 0.8,
+    "tickers": [
+     "COST"
+    ],
+    "ms": 12.7
+   },
+   "stages": [
+    {
+     "stage": "graph",
+     "version": "links",
+     "attempt": 1,
+     "ms": 49.2,
+     "input": {
+      "entities": [
+       "Costco"
+      ],
+      "directions": [
+       "named"
+      ],
+      "relations": [
+       "competitor_of"
+      ],
+      "shared": false
+     },
+     "output": {
+      "links": [
+       121
+      ]
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "graph",
+    "text": "Companies that name Costco as a competitor, in filings public by 2026-03-01: Walmart\n\n- Walmart's 10-K filed 2024-03-15 names Costco as a competitor: “Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco, as well as with discount retailers, retail and wholesale grocers, general merchandise wholesalers and distributors, gasoline stations as well as omni-channel and eCommerce retailers and catalog businesses.” [0000104169-24-000056 · Item 1]\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000104169-24-000056 · Item 1]"
+    ],
+    "reason": null
+   },
+   "total_ms": 62.3
+  }
+ },
+ "filings": {
+  "0000104169-24-000056": {
+   "ticker": "WMT",
+   "company": "Walmart",
+   "form": "10-K",
+   "public_at": "2024-03-15T20:54:48Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416924000056/wmt-20240131.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:12.813922+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

@@ -1,0 +1,235 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:28+00:00",
+ "code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: documents, facts, chunk_sets, parent_passages, fiscal_calendars, graph",
+   "sha256": null
+  },
+  {
+   "path": "universe.json",
+   "sha256": "c9be1fab9b9b4bf4fc725a97d064785aa7a0a1bdf0c7b52d8d8e2bafe101e00c"
+  }
+ ],
+ "counts": {
+  "filings_registered": 389,
+  "filings_used": 350,
+  "facts": 41175,
+  "supersession_links": 405,
+  "companies": 10,
+  "graph_links": 129,
+  "graph_companies": 106,
+  "graph_filings": 7
+ },
+ "chunk_sets": [
+  {
+   "name": "standard",
+   "chunks": 7037,
+   "parents": 0,
+   "target_tokens": 800,
+   "overlap_tokens": 100,
+   "parent_target_tokens": null,
+   "average_tokens": 710.5,
+   "longest_tokens": 1632,
+   "status": "complete",
+   "has_word_weights": false
+  },
+  {
+   "name": "small",
+   "chunks": 11932,
+   "parents": 0,
+   "target_tokens": 400,
+   "overlap_tokens": 50,
+   "parent_target_tokens": null,
+   "average_tokens": 343.6,
+   "longest_tokens": 801,
+   "status": "complete",
+   "has_word_weights": false
+  },
+  {
+   "name": "parent_child",
+   "chunks": 24674,
+   "parents": 4226,
+   "target_tokens": 200,
+   "overlap_tokens": 25,
+   "parent_target_tokens": 1000,
+   "average_tokens": 164.5,
+   "longest_tokens": 801,
+   "status": "complete",
+   "has_word_weights": false
+  }
+ ],
+ "companies": [
+  {
+   "ticker": "AAPL",
+   "name": "Apple Inc.",
+   "short_name": "Apple",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2023-10-01",
+     "end": "2024-09-28"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-09-29",
+     "end": "2025-09-27"
+    }
+   ]
+  },
+  {
+   "ticker": "CAT",
+   "name": "CATERPILLAR INC",
+   "short_name": "Caterpillar",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2024-01-01",
+     "end": "2024-12-31"
+    },
+    {
+     "label": "FY2025",
+     "start": "2025-01-01",
+     "end": "2025-12-31"
+    }
+   ]
+  },
+  {
+   "ticker": "COST",
+   "name": "COSTCO WHOLESALE CORP /NEW",
+   "short_name": "Costco",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2023-09-04",
+     "end": "2024-09-01"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-09-02",
+     "end": "2025-08-31"
+    }
+   ]
+  },
+  {
+   "ticker": "DE",
+   "name": "DEERE & CO",
+   "short_name": "Deere",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2023-10-30",
+     "end": "2024-10-27"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-10-28",
+     "end": "2025-11-02"
+    }
+   ]
+  },
+  {
+   "ticker": "JNJ",
+   "name": "JOHNSON & JOHNSON",
+   "short_name": "Johnson & Johnson",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2024-01-01",
+     "end": "2024-12-29"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-12-30",
+     "end": "2025-12-28"
+    }
+   ]
+  },
+  {
+   "ticker": "JPM",
+   "name": "JPMORGAN CHASE & CO",
+   "short_name": "JPMorgan",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2024-01-01",
+     "end": "2024-12-31"
+    },
+    {
+     "label": "FY2025",
+     "start": "2025-01-01",
+     "end": "2025-12-31"
+    }
+   ]
+  },
+  {
+   "ticker": "MSFT",
+   "name": "MICROSOFT CORP",
+   "short_name": "Microsoft",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2023-07-01",
+     "end": "2024-06-30"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-07-01",
+     "end": "2025-06-30"
+    }
+   ]
+  },
+  {
+   "ticker": "NVDA",
+   "name": "NVIDIA CORP",
+   "short_name": "NVIDIA",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2023-01-30",
+     "end": "2024-01-28"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-01-29",
+     "end": "2025-01-26"
+    }
+   ]
+  },
+  {
+   "ticker": "WMT",
+   "name": "Walmart Inc.",
+   "short_name": "Walmart",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2023-02-01",
+     "end": "2024-01-31"
+    },
+    {
+     "label": "FY2025",
+     "start": "2024-02-01",
+     "end": "2025-01-31"
+    }
+   ]
+  },
+  {
+   "ticker": "XOM",
+   "name": "Exxon Mobil Corp (predecessor registrant)",
+   "short_name": "Exxon",
+   "fiscal_years": [
+    {
+     "label": "FY2024",
+     "start": "2024-01-01",
+     "end": "2024-12-31"
+    },
+    {
+     "label": "FY2025",
+     "start": "2025-01-01",
+     "end": "2025-12-31"
+    }
+   ]
+  }
+ ]
+}

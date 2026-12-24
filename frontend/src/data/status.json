@@ -1,0 +1,128 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:27+00:00",
+ "code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "docs/status.md",
+   "sha256": "e0af391ab17e791b369aae0e4e09500f8e7cb5a12c7410c7cd595db1475ce855"
+  },
+  {
+   "path": "evaluation_results/results.jsonl",
+   "sha256": "a2436a87b84f5f99c9b9931c150e3a2c8a6d1f448e2e9e600bd9ad49021fd751"
+  }
+ ],
+ "last_updated": "2026-12-24",
+ "entries": [
+  {
+   "id": "tests",
+   "label": "Whole test suite, and code style",
+   "value": 2373,
+   "total": 2373,
+   "display": "2,373",
+   "all_passed": true,
+   "path": "docs/status.md",
+   "line": 63,
+   "text": "Whole test suite, and code style: 2,373 tests pass; clean"
+  },
+  {
+   "id": "gate-r1",
+   "label": "Gate R1",
+   "value": 47,
+   "total": 47,
+   "display": "47 of 47",
+   "all_passed": true,
+   "path": "docs/status.md",
+   "line": 64,
+   "text": "Gate R1: 47 of 47: 38 checks without loaded data, 9 with it"
+  },
+  {
+   "id": "gate-0",
+   "label": "Gate 0",
+   "value": 5,
+   "total": 5,
+   "display": "5 of 5",
+   "all_passed": true,
+   "path": "docs/status.md",
+   "line": 65,
+   "text": "Gate 0: 5 of 5"
+  },
+  {
+   "id": "gate-1",
+   "label": "Gate 1",
+   "value": 8,
+   "total": 8,
+   "display": "8 of 8",
+   "all_passed": true,
+   "path": "docs/status.md",
+   "line": 66,
+   "text": "Gate 1: 8 of 8"
+  },
+  {
+   "id": "gate-2",
+   "label": "Gate 2",
+   "value": 6,
+   "total": 10,
+   "display": "6 of 10",
+   "all_passed": false,
+   "path": "docs/status.md",
+   "line": 67,
+   "text": "Gate 2: 6 of 10. The four red checks are yours: spot checks, Tiingo key, press-release rows, Johnson & Johnson countersignature"
+  },
+  {
+   "id": "gate-3",
+   "label": "Gate 3",
+   "value": 4,
+   "total": 5,
+   "display": "4 of 5",
+   "all_passed": false,
+   "path": "docs/status.md",
+   "line": 68,
+   "text": "Gate 3: 4 of 5. The red check is yours: the frozen baseline"
+  },
+  {
+   "id": "gate-4",
+   "label": "Gate 4",
+   "value": 6,
+   "total": 6,
+   "display": "6 of 6",
+   "all_passed": true,
+   "path": "docs/status.md",
+   "line": 69,
+   "text": "Gate 4: 6 of 6"
+  },
+  {
+   "id": "gate-5",
+   "label": "Gate 5",
+   "value": 7,
+   "total": 7,
+   "display": "7 of 7",
+   "all_passed": true,
+   "path": "docs/status.md",
+   "line": 70,
+   "text": "Gate 5: 7 of 7; the router chose the expected lane for 60 of 60 questions"
+  },
+  {
+   "id": "configurations_measured",
+   "label": "Configurations with a result",
+   "value": 11,
+   "total": 17,
+   "display": "11 of 17",
+   "all_passed": false,
+   "path": "evaluation_results/results.jsonl",
+   "line": null,
+   "text": "Counted: configurations with a complete row"
+  },
+  {
+   "id": "lookahead_leaks",
+   "label": "Texts from the future, in all measured rows",
+   "value": 0,
+   "total": null,
+   "display": "0",
+   "all_passed": true,
+   "path": "evaluation_results/results.jsonl",
+   "line": null,
+   "text": "Sum of lookahead_leaks over 14 rows"
+  }
+ ]
+}

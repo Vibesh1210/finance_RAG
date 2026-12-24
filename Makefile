@@ -1,4 +1,4 @@
-.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report judge questions serve mcp
+.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report judge questions serve mcp site-data site-record site-results site-check
 
 PHASE ?= 0
 # PHASE=3 -> phase_03.py, PHASE=r1 -> r1.py
@@ -109,6 +109,22 @@ serve:
 mcp:
 	@uv run --no-sync python -m us_rag.serve.mcp_server
 
+# The data of the showcase site in frontend/ (docs/lld/site_export.md). `make site-data` writes
+# everything but recordings; `make site-check` compares without writing.
+site-data:
+	uv run --no-sync python -m us_rag.site_export data
+
+site-results:
+	uv run --no-sync python -m us_rag.site_export results
+
+site-check:
+	uv run --no-sync python -m us_rag.site_export check
+
+# IDS=no-llm, IDS=all or IDS=aapl-risks,tsla. LLM calls need CONFIRM=1. FROM_TRACE=1 asks nothing
+# and exports the saved runs again.
+site-record:
+	uv run --no-sync python -m us_rag.site_export record --ids "$(IDS)" $(if $(CONFIRM),--confirm) $(if $(FROM_TRACE),--from-trace)
+
 # Builds the PDFs for people from the Markdown pages. The script has its own environment; the
 # project's packages are not touched. It stops if text is missing or a link leads nowhere.
 # Every docs/learning/<name>.md becomes a <name>.pdf beside it; a new note needs no change here.
@@ -124,7 +140,7 @@ docs-pdf:
 		--title "Low-level design: a question-answering system for US company filings" \
 		--subtitle "Each part in detail: tables, functions, rules, and what happens when something fails." \
 		$(patsubst %,docs/lld/%.md,README data_model ingestion numbers_engine retrieval model_gateway \
-		answering agent_lane graph_example api_and_mcp configurations_and_tracing testing_and_evaluation)
+		answering agent_lane graph_example api_and_mcp configurations_and_tracing testing_and_evaluation site_export)
 	$(BUILD_PDF) --style records --out docs/adr.pdf \
 		--title "Decision records: why the system is built this way" --status "Decisions in force" \
 		--subtitle "One short record for each decision: the situation, what was decided, and what follows from it." \

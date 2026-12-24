@@ -1,0 +1,355 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:03:27+00:00",
+ "code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "backend/src/us_rag/site_export/texts.yaml",
+   "sha256": "c54f65dc5f0f9f1e397c7d8270b73b3c234f0e6ae71ba5e8e19f6c9ce399251f"
+  },
+  {
+   "path": "docs/adr/README.md",
+   "sha256": "296d960ad1292ac8a93c1cdaa4e5e6865a58cd4737b4ae18fd6b8a23b0e5ba11"
+  },
+  {
+   "path": "docs/hld.md#11-technology-choices",
+   "sha256": "da25800b138c99c06172a5b7b5d6af5552a973365eaefbb1f3483027f7608c67"
+  },
+  {
+   "path": "docs/hld.md#23-decision-summary",
+   "sha256": "3262c2e6c95533070e668e567468bdb5a8587907b7802314b37bb5d83ac1cf39"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "decision-1",
+   "title": "No model touches the arithmetic",
+   "group": "trust",
+   "choice": "Figures from tagged facts, never from a model",
+   "reason": "A wrong figure looks like a right one",
+   "asked_often": true,
+   "turned_down": "Letting an LLM read figures out of passages, as a general RAG system does.",
+   "turned_down_source": "docs/hld.md#3-background-what-makes-financial-questions-hard",
+   "would_change": null,
+   "would_change_source": null,
+   "adr": null,
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-2",
+   "title": "Two dates on every row",
+   "group": "trust",
+   "choice": "An as-of date is always required",
+   "reason": "Prevents hindsight",
+   "asked_often": false,
+   "turned_down": "A default date. A request without a date is refused.",
+   "turned_down_source": "docs/lld/api_and_mcp.md",
+   "would_change": null,
+   "would_change_source": null,
+   "adr": null,
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-3",
+   "title": "One database for everything",
+   "group": "data",
+   "choice": "One database for facts, text and vectors",
+   "reason": "One query, one truth",
+   "asked_often": true,
+   "turned_down": "Separate vector databases and search engines (Qdrant, Milvus, Pinecone, OpenSearch).",
+   "turned_down_source": "docs/hld.md#111-database-postgresql-with-pgvector",
+   "would_change": "Filtered search too slow with many companies, vectors that no longer fit in memory, or keyword search that stays too weak.",
+   "would_change_source": "docs/hld.md#111-database-postgresql-with-pgvector",
+   "adr": null,
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-4",
+   "title": "Two searches, joined by rank",
+   "group": "search",
+   "choice": "Six stages that can be exchanged",
+   "reason": "Each technique can be explained and measured",
+   "asked_often": false,
+   "turned_down": null,
+   "turned_down_source": null,
+   "would_change": null,
+   "would_change_source": null,
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-5",
+   "title": "Every stage can be switched",
+   "group": "measurement",
+   "choice": "One change per configuration",
+   "reason": "A difference has one cause",
+   "asked_often": false,
+   "turned_down": "Comparing two changes at once. Parent-child would differ from the baseline in two ways, so a step stands in between.",
+   "turned_down_source": "docs/hld.md#89-configuration",
+   "would_change": null,
+   "would_change_source": null,
+   "adr": null,
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-6",
+   "title": "Rules pick the lane",
+   "group": "models",
+   "choice": "Rules choose the lane by default",
+   "reason": "Free, fast, readable",
+   "asked_often": true,
+   "turned_down": "An LLM as the router, which the first design used. It is built as an option.",
+   "turned_down_source": "docs/adr/ADR-0014-rule-based-router.md",
+   "would_change": "More varied questions, once the model router has been measured.",
+   "would_change_source": "docs/hld.md#182-what-would-strain-first-and-what-would-change",
+   "adr": "ADR-0014",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-7",
+   "title": "Code checks every draft",
+   "group": "trust",
+   "choice": "Every draft is checked by code; two failures mean no answer",
+   "reason": "Instructions to a model are only requests",
+   "asked_often": false,
+   "turned_down": "Relying on instructions in the prompt.",
+   "turned_down_source": "docs/hld.md#16-security-safety-and-time-correctness",
+   "would_change": null,
+   "would_change_source": null,
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-8",
+   "title": "A small agent of our own",
+   "group": "models",
+   "choice": "The agent uses tools, and never calculates",
+   "reason": "Several steps without invented figures",
+   "asked_often": false,
+   "turned_down": "The tool calling built into a provider, and an agent framework.",
+   "turned_down_source": "docs/hld.md#1112-agent-our-own-json-format",
+   "would_change": "For the format only, not for the rule on arithmetic. A chosen model that breaks our JSON format too often.",
+   "would_change_source": "docs/hld.md#1112-agent-our-own-json-format",
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-9",
+   "title": "It works without an LLM",
+   "group": "models",
+   "choice": "The LLM is optional",
+   "reason": "Exact figures and passages always work",
+   "asked_often": true,
+   "turned_down": null,
+   "turned_down_source": null,
+   "would_change": null,
+   "would_change_source": null,
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-10",
+   "title": "Models behind one gateway",
+   "group": "models",
+   "choice": "All models behind one gateway",
+   "reason": "Replaceable by a setting",
+   "asked_often": false,
+   "turned_down": "Running every model only inside our own process. The laptop has too little memory for three models.",
+   "turned_down_source": "docs/hld.md#118-models-behind-an-interface-here-or-over-http",
+   "would_change": null,
+   "would_change_source": null,
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-11",
+   "title": "No framework",
+   "group": "models",
+   "choice": "Plain Python and an own action format",
+   "reason": "Every line can be explained",
+   "asked_often": true,
+   "turned_down": "LangChain and LlamaIndex, which hide the steps this project exists to teach. For the agent, an agent framework.",
+   "turned_down_source": "docs/hld.md#119-plain-python-instead-of-a-framework",
+   "would_change": "A need for many outside connections that a framework already has.",
+   "would_change_source": "docs/hld.md#119-plain-python-instead-of-a-framework",
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-12",
+   "title": "Questions of our own, with quotes",
+   "group": "measurement",
+   "choice": "Answer keys by quote",
+   "reason": "Fair to every chunk size",
+   "asked_often": false,
+   "turned_down": "Answer keys that name a chunk. Chunk IDs change whenever the text is cut differently.",
+   "turned_down_source": "docs/hld.md#103-answer-keys-never-use-chunk-ids",
+   "would_change": null,
+   "would_change_source": null,
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-13",
+   "title": "Traces in plain files",
+   "group": "measurement",
+   "choice": "One trace per question",
+   "reason": "Every failure can be explained",
+   "asked_often": false,
+   "turned_down": "Langfuse and OpenTelemetry. Both add a system to run.",
+   "turned_down_source": "docs/hld.md#1111-traces-lines-of-json-in-files",
+   "would_change": "Several people who look at traces, or a service that runs all day.",
+   "would_change_source": "docs/hld.md#1111-traces-lines-of-json-in-files",
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  },
+  {
+   "id": "decision-14",
+   "title": "A judge that is not the writer",
+   "group": "measurement",
+   "choice": "A judge different from the writer, calibrated by a person",
+   "reason": "A model forgives its own mistakes",
+   "asked_often": false,
+   "turned_down": "The writer judging itself, a self-hosted second model, a paid model, and people only.",
+   "turned_down_source": "docs/hld.md#115-judge-gemini",
+   "would_change": "Poor agreement with the grades given by a person, or a daily limit that blocks the work.",
+   "would_change_source": "docs/hld.md#115-judge-gemini",
+   "adr": "ADR-0025",
+   "source": "docs/hld.md#23-decision-summary"
+  }
+ ],
+ "adrs": [
+  {
+   "id": "ADR-0002",
+   "title": "Use the pgvector/pgvector:pg16 image for PostgreSQL",
+   "type": "Architecture",
+   "path": "docs/adr/ADR-0002-pgvector-docker-image.md"
+  },
+  {
+   "id": "ADR-0003",
+   "title": "universe.json is generated, never edited by hand",
+   "type": "Architecture",
+   "path": "docs/adr/ADR-0003-universe-json-derived.md"
+  },
+  {
+   "id": "ADR-0004",
+   "title": "ExxonMobil is pinned to its earlier SEC identity",
+   "type": "Data",
+   "path": "docs/adr/ADR-0004-xom-cik-override.md"
+  },
+  {
+   "id": "ADR-0005",
+   "title": "Facts are append-only, with one link that is written once",
+   "type": "Architecture",
+   "path": "docs/adr/ADR-0005-append-only-write-once-supersession.md"
+  },
+  {
+   "id": "ADR-0006",
+   "title": "Working mode: \"I build, you consolidate\"",
+   "type": "Process",
+   "path": "docs/adr/ADR-0006-learning-loop.md"
+  },
+  {
+   "id": "ADR-0007",
+   "title": "One status file says where the project stands",
+   "type": "Process",
+   "path": "docs/adr/ADR-0007-status-file.md"
+  },
+  {
+   "id": "ADR-0008",
+   "title": "Model calls must cost nothing; Gemini's free tier where a hosted LLM is needed",
+   "type": "Architecture",
+   "path": "docs/adr/ADR-0008-gemini-free-tier.md"
+  },
+  {
+   "id": "ADR-0010",
+   "title": "A stored quarter may last 83 to 111 days",
+   "type": "Data",
+   "path": "docs/adr/ADR-0010-quarter-duration-band.md"
+  },
+  {
+   "id": "ADR-0011",
+   "title": "The embedder's default settings fit an 8 GB laptop",
+   "type": "Operations",
+   "path": "docs/adr/ADR-0011-embedding-memory-bounded.md"
+  },
+  {
+   "id": "ADR-0012",
+   "title": "Building continues while the owner's checks are open; scores stay provisional",
+   "type": "Process",
+   "path": "docs/adr/ADR-0012-phase3-before-phase2-green.md"
+  },
+  {
+   "id": "ADR-0013",
+   "title": "Questions about segments are answered from filing text",
+   "type": "Scope",
+   "path": "docs/adr/ADR-0013-segment-sql-deferred.md"
+  },
+  {
+   "id": "ADR-0014",
+   "title": "Rules choose the lane by default; a model can be switched on",
+   "type": "Architecture",
+   "path": "docs/adr/ADR-0014-rule-based-router.md"
+  },
+  {
+   "id": "ADR-0020",
+   "title": "Which filings and facts are loaded, and how a fourth quarter gets its dates",
+   "type": "Data",
+   "path": "docs/adr/ADR-0020-corpus-selection-and-load-scope.md"
+  },
+  {
+   "id": "ADR-0021",
+   "title": "Branches, pull requests and four automatic checks",
+   "type": "Process",
+   "path": "docs/adr/ADR-0021-engineering-track-and-ci.md"
+  },
+  {
+   "id": "ADR-0022",
+   "title": "Separate backend/ and frontend/ folders",
+   "type": "Architecture",
+   "path": "docs/adr/ADR-0022-backend-frontend-layout.md"
+  },
+  {
+   "id": "ADR-0023",
+   "title": "Every filing's section boundaries are checked; statement notes are left out",
+   "type": "Data",
+   "path": "docs/adr/ADR-0023-i1-section-boundaries-item8-deferred.md"
+  },
+  {
+   "id": "ADR-0025",
+   "title": "R1: a text lane of switchable stages, an agent lane, and building before measuring",
+   "type": "Architecture and scope",
+   "path": "docs/adr/ADR-0025-staged-text-lane-and-agent-lane.md"
+  },
+  {
+   "id": "ADR-0026",
+   "title": "One quarter of a cash-flow figure is calculated from two filed totals",
+   "type": "Data",
+   "path": "docs/adr/ADR-0026-quarterly-cash-flow-by-subtraction.md"
+  },
+  {
+   "id": "ADR-0027",
+   "title": "Documents of the old plan are removed; git keeps them",
+   "type": "Process",
+   "path": "docs/adr/ADR-0027-document-clean-up.md"
+  },
+  {
+   "id": "ADR-0028",
+   "title": "EV1: the evaluation experiments, each with a prediction, a card and a chart. Planned, not built",
+   "type": "Process and scope",
+   "path": "docs/adr/ADR-0028-evaluation-experiments.md"
+  },
+  {
+   "id": "ADR-0029",
+   "title": "UI1: the showcase is a static website with recorded answers. Planned, not built",
+   "type": "Architecture and scope",
+   "path": "docs/adr/ADR-0029-showcase-site.md"
+  },
+  {
+   "id": "ADR-0030",
+   "title": "A document needs a reader; one place for each fact; PDFs for people, Markdown as the source",
+   "type": "Process",
+   "path": "docs/adr/ADR-0030-documents-layout.md"
+  }
+ ]
+}
