@@ -12,4 +12,8 @@ A learning note explains one idea of the field, such as how a search is scored, 
 - Each note is built as a PDF, `<name>.pdf` beside `<name>.md`, by `make docs-pdf`.
 - Notes are written one at a time, and each is reviewed with the owner before the next (ADR-0006).
 
-`exercises/` holds five small optional Python exercises. No note has been written yet.
+The notes:
+
+- How a RAG system is evaluated: [PDF](how_a_rag_system_is_evaluated.pdf), [Markdown](how_a_rag_system_is_evaluated.md).
+
+`exercises/` holds five small optional Python exercises.
