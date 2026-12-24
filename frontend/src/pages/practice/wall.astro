@@ -1,0 +1,37 @@
+---
+/** Every picture to remember on one page, made for paper: A4 upright, two pictures on a sheet. */
+import { SceneView } from '../../components/SceneView';
+import Base from '../../layouts/Base.astro';
+import { page } from '../../lib/links';
+import { practicePictures } from '../../lib/practice';
+---
+<Base title="Memory wall" description="Every picture to remember on one page, ready to print.">
+  <div class="wrap memory-wall">
+    <div class="page-head">
+      <div>
+        <h1>Memory wall</h1>
+        <p class="lead">Every picture to remember, with its line. Print it and hang it where you pass by.</p>
+        <p class="wall-doors">
+          <button type="button" class="button strong js-only wall-print">Print the wall</button>
+          <a href={page('/practice/')}>Back to Practice</a>
+        </p>
+        <p class="quiet small">Made for paper: upright, two pictures on a sheet. It always prints in light colours.</p>
+      </div>
+    </div>
+    <ol class="wall">
+      {practicePictures.map((picture) => (
+        <li data-wall={picture.id} data-lane={picture.scene.lane}>
+          <h2>{picture.remember}</h2>
+          <p class="quiet small"><a href={picture.href}>{picture.title}</a></p>
+          <div class="drawing" data-wide-from={picture.id === 'system-map' ? '960' : '700'} data-story>
+            <div class="for-wide"><SceneView scene={picture.scene} picture={picture.still} shape="wide" /></div>
+            <div class="for-phone"><SceneView scene={picture.scene} picture={picture.still} shape="phone" /></div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <script>
+    document.querySelector('.wall-print')?.addEventListener('click', () => window.print());
+  </script>
+</Base>

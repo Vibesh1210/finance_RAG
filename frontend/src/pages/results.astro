@@ -13,6 +13,7 @@ import ScoreTables from '../components/results/ScoreTables.astro';
 import SignTest from '../components/results/SignTest.tsx';
 import Switchboard from '../components/results/Switchboard.astro';
 import WholeAnswers from '../components/results/WholeAnswers.astro';
+import Questions from '../components/practice/Questions.astro';
 import Term from '../components/Term.astro';
 import Base from '../layouts/Base.astro';
 import { dataFile, story } from '../lib/data';
@@ -112,18 +113,7 @@ const sections = [
 
     <section class="section prose">
       <h2>Check yourself</h2>
-      <details>
-        <summary>A score went up. Why is that not enough to say that the change helped?</summary>
-        <p>One question more or less can move an average. Look at how many questions were won and lost, and ask how often luck alone gives such a split.</p>
-      </details>
-      <details>
-        <summary>Why is “within noise” not the same as “no effect”?</summary>
-        <p>There may be an effect that is too small to be seen with these few questions. More questions can show it.</p>
-      </details>
-      <details>
-        <summary>The right section was found. Why can the answer still be missing?</summary>
-        <p>A section is cut into many chunks. A chunk from the right section counts as found, even if the answering sentence stands in another one.</p>
-      </details>
+      <Questions of="evaluation-run" />
     </section>
 
     <section class="section prose">

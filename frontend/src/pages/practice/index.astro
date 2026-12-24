@@ -1,0 +1,63 @@
+---
+/** The entry to the five practice tools (plan 2.8). Redraw and "What happens next?" open in the flows themselves. */
+import CheckYourself from '../../components/practice/CheckYourself.tsx';
+import Forget from '../../components/practice/Forget.tsx';
+import PictureList from '../../components/practice/PictureList.tsx';
+import PitchTimer from '../../components/practice/PitchTimer.tsx';
+import Term from '../../components/Term.astro';
+import Base from '../../layouts/Base.astro';
+import { page } from '../../lib/links';
+import { pitches, pitchState, practicePictures, questionGroups } from '../../lib/practice';
+
+const entries = practicePictures.map(({ id, title, href, redraw, next, pictures }) => ({ id, title, href, redraw, next, pictures }));
+const sections = [['#pictures', 'Redraw, and next step'], ['#questions', 'Check yourself'], ['#pitch', 'Pitch rehearsal'], ['#wall', 'Memory wall']];
+---
+<Base title="Practice" description="Redraw the pictures from memory, say what happens next, check yourself, and rehearse the pitch.">
+  <div class="wrap practice">
+    <div class="page-head">
+      <div>
+        <h1>Practice</h1>
+        <p class="lead">Reading a picture feels like knowing it. Drawing it from memory shows whether you do. Take one flow at a time, and come back to it another day.</p>
+        <p class="quiet small">What you do here is remembered in this browser only. Nothing is sent anywhere.</p>
+      </div>
+    </div>
+    <nav class="on-this-page" aria-label="On this page"><ul>{sections.map(([href, label]) => <li><a href={href}>{label}</a></li>)}</ul></nav>
+
+    <section class="section" id="pictures">
+      <h2>Redraw, and next step</h2>
+      <div class="prose">
+        <p><strong>Redraw</strong> hides the labels of a picture. Put each label back into its box, and see which ones are right.</p>
+        <p><strong>What happens next?</strong> stops a flow after each step. You choose the next step from three, then the flow shows it.</p>
+      </div>
+      <PictureList client:load entries={entries} />
+    </section>
+
+    <section class="section" id="questions">
+      <h2>Check yourself</h2>
+      <p class="prose">Answer in your own words first. Then open the question, compare, and say how it went. “Again” puts it on the list for the next time.</p>
+      <CheckYourself client:visible groups={questionGroups} />
+    </section>
+
+    <section class="section" id="pitch">
+      <h2>Pitch rehearsal</h2>
+      {pitchState && <p class="draft-mark" data-draft><strong>{pitchState[0]!.toUpperCase() + pitchState.slice(1)}.</strong> The words may still change.</p>}
+      <p class="prose">Start the timer and speak aloud from the key words. The marked line shows where you should be by now. Open the full text only when you are stuck. A <Term id="lane">lane</Term> in these texts is one complete path from question to answer.</p>
+      <PitchTimer client:visible pitches={pitches} />
+    </section>
+
+    <section class="section" id="wall">
+      <h2>Memory wall</h2>
+      <p class="prose">One line for each picture. Read a line, close your eyes, and see the picture. The wall shows the pictures beside their lines, two on a sheet of paper.</p>
+      <p class="doors"><a class="button strong" href={page('/practice/wall/')}>Open the wall, to look at or to print</a></p>
+      <dl class="wall-lines">
+        {practicePictures.map((picture) => <div><dt>{picture.title}</dt><dd>{picture.remember}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2>Start over</h2>
+      <p class="prose">Your marks and tries are stored in this browser. You can delete them here.</p>
+      <Forget client:load />
+    </section>
+  </div>
+</Base>

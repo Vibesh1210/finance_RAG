@@ -1,5 +1,5 @@
 ---
-import Fact from '../../components/Fact.astro';
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
@@ -19,24 +19,7 @@ const { story } = flow;
     <p>The growth was right, and our own check refused it twice: the sentence cited only the calculation, not the two revenues in it. Now a cited calculation also stands for its inputs. A check tuned on prepared replies fits the replies its author imagined.</p>
   </details>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why does a result get a name such as <Fact id="stories/agent.items.results.r1.id" />?</summary>
-      <p>So that the model can point at it. A calculation accepts only names, so no invented number can enter it.</p>
-    </details>
-    <details>
-      <summary>Who adds the as-of date, and why?</summary>
-      <p>Our code adds it to every call. If the model could choose the date, it could look into the future of the question.</p>
-    </details>
-    <details>
-      <summary>What does the budget of steps protect against?</summary>
-      <p>A model that goes in circles. An unreadable reply costs a step too, and the same call is never run twice.</p>
-    </details>
-    <details>
-      <summary>The sentence says "billion", the result says "million". Why does it pass?</summary>
-      <p>An exact result may be rounded, if the rounding is correct and keeps at least two digits. A figure quoted from a passage must match exactly.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="agent" />
 
   <ul slot="sources">
     <li><a href={repositoryFile('docs/hld.md#85-agent-lane')}>High-level design: agent lane</a></li>

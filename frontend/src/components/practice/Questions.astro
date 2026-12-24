@@ -1,0 +1,15 @@
+---
+/** The check-yourself questions of one flow. They stand in src/lib/questions.ts; Practice shows all of them. */
+import { pieces, QUESTIONS } from '../../lib/questions';
+import Fact from '../Fact.astro';
+
+type Props = { of: string };
+const questions = QUESTIONS[Astro.props.of];
+if (!questions) throw new Error(`There are no questions for "${Astro.props.of}"`);
+---
+{questions.map((question) => (
+  <details>
+    <summary>{pieces(question.ask).map((piece) => ('fact' in piece ? <Fact id={piece.fact} /> : piece.text))}</summary>
+    <p>{pieces(question.answer).map((piece) => ('fact' in piece ? <Fact id={piece.fact} /> : piece.text))}</p>
+  </details>
+))}

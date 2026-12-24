@@ -195,9 +195,10 @@ for (const width of WIDTHS) {
   });
 }
 
-test('axe finds no serious problem', async ({ browser, baseURL }) => {
-  const serious: string[] = [];
-  for (const colorScheme of SCHEMES) {
+// One test for each colour scheme: the site has too many pages for both within the time of one test.
+for (const colorScheme of SCHEMES) {
+  test(`axe finds no serious problem, ${colorScheme}`, async ({ browser, baseURL }) => {
+    const serious: string[] = [];
     const context = await browser.newContext({ baseURL, colorScheme, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const scan = async (where: string) => {
@@ -224,9 +225,9 @@ test('axe finds no serious problem', async ({ browser, baseURL }) => {
       await scan(`${path} last step`);
     }
     await context.close();
-  }
-  expect(serious).toEqual([]);
-});
+    expect(serious).toEqual([]);
+  });
+}
 
 test('without JavaScript every flow shows a still picture and its steps, and the map its words', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });

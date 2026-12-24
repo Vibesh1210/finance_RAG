@@ -1,5 +1,6 @@
 ---
 import Fact from '../../components/Fact.astro';
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
@@ -20,24 +21,7 @@ const { story } = flow;
     <p>The first set estimates tokens, as characters divided by four. After the repeated paragraphs, one paragraph is always added, even if it passes the line. So the target of <Fact id="stories/chunking.values.target_tokens" /> is an "about". The two newer sets count exactly.</p>
   </details>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why not turn the whole section into one vector?</summary>
-      <p>One vector would mix dozens of risks. A question about one of them would match the mixture only weakly, and the answer could not point to a place.</p>
-    </details>
-    <details>
-      <summary>What would be lost without an overlap?</summary>
-      <p>A thought that begins at the end of one chunk and ends in the next would be whole in neither. A search might then find neither of them.</p>
-    </details>
-    <details>
-      <summary>Why does a chunk never cross into the next section?</summary>
-      <p>It would mix two topics, and its citation could no longer name one section.</p>
-    </details>
-    <details>
-      <summary>Why does search refuse a set that is not complete?</summary>
-      <p>It would look like a working search but silently miss passages. An error is noticed, a gap is not.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="chunking" />
 
   <ul slot="sources">
     <li><a href={repositoryFile('docs/hld.md#812-indexing-pipeline')}>High-level design: indexing pipeline</a></li>

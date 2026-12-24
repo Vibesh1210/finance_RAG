@@ -129,6 +129,22 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 - **A chart of EV1** gets a component in `src/components/results/` and leaves the list in `src/lib/coming.ts`.
 - **Invented figures** stand in `src/made-up/` and are shown with the words "made up".
 
+## The practice tools
+
+- **Redraw mode and "What happens next?" live in the player**, in `src/components/practice/`. `usePractice()` in
+  `src/lib/practice-mode.ts` loads them when they are first needed. `?practice=redraw` and `?practice=next` open them from a link.
+  Every new flow gets both without extra code, and `src/lib/practice.ts` puts it on the Practice page and the wall.
+- **What is asked** comes from the scene: `redrawPictures()` takes one picture for each act, and asks for each named box once.
+  A box without a name stays as it is. An act with fewer than three new names is left out.
+- **"Hide labels" starts with revealing, a link from Practice with placing.** Stepping, playing and replaying bring the labels back.
+- **Right and wrong** are shown by a tick, and by a cross with a struck label. They have no colour of their own.
+- **The questions** of all flows stand in `src/lib/questions.ts`. A flow page shows its group with `<Questions of="numbers" />`.
+  Do not change the `id` of a question: the browser remembers it.
+- **The pitch texts** stand in `src/practice/pitches.json`. While `approved` is false, the page shows them as a draft. The
+  build stops if a text is too long for its time or holds a typed digit.
+- **The wall** prints two pictures on each A4 sheet. `KEY_STEP` in `src/lib/practice.ts` picks the still of a flow.
+- **Progress** is one entry, `practice`, in the local storage (`src/lib/progress.ts`).
+
 ## Show a reply of the system
 
 `<RecordingView reply={recording('aapl-q3')} raw={page('/recordings/aapl-q3.json')} />` works in a page and in an island.
