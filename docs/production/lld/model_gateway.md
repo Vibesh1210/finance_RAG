@@ -119,6 +119,7 @@ create_app(embedder, reranker, *, max_tokens=2048, count=count_tokens) -> FastAP
 ```text
  laptop: clients ─1─► SSH tunnel, port 8001 ─2─► GPU machine: serve_models
                                                                  │ 3
+                                                                 ▼
                                                        bge-m3, bge-reranker
 ```
 

@@ -10,6 +10,7 @@ import re
 ADVANCE = 0.60205  # width of one Menlo character, in font sizes
 ROW = 1.24  # height of a normal row, in font sizes
 SPACER_ROW = 0.62  # height of a row with vertical lines only
+LIFELINE_ROW = 0.42  # the same in a sequence diagram, where such rows only separate the arrows
 MAX_FONT = 8.4  # points
 
 # character -> the sides of its cell that the line reaches
@@ -35,7 +36,8 @@ class Diagram:
         indent = min((len(r) - len(r.lstrip()) for r in rows if r.strip()), default=0)
         self.rows = [r[indent:].rstrip() for r in rows]
         self.cols = max((len(r) for r in self.rows), default=1)
-        self.heights = [SPACER_ROW if set(r) <= set("│ ") else ROW for r in self.rows]
+        spacer = LIFELINE_ROW if self._lifelines() else SPACER_ROW
+        self.heights = [spacer if set(r) <= set("│ ") else ROW for r in self.rows]
 
     def font_for(self, width: float, height: float) -> float:
         """The largest font size (points) at which the diagram fits the given space."""

@@ -31,7 +31,7 @@ body {
 
 /* contents */
 .toc { break-after: page; }
-.toc a { display: flex; align-items: baseline; color: var(--ink); font-size: 9.5pt; line-height: 1.38; break-inside: avoid; }
+.toc a { display: flex; align-items: baseline; color: var(--ink); font-size: 9.5pt; line-height: 1.3; break-inside: avoid; }
 .toc .l1 { font-weight: 700; margin-top: 1.5mm; break-after: avoid; }
 .toc.flat .l1 { font-weight: 400; margin-top: .9mm; }
 .toc .l2 { padding-left: 7mm; }
@@ -60,6 +60,8 @@ p.label, p.lead { break-after: avoid; }
 p.label { margin-top: 3.8mm; margin-bottom: 1.6mm; }
 ul, ol { margin: 0 0 3.2mm; padding-left: 6.5mm; max-width: 152mm; }
 li { margin-bottom: 1mm; padding-left: .8mm; break-inside: avoid; }
+ol.walk { columns: 2; column-gap: 9mm; max-width: none; font-size: 9.4pt; line-height: 1.4; margin-bottom: 2mm; }
+ol.walk li { margin-bottom: .8mm; }
 li::marker { color: var(--accent); font-variant-numeric: tabular-nums; }
 li p { margin: 0 0 1mm; }
 li:first-child, li:nth-last-child(2) { break-after: avoid; }
@@ -113,6 +115,15 @@ table.s2 { font-size: 7.8pt; }
 table.s1 th, table.s1 td, table.s2 th, table.s2 td { padding-left: 1.4mm; padding-right: 1.4mm; }
 .land { page: land; break-before: page; break-after: page; }
 .land p, .land ul { max-width: none; }
+
+/* a chapter that would otherwise spill a few lines onto one more page */
+p.snug, ul.snug, ol.snug { line-height: 1.38; margin-bottom: 1.9mm; }
+.snug li { margin-bottom: .4mm; }
+h2.snug { margin-top: 6.6mm; margin-bottom: 2.4mm; }
+h3.snug { margin-top: 4.8mm; margin-bottom: 1.6mm; }
+table.snug { margin-top: 2mm; margin-bottom: 3mm; }
+table.snug th, table.snug td { padding-top: .95mm; padding-bottom: .95mm; }
+figure.snug, pre.snug { margin-top: 2mm; margin-bottom: 2.6mm; }
 
 /* stamped page header and footer */
 .pagebox { position: relative; break-after: page; overflow: hidden; font-size: 8.6pt; color: var(--soft); }

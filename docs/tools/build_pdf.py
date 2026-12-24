@@ -265,7 +265,7 @@ class Book:
         return Token("html_block", "", 0, content=text + "\n")
 
 
-def body_html(book, args, pages, new_page) -> str:
+def body_html(book, args, pages, new_page, snug=()) -> str:
     esc = html.escape
     deep = 2 if book.many else 3
     entries = [h for h in book.heads if h[0] <= deep]
@@ -285,6 +285,8 @@ def body_html(book, args, pages, new_page) -> str:
     body = book.body
     for ident in new_page:
         body = re.sub(rf'(<h[23]) id="{re.escape(ident)}"', rf'\1 class="newpage" id="{ident}"', body)
+    for ident in snug:
+        body = body.replace(f'<h1 id="{ident}">', f'<h1 class="snug" id="{ident}">')
     return (
         f'<section class="cover"><div class="bar"></div><div class="ct">{title}</div>'
         f'<div class="cs">{esc(args.subtitle)}</div><dl>{facts}</dl></section>'
@@ -318,19 +320,36 @@ def find_browser(expected: str) -> str | None:
 
 # Keeps a heading with what follows it, and a diagram with its explanation. The browser's own rule
 # for this ("break-after: avoid") is dropped too easily when several such blocks follow each other.
-GROUP = """(limit) => {
+# A sequence diagram and its "Walk through the arrows" list share one page: the list has two columns,
+# and the drawing is made up to a fifth smaller if that is what it takes.
+GROUP = """([limit, full]) => {
   const sticky = e => /^H[2-4]$/.test(e.tagName) || e.matches('p.label, p.lead, figure.keep');
   const height = es => es.at(-1).getBoundingClientRect().bottom - es[0].getBoundingClientRect().top;
+  document.querySelectorAll('main > h1.snug').forEach(h => {
+    for (let e = h.nextElementSibling; e && e.tagName !== 'H1'; e = e.nextElementSibling) e.classList.add('snug'); });
   document.querySelectorAll('main > p').forEach(p => {
     if (height([p]) < 6 * parseFloat(getComputedStyle(p).lineHeight)) p.classList.add('whole'); });
+  document.querySelectorAll('main > p.label + ol').forEach(ol => {
+    const label = ol.previousElementSibling, figure = label.previousElementSibling;
+    if (/^Walk through/.test(label.textContent) && figure?.matches('figure')) {
+      ol.classList.add('walk'); figure.classList.add('keep');
+      let intro = figure;  // a short introduction between the section and its first diagram joins them
+      while (intro && !intro.matches('h3')) intro = intro.previousElementSibling;
+      intro = intro?.previousElementSibling;
+      if (intro?.matches('h2 + p')) intro.classList.add('lead'); } });
   for (let e = document.querySelector('main')?.firstElementChild; e; e = e.nextElementSibling) {
     if (!sticky(e)) continue;
     const run = [e];
     while (sticky(run.at(-1)) && run.at(-1).nextElementSibling &&
            !/^H[12]$/.test(run.at(-1).nextElementSibling.tagName)) run.push(run.at(-1).nextElementSibling);
-    let more = run.at(-1).matches('table:not(.short), ul, ol, pre.long');  // may run over the page
+    let more = run.at(-1).matches('table:not(.short), ul, ol:not(.walk), pre.long');  // may run over the page
     if (more) run.pop();
-    while (run.length > 1 && height(run) > limit) { run.pop(); more = false; }
+    const walk = run.at(-1).matches('ol.walk'), svg = walk && run.find(x => x.matches('figure'))?.querySelector('svg');
+    if (svg && height(run) > full) {
+      const h = svg.getBoundingClientRect().height, k = Math.max(0.8, 1 - (height(run) - full) / h);
+      svg.style.width = k * svg.getBoundingClientRect().width + 'px'; svg.style.height = k * h + 'px';
+    }
+    while (run.length > 1 && height(run) > (walk ? full + 1 : limit)) { run.pop(); more = false; }
     if (run.length < 2) continue;
     const box = document.createElement('div');
     box.className = more ? 'group more' : 'group'; e.before(box); box.append(...run); e = box;
@@ -354,7 +373,7 @@ class Printer:
         self.page.goto(source.as_uri())
         self.page.evaluate("document.fonts.ready")
         self.page.evaluate(FIT_TABLES)
-        self.page.evaluate(GROUP, 0.8 * HEIGHT / 0.75)
+        self.page.evaluate(GROUP, [0.8 * HEIGHT / 0.75, 0.985 * HEIGHT / 0.75])
         out = self.folder / f"{name}.pdf"
         self.page.pdf(path=str(out), prefer_css_page_size=True, print_background=True, outline=True, tagged=True)
         return pymupdf.open(out)
@@ -376,6 +395,11 @@ def text_lines(page, all_text=False):
     return sorted(found)
 
 
+def filled(page) -> float:
+    """How much of the height for text is used."""
+    return (max((x[1] for x in text_lines(page)), default=25 * MM) - 25 * MM) / HEIGHT
+
+
 def places(doc, book):
     """id -> (page number from 1, distance from the top) of every heading."""
     names = doc.resolve_names()
@@ -389,9 +413,9 @@ def places(doc, book):
 
 def layout(printer, book, args):
     """Print until the page numbers in the table of contents are the real ones."""
-    pages, new_page = {}, set()
-    for _ in range(8):
-        doc = printer.print(body_html(book, args, pages, new_page), "body")
+    pages, new_page, snug = {}, set(), set()
+    for _ in range(12):
+        doc = printer.print(body_html(book, args, pages, new_page, snug), "body")
         where = places(doc, book)
         now = {ident: p for ident, (p, _) in where.items()}
         top = 1 if book.many else 2
@@ -408,7 +432,13 @@ def layout(printer, book, args):
                 late.add(ident)
         late -= new_page
         if now == pages and not late:
-            return doc, now
+            # A chapter that ends with a few lines on a page of their own is set a little tighter.
+            starts = [(ident, now[ident]) for lvl, _, ident, _ in book.heads if lvl == 1] if book.many else []
+            ends = [p - 1 for _, p in starts[1:]] + [len(doc)] * bool(starts)
+            spill = {i for (i, p), end in zip(starts, ends, strict=True) if end > p and filled(doc[end - 1]) < 0.25}
+            if spill <= snug:
+                return doc, now
+            snug |= spill
         pages = now
         new_page |= late
     sys.exit("the page numbers did not settle")
@@ -425,7 +455,7 @@ def stamp(printer, doc, book, args, pages):
         before = [text for p, text in mains if p < n]
         section = "Contents" if n < first else starts[0] if starts else before[-1]
         inner = "" if n == 1 else (
-            f'<div class="top"><span>{html.escape(args.title)}</span><b>{html.escape(section)}</b></div>'
+            f'<div class="top"><span>{html.escape(args.title.partition(": ")[0])}</span><b>{html.escape(section)}</b></div>'
             f'<div class="bot"><span>{html.escape(args.status)} · {html.escape(args.date)}</span><b>{n}</b></div>'
         )
         kind = "l" if page.rect.width > page.rect.height else "p"
@@ -481,6 +511,8 @@ def check(doc, book, pages) -> tuple[list[str], list[str]]:
     for n, page in enumerate(doc, 1):
         limit = page.rect.width - 22 * MM + 1.5
         lines = text_lines(page)
+        if any(x[4] > limit for x in text_lines(page, all_text=True) if x[0] < 17 * MM):
+            errors.append(f"page {n}: the running header is too long")
         errors += [f"page {n}: text past the right margin: {x[3][:60]!r}" for x in lines if x[4] > limit]
         for d in page.get_drawings():
             if d["rect"].x1 > limit + 1 and d["rect"].width < page.rect.width - 5:
@@ -491,7 +523,7 @@ def check(doc, book, pages) -> tuple[list[str], list[str]]:
         last = lines[-1]
         if squeeze(last[3]) in wanted:
             errors.append(f"page {n}: heading alone at the foot: {last[3]!r}")
-        used = (max(x[1] for x in lines) - 25 * MM) / HEIGHT
+        used = filled(page)
         if used < 0.55:
             remarks.append(f"page {n} is {used:.0%} full")
         for link in page.get_links():

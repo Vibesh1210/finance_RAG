@@ -19,8 +19,10 @@ tools and the check.
 
 ```text
               ┌───────────2── one action, as JSON ────────┐
+              │                                           ▼
  question ─1─► LLM                                    parse_action
               ▲                                           │ 3
+              │                                           ▼
               └──4── results r1, p1; steps left ◄──── our tool
               │
               └──5── finish ──► check_agent_answer ──6──► answer
@@ -287,7 +289,7 @@ no tool looked up (`metrics_not_looked_up`). That is a note for the reader, not 
 | `test_agent_loop.py` | Steps, endings, the replayed answers of the first trial |
 | `test_agent_check_table.py` | The two tables of right and wrong sentences |
 | `test_agent_segments.py`, `test_agent_net_sales.py` | Product questions; net sales is not revenue |
-| Gate R1, the script that proves the promises of this build step | The rules against a lying, looping or silent LLM |
+| Gate R1, the script for this build step | The rules against a lying, looping or silent LLM |
 
 All use a stand-in LLM that returns prepared replies.
 

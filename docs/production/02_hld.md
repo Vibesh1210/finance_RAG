@@ -995,6 +995,16 @@ One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. 
 
 **What it is for.** It turns stored filings into a searchable **chunk set**: all filings, cut in one particular way, with a vector for each piece.
 
+| Set | Chunk size (overlap) in tokens | Chunks loaded |
+|---|---|---|
+| `standard` | About 800 (about 100) | 7,037; 710.5 tokens on average, 1,632 at most |
+| `small` | 400 (50) | 11,932 |
+| `parent_child` | 200 (25), inside parents of 1,000 | 24,674 in 4,226 parents |
+
+**Why these sizes.** A small chunk matches a question precisely, but may lose the context. A large chunk keeps the context, but its vector mixes several topics. Three sizes make the trade-off visible. The parent size of 1,000 is close to a standard chunk, so the comparison is fair, and six of them fit the budget. The **overlap** repeats the end of one chunk at the start of the next, so that a sentence at the border is not lost.
+
+**Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. The two newer sets count exactly.
+
 ```text
 ┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
 │   Raw filing (HTML)    │       │   Section extraction   │       │ Section audit (gate 2) │
@@ -1032,16 +1042,6 @@ One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. 
 6. The vector is stored with the chunk.
 7. The details are stored too, above all the moment the filing became public.
 
-| Set | Chunk size (overlap) in tokens | Chunks loaded |
-|---|---|---|
-| `standard` | About 800 (about 100) | 7,037; 710.5 tokens on average, 1,632 at most |
-| `small` | 400 (50) | 11,932 |
-| `parent_child` | 200 (25), inside parents of 1,000 | 24,674 in 4,226 parents |
-
-**Why these sizes.** A small chunk matches a question precisely, but may lose the context. A large chunk keeps the context, but its vector mixes several topics. Three sizes make the trade-off visible. The parent size of 1,000 is close to a standard chunk, so the comparison is fair, and six of them fit the budget. The **overlap** repeats the end of one chunk at the start of the next, so that a sentence at the border is not lost.
-
-**Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. The two newer sets count exactly.
-
 **The rules.** A chunk never crosses from one section into another. Of the annual report, four parts are used: business (Item 1), risks (1A), management's discussion (7) and market risk (7A). Of quarterly reports, the matching parts; of an 8-K, the press release. The notes to the financial statements are left out ([ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md)). Building saves as it goes, so it can be stopped and continued. Details: LLD, [Ingestion](lld/ingestion.md).
 
 ---
@@ -1060,8 +1060,7 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
  │           │  │   ask()   │  │           │  │    lane   │  │           │  │           │
  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
        │              │              │              │              │              │
-       │  question,   │              │              │              │              │
-       │  as-of date  │              │              │              │              │
+       │question, date│              │              │              │              │
        │───── 1 ─────►│              │              │              │              │
        │              │              │              │              │              │
        │              │ which lane?  │              │              │              │
@@ -1070,52 +1069,37 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
        │              │              │  look up names and tickers  │              │
        │              │              │───────────── 3 ────────────►│              │
        │              │              │              │              │              │
-       │              │   numbers    │              │              │              │
-       │              │ lane, Apple  │              │              │              │
+       │              │ numbers lane │              │              │              │
        │              │◄──── 4 ──────│              │              │              │
        │              │              │              │              │              │
-       │              │  question, companies, as-of │              │              │
-       │              │             date            │              │              │
+       │              │  question, companies, date  │              │              │
        │              │───────────── 5 ────────────►│              │              │
        │              │              │              │              │              │
-       │              │              │              ├─┐ 6          │              │
-       │              │              │              │ │ account    │              │
-       │              │              │              │ │ for every  │              │
-       │              │              │              │ │ word       │              │
+       │              │              │              ├─┐ 6  account for every word │
        │              │              │              │◄┘            │              │
        │              │              │              │              │              │
-       │              │              │              │   dates of   │              │
-       │              │              │              │    FY2025    │              │
+       │              │              │              │ FY2025 dates │              │
        │              │              │              │───── 7 ─────►│              │
        │              │              │              │              │              │
-       │              │              │              │ tag for this │              │
-       │              │              │              │    metric    │              │
+       │              │              │              │ metric's tag │              │
        │              │              │              │───── 8 ─────►│              │
        │              │              │              │              │              │
-       │              │              │              │ facts known  │              │
-       │              │              │              │ by the date  │              │
+       │              │              │              │facts by date │              │
        │              │              │              │───── 9 ─────►│              │
        │              │              │              │              │              │
-       │              │              │              │ exact value, │              │
-       │              │              │              │  filing ID   │              │
+       │              │              │              │value, filing │              │
        │              │              │              │◄──── 10 ─────│              │
        │              │              │              │              │              │
-       │              │              │              ├─┐ 11         │              │
-       │              │              │              │ │ verify,    │              │
-       │              │              │              │ │ write      │              │
-       │              │              │              │ │ sentence   │              │
+       │              │              │              ├─┐ 11  verify, write the sentence
        │              │              │              │◄┘            │              │
        │              │              │              │              │              │
        │              │   answer, citation, value   │              │              │
        │              │◄──────────── 12 ────────────│              │              │
        │              │              │              │              │              │
-       │              │   one JSON line: lane, reason, lookup, value, citation,   │
-       │              │                            time                           │
+       │              │ one JSON line: lane, reason, lookup, value, citation, time│
        │              │──────────────────────────── 13 ──────────────────────────►│
        │              │              │              │              │              │
-       │   status,    │              │              │              │              │
-       │    text,     │              │              │              │              │
-       │  citations   │              │              │              │              │
+       │text, sources │              │              │              │              │
        │◄──── 14 ─────│              │              │              │              │
        │              │              │              │              │              │
 ```
@@ -1146,20 +1130,15 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
  │   ask()   │  │ Text lane │  │    LLM    │  │  Embedder │  │ PostgreSQL│  │  Reranker │
  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
        │              │              │              │              │              │
-       │  question,   │              │              │              │              │
-       │    date,     │              │              │              │              │
-       │   company    │              │              │              │              │
+       │question, date│              │              │              │              │
        │───── 1 ─────►│              │              │              │              │
        │              │              │              │              │              │
 ┄┄ stage 1, rewrite (here: multi_query; needs an LLM) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              │   ask for    │              │              │              │
-       │              │    other     │              │              │              │
-       │              │   wordings   │              │              │              │
+       │              │ask: rephrase │              │              │              │
        │              │───── 2 ─────►│              │              │              │
        │              │              │              │              │              │
        │              │   up to 3    │              │              │              │
-       │              │   wordings   │              │              │              │
        │              │◄──── 3 ──────│              │              │              │
        │              │              │              │              │              │
 ┄┄ stage 2, search ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
@@ -1170,16 +1149,13 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
        │              │    one vector per wording   │              │              │
        │              │◄──────────── 5 ─────────────│              │              │
        │              │              │              │              │              │
-       │              │ search by meaning and by words, as-of date │              │
-       │              │               inside the SQL               │              │
+       │              │  search by meaning and words, date in SQL  │              │
        │              │──────────────────── 6 ────────────────────►│              │
        │              │              │              │              │              │
        │              │   two ranked lists per wording, 50 each    │              │
        │              │◄─────────────────── 7 ─────────────────────│              │
        │              │              │              │              │              │
-       │              ├─┐ 8          │              │              │              │
-       │              │ │ fuse, keep │              │              │              │
-       │              │ │ 20         │              │              │              │
+       │              ├─┐ 8  fuse, keep 20          │              │              │
        │              │◄┘            │              │              │              │
        │              │              │              │              │              │
 ┄┄ stage 3, rerank (here: cross_encoder) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
@@ -1192,35 +1168,23 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
        │              │              │              │              │              │
 ┄┄ stage 4, context ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              ├─┐ 11         │              │              │              │
-       │              │ │ best 8     │              │              │              │
-       │              │ │ that fit   │              │              │              │
-       │              │ │ 6,000      │              │              │              │
-       │              │ │ tokens     │              │              │              │
+       │              ├─┐ 11  best 8 that fit 6,000 tokens         │              │
        │              │◄┘            │              │              │              │
        │              │              │              │              │              │
 ┄┄ stage 5, generate ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              │ question and │              │              │              │
-       │              │   passages   │              │              │              │
-       │              │    p1..p8    │              │              │              │
+       │              │send p1 to p8 │              │              │              │
        │              │───── 12 ────►│              │              │              │
        │              │              │              │              │              │
-       │              │  draft with  │              │              │              │
-       │              │     [p2]     │              │              │              │
+       │              │ draft, [p2]  │              │              │              │
        │              │◄──── 13 ─────│              │              │              │
        │              │              │              │              │              │
 ┄┄ stage 6, check (on failure: 12 and 13 once more, then abstain) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              ├─┐ 14         │              │              │              │
-       │              │ │ check      │              │              │              │
-       │              │ │ citations  │              │              │              │
-       │              │ │ and        │              │              │              │
-       │              │ │ numbers    │              │              │              │
+       │              ├─┐ 14  check citations and numbers          │              │
        │              │◄┘            │              │              │              │
        │              │              │              │              │              │
-       │ answer with  │              │              │              │              │
-       │ real sources │              │              │              │              │
+       │ cited answer │              │              │              │              │
        │◄──── 15 ─────│              │              │              │              │
        │              │              │              │              │              │
 ```
@@ -1253,35 +1217,24 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
  │           │  │           │  │           │  │           │  │   engine  │  │           │
  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
        │              │              │              │              │              │
-       │  question,   │              │              │              │              │
-       │  as-of date  │              │              │              │              │
+       │question, date│              │              │              │              │
        │───── 1 ─────►│              │              │              │              │
        │              │              │              │              │              │
 ┄┄ loop: at most 6 LLM replies (AGENT_MAX_STEPS) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              │  question,   │              │              │              │
-       │              │    tools,    │              │              │              │
-       │              │  results so  │              │              │              │
-       │              │     far      │              │              │              │
+       │              │tools, results│              │              │              │
        │              │───── 2 ─────►│              │              │              │
        │              │              │              │              │              │
-       │              │   get the    │              │              │              │
-       │              │ margin of 2  │              │              │              │
-       │              │    years     │              │              │              │
+       │              │  get margin  │              │              │              │
        │              │◄──── 3 ──────│              │              │              │
        │              │              │              │              │              │
-       │              │  run it; the as-of date is  │              │              │
-       │              │        added by code        │              │              │
+       │              │  run it; code adds the date │              │              │
        │              │───────────── 4 ────────────►│              │              │
        │              │              │              │              │              │
-       │              │              │              │    gross     │              │
-       │              │              │              │  margin, 2   │              │
-       │              │              │              │    years     │              │
+       │              │              │              │margin, 2 yrs │              │
        │              │              │              │───── 5 ─────►│              │
        │              │              │              │              │              │
-       │              │              │              │   values,    │              │
-       │              │              │              │  formulas,   │              │
-       │              │              │              │   filings    │              │
+       │              │              │              │values, source│              │
        │              │              │              │◄──── 6 ──────│              │
        │              │              │              │              │              │
        │              │   r1 = FY2024, r2 = FY2025  │              │              │
@@ -1289,15 +1242,13 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
        │              │              │              │              │              │
 ┄┄ 2 and 3 come again before each of the next actions ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              │  calculate: difference, r1, │              │              │
-       │              │              r2             │              │              │
+       │              │ calculate difference, r1, r2│              │              │
        │              │───────────── 8 ────────────►│              │              │
        │              │              │              │              │              │
        │              │     r3, with its formula    │              │              │
        │              │◄──────────── 9 ─────────────│              │              │
        │              │              │              │              │              │
-       │              │ search_filings: reasons for │              │              │
-       │              │          the change         │              │              │
+       │              │   search_filings: reasons   │              │              │
        │              │───────────── 10 ───────────►│              │              │
        │              │              │              │              │              │
        │              │              │              │      run stages 1 to 4      │
@@ -1311,18 +1262,13 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
        │              │              │              │              │              │
 ┄┄ end of the loop ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
        │              │              │              │              │              │
-       │              │   finish,    │              │              │              │
-       │              │  draft text  │              │              │              │
+       │              │finish + draft│              │              │              │
        │              │◄──── 14 ─────│              │              │              │
        │              │              │              │              │              │
-       │              ├─┐ 15         │              │              │              │
-       │              │ │ check each │              │              │              │
-       │              │ │ figure     │              │              │              │
+       │              ├─┐ 15  check each figure     │              │              │
        │              │◄┘            │              │              │              │
        │              │              │              │              │              │
-       │   answer,    │              │              │              │              │
-       │   sources,   │              │              │              │              │
-       │    steps     │              │              │              │              │
+       │answer, steps │              │              │              │              │
        │◄──── 16 ─────│              │              │              │              │
        │              │              │              │              │              │
 ```
@@ -1344,9 +1290,7 @@ A sequence diagram shows the same parts in time. Each part has a vertical line. 
 13. They are stored as `p1` to `p8`.
 14. The LLM replies `finish`, with a text that cites `[r3]` and `[p2]`.
 15. Our code checks each figure against the sources cited in the same sentence, and that company, period and metric fit.
-16. The answer leaves, with its sources and the list of steps.
-
-This example takes four replies of the LLM: three actions and `finish`. The limit is six.
+16. The answer leaves, with its sources and the list of steps. This example takes four replies of the LLM: three actions and `finish`. The limit is six.
 
 ### 9.4 A text question without an LLM
 
@@ -1967,7 +1911,7 @@ The full record is [`evaluation_results/report.md`](../../evaluation_results/rep
 | `golden_numbers`, 20 questions | `today` and `passages_only` | Exact number 0.94 of 18; asked back when it should in 2 of 2; right lane 20 of 20 |
 | `golden_text`, 40 questions | `passages_only` | Answered when it should 26 of 26; refused 10 of 10; asked back 4 of 4; right lane 40 of 40 |
 | `relationships`, 4 questions | `today`, with Gemini writing | Half of the expected companies named; 21,658 tokens read, 445 written; 1.94 s for the middle question |
-| `relationships`, 4 questions | `with_graph` | All expected companies named; no tokens; 0.01 s |
+| `relationships`, 4 questions | `with_graph` | All expected companies named; no tokens; 0.03 s |
 
 - **"Answered" does not mean "right".** For text it says only that passages were shown.
 - **The one wrong number** out of 18 is a question whose key is a rounded figure from a press release ($16,200 million); the system calculated $16,215 million.

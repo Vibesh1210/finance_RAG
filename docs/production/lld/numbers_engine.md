@@ -206,11 +206,11 @@ fiscal year: 3, 6, 9 and 12 months. A single quarter stands in almost no filing.
 filed total from the next when the question is asked ([ADR-0026](../adr/ADR-0026-quarterly-cash-flow-by-subtraction.md)).
 
 ```text
- fiscal year ──────────────────────────────────────────────►
- filed:   3 months  ├────────┤
-          6 months  ├─────────────────┤
-          9 months  ├──────────────────────────┤
-          the year  ├───────────────────────────────────┤
+ fiscal year                      ├────────────────────────────────────────►
+ filed:   3 months                ├────────┤
+          6 months                ├─────────────────┤
+          9 months                ├──────────────────────────┤
+          the year                ├───────────────────────────────────┤
 
  wanted:  Q2 = 6 months − 3 months         ├────────┤
           Q3 = 9 months − 6 months                  ├────────┤

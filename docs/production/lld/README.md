@@ -46,21 +46,21 @@ If a page and the code disagree, the code is right, and the page has a mistake t
 
 ## 3. Reading order
 
-| # | Page | It answers |
-|---|---|---|
-| 1 | [Data model](data_model.md) | What is in each table, and how does "as known on a date" work? |
-| 2 | [Ingestion](ingestion.md) | How do filings get into the tables? |
-| 3 | [Numbers engine](numbers_engine.md) | How is an exact figure found or calculated, without a model? |
-| 4 | [Retrieval](retrieval.md) | How are the right passages of text found? |
-| 5 | [Model gateway](model_gateway.md) | How are models reached, and what if one is down? |
-| 6 | [Answering](answering.md) | How is a question routed, answered, checked or declined? |
-| 7 | [Agent lane](agent_lane.md) | How are questions with several steps answered? |
-| 8 | [Graph example](graph_example.md) | How are relationships between companies answered? |
-| 9 | [API and MCP](api_and_mcp.md) | How do other programs use the system? |
-| 10 | [Configurations and tracing](configurations_and_tracing.md) | How is a technique switched on, and how is an answer explained later? |
-| 11 | [Evaluation harness](evaluation_harness.md) | How are two versions compared? |
+| Page | It answers |
+|---|---|
+| [Data model](data_model.md) | What is in each table, and how does "as known on a date" work? |
+| [Ingestion](ingestion.md) | How do filings get into the tables? |
+| [Numbers engine](numbers_engine.md) | How is an exact figure found or calculated, without a model? |
+| [Retrieval](retrieval.md) | How are the right passages of text found? |
+| [Model gateway](model_gateway.md) | How are models reached, and what if one is down? |
+| [Answering](answering.md) | How is a question routed, answered, checked or declined? |
+| [Agent lane](agent_lane.md) | How are questions with several steps answered? |
+| [Graph example](graph_example.md) | How are relationships between companies answered? |
+| [API and MCP](api_and_mcp.md) | How do other programs use the system? |
+| [Configurations and tracing](configurations_and_tracing.md) | How is a technique switched on, and how is an answer explained later? |
+| [Evaluation harness](evaluation_harness.md) | How are two versions compared? |
 
-In a hurry? Read 1, 3, 4 and 6. They hold the ideas that are special to finance: exact numbers without a
+In a hurry? Read Data model, Numbers engine, Retrieval and Answering. They hold the ideas that are special to finance: exact numbers without a
 model, no look into the future, and a check of everything a model writes.
 
 Most pages have the same shape: what the part is for, its files, one diagram, its interfaces and rules, how it

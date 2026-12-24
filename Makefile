@@ -114,12 +114,11 @@ mcp:
 .PHONY: docs-pdf
 docs-pdf:
 	uv run --script docs/tools/build_pdf.py --out docs/production/02_hld.pdf \
-		--title "US Equity Financial RAG: High-Level Design" \
+		--title "High-level design: a question-answering system for US company filings" \
 		--subtitle "Questions about ten US companies, answered from their SEC filings: the parts of the system, how a question travels through them, and why." \
 		docs/production/02_hld.md
 	uv run --script docs/tools/build_pdf.py --out docs/production/lld.pdf \
-		--title "US Equity Financial RAG: Low-Level Design" \
+		--title "Low-level design: a question-answering system for US company filings" \
 		--subtitle "Each part in detail: tables, functions, rules, and what happens when something fails." \
-		$(wildcard docs/production/lld/README.md) \
-		$(patsubst %,docs/production/lld/%.md,data_model ingestion numbers_engine retrieval model_gateway \
+		$(patsubst %,docs/production/lld/%.md,README data_model ingestion numbers_engine retrieval model_gateway \
 		answering agent_lane graph_example api_and_mcp configurations_and_tracing evaluation_harness)

@@ -21,7 +21,8 @@ see [Data model](data_model.md#graph_nodes--graph_links).
 ```text
  BUILD, by hand     filings ─1─► LLM ─2─► checks in code ─3─► graph tables ◄─4─ renormalize
                                                                   │ 5
- ANSWER, no LLM     question ─6─► companies + relation ───────────┴─7─► names + quotes
+                                                                  ▼
+ ANSWER, no LLM     question ─6─► companies + relation ───────► links ─7─► names + quotes
 ```
 
 Arrows: 1 passages that talk about suppliers, customers or competitors; 2 proposed links, each with a
