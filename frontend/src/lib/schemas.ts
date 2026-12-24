@@ -220,6 +220,35 @@ export const graphItemsSchema = z.object({
   text_lane: z.object({ question: text, run_id: text, code_version: text, llm: text, answer: text }),
 });
 
+/** What the ingestion flow needs in `items` (storyboard 3.1). */
+export const ingestionItemsSchema = z.object({
+  filing: z.object({ accession: text, company: text, form: text, public_at: text, file: text }),
+  facts: z.array(z.object({ tag: text, display: text, start: date, end: date, label_fy: text, label_fp: text, newest_year: z.boolean() })).min(2),
+  sections: z.array(z.strictObject({ section: text, part: text, title: maybeText, characters: count, kept: z.boolean() })).min(1),
+  chunks_per_section: z.array(z.strictObject({ section: text, chunks: count })),
+});
+
+/** What the chunking flow needs in `items` (storyboard 3.2). */
+export const chunkingItemsSchema = z.object({
+  section: z.strictObject({ accession: text, section: text, title: text, characters: count }),
+  chunks: z.array(z.strictObject({ chunk_id: count, start: count, end: count, characters: count, tokens: count, text: maybeText })).min(2),
+  overlap: z.object({ chunks: z.array(count).length(2), start: count, end: count, characters: count, text, sentence: text, estimated_tokens: count }),
+  border: z.strictObject({ last_chunk: count, section: text, next_chunk: count, next_section: text }),
+  chunk_sets: z.array(z.object({
+    name: text, chunks: count, parents: count, target_tokens: count, overlap_tokens: count, parent_target_tokens: count.nullable(),
+    average_tokens: z.number(), longest_tokens: count, status: text,
+  })).length(3),
+  vector: z.strictObject({ chunk_id: count, values: z.array(z.number()).length(1024) }),
+});
+
+const decision = z.strictObject({ test: count, route: text, lane: z.enum(['refuse', 'ask_back', 'agent', 'text', 'graph', 'numbers']), reason: text });
+
+/** What the router flow needs in `items` (storyboard 3.3). */
+export const routerItemsSchema = z.object({
+  tests: z.array(z.strictObject({ number: count, title: text, leads_to: decision.shape.lane })).length(8),
+  questions: z.array(z.strictObject({ question: text, recording: maybeText, tickers: z.array(text).min(1), agent_off: decision, agent_on: decision })).length(7),
+});
+
 export const glossarySchema = z.strictObject({
   ...header,
   terms: z.array(z.strictObject({ id: text, term: text, group: text, meaning: text, source: text })),
@@ -358,4 +387,7 @@ export type NumbersItems = z.infer<typeof numbersItemsSchema>;
 export type AsOfItems = z.infer<typeof asOfItemsSchema>;
 export type AgentItems = z.infer<typeof agentItemsSchema>;
 export type GraphItems = z.infer<typeof graphItemsSchema>;
+export type IngestionItems = z.infer<typeof ingestionItemsSchema>;
+export type ChunkingItems = z.infer<typeof chunkingItemsSchema>;
+export type RouterItems = z.infer<typeof routerItemsSchema>;
 export type Glossary = z.infer<typeof glossarySchema>;

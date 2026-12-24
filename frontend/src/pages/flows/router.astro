@@ -1,0 +1,51 @@
+---
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { longDate, repositoryFile } from '../../lib/links';
+import { routerItemsSchema } from '../../lib/schemas';
+
+const flow = flowBySlug('router');
+const { story } = flow;
+const items = routerItemsSchema.parse(story.items);
+const unrecorded = items.questions.filter((entry) => !entry.recording);
+const wording = story.missing.find((entry) => entry.what.includes('iPhone'));
+if (!wording) throw new Error('stories/router no longer says why the iPhone question names a year: review this page');
+---
+<Flow flow={flow} recorded={`Real questions, decided by the router's own code on ${longDate(story.exported_at)}.`}>
+  <h2>Why rules, and why in this order</h2>
+  <p>The router picks a <Term id="lane">lane</Term> with ordered rules: patterns of words, tried one after the other. Rules cost nothing, take no time, and every decision can be read. Their weakness is wording that nobody foresaw. A question that no test catches goes to the text lane, which can search for anything.</p>
+  <p>The order matters. The tests that stop a wrong answer stand above the one that gives an exact figure. A question reaches the numbers lane only after every reason to stop it has been checked.</p>
+  <h3>Off by default</h3>
+  <p>The <Term id="agent">agent</Term> and the <Term id="graphrag">graph</Term> are switched off in the normal setting. These pictures show the router with the agent on. The panel beside the step says where the question goes without it.</p>
+  <details>
+    <summary>Two notes on the examples</summary>
+    <p data-story>{unrecorded.map((entry) => `“${entry.question}”`).join(' ')} has a decision of the router, but no recorded answer yet.</p>
+    <p data-story>The question about the iPhone names a year. {wording.why}.</p>
+  </details>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why does the iPhone question not go to the numbers lane?</summary>
+      <p>The facts hold totals of whole companies. The lane would return the total of Apple, with a correct source, for a question about one product. That is the most dangerous kind of wrong answer.</p>
+    </details>
+    <details>
+      <summary>Why does the test for several steps come before the test for two readings?</summary>
+      <p>"Why did the margin fall?" names no period. Tested for two readings first, it would only earn a question back. The agent can work with it, and it states the periods it used.</p>
+    </details>
+    <details>
+      <summary>Why are companies found before any test?</summary>
+      <p>Several tests need them, and every later search is limited to the companies named.</p>
+    </details>
+    <details>
+      <summary>Is a refusal a failure?</summary>
+      <p>No. If a thing is not stored, saying so is the correct result. A guess would be the failure.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#82-router')}>High-level design: router</a></li>
+    <li><a href={repositoryFile('docs/lld/answering.md#2-the-router-routerpy')}>Low-level design: the router</a></li>
+    <li><a href={repositoryFile('docs/adr/ADR-0014-rule-based-router.md')}>Decision: a router made of rules</a></li>
+  </ul>
+</Flow>

@@ -7,6 +7,7 @@ import type { Layout, Picture, Point, Rect, Scene, SceneLine, SceneNode, Token }
 import { AsOfLine } from './flows/as-of/AsOfLine';
 import { TimeAxis } from './flows/as-of/TimeAxis';
 import { CompanyWeb } from './flows/graph/CompanyWeb';
+import { Tiles } from './flows/chunking/Tiles';
 
 const NAME_SIZE = 16;
 const SMALL_SIZE = 15;
@@ -44,6 +45,7 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
               ? <TimeAxis node={node} rect={layout.boxes[node.id]!} />
               : <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} shape={shape} mini={mini} />}
             {layout.webs?.[node.id] && <CompanyWeb web={layout.webs[node.id]!} active={picture.active.includes(node.id)} />}
+            {layout.tiles?.[node.id] && <Tiles tiles={layout.tiles[node.id]!} />}
           </g>
           {layout.sweep?.above === node.id && picture.asOf && (
             <AsOfLine id={`${scene.id}-${shape}`} frame={layout.sweep} x={layout.spots![picture.asOf]![0]} />
@@ -188,7 +190,7 @@ function Chip({ token, layout }: { token: Token; layout: Layout }) {
   const [x, y] = tokenPoint(token, layout);
   const [w, h] = layout.tokenSizes?.[token.id] ?? [textWidth(token.label, token.mono ? 14 : 15, token.mono) * 1.02 + 16, CHIP_HEIGHT];
   return (
-    <g class={`token ${token.tone ?? 'plain'}`} data-token={token.id} style={{ transform: `translate(${x}px, ${y}px)` }}>
+    <g class={`token ${token.tone ?? 'plain'}`} data-token={token.id} data-lane={token.lane} style={{ transform: `translate(${x}px, ${y}px)` }}>
       <rect class="chip" x={-w / 2} y={-h / 2} width={w} height={h} rx={layout.tokenSizes?.[token.id] ? 2 : 6} />
       {token.label && <text key={token.label} class={token.mono ? 'mono' : undefined} y={5}>{token.label}</text>}
     </g>

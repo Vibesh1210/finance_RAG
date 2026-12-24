@@ -1,0 +1,47 @@
+/* What only the ingestion, chunking and router flows need on top of scene.css. */
+
+/* Small rectangles drawn to scale inside a box: src/components/flows/chunking/Tiles.tsx */
+.tile { fill: none; stroke: none; }
+.tile.whole { fill: var(--text); fill-opacity: 0.4; }
+.tile.kept { fill: var(--text); }
+.tile.left-out { fill: var(--quiet); fill-opacity: 0.3; }
+.tile.paper { fill: var(--page); stroke: var(--line-strong); }
+.tile.window { fill: var(--lane); }
+.tile.slot { stroke: var(--line); stroke-dasharray: 4 4; }
+.tile.limit { fill: var(--ink); }
+.tile.band { fill: var(--lane); fill-opacity: 0.35; }
+.tile.wall { fill: var(--ink); }
+.tile.chunk { fill: var(--lane); fill-opacity: 0.22; stroke: var(--lane); }
+.tile.chunk.marked { fill-opacity: 1; }
+.tile.parent { stroke: var(--lane); stroke-width: 1.5; }
+.tile.saved { fill: var(--lane); }
+
+/* A vector: the lane colour above zero, ink below zero, darker further away from zero. */
+.tile.above { fill: var(--lane); }
+.tile.below { fill: var(--ink); }
+.tile.shade-0 { fill-opacity: 0.1; }
+.tile.shade-1 { fill-opacity: 0.28; }
+.tile.shade-2 { fill-opacity: 0.48; }
+.tile.shade-3 { fill-opacity: 0.72; }
+.tile.shade-4 { fill-opacity: 1; }
+
+/* They appear one after the other when their picture comes, and go at once with it. */
+.act.away .tile.fills { opacity: 0; }
+.moves .act:not(.away) .tile.fills { transition: opacity var(--time-light) ease-out calc(var(--turn) * 60ms); }
+
+/* A label that must not be trusted. */
+.token[data-token='label-struck'] .chip { stroke-dasharray: 4 3; }
+.token[data-token='label-struck'] text { fill: var(--quiet); text-decoration: line-through; text-decoration-thickness: 2px; }
+/* The part of the filing that is left out. */
+.token[data-token='statements'] .chip { stroke-dasharray: 4 3; fill: var(--page); }
+.token[data-token='statements'] text { fill: var(--quiet); }
+
+/* The words of a chunk around the shared sentence: running text, no box. */
+.node:is([data-node='before-text'], [data-node='after-text'], [data-node='limit'], [data-node='shared'], [data-node='stretch'], [data-node^='words-'], [data-node^='bar-']) .shape { fill: none; stroke: none; }
+.node:is([data-node='before-text'], [data-node='after-text'], [data-node^='words-']) .note { fill: var(--quiet); font-weight: 400; }
+.node[data-node='ghost'] .shape { fill: none; stroke: var(--quiet); }
+
+/* These pictures are nearly as tall as a phone, so they scroll away with the page (see flows-time-agent-graph.css). */
+@media (max-width: 759px) {
+  .player-picture:has(:is([data-node='raw'], [data-node='same-first'], [data-node='exit-1'])) { position: static; }
+}

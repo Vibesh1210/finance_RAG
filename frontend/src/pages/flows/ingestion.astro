@@ -1,0 +1,47 @@
+---
+import Fact from '../../components/Fact.astro';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { longDate, repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('ingestion');
+const { story } = flow;
+---
+<Flow flow={flow} recorded={`One real report, read from our stored copy on ${longDate(story.exported_at)}.`}>
+  <h2>Why numbers and sentences part ways</h2>
+  <p>A figure must be exact, so it is stored as a <Term id="fact">fact</Term> with its tag and its dates. A sentence must be found by its meaning, so it is stored as text. Each lane of the system reads its own kind.</p>
+  <p>The file itself is kept unchanged. If a rule for reading it turns out to be wrong, the file is read again from our own disk, and the <Term id="edgar-sec">SEC</Term> is not asked twice.</p>
+  <h3>What the stamp is for</h3>
+  <p>Everything taken from a filing inherits the moment it became public. A question with an <Term id="as-of-date">as-of date</Term> sees only what is older than that date. Without the stamp, an answer could use hindsight.</p>
+  <h3>What is left out</h3>
+  <p>Of <Fact id="stories/ingestion.values.sections_all" /> sections, <Fact id="stories/ingestion.values.sections_kept" /> are kept. The notes to the financial statements are not searchable today. That is a known limit, not an oversight.</p>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why is the label of a number not trusted?</summary>
+      <p>It names the year of the report, not of the number. One annual report shows three years of revenue, and all three carry the same label. Only the first and the last day tell them apart.</p>
+    </details>
+    <details>
+      <summary>Why are the financial statements not kept as text?</summary>
+      <p>Their numbers already came through the tags, exact and with dates. As text, the same table would be a second and weaker source for the same figures.</p>
+    </details>
+    <details>
+      <summary>Why keep the raw file, when facts and text are in the database?</summary>
+      <p>It is the proof, and it makes a repair cheap. Everything else can be built again from it without another download.</p>
+    </details>
+    <details>
+      <summary>Which two kinds of date does a fact carry?</summary>
+      <p>The first and last day it is about, and the moment it became public. The first kind finds the right figure. The second decides who may see it.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#812-indexing-pipeline')}>High-level design: indexing pipeline</a></li>
+    <li><a href={repositoryFile('docs/lld/ingestion.md')}>Low-level design: ingestion</a></li>
+    <li><a href={repositoryFile('docs/lld/data_model.md#facts')}>Low-level design: the facts table</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>
