@@ -113,12 +113,12 @@ mcp:
 # project's packages are not touched. It stops if text is missing or a link leads nowhere.
 .PHONY: docs-pdf
 docs-pdf:
-	uv run --script docs/tools/build_pdf.py --out docs/production/02_hld.pdf \
+	uv run --script docs/tools/build_pdf.py --out docs/hld.pdf \
 		--title "High-level design: a question-answering system for US company filings" \
 		--subtitle "Questions about ten US companies, answered from their SEC filings: the parts of the system, how a question travels through them, and why." \
-		docs/production/02_hld.md
-	uv run --script docs/tools/build_pdf.py --out docs/production/lld.pdf \
+		docs/hld.md
+	uv run --script docs/tools/build_pdf.py --out docs/lld.pdf \
 		--title "Low-level design: a question-answering system for US company filings" \
 		--subtitle "Each part in detail: tables, functions, rules, and what happens when something fails." \
-		$(patsubst %,docs/production/lld/%.md,README data_model ingestion numbers_engine retrieval model_gateway \
-		answering agent_lane graph_example api_and_mcp configurations_and_tracing evaluation_harness)
+		$(patsubst %,docs/lld/%.md,README data_model ingestion numbers_engine retrieval model_gateway \
+		answering agent_lane graph_example api_and_mcp configurations_and_tracing testing_and_evaluation)

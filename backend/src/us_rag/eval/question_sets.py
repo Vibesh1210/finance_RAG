@@ -5,7 +5,7 @@ same questions (quotes, routes) live in new files that refer to the question's i
 
 Everything is a DRAFT until its entry says `status: confirmed`, which only the owner writes.
 An entry without a status counts as a draft too: the first question bank was written by an AI
-and has not been checked yet (docs/production/03_evaluation_and_testing.md, section 3).
+and has not been checked yet (docs/lld/testing_and_evaluation.md, section 4).
 """
 
 from __future__ import annotations

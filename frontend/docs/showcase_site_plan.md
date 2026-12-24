@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **State** | Approved by the owner on 24 December 2026. **Nothing is built.** The questions in [section 8](#8-decisions-for-the-owner) still wait for an answer |
-| **Decision record** | [ADR-0029](../../docs/production/adr/ADR-0029-showcase-site.md). It replaces an earlier proposal for a small local page built with Streamlit |
-| **Place in the order** | [Roadmap](../../docs/implementation/roadmap.md#ui1-showcase-site) |
-| **The measuring side** | The step EV1, [evaluation experiments](../../docs/implementation/current/EV1_evaluation_experiments.md), produces the charts of the Results page |
+| **Decision record** | [ADR-0029](../../docs/adr/ADR-0029-showcase-site.md). It replaces an earlier proposal for a small local page built with Streamlit |
+| **Place in the order** | [Status](../../docs/status.md#the-steps) |
+| **The measuring side** | The step EV1, [evaluation experiments](../../docs/plans/EV1_evaluation_experiments.md), produces the charts of the Results page |
 
-**Paths** are relative to the root of the repository. `lld/…` is short for `docs/production/lld/…`, and "HLD §8" means section 8 of `docs/production/02_hld.md`.
+**Paths** are relative to the root of the repository. `lld/…` is short for `docs/lld/…`, and "HLD §8" means section 8 of `docs/hld.md`.
 
 **The product in one paragraph.** A fast static website that explains, with real recorded runs, how a question about a company filing becomes a sourced answer. One map of the system stays in the same place on every page. Nine stepped animations each follow one real question or one real filing through a part of that map. A results page shows what has been measured and what has not. An "ask it" page replays real answers with their sources and their trace (the record of every step). A future page is written as pitch cards. A practice page hides the labels so the owner can redraw everything from memory.
 
@@ -73,7 +73,7 @@
 
 ### Can the documents' diagrams be reused?
 
-Partly. The HLD (high-level design, `docs/production/02_hld.md`) has 22 diagrams drawn in text characters. `docs/tools/diagram_svg.py` turns them into flat SVG strokes for the PDF. That output has no notion of "the router box", so it cannot be animated. Use it in two ways:
+Partly. The HLD (high-level design, `docs/hld.md`) has 22 diagrams drawn in text characters. `docs/tools/diagram_svg.py` turns them into flat SVG strokes for the PDF. That output has no notion of "the router box", so it cannot be animated. Use it in two ways:
 
 1. as "the original drawing" in a fold-out under each flow, so the site and the document can be compared;
 2. as a check: its `_boxes()` method finds boxes and their text. The export writes these labels, and a test fails if a box named in a flow no longer exists in the HLD.
@@ -99,8 +99,8 @@ Every page has the same skeleton: one-sentence claim, the picture, the explanati
 | Headline | "Ask about a company filing. Get the exact figure with its source, or an honest no." | HLD §2, ideas 1 and 4 |
 | Live map | The system map replays Apple's net sales question once, about 20 seconds, with controls | Recording `aapl-net-sales-fy2025` |
 | Four facts | 10 companies; 350 filings used; 41,175 facts; 7,037 chunks | `corpus.json`, from the database; HLD §3.2 |
-| Why it is hard | Three of the five traps: a computed fourth quarter, a restated figure, a bank without gross margin | `docs/production/01_overview.md` §1 |
-| What is proven | Gate R1 (the script that tests the answering side) 47 of 47; 2,373 tests; 0 leaks from the future in every measured run; 11 of 17 configurations measured, scores provisional | `docs/implementation/status.md`; `results.jsonl` |
+| Why it is hard | Three of the five traps: a computed fourth quarter, a restated figure, a bank without gross margin | HLD §3.3 |
+| What is proven | Gate R1 (the script that tests the answering side) 47 of 47; 2,373 tests; 0 leaks from the future in every measured run; 11 of 17 configurations measured, scores provisional | `docs/status.md`; `results.jsonl` |
 | Three doors | "Watch a question", "See the results", "What comes next" | – |
 
 **The two minutes:** 0:00 headline and map replay; 0:25 four facts; 0:40 the three traps; 1:10 one flow (finding the chunks); 1:40 results summary; 1:55 future.
@@ -115,7 +115,7 @@ Every page has the same skeleton: one-sentence claim, the picture, the explanati
 | Box panel | What it is for, how it works, the choice made, the code path, a link to its flow | HLD §8.1 to §8.12, §7 "Where the code is" |
 | View switch | "One question", "Loading", "Where it runs", "Who talks to it" | HLD §7, §9.5, §15.1, §6 |
 | "Break something" | Switch off the LLM, reranker, embedder or database. The map shows which lanes still work and what the user sees | HLD §17 table |
-| Data drawer | The tables and how they relate | HLD §10.1; `docs/production/lld/data_model.md` |
+| Data drawer | The tables and how they relate | HLD §10.1; `docs/lld/data_model.md` |
 
 The "break something" switch is worth building well: it shows engineering judgement in one click. Text shown for "LLM off": "Exact figures still work. Text questions return the best passages, with sources."
 
@@ -165,7 +165,7 @@ Three notes must stand beside the plot, not in a footnote:
 
 **The charts that EV1 adds**
 
-What each one shows, how its score is computed and when it is done stands in the [EV1 plan](../../docs/implementation/current/EV1_evaluation_experiments.md), under the number given here. It is not repeated.
+What each one shows, how its score is computed and when it is done stands in the [EV1 plan](../../docs/plans/EV1_evaluation_experiments.md), under the number given here. It is not repeated.
 
 | Group | Charts (EV1 number) |
 |---|---|
@@ -222,7 +222,7 @@ Fourteen decisions from HLD §23. Each opens to: the choice, the reason, what wa
 
 At the top, the system map shows today's parts solid and future parts as outlines. Choosing a card draws its outline into place.
 
-**Group 1: next in line** (HLD §21; `roadmap.md`; `status.md`)
+**Group 1: next in line** (HLD §21; `docs/status.md`)
 
 | Card | Today | Next | Why not yet | Brings it in | Room already left |
 |---|---|---|---|---|---|
@@ -232,7 +232,7 @@ At the top, the system map shows today's parts solid and future parts as outline
 | A larger, confirmed question set | 26 text questions, draft keys | More questions, checked by a person | Needs the owner's time, and LLM calls | Before any default changes | The generator is built; keys use quotes, so they fit any chunk size |
 | Cloud deployment | Laptop only | Build, measure and remove a stack on AWS | Where the models run, and the cost, are open | Its own ADR | Small container without a model; one ordinary PostgreSQL; works without an LLM |
 
-**Group 2: when other people depend on it** (`future_scope.md` part B)
+**Group 2: when other people depend on it** (HLD §21.2)
 
 | Card | Today | Why not yet | Brings it in | Room already left |
 |---|---|---|---|---|
@@ -243,7 +243,7 @@ At the top, the system map shows today's parts solid and future parts as outline
 | Streaming answers | Answer appears when complete | It conflicts with checking first | Waiting becomes a problem | None. Say so: this one costs a design change |
 | Follow-up questions | Each question stands alone | Adds state to every part | The system is used in conversation | None in the API today. Say so |
 
-**Group 3: richer data** (`future_scope.md` part A)
+**Group 3: richer data** (HLD §21.1)
 
 | Card | Today | Why not yet | Brings it in | Room already left |
 |---|---|---|---|---|
@@ -257,9 +257,9 @@ At the top, the system map shows today's parts solid and future parts as outline
 
 A slider with two stops: today, and 500 companies over ten years. Chunks go from 7,037 to about 1.8 million, vectors from about 29 MB to about 7 GB. Then the five parts that would strain, in order, with what would change. Further cards: a larger graph; training the embedder; an index split by company.
 
-**Not planned, by choice:** call transcripts, real-time prices, licensed identifiers and more companies, with reasons from `future_scope.md` part C.
+**Not planned, by choice:** call transcripts, real-time prices, licensed identifiers and more companies, with reasons from HLD §21.3.
 
-**Cloud picture.** A stepped still of the draft in `cloud_migration/RAG_AWS_Deployment_Plan.md` §1: visitor, load balancer, API container, database, secrets, Gemini. It carries the label "Draft. Nothing is deployed." The plan was written before R1 and says the container holds the embedder; the container now holds no model. Show the models as an open question mark, as `roadmap.md` does. Show no cloud cost or speed until one is measured.
+**Cloud picture.** A stepped still of the draft in `cloud_migration/RAG_AWS_Deployment_Plan.md` §1: visitor, load balancer, API container, database, secrets, Gemini. It carries the label "Draft. Nothing is deployed." The plan was written before R1 and says the container holds the embedder; the container now holds no model. Show the models as an open question mark, as `docs/status.md` does. Show no cloud cost or speed until one is measured.
 
 ### 2.8 Practice, `/practice`
 
@@ -269,15 +269,15 @@ A slider with two stops: today, and 500 companies over ten years. Chunks go from
 |---|---|
 | Redraw mode | Any picture with its labels hidden. Press a box to reveal it, or drag labels into place. On a phone: choose the label from a list. Also reached by a "Hide labels" button on every flow |
 | Next step? | The flow stops and asks "What happens next?" with three choices taken from its own steps |
-| Check yourself | Questions with hidden answers, first those in `docs/learning_docs/00_how_to_understand_this_project.md` §10 |
+| Check yourself | Questions with hidden answers, first those in §10 of a removed learning document (`git show b3de050:docs/learning_docs/00_how_to_understand_this_project.md`), checked against the HLD |
 | Pitch rehearsal | A timer for 30 seconds, 2 minutes, and the future. Shows key words first and the full text on request |
 | Memory wall | All "pictures to remember" on one printable page |
 
-Progress is kept in the browser's local storage only. The pitch text starts from `docs/learning_docs/project_story.md`, but parts of that file describe the older plan (it says trends are not wired up and that a demo is planned). It needs rewriting from the HLD, and the owner approves the words.
+Progress is kept in the browser's local storage only. The pitch text is written from the HLD, and the owner approves the words. An older pitch can serve as a start (`git show b3de050:docs/learning_docs/project_story.md`), but parts of it describe the older plan: it says trends are not wired up and that a demo is planned.
 
 ### 2.9 Glossary, `/glossary`, and About, `/about`
 
-- **Glossary:** HLD §24, with longer entries from `docs/learning_docs/glossary.md`. The first use of a term on each page is underlined and explained in place.
+- **Glossary:** HLD §24. The first use of a term on each page is underlined and explained in place.
 - **About:** what is recorded, when, with which code version; what "provisional" means; the sentence "Not investment advice"; contact links if the owner wants them.
 
 ### 2.10 Where each of the 22 HLD diagrams goes
@@ -901,7 +901,7 @@ Facts from `backend/src/us_rag/serve/api.py` and `trace.py`:
 
 | Phase | What is built | Agent time | After | Parallel with |
 |---|---|---|---|---|
-| 0 | Decisions and place in the roadmap | Owner | – | – |
+| 0 | Decisions and place in the order | Owner | – | – |
 | 1 | Export commands and data files | 45 to 75 min | 0 | 2 |
 | 2 | Site skeleton, design tokens, map, player | 45 to 60 min | 0 | 1 |
 | 3 | First slice: home, map, numbers flow, one recording | 30 to 45 min | 1, 2 | – |
@@ -915,7 +915,7 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 
 ### Phase 0: agree
 
-- **Done on 24 December 2026:** the step has its name (UI1), a place in the [roadmap](../../docs/implementation/roadmap.md#ui1-showcase-site) and a decision record, [ADR-0029](../../docs/production/adr/ADR-0029-showcase-site.md), which says that the site replaces the older Streamlit proposal. This file is the plan.
+- **Done on 24 December 2026:** the step has its name (UI1), a place in the [order of steps](../../docs/status.md#the-steps) and a decision record, [ADR-0029](../../docs/adr/ADR-0029-showcase-site.md), which says that the site replaces the older Streamlit proposal. This file is the plan.
 - **Still open:** the owner answers section 8, and the work gets its branch, `ui1/<topic>`.
 - **Done when:** both open points are closed.
 
@@ -981,12 +981,12 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Is this the replacement for the Streamlit demo page, and where in the order does it stand? | Yes, replace it. Do phases 0 to 3 before or beside the cloud step; the cloud step needs the owner's evenings, this mostly does not |
-| 2 | Where is it hosted? | GitHub Pages if the repository is public |
+| 2 | Where is it hosted? | **Decided on 24 December 2026: GitHub Pages.** The repository is public |
 | 3 | When is the R1 branch pushed? | Before phase 8. Nothing can be published until then |
 | 4 | Do name, GitHub link, LinkedIn and e-mail appear? | Name, GitHub and LinkedIn, on About and in the footer. No e-mail address or phone number in the page |
 | 5 | Is the live question box ever public? | No. Live mode only on the owner's screen |
 | 6 | Light or dark by default? | Follow the visitor's system; light is the reference |
-| 7 | May provisional scores be shown in public? `status.md` says "do not quote" | Yes, but only with the label and the number of questions beside each score, and none on the first screen except "11 of 17 measured". If not, the results page shows method and coverage without scores |
+| 7 | May provisional scores be shown in public? `status.md` says "do not quote" | **Decided on 24 December 2026: yes.** Only with the label and the number of questions beside each score, and none on the first screen except "11 of 17 measured". If not, the results page shows method and coverage without scores |
 | 8 | May about 5 to 10 Gemini calls be used for recordings? | Yes: one written answer first, then the agent with today's rules |
 | 9 | Site name | "Filings Q&A" as a working title |
 | 10 | Is the refused draft shown in the checking flow? | Yes. It is the best story in the project: the check was too strict, and it was corrected |
@@ -1022,7 +1022,7 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 - An editor for diagrams, or automatic layout.
 - 3D, sound, video and scroll-driven storytelling. A recorded two-minute video can be made from the finished site.
 - Translation, a blog, a comment function.
-- Learning documents rendered as pages. The site links to them; two copies would drift apart.
+- Learning notes rendered as pages. The site links to them; two copies would drift apart.
 
 ### Differences found between documents and code
 
@@ -1030,8 +1030,8 @@ Corrected on 24 December 2026, after a check against the code:
 
 1. HLD §8.1 said that `POST /query` returns exact values. The reply has no such field; they are only in the trace.
 2. The overlap of the chunk set `standard` was described as "about 100" tokens. The code repeats whole paragraphs until at least 100 estimated tokens are reached, so it is often more.
+3. The learning documents that described the older plan in places were removed (ADR-0030).
 
 Still open, whether or not the site is built:
 
-3. `docs/learning_docs/project_story.md` and learning document 00 describe the older plan in places, as `status.md` already notes.
 4. The cloud plan expects a container that holds the embedder. The present container holds no model.

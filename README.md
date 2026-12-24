@@ -52,39 +52,16 @@ measured by itself.
 
 ## Results so far: PROVISIONAL
 
-**The answer keys are drafts that nobody has confirmed against the filings yet. Do not quote these
-scores.** They come from [`evaluation_results/report.md`](evaluation_results/report.md), written on 23
-and 24 December 2026 (UTC).
+**The answer keys are drafts that nobody has confirmed against the filings yet. Do not quote any score.**
 
-**Search, 26 questions about filing text**
+- 11 of the 17 configurations have been measured, search on 26 questions about filing text.
+- One difference passes the significance test: with smaller pieces of text, the first right section stands higher in
+  the list. With many comparisons one can pass by luck, so it has to be confirmed on another question set.
+- Nothing newer than a question's date was found in any run.
+- Not measured yet: the quality of written answers, the agent, and five more configurations.
 
-| Configuration | What changes | Recall@10 | MRR | Answer in top 10 | Compared with its parent |
-|---|---|---|---|---|---|
-| `today` | The baseline | 0.67 | 0.40 | 0.37 | – |
-| `meaning_only` | No keyword search | 0.63 | 0.32 | 0.37 | Within noise |
-| `keyword_any_words` | Any word may match, not all | 0.67 | 0.45 | 0.46 | Within noise |
-| `with_rerank` | Reranker on | 0.73 | 0.39 | 0.40 | Within noise |
-| `with_decompose` | One search per company | 0.67 | 0.47 | 0.38 | Within noise |
-| `small_chunks` | Smaller pieces of text | 0.69 | 0.49 | 0.40 | **MRR better** (11 won, 2 lost); the rest within noise |
-| `child_chunks` | Very small pieces | 0.62 | 0.38 | 0.27 | Within noise |
-| `parent_child` | Those pieces, handing over the larger passage | 0.62 | 0.38 | 0.27 | Same search as `child_chunks`, its parent; answer in the passages used 0.40 against 0.27, within noise |
-| `with_dedup` | Repeated pieces dropped | 0.67 | 0.40 | 0.37 | No difference |
-
-*Recall@10:* share of the right filing sections among the ten best found. *MRR:* how high the first right
-section stands (1 is first place). *Answer in top 10:* is the sentence that answers the question in one of
-the ten best pieces? *Within noise:* the difference did not pass the significance test. With many rows,
-about one in twenty passes by luck, so the one winner has to be confirmed on another question set.
-
-**Whole answers**
-
-| Questions | Configuration | Result |
-|---|---|---|
-| 20 about exact numbers | `today` | 0.94 of the 18 that have a figure are exactly right; both unclear questions were asked back |
-| 40 of the text set | `passages_only` (no LLM) | Answered, refused or asked back as expected in all 40. This does not say that the passages are right |
-| 4 about suppliers and competitors | `with_graph` | Named all expected companies; the text lane (`today`) named half |
-
-Nothing newer than the question's date was found in any of these runs. **Not measured yet:** the quality
-of written answers, the agent, and five more configurations.
+The figures, and how to read them, are in [section 12.5 of the high-level design](docs/hld.md#125-results-so-far). The
+full record is [`evaluation_results/report.md`](evaluation_results/report.md).
 
 ## Run it
 
@@ -100,7 +77,7 @@ make migrate && make seed       # tables, companies and fiscal periods
 ```
 
 Then load the filings, which takes hours on a laptop: see
-[section 3 of the runbook](docs/production/04_runbook.md). After that:
+[section 3 of the runbook](docs/runbook.md). After that:
 
 ```bash
 make serve                      # the API, on this machine only; leave it running
@@ -111,21 +88,32 @@ curl -s http://127.0.0.1:8000/query -H 'Content-Type: application/json' \
 `make check` runs the code style check and the unit tests. `make eval SET=golden_text` measures the
 baseline.
 
-## Read next
+## Where to look
+
+The two designs are also PDFs, made for reading: [hld.pdf](docs/hld.pdf) (the whole system) and
+[lld.pdf](docs/lld.pdf) (each part in detail).
 
 | You want to… | Open |
 |---|---|
-| Understand the idea in plain words | [How to understand this project](docs/learning_docs/00_how_to_understand_this_project.md) |
-| See how it is built | [High-level design](docs/production/02_hld.md), then the [list of all pages](docs/production/README.md) |
-| Know why it is built this way | [Decision records](docs/production/adr/README.md) |
-| Run it, load data, repair it | [Runbook](docs/production/04_runbook.md) |
-| See how it is tested and measured | [Evaluation and testing](docs/production/03_evaluation_and_testing.md) |
-| Know what is done, open and next | [Status](docs/implementation/status.md), [roadmap](docs/implementation/roadmap.md) |
+| Understand the project | [High-level design](docs/hld.md) (HLD): sections 2, 6 and 7 give the picture in ten minutes. [PDF](docs/hld.pdf) |
+| Look up how one part is built | [Low-level design](docs/lld/README.md) (LLD), one page per part. [PDF](docs/lld.pdf) |
+| Know why it is built this way | [Decision records](docs/adr/README.md) (ADRs) |
+| Know what is done, open and next | [Status](docs/status.md) |
+| See the results | [Section 12.5 of the HLD](docs/hld.md#125-results-so-far), then the [full report](evaluation_results/report.md) |
+| See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
+| Run it, load data, repair it | [Runbook](docs/runbook.md) |
+| Read the plans of work not built yet | [Evaluation experiments](docs/plans/EV1_evaluation_experiments.md), [showcase website](frontend/docs/showcase_site_plan.md) |
+| Do the owner's sign-off checks | [Checklist](docs/plans/m0_signoff_checklist.md) |
+| See ideas for later | [Section 21 of the HLD](docs/hld.md#21-future-scope) |
+| Look up a term | [Glossary](docs/hld.md#24-glossary) |
+| Find the backend code and commands | [backend/README.md](backend/README.md) |
+| Work on it with an AI agent | [CLAUDE.md](CLAUDE.md), the working rules |
 
 ```text
 backend/              Python source, database definitions, tests, gates, scripts
-frontend/             design of a user interface; none is built yet
-docs/                 production (as built), learning_docs (plain words), implementation (the plan)
+frontend/             the plan of a user interface; none is built yet
+docs/                 hld and lld (the design), adr (decisions), runbook, status,
+                      plans (not built yet), learning (notes), archive (the original designs)
 golden/               test questions and answer keys
 fixtures/             saved inputs, such as the SEC's company list
 evaluation_results/   the results table and the report

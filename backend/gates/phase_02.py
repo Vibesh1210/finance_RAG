@@ -4,11 +4,11 @@ prices, U13 preliminary rows, supersession.
 Fixtures-only: talks to the local/CI postgres and committed fixtures; no external
 data-API calls (the live limiter behaviour is re-exercised deterministically in
 check 6, not by hitting EDGAR). Maps 1:1 to the nine gate points in
-docs/implementation/archive/execution_plan_us.md, Phase 2.
+docs/archive/execution_plan_us.md, Phase 2.
 
 Checks that depend on [HUMAN] verification or a market-data API key fail with a
 clear, actionable message until that input arrives — that is the gate doing its
-job, not a defect. See docs/implementation/status.md for the live blocker list.
+job, not a defect. See docs/status.md for the live blocker list.
 """
 
 from __future__ import annotations

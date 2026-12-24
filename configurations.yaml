@@ -2,7 +2,7 @@
 #
 # Each entry below `today` changes exactly ONE thing from its `based_on` parent, so a
 # difference in the results table has one possible cause. A test enforces this.
-# Allowed names: us_rag/configurations.py. Meaning of each: docs/implementation/completed/R1_lld.md §5.
+# Allowed names: us_rag/configurations.py. Meaning of each: docs/archive/R1_lld.md §5.
 # Once the rows are measured, add combined configurations here (HLD §12.5).
 
 today:                       # the same search as before R1; every optional stage off

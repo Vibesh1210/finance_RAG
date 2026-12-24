@@ -3,7 +3,7 @@
 universe.json is DERIVED from fixtures/company_tickers.json plus the constants
 below. Never hand-edit it: the Phase 0 gate re-derives it byte-for-byte
 (ADR-0003). The design table's CIK column is a hint only; the SEC
-snapshot wins on any mismatch (surfaced as a warning, recorded in an ADR (docs/production/adr/)).
+snapshot wins on any mismatch (surfaced as a warning, recorded in an ADR (docs/adr/)).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ PINNED_UNIVERSE = [
 # Ticker→CIK is itself point-in-time (design §4.3). When a successor registrant takes
 # a ticker, the live snapshot maps to the entity that holds the listing *today*, not
 # the one that filed the corpus-window documents. Overrides pin the filing entity;
-# each carries the reason and lands in an ADR (docs/production/adr/).
+# each carries the reason and lands in an ADR (docs/adr/).
 CIK_OVERRIDES = {
     # ADR-0004: ExxonMobil holding-company reorganization, effective 2026-07-01
     # (8-K12B by successor CIK 0002115436, "ExxonMobil Holdings Corp"). All FY2024/
