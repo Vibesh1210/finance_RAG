@@ -1,0 +1,57 @@
+---
+/** The versions of a stage that the main picture does not use: a still each, and what was measured. */
+import Fact from '../Fact.astro';
+import Term from '../Term.astro';
+
+const row = (configuration: string) => `results.rows.${configuration}.scores.answer_in_passages`;
+type Version = { id: string; name: string; text: string; row?: string; parent?: string };
+const measured: Version[] = [
+  { id: 'decompose', name: 'One search for each company', text: 'A question about two companies becomes two searches, so that one company cannot fill the whole list.', row: 'with_decompose', parent: 'today' },
+  { id: 'parent', name: 'Search small, read large', text: 'Small pieces are found more exactly. The LLM then gets the larger passage around each.', row: 'parent_child', parent: 'child_chunks' },
+  { id: 'dedup', name: 'Leave out repeats', text: 'A chunk is dropped only if its words and also all its numbers stand in a better one.', row: 'with_dedup', parent: 'today' },
+];
+const open: Version[] = [
+  { id: 'multi', name: 'Several wordings', text: 'An LLM words the question in other ways, and every wording is searched.' },
+  { id: 'hyde', name: 'Search with an imagined answer', text: 'An answer often resembles the wanted passage more than a question does. The imagined one is never shown.' },
+];
+---
+<section class="section">
+  <h2>Other versions of a stage</h2>
+  <p class="versions-lead">Each stage can be exchanged alone. The score is the share of answer sentences that reached the passages. All scores are <Term id="provisional">provisional</Term>: no person has confirmed the answer key yet.</p>
+  <ul class="versions">
+    {[...measured, ...open].map((version) => (
+      <li>
+        <svg viewBox="0 0 200 88" aria-hidden="true" data-lane="text">
+          {version.id === 'decompose' && <><rect class="box" x="6" y="32" width="40" height="24" /><path class="way" d="M46 38L84 22M46 50L84 66" /><rect class="box lit" x="84" y="10" width="40" height="24" /><rect class="box lit" x="84" y="54" width="40" height="24" /><path class="way" d="M124 22H152M124 66H152" /><path class="rows" d="M154 14h38M154 22h38M154 30h38M154 58h38M154 66h38M154 74h38" /></>}
+          {version.id === 'parent' && <><rect class="box" x="60" y="6" width="80" height="76" /><path class="rows" d="M70 18h60M70 70h60M70 60h60M70 28h60" /><rect class="box lit" x="68" y="36" width="64" height="16" /></>}
+          {version.id === 'dedup' && <><rect class="box lit" x="14" y="12" width="74" height="64" /><rect class="box gone" x="112" y="12" width="74" height="64" /><path class="rows" d="M24 28h54M24 44h54M24 60h54M122 28h54M122 44h54M122 60h54" /><path class="strike" d="M108 80L190 8" /></>}
+          {version.id === 'multi' && <><rect class="box" x="8" y="32" width="48" height="24" /><path class="way" d="M56 38L92 18M56 44H92M56 50L92 70" /><rect class="box lit" x="92" y="8" width="92" height="20" /><rect class="box lit" x="92" y="34" width="92" height="20" /><rect class="box lit" x="92" y="60" width="92" height="20" /></>}
+          {version.id === 'hyde' && <><rect class="box" x="8" y="32" width="44" height="24" /><path class="way" d="M52 44H74M130 44H152" /><rect class="box gone lit" x="74" y="16" width="56" height="56" /><path class="rows" d="M84 30h36M84 44h36M84 58h36" /><rect class="box" x="152" y="16" width="40" height="56" /><path class="rows" d="M160 30h24M160 44h24M160 58h24" /></>}
+        </svg>
+        <div>
+          <h3>{version.name}</h3>
+          <p>{version.text}</p>
+          {version.row && version.parent
+            ? <p class="quiet small"><Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions, provisional.</p>
+            : <p class="quiet small">Not measured yet.</p>}
+        </div>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .versions-lead { margin-top: var(--s3); max-width: var(--reading); }
+  .versions { margin-top: var(--s4); padding: 0; list-style: none; }
+  .versions li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s4) var(--s5); align-items: center; padding-block: var(--s4); border-top: 1px solid var(--line); }
+  .versions li p { max-width: var(--reading); }
+  .versions li p + p { margin-top: var(--s1); }
+  @media (min-width: 760px) { .versions li { grid-template-columns: 200px minmax(0, 1fr); } }
+  svg { display: block; width: 100%; height: auto; }
+  svg :is(path, rect) { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  svg .box { fill: var(--surface); rx: 3px; }
+  svg .box.lit { stroke: var(--lane); stroke-width: 2; }
+  svg .box.gone { stroke-dasharray: 5 4; }
+  svg .way { stroke: var(--lane); }
+  svg .strike { stroke: var(--ink); stroke-width: 2.5; }
+</style>

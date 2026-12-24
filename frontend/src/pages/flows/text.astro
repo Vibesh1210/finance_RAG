@@ -1,0 +1,75 @@
+---
+import Fact from '../../components/Fact.astro';
+import OtherVersions from '../../components/flows/OtherVersions.astro';
+import TextFlowPlayer from '../../components/flows/TextFlowPlayer.tsx';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug, termsOf, textOffStep } from '../../lib/flows';
+import { repositoryFile, shortDate } from '../../lib/links';
+import { textFlowItemsSchema } from '../../scenes/text-items';
+
+const flow = flowBySlug('text');
+const { runs, written, answer_key: key } = { ...textFlowItemsSchema.parse(flow.story.items), ...(flow.story.items as { answer_key: { sentences: { in_passages: boolean }[] } }) };
+if (key.sentences.some((sentence) => sentence.in_passages)) throw new Error('The honest note of the text flow no longer fits its story');
+const PARTS = { default: 'Default search', any_words: 'Search by any word, fusion, context', rerank: 'Reranking' };
+const recordings = [
+  ...runs.map((run) => ({ what: PARTS[run.part], id: run.run_id, code: run.code_version, at: run.recorded_at })),
+  { what: 'Written answer', id: `recording ${written.recording}`, code: written.code_version, at: written.recorded_at },
+];
+const recording = `Run ${flow.story.run_id}, code ${flow.story.code_version}.`;
+const terms = termsOf({ ...flow.scene, steps: [...flow.scene.steps, textOffStep] });
+---
+<Flow flow={flow}>
+  <TextFlowPlayer slot="player" client:load scene={flow.scene} offStep={textOffStep} panels={flow.panels} terms={terms} recording={recording} label={flow.story.label!} />
+
+  <h2>Why two searches</h2>
+  <p>The filings are cut into <Term id="chunk-chunk-set">chunks</Term>. Search by meaning finds text that says the same in other words, but it is weak on exact names. Search by words is the opposite. Using both is called <Term id="hybrid-search">hybrid search</Term>.</p>
+  <p>Their scores cannot be compared, so <Term id="rrf">reciprocal rank fusion</Term> uses only the positions. A chunk that both lists place high rises above one that a single list places first.</p>
+  <p>The <Term id="cross-encoder-reranker">reranker</Term> reads more carefully and is much slower. So it reads only the few chunks that search has already found.</p>
+  <h3>An honest note on this example</h3>
+  <p>Search found the right section: it is number <Fact id="stories/text.values.right_section_rank" /> in the fused list. But neither of the two sentences in the draft answer key is among the <Fact id="stories/text.values.passages" /> passages. That is why sentences are scored as well as sections.</p>
+  <details>
+    <summary>The four recordings behind this picture</summary>
+    <p>The question is the same in all of them. The passages differ in order, so the labels of the written answer belong only to its own run.</p>
+    <ul class="runs" data-story>
+      {recordings.map((entry) => <li>{entry.what}<br /><span class="mono quiet">{entry.id}</span><br /><span class="quiet small">{shortDate(entry.at)}, code {entry.code}</span></li>)}
+    </ul>
+  </details>
+
+  <details>
+    <summary>The whole answer, as the user got it</summary>
+    <p data-story>{written.answer}</p>
+  </details>
+
+  <OtherVersions slot="more" />
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why does fusion ignore the scores of the two searches?</summary>
+      <p>One is a distance between vectors, the other counts words. They have no common scale. A position means the same in both lists.</p>
+    </details>
+    <details>
+      <summary>Why did the search by all words find nothing?</summary>
+      <p>A full question holds many words, and one chunk rarely holds all of them. With "any word", some are enough, and chunks with more of them rank higher.</p>
+    </details>
+    <details>
+      <summary>Why is the slow model not used for the whole search?</summary>
+      <p>It must read the question again with every single chunk. Vectors are calculated once, before any question, and are then only compared.</p>
+    </details>
+    <details>
+      <summary>Why does the LLM write labels and not filing numbers?</summary>
+      <p>A short label is easy to copy, and code can check it. Code puts in the filing afterwards, so the model cannot invent one.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#84-text-lane')}>High-level design: text lane</a></li>
+    <li><a href={repositoryFile('docs/lld/retrieval.md')}>Low-level design: retrieval</a></li>
+    <li><a href={repositoryFile('docs/lld/answering.md')}>Low-level design: answering</a></li>
+  </ul>
+</Flow>
+
+<style>
+  .runs { padding: 0; list-style: none; overflow-wrap: anywhere; }
+  .runs li { padding-block: var(--s2); border-top: 1px solid var(--line); }
+</style>

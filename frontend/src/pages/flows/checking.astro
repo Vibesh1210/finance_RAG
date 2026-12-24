@@ -1,0 +1,40 @@
+---
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { page, repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('checking');
+---
+<Flow flow={flow}>
+  <h2>Why code reads every draft</h2>
+  <p>An instruction to an <Term id="llm">LLM</Term> is a request. A check by code is a guarantee, within known limits. Code compares each citation and each figure with the passage that the draft cites.</p>
+  <p>Refused drafts are left out of every reply and of its <Term id="trace">trace</Term>. This page is the only place that shows one. It comes from the <Term id="agent">agent</Term>, whose own check is stricter: it also compares company, period and direction.</p>
+  <h3>What is recorded here, and what is not</h3>
+  <p>The refused drafts and the accepted answer are recorded. Not recorded yet:</p>
+  <ul data-story>
+    {flow.story.missing.map((gap) => <li><strong>{gap.what}.</strong> {gap.why}.</li>)}
+  </ul>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why does a correctly rounded figure fail?</summary>
+      <p>Rounding is arithmetic, and the model is not trusted with arithmetic. In the text lane a figure must stand in the source with the same digits.</p>
+    </details>
+    <details>
+      <summary>Why is there only one more try?</summary>
+      <p>The reasons tell the model exactly what was wrong. If that does not help, the sources probably do not support the answer, and saying so is more honest.</p>
+    </details>
+    <details>
+      <summary>Which wrong sentence can still pass?</summary>
+      <p>One with the right figure for the wrong thing, such as revenue called net income. The check sees that a number is in the source, not what it means.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#846-stage-6-check')}>High-level design: the check</a></li>
+    <li><a href={repositoryFile('docs/lld/answering.md')}>Low-level design: answering</a></li>
+    <li><a href={repositoryFile('docs/lld/agent_lane.md')}>Low-level design: agent lane, the final check</a></li>
+    <li><a href={page('/flows/text/')}>The flow before it: how the right passages are found</a></li>
+  </ul>
+</Flow>
