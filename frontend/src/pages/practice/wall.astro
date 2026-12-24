@@ -24,8 +24,8 @@ import { practicePictures } from '../../lib/practice';
           <h2>{picture.remember}</h2>
           <p class="quiet small"><a href={picture.href}>{picture.title}</a></p>
           <div class="drawing" data-wide-from={picture.id === 'system-map' ? '960' : '700'} data-story>
-            <div class="for-wide"><SceneView scene={picture.scene} picture={picture.still} shape="wide" /></div>
-            <div class="for-phone"><SceneView scene={picture.scene} picture={picture.still} shape="phone" /></div>
+            <div class="for-wide"><SceneView scene={picture.scene} picture={picture.still} shape="wide" still /></div>
+            <div class="for-phone"><SceneView scene={picture.scene} picture={picture.still} shape="phone" still /></div>
           </div>
         </li>
       ))}

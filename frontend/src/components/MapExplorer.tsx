@@ -79,7 +79,7 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
             const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
             return (
               <div key={shape} class={`for-${shape}`}>
-                <SceneView scene={scene} picture={picture} shape={shape} />
+                <SceneView scene={scene} picture={picture} shape={shape} still={!ready} />
                 <div class="js-only">
                   {scene.nodes.map((entry) => {
                     const { x, y, w, h } = layout.boxes[entry.id]!;

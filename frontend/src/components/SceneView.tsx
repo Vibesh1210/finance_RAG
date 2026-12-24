@@ -23,7 +23,7 @@ type Props = {
   shape: Shape;
   /** Shapes only, for "you are here". */
   mini?: boolean;
-  /** A picture that never changes: what cannot be seen is left out. That halves its weight. */
+  /** A picture that does not change, or not yet: what cannot be seen is left out. That halves its weight. */
   still?: boolean;
 };
 
@@ -70,7 +70,7 @@ export function SceneView({ scene, picture, shape, mini = false, still = false }
         <Chip key={token.id} token={token} layout={layout} shape={shape} />
       ))}
       {/* Further copies of a token that arrives from several places. They are seen only on the way. */}
-      {picture.tokens.flatMap((token) => (token.from ?? []).slice(1).map((_, i) => (
+      {!still && picture.tokens.flatMap((token) => (token.from ?? []).slice(1).map((_, i) => (
         <Chip key={`${token.id}+${i + 1}`} token={token} layout={layout} shape={shape} copy={i + 1} />
       )))}
     </svg>

@@ -163,8 +163,9 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
         {labelsOff && Redraw && <Redraw key={scene.id} scene={scene} index={index} start={practice.linked ? 'place' : 'reveal'} wideFrom={wideFrom} main={main} onClose={leave} />}
         {!(labelsOff && Redraw) && <div class="player-picture">
           <div class={`drawing${ready ? ' moves' : ''}${labelsOff ? ' labels-off' : ''}`} data-wide-from={wideFrom}>
-            <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
-            <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
+            {/* Until the player is ready the picture cannot move, so the page is sent without its unseen parts. */}
+            <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" still={!ready} /></div>
+            <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" still={!ready} /></div>
           </div>
           {extra && <div class="player-extra">{extra(step)}</div>}
           <p class="player-recording quiet small">{step.recording ?? recording}</p>

@@ -106,7 +106,7 @@ export default function FutureExplorer({ scene, places, cards }: Props) {
           const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
           return (
             <div key={shape} class={`for-${shape}`}>
-              <SceneView scene={scene} picture={{ active: card?.box ? [card.box.id] : [], lines: [], tokens: [] }} shape={shape} />
+              <SceneView scene={scene} picture={{ active: card?.box ? [card.box.id] : [], lines: [], tokens: [] }} shape={shape} still={!ready} />
               <FutureParts cards={cards} places={places[shape]} view={view} shape={shape} chosen={chosen} />
               <div class="js-only" role="group" aria-label="Parts that are not built">
                 {cards.map((entry) => {
