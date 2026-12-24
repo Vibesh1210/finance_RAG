@@ -4,12 +4,15 @@ import Fact from '../../components/Fact.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug, termsOf } from '../../lib/flows';
-import { repositoryFile } from '../../lib/links';
+import { longDate, page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
 import { asOfItemsSchema } from '../../lib/schemas';
 import { asOfDrag } from '../../scenes/as-of';
 
 const flow = flowBySlug('as-of');
 const { story } = flow;
+const items = asOfItemsSchema.parse(story.items);
+const { reason, askable } = items;
 const notAsked = story.missing.find((entry) => entry.what.startsWith('A recorded question'));
 if (!notAsked) throw new Error('stories/as-of no longer says why its first example has no recording: review this page');
 ---
@@ -18,7 +21,7 @@ if (!notAsked) throw new Error('stories/as-of no longer says why its first examp
     slot="player" client:load
     scene={flow.scene} panels={flow.panels} terms={termsOf(flow.scene)}
     recording={`Run ${story.run_id}, code ${story.code_version}.`}
-    drag={asOfDrag(asOfItemsSchema.parse(story.items))}
+    drag={asOfDrag(items)}
   />
 
   <h2>Why two dates are kept</h2>
@@ -27,6 +30,14 @@ if (!notAsked) throw new Error('stories/as-of no longer says why its first examp
   <h3>Why the first example has no recording</h3>
   <p>The figures of {story.filings['0000200406-23-000082']!.company} are read from the database, not from an answer of the system. <span data-story>{notAsked.why}.</span></p>
   <p>The example still waits for a person: <strong data-story>{story.label!.toLowerCase()}</strong>.</p>
+  <h3>A question about the same company that can be asked</h3>
+  <p data-story>“{askable[0]!.question}” was asked twice, before and after the report was public:</p>
+  <ul data-story>
+    {askable.map((entry) => <li>As of {longDate(entry.as_of)}: {OUTCOMES[entry.status].word.toLowerCase()}. <a href={page(`/ask/${entry.recording}/`)}>Open the reply as of {longDate(entry.as_of)}</a></li>)}
+  </ul>
+  <h3>Why the figure was revised</h3>
+  <p data-story>The report of the revision says so itself, under “{reason.heading}”. The sales taken out of the earlier period were {reason.separated_sales.display}.</p>
+  <blockquote data-story>{reason.quote}</blockquote>
 
   <Fragment slot="questions">
     <details>

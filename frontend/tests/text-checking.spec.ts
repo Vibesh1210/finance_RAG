@@ -107,6 +107,9 @@ test('checking: the refused drafts, the message and the gap are those of the sto
     for (const failure of refused.refused[i]!.failures) expect(await written(node)).toContain(failure.detail.split(':')[0]);
   }
   await expect(page.locator('.panel-caption')).toHaveText(checking.label);
+  // The sentence of the story: its opening as the title of the step, the rest as its text.
+  const [title, text] = await Promise.all(['.player-title', '.player-text'].map((part) => page.locator(part).textContent()));
+  expect(`${title}. ${text}`).toBe(checking.values.refused_sentence);
   await page.goto('flows/checking/?step=6', { waitUntil: 'networkidle' });
   expect(await written('reader')).toBe(refused.shown_instead.text);
   for (const gap of checking.missing) await expect(page.locator('main')).toContainText(gap.why);

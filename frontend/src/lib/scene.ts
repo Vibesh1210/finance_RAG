@@ -162,7 +162,7 @@ export type Scene = {
 
 /** The content of a panel, built from story data. The kind decides how it is drawn. */
 export type Panel =
-  | { kind: 'table'; caption: string; rows: { label: string; value: string; mono?: boolean; time?: boolean }[] }
+  | { kind: 'table'; caption: string; rows: { label: string; value: string; mono?: boolean; time?: boolean; /** Makes the value a link. */ href?: string }[] }
   | { kind: 'passage'; caption: string; text: string; origin: string; link?: { label: string; href: string } }
   | { kind: 'json'; caption: string; json: string }
   | {

@@ -112,6 +112,9 @@ export function checkingFlow(story: Story, items: CheckingItems): { scene: Scene
     return `{values.${key}}`;
   };
   const { passage, accepted, shown_instead: instead } = items;
+  /** The story's sentence on the refusals is longer than a step may be. Its opening is the title of the step, the rest its text. */
+  const [, refusedShort, refusedHow] = story.values.refused_sentence?.match(/^(.+?\.) (.+)$/) ?? [];
+  if (!refusedShort || !refusedHow) throw new Error('stories/checking: values.refused_sentence no longer has two sentences');
   const claim = (id: string) => {
     const found = items.claims.find((entry) => entry.id === id);
     if (!found) throw new Error(`stories/checking: the picture needs the claim "${id}"`);
@@ -209,8 +212,8 @@ export function checkingFlow(story: Story, items: CheckingItems): { scene: Scene
       panel: { kind: 'table', ref: 'nothing' }, term: 'abstain-refuse-clarify', source: 'HLD 8.4.6',
     },
     {
-      id: 'too-strict', act: REFUSED, title: 'Refused, although it was right',
-      text: 'The check can also be too strict. This correct answer was refused twice.',
+      id: 'too-strict', act: REFUSED, title: use('refused_short', refusedShort.replace(/\.$/, '')),
+      text: use('refused_how', refusedHow),
       active: ['first-try', 'second-try'], lines: ['first-second'], tokens: [],
       notes: {
         'first-try': [

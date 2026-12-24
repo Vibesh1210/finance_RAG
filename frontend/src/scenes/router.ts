@@ -5,7 +5,7 @@
  * Questions, tests and outcomes come from stories/router.json; the story ran the router's own code.
  */
 import { textWidth, wrap } from '../lib/geometry';
-import { longDate } from '../lib/links';
+import { longDate, page } from '../lib/links';
 import type { RouterItems, Story } from '../lib/schemas';
 import type { Lane, Layout, Panel, Point, Rect, Scene, SceneNode, Step, Token } from '../lib/scene';
 
@@ -155,7 +155,7 @@ export function routerFlow(story: Story, items: RouterItems): { scene: Scene; pa
           { label: 'Reason', value: entry.agent_on.reason },
           ...off,
           ...passed.map((test) => ({ label: 'In passing', value: `${titleOf(test.number)} The graph lane takes those, if it is on. Otherwise they are refused.` })),
-          ...(entry.recording ? [] : [{ label: 'Answer', value: 'not recorded yet' }]),
+          entry.recording ? { label: 'Reply', value: 'Open the recorded reply', href: page(`/ask/${entry.recording}/`) } : { label: 'Reply', value: 'not recorded yet' },
         ],
       }];
     })),

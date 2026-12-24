@@ -9,7 +9,7 @@ const FOLDER = process.env.SHOTS_DIR ?? 'artifacts/shots';
 const LIVE = `http://127.0.0.1:${LIVE_PORT}${BASE}ask/`;
 const REPLIES = {
   numbers: 'aapl-net-sales-fy2025', subtraction: 'cat-q4-2024', passages: 'aapl-risks', written: 'aapl-risks-written', agent: 'nvda-growth',
-  graph: 'nvda-suppliers', label: 'cost-named-text', 'asked-back': 'aapl-q3', refused: 'tsla', 'no-answer': 'aapl-before',
+  graph: 'nvda-suppliers', label: 'cost-named-text', 'asked-back': 'aapl-q3', refused: 'tsla', 'no-answer': 'aapl-before', 'no-link': 'cost-suppliers', 'not-covered': 'xom-cvx', 'after-report': 'jnj-q2-2024',
 };
 
 for (const width of [390, 1440]) {

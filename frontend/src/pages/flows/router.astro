@@ -2,13 +2,14 @@
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
-import { longDate, repositoryFile } from '../../lib/links';
+import { recording } from '../../lib/data';
+import { longDate, page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
 import { routerItemsSchema } from '../../lib/schemas';
 
 const flow = flowBySlug('router');
 const { story } = flow;
 const items = routerItemsSchema.parse(story.items);
-const unrecorded = items.questions.filter((entry) => !entry.recording);
 const wording = story.missing.find((entry) => entry.what.includes('iPhone'));
 if (!wording) throw new Error('stories/router no longer says why the iPhone question names a year: review this page');
 ---
@@ -18,9 +19,12 @@ if (!wording) throw new Error('stories/router no longer says why the iPhone ques
   <p>The order matters. The tests that stop a wrong answer stand above the one that gives an exact figure. A question reaches the numbers lane only after every reason to stop it has been checked.</p>
   <h3>Off by default</h3>
   <p>The <Term id="agent">agent</Term> and the <Term id="graphrag">graph</Term> are switched off in the normal setting. These pictures show the router with the agent on. The panel beside the step says where the question goes without it.</p>
+  <h3>How each question ended</h3>
+  <ul data-story>
+    {items.questions.map(({ question, recording: id }) => <li>{id ? <a href={page(`/ask/${id}/`)}>{question}</a> : question} <span class="quiet">{id ? OUTCOMES[recording(id).response.status].word : 'Not recorded yet'}</span></li>)}
+  </ul>
   <details>
-    <summary>Two notes on the examples</summary>
-    <p data-story>{unrecorded.map((entry) => `“${entry.question}”`).join(' ')} has a decision of the router, but no recorded answer yet.</p>
+    <summary>A note on the iPhone question</summary>
     <p data-story>The question about the iPhone names a year. {wording.why}.</p>
   </details>
 

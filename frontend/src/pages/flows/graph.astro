@@ -3,10 +3,13 @@ import Fact from '../../components/Fact.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
-import { repositoryFile } from '../../lib/links';
+import { longDate, page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
+import { graphItemsSchema } from '../../lib/schemas';
 
 const flow = flowBySlug('graph');
 const { story } = flow;
+const { no_link: noLink, without_embedder: alone } = graphItemsSchema.parse(story.items);
 const gap = story.missing.find((entry) => entry.what.startsWith('A refused link'));
 if (!gap) throw new Error('stories/graph now holds a refused link: show it in the step about the checks');
 ---
@@ -17,6 +20,10 @@ if (!gap) throw new Error('stories/graph now holds a refused link: show it in th
   <h3>How far to trust this lane</h3>
   <p data-story>{story.label}</p>
   <p>Only some companies have links yet, and no person has reviewed them. The checks prove that the sentence exists and holds the name. They do not prove that the model chose the right relation.</p>
+  <h3>If no link is stored</h3>
+  <p data-story>“{noLink.question}”, asked as of {longDate(noLink.as_of)}: {OUTCOMES[noLink.status].word.toLowerCase()}. The reply was: “{noLink.answer}” <a href={page(`/ask/${noLink.recording}/`)}>Open the recorded reply</a></p>
+  <h3>Without any model</h3>
+  <p data-story>“{alone.question}” was asked again with no model at all, not even the <Term id="embedder-embedding-vector">embedder</Term>. {OUTCOMES[alone.status].word}, by the graph lane: “{alone.answer.split('\n')[0]}”.</p>
   <details>
     <summary>Why there is no example of a refused link</summary>
     <p data-story>{gap.why}. So the step about the checks says "not recorded yet".</p>

@@ -18,7 +18,7 @@ function PanelBody({ panel }: { panel: Panel }) {
           {panel.rows.map((row) => (
             <div key={row.label}>
               <dt>{row.label}</dt>
-              <dd class={row.mono ? 'mono' : undefined}>{row.time ? <span class="stamp">{row.value}</span> : row.value}</dd>
+              <dd class={row.mono ? 'mono' : undefined}>{row.time ? <span class="stamp">{row.value}</span> : row.href ? <a href={row.href}>{row.value}</a> : row.value}</dd>
             </div>
           ))}
         </dl>

@@ -16,7 +16,7 @@ const textOf = (card: Card, key: string) => (card[key] as Field).text;
 
 /** Written again here, apart from src/lib/future.ts, so that a wrong entry there is found. */
 const BOXES: Record<string, string> = {
-  'WAYS IN': 'ways-in', CONFIGURATION: 'configuration', 'TRACE WRITER': 'trace', 'NUMBERS LANE': 'numbers',
+  'WAYS IN': 'ways-in', CONFIGURATION: 'configuration', 'TRACE WRITER': 'trace', 'NUMBERS LANE': 'numbers', 'GRAPH LANE': 'graph',
   'TEXT LANE': 'text', 'MODEL GATEWAY': 'gateway', 'PostgreSQL 16 + pgvector': 'database',
 };
 const open = (page: Page, address = 'future/') => page.goto(address, { waitUntil: 'networkidle' });

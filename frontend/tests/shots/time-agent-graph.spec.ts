@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 
 const FOLDER = process.env.SHOTS_DIR ?? 'artifacts/shots';
 const FLOWS = [
-  { name: 'as-of', shown: [1, 4, 6, 8] },
+  { name: 'as-of', shown: [1, 3, 4, 6, 8] },
   { name: 'agent', shown: [1, 4, 8] },
   { name: 'graph', shown: [1, 4, 8] },
 ];

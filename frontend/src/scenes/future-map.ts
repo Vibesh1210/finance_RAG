@@ -21,6 +21,8 @@ const wide: Record<string, Place> = {
   // Beside "Configuration" and "Trace", above the lines to the router
   'missing-rows': at(290, 128, 176, 32, [290, 144], [270, 144]),
   'live-monitoring': at(734, 118, 176, 44, [910, 144], [930, 144]),
+  // Above the graph lane, between the lines from the router
+  'larger-graph': at(542, 220, 114, 44, [600, 264], [600, 275]),
   // Above the text lane
   'tables-and-notes': at(728, 184, 196, 44, [850, 228], [850, 275]),
   streaming: at(980, 226, 180, 28, [1070, 254], [1070, 275]),
@@ -35,8 +37,7 @@ const wide: Record<string, Place> = {
   'training-the-embedder': at(700, 528, 190, 28, [795, 528], [795, 515]),
   // Below the database
   'automatic-loading': at(50, 647, 204, 26, [152, 647], [152, 635]),
-  'larger-graph': at(274, 647, 140, 26, [344, 647], [344, 635]),
-  'split-index': at(434, 647, 216, 26, [542, 647], [542, 635]),
+  'split-index': at(274, 647, 216, 26, [382, 647], [382, 635]),
   // On no box
   'larger-question-set': at(40, 764, 260, 28),
 };
@@ -45,9 +46,10 @@ const wide: Record<string, Place> = {
 const ROOM = [
   { from: 100, by: 156 }, // below "Ways in", and above "Configuration" and "Trace"
   { from: 415, by: 140 }, // below the numbers lane
+  { from: 620, by: 52 }, // below the graph lane
   { from: 780, by: 88 }, // below the text lane
   { from: 890, by: 100 }, // below the gateway
-  { from: 1040, by: 118 }, // below the database
+  { from: 1040, by: 98 }, // below the database
 ];
 const down = (y: number) => y + ROOM.reduce((sum, { from, by }) => sum + (y >= from ? by : 0), 0);
 
@@ -64,6 +66,7 @@ const LANE = { left: 50, right: 306 };
 const below = (box: NodeId) => down(systemMap.phone.boxes[box]!.y) + systemMap.phone.boxes[box]!.h;
 const ways = below('ways-in');
 const numbers = below('numbers');
+const graph = below('graph');
 const text = below('text');
 const gateway = below('gateway');
 const database = below('database');
@@ -81,6 +84,7 @@ const phone: Record<string, Place> = {
   'share-prices': pair(numbers, numbers + 8, 44, LANE, 'right'),
   'reported-then-and-now': pair(numbers, numbers + 60, 84, LANE, 'left'),
   'press-release-figures': pair(numbers, numbers + 60, 84, LANE, 'right'),
+  'larger-graph': pair(graph, graph + 8, 44, LANE, 'left'),
   streaming: pair(text, text + 8, 84, LANE, 'left'),
   'tables-and-notes': pair(text, text + 8, 84, LANE, 'right'),
   'gpu-models': pair(gateway, gateway + 8, 44, LANE, 'left'),
@@ -88,8 +92,7 @@ const phone: Record<string, Place> = {
   'training-the-embedder': pair(gateway, gateway + 60, 44, LANE, 'left'),
   // The lines from "Loading" run on the right.
   'automatic-loading': at(24, database + 8, 176, 44, [24, database + 30], [14, database + 30], [14, database]),
-  'larger-graph': at(24, database + 60, 80, 64, [24, database + 92], [14, database + 92], [14, database]),
-  'split-index': at(112, database + 60, 88, 64, [200, database + 92], [207, database + 92], [207, database]),
+  'split-index': at(24, database + 60, 176, 44, [200, database + 82], [207, database + 82], [207, database]),
   'larger-question-set': at(8, end + 22, 344, 44),
 };
 

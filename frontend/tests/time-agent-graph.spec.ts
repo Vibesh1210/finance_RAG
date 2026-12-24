@@ -117,6 +117,23 @@ test('as-of: the page says that the first example cannot be asked', async ({ pag
   await expect(page.locator('.player-recording')).toContainText(asOf.run_id);
 });
 
+test('as-of: the question that can be asked has both replies, and the revision its reason', async ({ page }) => {
+  await open(page, 'as-of', 3);
+  await expect(page.locator('.player-text')).toHaveText(asOf.values.reason_sentence);
+  const prose = page.locator('.prose').first();
+  await expect(prose).toContainText(asOf.items.reason.quote);
+  for (const { recording } of asOf.items.askable) await expect(prose.locator(`a[href$="/ask/${recording}/"]`)).toHaveCount(1);
+});
+
+test('graph: a question without a stored link leads to its reply, and the lane answers without a model', async ({ page }) => {
+  await open(page, 'graph', 1);
+  const prose = page.locator('.prose').first();
+  await expect(prose).toContainText(graph.items.no_link.answer);
+  await expect(prose).toContainText(graph.items.without_embedder.answer.split('\n')[0]);
+  await prose.getByRole('link', { name: 'Open the recorded reply' }).click();
+  await expect(page.locator('h1')).toHaveText(graph.items.no_link.question);
+});
+
 test('agent: the lamps count the steps, the date is a stamp, and every figure leads to a result', async ({ page }) => {
   const lit = [0, 1, 1, 1, 2, 2, 3, 3];
   for (const [i, count] of lit.entries()) {

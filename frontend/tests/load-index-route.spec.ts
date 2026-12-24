@@ -138,9 +138,15 @@ test('router: each question is caught by the test that the router chose, and sta
   }
 });
 
-test('router: the panel says what happens with the agent off, and what is not recorded', async ({ page }) => {
-  await open(page, 'router', 3);
-  await expect(page.locator('.panel')).toContainText('not recorded yet');
+test('router: every question leads to its recorded reply, and the panel says what happens with the agent off', async ({ page }) => {
+  for (const [i, { question, recording }] of (router.items.questions as { question: string; recording: string }[]).entries()) {
+    await open(page, 'router', i + 2);
+    const address = new RegExp(`/ask/${recording}/$`);
+    await expect(page.locator('.panel').getByRole('link', { name: 'Open the recorded reply' })).toHaveAttribute('href', address);
+    await expect(page.locator('.prose').first().getByRole('link', { name: question })).toHaveAttribute('href', address);
+  }
+  await page.locator('.panel').getByRole('link', { name: 'Open the recorded reply' }).click();
+  await expect(page.locator('h1')).toHaveText(router.items.questions.at(-1).question);
   await open(page, 'router', 4);
   await expect(page.locator('.panel')).toContainText('Agent off');
   await expect(page.locator('.panel')).toContainText('Numbers lane');

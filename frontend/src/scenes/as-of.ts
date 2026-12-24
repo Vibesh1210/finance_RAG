@@ -230,7 +230,7 @@ export function asOfFlow(story: Story, items: AsOfItems): { scene: Scene; panels
     },
     {
       id: 'revised', ...notAsked, title: 'A new row, not a correction',
-      text: 'A year later the company revised it, after separating a business. Nothing is erased; a new row is added.',
+      text: '{values.reason_sentence}',
       active: ['known', 'second'], absent: ['answer'], lines: [...published, 'replaced-by'], tokens: [period, firstDay, secondDay],
       notes: { ...about, first: ['{values.first_value}', 'stays as it is'], second: ['{values.second_value}', 'a new row'] },
       panel: { kind: 'table', ref: 'revised' }, term: 'supersession', source: 'LLD data_model, 3',
