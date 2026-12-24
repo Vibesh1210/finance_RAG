@@ -1,0 +1,97 @@
+---
+/** Decisions with their reasons (plan 2.6). Without JavaScript all are listed and the filter is absent. */
+import Term from '../components/Term.astro';
+import Base from '../layouts/Base.astro';
+import { dataFile } from '../lib/data';
+import { repositoryFile } from '../lib/links';
+import { decisionsSchema } from '../lib/schemas';
+import '../styles/reference.css';
+
+const { decisions, adrs } = decisionsSchema.parse(dataFile('decisions'));
+const GROUPS = { data: 'Data', search: 'Search', models: 'Models', trust: 'Trust', measurement: 'Measurement' } as const;
+const used = Object.entries(GROUPS).filter(([group]) => decisions.some((entry) => entry.group === group));
+const parts = [
+  { title: 'Asked most often', entries: decisions.filter((entry) => entry.asked_often) },
+  { title: 'The others', entries: decisions.filter((entry) => !entry.asked_often) },
+];
+const record = (id: string | null) => adrs.find((entry) => entry.id === id);
+---
+<Base title="Decisions" description="What was chosen in this system, why, what was turned down, and what would change it.">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Why it is built this way</h1>
+        <p class="lead">Every choice has a reason and a price. Open one to see what was turned down and what would change the decision.</p>
+      </div>
+    </div>
+
+    <div class="filter js-only" role="group" aria-label="Show decisions about">
+      <button type="button" class="choice" data-filter="" aria-pressed="true">All</button>
+      {used.map(([group, label]) => <button type="button" class="choice" data-filter={group} aria-pressed="false">{label}</button>)}
+      <p class="quiet small" aria-live="polite" data-filter-count data-story>{decisions.length} decisions</p>
+    </div>
+
+    {parts.map(({ title, entries }) => (
+      <section class="section decision-part">
+        <h2>{title}</h2>
+        <ul class="decisions" data-story>
+          {entries.map((entry) => {
+            const adr = record(entry.adr);
+            return (
+              <li id={entry.id} data-group={entry.group}>
+                <details>
+                  <summary>
+                    <span class="decision-choice">{entry.choice}</span>
+                    <span class="decision-reason">{entry.reason}</span>
+                    <span class="decision-group quiet small">{GROUPS[entry.group]}</span>
+                  </summary>
+                  <dl>
+                    <div><dt>Why</dt><dd>{entry.reason}.</dd></div>
+                    <div><dt>Turned down</dt><dd>{entry.turned_down ?? <span class="quiet">Not recorded yet</span>}</dd></div>
+                    <div><dt>What would change it</dt><dd>{entry.would_change ?? <span class="quiet">Not recorded yet</span>}</dd></div>
+                    <div>
+                      <dt>Record</dt>
+                      <dd>{adr
+                        ? <a href={repositoryFile(adr.path)}>{adr.id}: {adr.title}</a>
+                        : <a href={repositoryFile(entry.source)}>High-level design: the decision on {entry.choice.charAt(0).toLowerCase() + entry.choice.slice(1)}</a>}</dd>
+                    </div>
+                  </dl>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+
+    <section class="section">
+      <h2>All decision records</h2>
+      <p class="prose">An <Term id="adr">ADR</Term> is written when the decision is made, so the reason is kept as it was then.</p>
+      <ul class="records" data-story>
+        {adrs.map((entry) => <li><a href={repositoryFile(entry.path)}><span class="mono">{entry.id}</span> <span>{entry.title}</span></a><span class="quiet small">{entry.type}</span></li>)}
+      </ul>
+    </section>
+
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <ul>
+        <li><a href={repositoryFile('docs/hld.md#23-decision-summary')}>High-level design: decision summary</a></li>
+        <li><a href={repositoryFile('docs/hld.md#11-technology-choices')}>High-level design: technology choices</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const entries = [...document.querySelectorAll<HTMLElement>('[data-group]')];
+    const count = document.querySelector<HTMLElement>('[data-filter-count]')!;
+    for (const button of buttons) button.addEventListener('click', () => {
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+      const group = button.dataset.filter;
+      for (const entry of entries) entry.hidden = Boolean(group) && entry.dataset.group !== group;
+      const left = entries.filter((entry) => !entry.hidden).length;
+      count.textContent = group ? `${left} of ${entries.length} decisions` : `${left} decisions`;
+      for (const part of document.querySelectorAll<HTMLElement>('.decision-part')) part.hidden = !part.querySelector('[data-group]:not([hidden])');
+    });
+  </script>
+</Base>

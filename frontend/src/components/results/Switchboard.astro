@@ -1,0 +1,47 @@
+---
+/** Every configuration, stage by stage. Wide: a table. Narrow: one block for each configuration. */
+import { setName, stageName, switchboard, type Configurations, type Results } from '../../lib/results';
+
+type Props = { results: Results; configurations: Configurations };
+const { results, configurations } = Astro.props;
+const { stages, same, rows } = switchboard(results, configurations);
+---
+<figure class="chart switchboard" data-chart="switchboard" data-story>
+  <table class="for-table">
+    <caption class="visually-hidden">Configurations by stage. The changed stage is marked.</caption>
+    <thead>
+      <tr><th scope="col">Configuration</th><th scope="col">Parent</th>{stages.map((stage) => <th scope="col">{stageName(stage)}</th>)}<th scope="col">State</th></tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr class:list={{ unmeasured: !row.measured }} data-configuration={row.name}>
+          <th scope="row"><span class="mono">{row.name}</span><span class="quiet small">{row.plain}</span></th>
+          <td class="mono parent-name">{row.parent ?? 'none'}</td>
+          {row.cells.map((cell) => (
+            <td class:list={{ changed: cell.was !== null }}>
+              {cell.was === null ? cell.value : <><strong>{cell.value}</strong><span class="was">was {cell.was}</span></>}
+            </td>
+          ))}
+          <td class="state">{row.measured ? 'Measured' : <span class="hatch"><span>Not measured yet</span></span>}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <ul class="for-blocks">
+    {rows.map((row) => (
+      <li data-configuration={row.name}>
+        <h3><span class="mono">{row.name}</span></h3>
+        <p>{row.purpose}</p>
+        {row.change
+          ? <p class="change-line"><span class="quiet">{stageName(row.change.stage)}:</span> {row.change.from} → <strong>{row.change.to}</strong> <span class="quiet small">parent: {row.parent}</span></p>
+          : <p class="change-line quiet">The baseline, no parent</p>}
+        {row.measured
+          ? <p class="quiet small">Measured: {row.sets.map((set) => setName(set).toLowerCase()).join('; ')}</p>
+          : <p class="hatch small"><span>Not measured yet. Needs: {row.needs}</span></p>}
+      </li>
+    ))}
+  </ul>
+
+  <figcaption class="quiet small">The same in every row: {same.map(({ stage, value }) => `${stageName(stage).toLowerCase()} ${value}`).join(', ')}.</figcaption>
+</figure>

@@ -1,0 +1,60 @@
+/* Decisions, glossary and about: pages of text with thin lines. */
+
+.lead { font-size: var(--size-step); line-height: 1.5; }
+[hidden] { display: none !important; }
+
+/* Decisions */
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.filter p { margin-left: var(--s2); }
+.decisions { margin-top: var(--s4); padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.decisions li { border-bottom: 1px solid var(--line); scroll-margin-top: var(--s5); }
+.decisions summary { display: grid; grid-template-columns: 1.4em minmax(0, 1.2fr) minmax(0, 1fr) 7.5em; gap: 0 var(--s4); align-items: baseline; padding-block: var(--s4); list-style: none; }
+.decisions summary::-webkit-details-marker { display: none; }
+.decisions summary::before { content: '+'; font-weight: 620; font-size: 20px; line-height: 1; text-align: center; }
+.decisions details[open] > summary::before { content: '−'; }
+.decisions summary:hover { text-decoration: none; }
+.decisions summary:hover .decision-choice { text-decoration: underline; text-underline-offset: 0.2em; }
+.decision-choice { font-size: 19px; font-weight: 620; line-height: 1.35; }
+.decision-reason { font-weight: 400; }
+.decision-group { font-weight: 400; text-align: right; }
+.decisions details[open] .decision-reason { visibility: hidden; }
+.decisions dl { margin-left: calc(1.4em + var(--s4)); max-width: 820px; }
+
+.real { margin-top: var(--s4); max-width: 900px; border-top: 1px solid var(--line); }
+.decisions dl > div, .real > div { display: grid; grid-template-columns: 12em minmax(0, 1fr); gap: var(--s1) var(--s4); padding-block: var(--s3); border-top: 1px solid var(--line); }
+.real > div { border-top: 0; border-bottom: 1px solid var(--line); }
+.decisions dt { color: var(--quiet); }
+.real dt { font-weight: 620; }
+@media (max-width: 759px) {
+  .decisions summary { grid-template-columns: 1.2em minmax(0, 1fr); gap: var(--s1) var(--s2); }
+  .decision-reason, .decision-group { grid-column: 2; text-align: left; }
+  .decisions details[open] .decision-reason { display: none; }
+  .decisions dl { margin-left: calc(1.2em + var(--s2)); }
+  .decisions dl > div, .real > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+.records { margin-top: var(--s4); padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.records li { display: grid; grid-template-columns: minmax(0, 1fr) 12em; gap: 0 var(--s4); align-items: baseline; border-bottom: 1px solid var(--line); }
+.records a { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: var(--s4); align-items: baseline; min-height: 44px; padding-block: var(--s2); }
+@media (max-width: 759px) {
+  .records li { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--s2); }
+  .records a { grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: 0; }
+}
+
+/* The line of the next section follows, so the last entry needs none. */
+.decisions > li:last-child, .records > li:last-child, .real > div:last-child { border-bottom: 0; }
+
+/* Glossary */
+.glossary-search { display: grid; grid-template-columns: minmax(0, 420px) auto; gap: var(--s1) var(--s4); align-items: center; justify-content: start; }
+.glossary-search label { grid-column: 1 / -1; font-weight: 620; }
+.glossary-search input { width: 100%; height: 48px; padding-inline: var(--s3); border: 1.5px solid var(--quiet); border-radius: var(--radius-box); background: var(--surface); color: var(--ink); font: inherit; }
+.glossary-none { margin-top: var(--s5); }
+.glossary-group dl { margin-top: var(--s4); border-top: 1px solid var(--line); }
+.glossary-group dl > div { display: grid; grid-template-columns: 16em minmax(0, 1fr); gap: 0 var(--s5); padding-block: var(--s3); border-bottom: 1px solid var(--line); scroll-margin-top: var(--s5); }
+.glossary-group dl > div:last-child { border-bottom: 0; }
+.glossary-group dt { font-weight: 620; }
+.glossary-group dt a { text-decoration: none; }
+.glossary-group dt a:hover { text-decoration: underline; }
+.glossary-group dd { max-width: 68ch; }
+.glossary-group dl > div:target { box-shadow: inset 4px 0 0 var(--ink); padding-left: var(--s4); background: var(--surface); }
+@media (max-width: 759px) { .glossary-group dl > div { grid-template-columns: minmax(0, 1fr); } }

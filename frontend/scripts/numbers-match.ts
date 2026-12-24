@@ -16,6 +16,8 @@ export const REVIEWED: { text: RegExp; why: string }[] = [
   { text: /\bbge-(?:reranker-v2-)?m3\b/g, why: 'names of models' },
   { text: /\bPostgreSQL 16\b/g, why: 'name of the database with its version' },
   { text: /\b(?:10-K|10-Q|8-K)\b/g, why: 'names of SEC forms' },
+  { text: /\b(?:Recall|nDCG)@10\b/g, why: 'names of scores' },
+  { text: /\bVibesh1210\b/g, why: 'name of the GitHub account' },
 ];
 export const withoutReviewed = (text: string) => REVIEWED.reduce((rest, { text: name }) => rest.replace(name, ''), text);
 
@@ -61,6 +63,9 @@ const files = (folder: string, ending: string): string[] => readdirSync(folder, 
 const DIGITS = /\d[\d,.:]*/g;
 const plain = (number: string) => number.replace(/[,.:]+$/, '').replaceAll(',', '');
 
+/** Invented figures for teaching. The pages label them as made up (tests/results.spec.ts). */
+const MADE_UP_FOLDER = 'src/made-up';
+
 /** Every number that the data files hold, in all forms in which the pages may show it. */
 function knownNumbers(): Set<string> {
   const known = new Set<string>();
@@ -78,9 +83,14 @@ function knownNumbers(): Set<string> {
     } else if (Array.isArray(value)) {
       known.add(String(value.length)); // "20 chunks found"
       value.forEach(add);
-    } else if (value && typeof value === 'object') Object.values(value).forEach(add);
+    } else if (value && typeof value === 'object') {
+      const { value: score, n, chance_by_luck: chance } = value as Record<string, unknown>;
+      if (typeof score === 'number' && typeof n === 'number') known.add(String(+score.toFixed(4))); // a score, exact enough to compare
+      if (typeof chance === 'number') known.add(String(Math.round(chance * 100))); // a chance in whole percent
+      Object.values(value).forEach(add);
+    }
   };
-  for (const folder of [DATA_FOLDER, RECORDINGS_FOLDER]) for (const path of files(folder, '.json')) if (!path.includes('schemas')) add(JSON.parse(readFileSync(path, 'utf8')));
+  for (const folder of [DATA_FOLDER, RECORDINGS_FOLDER, MADE_UP_FOLDER]) for (const path of files(folder, '.json')) if (!path.includes('schemas')) add(JSON.parse(readFileSync(path, 'utf8')));
   return known;
 }
 

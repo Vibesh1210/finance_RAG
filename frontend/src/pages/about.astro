@@ -1,0 +1,79 @@
+---
+/** What this is, how it was built, what is real and what is recorded, and the limits (plan 2.9, HLD 22). */
+import { NAVIGATION, REPOSITORY } from '../../site.config';
+import Fact from '../components/Fact.astro';
+import Term from '../components/Term.astro';
+import Base from '../layouts/Base.astro';
+import { dataFile } from '../lib/data';
+import { longDate, page, repositoryFile } from '../lib/links';
+import { recordingIndexSchema } from '../lib/schemas';
+import '../styles/reference.css';
+
+const index = recordingIndexSchema.parse(dataFile('recordings/index'));
+const recorded = index.recordings.filter((entry) => entry.recorded);
+const days = [...new Set(recorded.map((entry) => entry.recorded_at!.slice(0, 10)))].sort();
+const written = recorded.filter((entry) => entry.llm);
+const exists = (path: string) => NAVIGATION.some((entry) => entry.path === path && entry.built);
+---
+<Base title="About" description="What this project is, how it was built, what on this site is recorded, and what the system cannot do.">
+  <div class="wrap about">
+    <div class="page-head">
+      <div>
+        <h1>About this project</h1>
+        <p class="lead">A system that answers questions about company filings, built to learn how such systems are made and measured.</p>
+      </div>
+    </div>
+
+    <section class="section prose">
+      <h2>What it is</h2>
+      <p>It reads the official filings of <Fact id="corpus.counts.companies" /> large US companies. It is a <Term id="rag">RAG</Term> system: it first finds the source and then answers from that source only. Exact figures come from tables and code, never from a model.</p>
+      <p>It is a learning project, not a product. <strong>Sourced information, not investment advice.</strong></p>
+    </section>
+
+    <section class="section prose">
+      <h2>How it was built</h2>
+      <ul>
+        <li><strong>The system</strong> is plain Python with one PostgreSQL database for figures, text and vectors. No framework hides the steps.</li>
+        <li><strong>Each step was planned first</strong>, built, and closed by a <Term id="gate">gate</Term>: a script that proves that the step still works. AI coding agents wrote much of the code. The owner sets the direction and decides.</li>
+        <li><strong>Each larger choice has a record.</strong> {exists('/decisions/') && <a href={page('/decisions/')}>Read the decisions</a>}</li>
+        <li><strong>This site</strong> is a set of static pages. Its figures come from data files that the system exports. Invented examples are marked.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>What is real, and what is recorded</h2>
+      <dl class="real">
+        <div><dt>Filings and figures</dt><dd><strong>Real.</strong> From the public archive of the SEC, the US stock-market regulator. Each answer links to its filing.</dd></div>
+        <div><dt>Questions and answers</dt><dd><strong>Real, and recorded.</strong> <span data-story>{recorded.length} replies of the system, saved on {days.map(longDate).join(' and ')}, {written.length} of them with text written by a language model.</span> Nothing is asked live while you read.</dd></div>
+        <div><dt>Flows</dt><dd><strong>Real runs, slowed down.</strong> The values in each step come from a recorded run.</dd></div>
+        <div><dt>Scores</dt><dd><strong>Real measurements, still <Term id="provisional">provisional</Term>.</strong> An AI drafted the answer keys, and no person has confirmed them yet. {exists('/results/') && <a href={page('/results/')}>See the results</a>}</dd></div>
+        <div><dt>Worked examples</dt><dd><strong>Made up.</strong> They teach how a score works and are marked where they stand.</dd></div>
+        <div><dt>Version</dt><dd>Exported on <span data-story>{longDate(String(dataFile('results').exported_at))}</span> with code <span class="mono"><Fact id="results.code_version" /></span>. Each recording names its own version.</dd></div>
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2>What it cannot do</h2>
+      <dl class="real">
+        <div><dt>Content</dt><dd>It holds only these companies and the filings of a few years. Figures for products and segments come from text, not from the table of facts. There are no share prices and no estimates.</dd></div>
+        <div><dt>Behaviour</dt><dd>One unknown word can hold back a figure, so some fair questions get passages or a refusal. The check of written text sees that a number stands in the source. It can miss that the number means something else.</dd></div>
+        <div><dt>Evidence</dt><dd>There are few test questions, so most differences between versions cannot be told from luck. No written answer has been graded.</dd></div>
+        <div><dt>Operation</dt><dd>It runs on one laptop. No language model is hosted for it, and there is no public service. Times measured on the laptop say little about a server.</dd></div>
+      </dl>
+    </section>
+
+    <section class="section prose">
+      <h2>Code and contact</h2>
+      <p>The code, the design documents and the decision records are public: <a href={REPOSITORY}>the repository on GitHub</a>.</p>
+      <p>The project belongs to the GitHub account <a href="https://github.com/Vibesh1210">Vibesh1210</a>.</p>
+    </section>
+
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <ul>
+        <li><a href={repositoryFile('docs/hld.md#22-known-limits-risks-and-open-questions')}>High-level design: known limits</a></li>
+        <li><a href={repositoryFile('docs/status.md')}>Status: where the project stands</a></li>
+      </ul>
+    </section>
+  </div>
+</Base>

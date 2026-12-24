@@ -1,0 +1,34 @@
+---
+/** Both pictures of the board as tables: one for each score, with the questions won and lost by name. */
+import { beside, luckPercent, type Group } from '../../lib/results';
+import { scoreText } from '../../lib/scores';
+
+type Props = { groups: Group[] };
+const { groups } = Astro.props;
+---
+<details class="score-tables" data-story>
+  <summary>All scores as tables</summary>
+  {groups.map((group) => group.scores.map((score) => (
+    <table class="plain-table">
+      <caption><strong>{scoreText(score).name}</strong>, {group.label.toLowerCase()}. {scoreText(score).says}</caption>
+      <thead><tr><th scope="col">Configuration</th><th scope="col">Score</th><th scope="col">Against its parent</th></tr></thead>
+      <tbody>
+        {group.rows.map((row) => {
+          const own = row.scores[score];
+          const comparison = row.comparisons[score];
+          return (
+            <tr>
+              <th scope="row" class="mono">{row.name}</th>
+              <td>{own ? <><strong>{own.display}</strong> <span class="quiet">{beside(row.provisional, own.n)}</span></> : row.state === 'none' ? 'Not measured yet' : 'Measured with other questions'}</td>
+              <td>{comparison
+                ? <>{comparison.better.length} won, {comparison.worse.length} lost, {comparison.same} tied against {row.parent}: {comparison.verdict}, by luck {luckPercent(comparison.chance)}
+                    {comparison.better.length > 0 && <span class="ids">Won: {comparison.better.join(', ')}</span>}
+                    {comparison.worse.length > 0 && <span class="ids">Lost: {comparison.worse.join(', ')}</span>}</>
+                : own ? (row.parent ? 'Not compared' : 'The baseline') : ''}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  )))}
+</details>
