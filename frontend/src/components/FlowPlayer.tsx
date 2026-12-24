@@ -104,7 +104,7 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
   }, [playing, opening, index]);
 
   useTravel(root, scene, picture, opening ? -1 : index, ready);
-  useFollow(root, scene, picture, follow, ready);
+  useFollow(root, scene, picture, opening ? -1 : index, follow, ready);
 
   // The one replay that starts by itself, once, and only if nobody has pressed anything yet.
   useEffect(() => {
@@ -151,7 +151,7 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
             <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
             <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
           </div>
-          {extra?.(step)}
+          {extra && <div class="player-extra">{extra(step)}</div>}
           <p class="player-recording quiet small">{step.recording ?? recording}</p>
         </div>
 
@@ -222,7 +222,7 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
  * When the reader steps and the active part is hidden, the page scrolls just far enough to show it.
  * It never scrolls while the reader scrolls, and never for a replay that started by itself.
  */
-function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture: Picture, follow: { current: boolean }, ready: boolean) {
+function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture: Picture, position: number, follow: { current: boolean }, ready: boolean) {
   useEffect(() => {
     const stop = () => { follow.current = false; };
     window.addEventListener('wheel', stop, { passive: true });
@@ -245,13 +245,21 @@ function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture:
     const onScreen = ({ y, h }: Rect) => ({ top: drawn.top + (y - view.y) * scale, bottom: drawn.top + (y + h - view.y) * scale });
     const boxes = picture.active.map((id) => onScreen(layout.boxes[id]!));
     if (!boxes.length) return;
-    const free = { top: 12, bottom: Math.min(words.getBoundingClientRect().top, controls.getBoundingClientRect().top) - 12 };
+    // Where the bar will lie once the picture is in view; at the top of the page it may still be lower.
+    const lies = (bar: HTMLElement) => window.innerHeight - parseFloat(getComputedStyle(bar).bottom) - bar.offsetHeight;
+    const free = { top: 12, bottom: Math.min(lies(words), lies(controls)) - 12 };
+    const fits = ({ top, bottom }: { top: number; bottom: number }) => bottom - top <= free.bottom - free.top;
     let part = { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
     // Too tall for the free space: show the box where the step ends.
-    if (part.bottom - part.top > free.bottom - free.top) part = boxes.at(-1)!;
-    const distance = part.bottom > free.bottom ? part.bottom - free.bottom : part.top < free.top ? part.top - free.top : 0;
+    if (!fits(part)) part = boxes.at(-1)!;
+    // A slider under the picture belongs to what the reader needs in this step.
+    const extra = root.current!.querySelector('.player-extra')?.getBoundingClientRect();
+    if (extra?.height && fits({ top: part.top, bottom: extra.bottom })) part = { top: part.top, bottom: extra.bottom };
+    // A single box that is still too tall is shown from its top.
+    const distance = part.top < free.top || !fits(part) ? part.top - free.top : Math.max(0, part.bottom - free.bottom);
     if (distance) window.scrollBy({ top: distance, behavior: movesLess() ? 'instant' : 'smooth' });
-  }, [picture, ready]);
+    // Only a new step moves the page, not a change inside a step, such as a date that is dragged.
+  }, [position, ready]);
 }
 
 /**

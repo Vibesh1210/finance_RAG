@@ -89,6 +89,7 @@ const entries = [
         <div>
           <h3>A figure that changes later</h3>
           <p>Johnson &amp; Johnson first reported <Fact id="stories/as-of.values.first_value" /> for half a year. A year later the same half stood at <Fact id="stories/as-of.values.second_value" />. The right answer depends on the date you ask for.</p>
+          <p><a href={`${page('/flows/as-of/')}?step=4`}>Watch the date decide</a></p>
           {!(story('as-of').items as { countersigned?: boolean }).countersigned && <p class="quiet small"><Fact id="stories/as-of.label" />.</p>}
         </div>
         <div>
@@ -97,6 +98,13 @@ const entries = [
           <p class="quiet small" data-story>“{bank.request.question}”</p>
         </div>
       </div>
+    </section>
+
+    <section class="section">
+      <h2>Follow each part, step by step</h2>
+      <ul class="entries">
+        {flows.map((flow) => <li><a href={page(`/flows/${flow.slug}/`)}><strong>{flow.title}</strong><span>{flow.claim}</span></a></li>)}
+      </ul>
     </section>
 
     <section class="section">
@@ -114,7 +122,7 @@ const entries = [
       <h2>Where to go next</h2>
       <ul class="entries">
         {entries.map((entry) => (
-          <li><a href={page(entry.path)}><strong>{entry.title}</strong><span>{entry.text}{entry.path === '/flows/' && flows.length === 1 && ' The first one follows an exact figure.'}</span></a></li>
+          <li><a href={page(entry.path)}><strong>{entry.title}</strong><span>{entry.text}</span></a></li>
         ))}
         <li><a href={page('/ask/recorded/')}><strong>Recorded questions</strong><span>Real replies: a figure, passages, no answer, a question back, a refusal.</span></a></li>
       </ul>

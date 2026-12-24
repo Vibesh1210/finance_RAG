@@ -65,27 +65,6 @@ export const flows: Flow[] = [
     numbers,
     numbersFlow(numbers, numbersItems, otherRows),
   ),
-  flow(
-    'agent',
-    'How an agent is kept on a short lead',
-    'A question with several steps is planned by a language model. Code does everything that must be right.',
-    agent,
-    agentFlow(agent, agentItemsSchema.parse(agent.items)),
-  ),
-  flow(
-    'graph',
-    'How a link between companies is proved',
-    'Who supplies whom, and who competes with whom, is answered from stored links. Each link carries its sentence.',
-    graph,
-    graphFlow(graph, graphItemsSchema.parse(graph.items)),
-  ),
-  flow(
-    'as-of',
-    'How an answer stays free of hindsight',
-    'Every figure and every passage has two dates: what it is about, and when it became public.',
-    asOf,
-    asOfFlow(asOf, asOfItemsSchema.parse(asOf.items)),
-  ),
   {
     ...flow(
       'text',
@@ -102,6 +81,27 @@ export const flows: Flow[] = [
     'Code compares every citation and every figure of a draft with its source. A draft that fails twice is thrown away.',
     checking,
     checkingFlow(checking, checkingItemsSchema.parse(checking.items)),
+  ),
+  flow(
+    'as-of',
+    'How an answer stays free of hindsight',
+    'Every figure and every passage has two dates: what it is about, and when it became public.',
+    asOf,
+    asOfFlow(asOf, asOfItemsSchema.parse(asOf.items)),
+  ),
+  flow(
+    'agent',
+    'How an agent is kept on a short lead',
+    'A question with several steps is planned by a language model. Code does everything that must be right.',
+    agent,
+    agentFlow(agent, agentItemsSchema.parse(agent.items)),
+  ),
+  flow(
+    'graph',
+    'How a link between companies is proved',
+    'Who supplies whom, and who competes with whom, is answered from stored links. Each link carries its sentence.',
+    graph,
+    graphFlow(graph, graphItemsSchema.parse(graph.items)),
   ),
 ];
 

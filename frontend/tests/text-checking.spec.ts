@@ -44,6 +44,16 @@ test('text: every list stands in the order of the recorded ranks', async ({ page
   expect(await listed(page, 'c')).toEqual(items.passages.map((passage) => passage.chunk_id));
 });
 
+test('the styles of one flow do not reach into another', async ({ page }) => {
+  const style = (selector: string, name: 'stroke' | 'strokeWidth') => page.locator(`.player svg[data-shape="wide"] ${selector}`).first().evaluate((element, key) => getComputedStyle(element)[key], name);
+  await page.goto('flows/text/?step=10', { waitUntil: 'networkidle' });
+  expect(await style('[data-node="after"] .shape', 'stroke')).not.toBe('none'); // the graph flow has a box "after" without a frame
+  await page.goto('flows/graph/', { waitUntil: 'networkidle' });
+  expect(await style('[data-node="after"] .shape', 'stroke')).toBe('none');
+  await page.goto('flows/as-of/', { waitUntil: 'networkidle' });
+  expect(await style('text.tick', 'stroke')).toBe('none'); // the ruler of the text flow has ticks that are lines
+});
+
 test('text: the labels of the written answer belong to the passages of its own run', async ({ page }) => {
   const own = textRecording(json(`public/recordings/${items.written.recording}.json`)).passages;
   await page.goto('flows/text/?step=13', { waitUntil: 'networkidle' });

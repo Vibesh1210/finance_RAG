@@ -15,9 +15,9 @@
 .node .place { font-size: 14px; font-weight: 550; fill: var(--quiet); }
 .node .remark { font-size: 14px; }
 
-.node .axis { fill: none; stroke: var(--quiet); stroke-width: 1.5; }
-.node .tick { stroke: var(--line-strong); stroke-width: 1.5; }
-.node .tick.named { stroke: var(--lane); stroke-width: 2.5; }
+.node path.axis { fill: none; stroke: var(--quiet); stroke-width: 1.5; }
+.node path.tick { stroke: var(--line-strong); stroke-width: 1.5; }
+.node path.tick.named { stroke: var(--lane); stroke-width: 2.5; }
 .node .leader { fill: none; stroke: var(--line-strong); stroke-width: 1; }
 
 .node .bar { fill: var(--page); stroke: var(--line-strong); stroke-width: 1; }

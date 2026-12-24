@@ -40,14 +40,8 @@
 .moves .web.active .web-links { transition: stroke-dashoffset var(--time-line) var(--move) calc(var(--turn) * 90ms); }
 .web-point { fill: var(--surface); stroke: var(--graph); stroke-width: 1.5; }
 
-/* The sentence after the one that is lit: running text, no box. */
-.node[data-node='after'] .shape { fill: none; stroke: none; }
-.node[data-node='after'] .note { fill: var(--quiet); font-weight: 400; }
+/* The sentence after the one that is lit: running text, no box. Only in the graph flow: the text flow has a box "after" too. */
+[data-lane='graph'] .node[data-node='after'] .shape { fill: none; stroke: none; }
+[data-lane='graph'] .node[data-node='after'] .note { fill: var(--quiet); font-weight: 400; }
 /* Companies in the answer of the text lane carry its colour. */
 .node[data-node='text-costco'], .node[data-node^='rival-'] { --lane: var(--text); }
-
-/* player.css keeps the picture in view on a phone. These pictures are nearly as tall as the phone,
-   so a picture that stays would cover the words of the step. */
-@media (max-width: 759px) {
-  .player:is([data-lane='agent'], [data-lane='graph']) .player-picture, .player-picture:has(.date-slider) { position: static; }
-}
