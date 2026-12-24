@@ -1,4 +1,4 @@
-.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report judge questions serve mcp site-data site-record site-results site-check
+.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report judge judge-tasks judge-take questions questions-take serve mcp site-data site-record site-results site-check
 
 PHASE ?= 0
 # PHASE=3 -> phase_03.py, PHASE=r1 -> r1.py
@@ -92,15 +92,34 @@ check-quotes:
 eval-report:
 	uv run --no-sync python -m us_rag.eval.runner --report
 
-# The judge calls Gemini. Add DRY_RUN=1 to see how many calls a job needs.
-# make judge RUN=<run id> | SHEET=<run id> | CALIBRATE=1  [MAX_CALLS=20] [DRY_RUN=1]
-judge:
-	uv run --no-sync python -m us_rag.eval.judge $(if $(RUN),--run $(RUN)) $(if $(SHEET),--make-sheet $(SHEET)) $(if $(CALIBRATE),--calibrate) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(DRY_RUN),--dry-run)
+# The judge is a Claude Code agent, so grading is a handover by files (docs/runbook.md, section 6).
+# No target here calls a model, unless you write JUDGE=gemini.
+# 1. Blind tasks for the agent. DRY_RUN=1 only counts them.
+# make judge-tasks RUN=<run id> | CALIBRATE=1  [REPEAT=0.1] [DRY_RUN=1]
+judge-tasks:
+	uv run --no-sync python -m us_rag.eval.judge --write-tasks $(if $(RUN),--run $(RUN)) $(if $(CALIBRATE),--calibrate) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(DRY_RUN),--dry-run)
 
-# Calls the working LLM. Repeat until all are written, then FREEZE=1 (which makes no calls).
-# make questions [PER_COMPANY=20] [SEED=1] [MAX_CALLS=30] [DRY_RUN=1] [FREEZE=1]
+# 2. Check the agent's replies and save them. Repeat it after a correction.
+# make judge-take HANDOVER=<id> JUDGE=claude-code:<model id>
+judge-take:
+	uv run --no-sync python -m us_rag.eval.judge --take $(HANDOVER) --judge "$(JUDGE)"
+
+# 3. The run's row, or the agreement with the owner, from the saved grades. SHEET writes the
+# answers that the owner grades by hand.
+# make judge RUN=<run id> | SHEET=<run id> | CALIBRATE=1  [JUDGE=<name>] [MAX_CALLS=20] [DRY_RUN=1]
+judge:
+	uv run --no-sync python -m us_rag.eval.judge $(if $(RUN),--run $(RUN)) $(if $(SHEET),--make-sheet $(SHEET)) $(if $(CALIBRATE),--calibrate) $(if $(JUDGE),--judge "$(JUDGE)") $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(DRY_RUN),--dry-run)
+
+# A Claude Code agent writes the questions. `make questions` writes its tasks, `questions-take`
+# checks and saves what it wrote, FREEZE=1 filters and freezes the set. None of them calls a
+# model; LLM=1 asks the working LLM instead of an agent, at most MAX_CALLS times.
+# make questions [PER_COMPANY=20] [SEED=1] [DRY_RUN=1] [FREEZE=1] [LLM=1 MAX_CALLS=30]
 questions:
-	uv run --no-sync python -m us_rag.eval.generate_questions $(if $(PER_COMPANY),--per-company $(PER_COMPANY)) $(if $(SEED),--seed $(SEED)) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(DRY_RUN),--dry-run) $(if $(FREEZE),--freeze)
+	uv run --no-sync python -m us_rag.eval.generate_questions $(if $(PER_COMPANY),--per-company $(PER_COMPANY)) $(if $(SEED),--seed $(SEED)) $(if $(LLM),--llm) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(DRY_RUN),--dry-run) $(if $(FREEZE),--freeze)
+
+# make questions-take HANDOVER=<id> WRITER=claude-code:<model id>
+questions-take:
+	uv run --no-sync python -m us_rag.eval.generate_questions --take $(HANDOVER) --writer "$(WRITER)"
 
 serve:
 	uv run --no-sync python -m us_rag.serve.api

@@ -37,7 +37,7 @@ The rebuild is one step, called **R1**.
 | # | Decision | Reason |
 |---|---|---|
 | 6 | The embedder (text to vectors), the reranker and the LLM can run on a server and be called over HTTP. Settings live in `.env.dev`. The embedder and the reranker can also run inside our process | The laptop has too little memory for all three |
-| 7 | Gemma is planned to write the answers, and Gemini grades them | A model tends to be lenient with its own writing. Both come from Google, so they are only partly independent |
+| 7 | Gemma is planned to write the answers, and a different model grades them. That was Gemini; since [ADR-0031](ADR-0031-claude-code-as-judge-and-question-writer.md) it is a Claude Code agent | A model tends to be lenient with its own writing |
 | 8 | PostgreSQL with pgvector stays the only database | Facts, dates and vectors stay in one store |
 | 9 | Plain Python, and our own small JSON format for the agent's actions | Every line can be explained, and it works with any LLM that can write JSON |
 
@@ -48,7 +48,7 @@ The rebuild is one step, called **R1**.
 | 10 | Check every number and citation in a written answer. If the check fails, try once more, then abstain | An invented number looks like a right one |
 | 11 | Keep several chunk sets side by side: `standard`, `small` and `parent_child`. Answer keys name the filing, the section and a quote, never a chunk number | One key can score every way of cutting the text |
 | 12 | Record every question as one line of JSON, called a trace | A failure can be explained from its record |
-| 13 | The judge (the LLM that grades answers) never grades numbers, which code checks. It runs as a separate command. Its scores do not count until it has been compared with answers the owner has graded, about 20 | A grader has to be tested before it is trusted |
+| 13 | The judge (the model that grades answers) never grades numbers, which code checks. It runs as a separate command. Its scores do not count until it has been compared with answers the owner has graded, about 20 | A grader has to be tested before it is trusted |
 
 **Scope**
 

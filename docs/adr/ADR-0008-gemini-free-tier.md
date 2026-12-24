@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (the writing model was changed by ADR-0025) |
+| **Status** | Accepted (the writing model was changed by ADR-0025, the judge by ADR-0031) |
 | **Date** | 2026-07-19 (rewritten 2026-12-24) |
 | **Type** | Architecture |
 
@@ -13,7 +13,8 @@ The first design used a paid LLM (large language model). The owner asked for zer
 ## Decision
 
 - **Gemini's free tier** is used where a hosted LLM is needed: to read figures out of press releases
-  (`ingest/headline.py`) and to grade written answers (`eval/judge.py`).
+  (`ingest/headline.py`). It was also meant to grade written answers. That part is replaced: a Claude Code agent
+  grades them ([ADR-0031](ADR-0031-claude-code-as-judge-and-question-writer.md)).
 - **Written answers** are planned to come from Gemma on the owner's own server (ADR-0025). Gemini can
   be chosen for them with `LLM_PROVIDER=gemini`.
 - **No LLM is the default.** A Gemini key alone never switches one on.

@@ -1,6 +1,7 @@
 # LLD · Model gateway
 
-The model gateway is the only part of the code that talks to a model. Everything else sees a few small
+The model gateway is the only part of the code that talks to a model. (The judge of the evaluation is an agent that
+no code calls; see section 3.) Everything else sees a few small
 interfaces, so a model can move from this laptop to a server with a graphics processor (GPU) by changing a
 setting, with no change in the code. This low-level design (LLD) lists the interfaces, the
 implementations, the format they use over the network, and the errors.
@@ -27,7 +28,7 @@ Code: `backend/src/us_rag/models/`. "In-process" means that the model runs insid
                              ├─ embedder ──► in-process bge-m3        or  HTTP server
                              ├─ reranker ──► in-process bge-reranker  or  HTTP, or none
                              ├─ llm ───────► HTTP server  or  Gemini, or none
-                             └─ judge ─────► Gemini, or none
+                             └─ judge ─────► Gemini, or none (a second way, not the default)
  a stage ─3─► one of the four ─4─► result, or a ModelError
 ```
 
@@ -74,8 +75,11 @@ An address alone chooses the HTTP version; an address together with a contradict
 start. **A Gemini key alone never makes Gemini the working LLM**, because that would send filing text to an
 outside service without anybody choosing it.
 
-**The judge** grades answers in the evaluation and is always Gemini. The working LLM is meant to be Gemma
-on a server of our own, so that writer and judge differ. Its size has not been chosen.
+**The judge** grades answers in the evaluation. It is a Claude Code agent, which works on files and not through this
+gateway ([Testing and evaluation](testing_and_evaluation.md#7-the-judge-judgepy),
+[ADR-0031](../adr/ADR-0031-claude-code-as-judge-and-question-writer.md)). The gateway still offers a judge, `GeminiLLM`,
+as a second way. It is used only if a person writes `JUDGE=gemini`. The working LLM is meant to be Gemma on a server
+of our own, so that writer and judge differ. Its size has not been chosen.
 
 ## 4. The clients and their format
 

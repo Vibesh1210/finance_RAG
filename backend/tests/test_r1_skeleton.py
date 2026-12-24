@@ -75,7 +75,7 @@ def test_the_api_request_requires_a_date_and_refuses_unknown_fields():
         QueryRequest(question="q", as_of="2026-03-01", config="today")
 
 
-MODULES = ("agent.loop", "agent.tools", "eval.generate_questions", "eval.judge", "eval.runner",
+MODULES = ("agent.loop", "agent.tools", "eval.generate_questions", "eval.handover", "eval.judge", "eval.runner",
            "eval.scoring", "graph.answer", "graph.extract", "ingest.chunksets", "models.factory",
            "query.ask", "serve.api", "serve.mcp_server")
 

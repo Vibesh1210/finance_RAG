@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted as a plan; nothing built. Five points wait for the owner |
+| **Status** | Accepted as a plan; its experiments are not built. Four points wait for the owner |
 | **Date** | 2026-12-24 |
 | **Type** | Process and scope |
 
@@ -39,10 +39,12 @@ The work is one step, called **EV1** (evaluation, step 1). The full plan is
 | Question | Why it is open |
 |---|---|
 | Which Gemma model, and which size? | Nothing that needs written answers can start without it |
-| Who supplies the judge's calls: a paid Gemini key, or a second model on the owner's server? | The free quota is too small. A paid key would change ADR-0008, "model calls must cost nothing" |
 | May a plain-RAG baseline, in which an LLM does arithmetic, be built for measurement only? | It touches the hard rule that no model does arithmetic. **Until the owner says yes, the rule stands without exception and the baseline is not built.** If allowed, it is never served |
 | Try a second embedding model? | Optional; needs time on the GPU machine |
 | Attempt a public question set (FinanceBench)? | Not checked yet whether it covers our companies and years |
+
+**Decided since:** who grades the answers. A Claude Code agent does, and such agents also write the question sets
+([ADR-0031](ADR-0031-claude-code-as-judge-and-question-writer.md), 25 December 2026).
 
 ## Consequences
 

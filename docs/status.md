@@ -2,7 +2,7 @@
 
 This page says where the project stands, the order of the steps, and what waits for whom. It never decides a
 design. It is updated at every step change and whenever a blocker changes (ADR-0007; an ADR is a short numbered
-record of one decision). Last updated: **2026-12-24**.
+record of one decision). Last updated: **2026-12-25**.
 
 ## Now, in short
 
@@ -30,7 +30,10 @@ record of one decision). Last updated: **2026-12-24**.
      scores can be prepared before.
   2. Build `standard` for that embedder, with word weights, and measure `today` again before comparing
      anything with it.
-  3. Host the LLM, then measure the six configurations that have no row, and write the larger question set.
+  3. Host the LLM, then measure the six configurations that have no row.
+
+  The larger question set does not wait for any of this: Claude Code agents write it
+  ([how](runbook.md#write-a-question-set)).
 
   Your items below come alongside. The order of all steps is in [The steps](#the-steps).
 
@@ -53,7 +56,7 @@ promises. A **stand-in** is a small fake model with prepared replies.
 | Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete; none has word weights | Table `chunk_sets` |
 | API, container, MCP server (tools for other LLM applications) | Built | Tests; gate R1; image built, 247 MB |
 | Evaluation runner, scoring, report | Built; run for real | [`report.md`](../evaluation_results/report.md) |
-| Judge and question generator | Built; **have met only a stand-in** | Tests |
+| Judge and question generator | Built, as a handover by files to Claude Code agents ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)); **no agent has graded or written anything yet** | Tests, without a database |
 | Graph example | Built and filled | 129 links, 106 companies; its four questions measured |
 
 **Last full checks,** all run on 24 December 2026 by the orchestrator, the agent that coordinates the others:
@@ -84,7 +87,7 @@ This table is the order of the work. What a step must deliver stands in its plan
 | 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built; not pushed** | The owner's push (item 7 below) |
 | 2 | **UI1**, phases 1 to 3 | The [showcase website](../frontend/docs/showcase_site_plan.md): data export, skeleton and map, home and one flow. Before or beside the cloud step | Plan approved; not started | The owner's answers to section 8 of its plan. After phase 3 it stops until the owner approves the look |
 | 3 | **Cloud step** | Move the system to the cloud gradually | From the night of 26 December 2026 | Its own ADR, and the [open points](#open-points-of-the-cloud-step) below |
-| 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Plan approved; not started. 11 of 17 configurations have a row from before | The model server on the GPU machine; for answers, the LLM and the judge's calls. Question sets and new scores can be prepared before |
+| 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Plan approved; not started. 11 of 17 configurations have a row from before | The model server on the GPU machine; for answers, the LLM. Question sets and new scores can be prepared before |
 | 5 | **UI1**, phases 4 to 8 | The other flows, results, recorded answers, future and practice, publishing | Not started | The approved look; for publishing, the pushed branch |
 | | **M0 sign-off** (yours, any time) | Check the answer key against the filings ([checklist](plans/m0_signoff_checklist.md)). Until it is done, scores stay provisional | 0 of 159 items ticked | The owner |
 | | **E3** | A version tag produces a container image ([ADR-0021](adr/ADR-0021-engineering-track-and-ci.md)) | No place in the order yet | The owner's decision |
@@ -180,16 +183,15 @@ table holds what somebody has to correct or try out.
 5. **Approve the new text for `CLAUDE.md`,** the rules for AI agents. It still names the folders of the old layout
    ([ADR-0030](adr/ADR-0030-documents-layout.md)). The text is drafted.
 6. **Give the cloud plan a new number.** `cloud_migration/` calls itself ADR-0024, which is taken. The next free
-   number is 0031.
+   number is 0032.
 7. **Push the branch and open a pull request.** CI has not run on R1, and UI1 cannot be published before.
 8. **Decide whether "Walmart's Sam's Club"** stays a competitor of Costco of its own, or counts as Walmart.
 9. **The older gate items,** all in [m0_signoff_checklist.md](plans/m0_signoff_checklist.md): 20 spot checks, the Tiingo
    key, the staged press-release rows, the countersignature on the Johnson & Johnson restatement (a main example of UI1, so it is needed first), and the
    frozen search baseline.
-10. **Grade about 20 written answers** once they exist, so that the judge (the LLM that grades answers) can be
-    trusted. Before that, **decide who supplies the judge's calls:** a paid Gemini key, which would change
-    [ADR-0008](adr/ADR-0008-gemini-free-tier.md) ("model calls must cost nothing"), or a second model on
-    your server.
+10. **Grade about 20 written answers** once they exist, so that the judge (the model that grades answers) can be
+    trusted. Who grades is decided: a Claude Code agent. You start it in a session
+    ([how](runbook.md#grade-a-run)).
 11. **Graph questions F29 to F32:** the filings do not name those suppliers and customers. With the graph on, the
     system abstains, while the question bank expects a refusal. Which is right?
 12. **Should a changed LLM request stop strict mode?** If a server refuses a separate system message or JSON mode,
@@ -212,6 +214,8 @@ Also yours: the `protect-main` rule on GitHub, and a place in the order for E3.
 
 ## Recent changes
 
+- **2026-12-25**: a Claude Code agent grades the written answers and writes the question sets, instead of Gemini and
+  the working LLM ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)). The commands are built and tested. Nothing is graded yet.
 - **2026-12-24**: documents restructured: a smaller layout, one place for each fact, PDFs for people
   (ADR-0030, which replaces ADR-0019).
 - **2026-12-24**: the plans EV1 and UI1 approved and written down (ADR-0028, ADR-0029). The older proposal for a

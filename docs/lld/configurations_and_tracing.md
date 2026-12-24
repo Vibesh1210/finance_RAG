@@ -99,8 +99,9 @@ Each prompt is a file with a version line, a system part and a prompt part. `$na
 | `route` | The router version `model` |
 | `check_groundedness` | The second check |
 | `agent_step` | One step of the agent |
-| `judge` | Grading |
-| `write_question` | Generating test questions |
+| `judge` | Grading: the rubric |
+| `write_question` | Writing test questions: the rules |
+| `judge_agent`, `write_question_agent` | The briefs for Claude Code agents. Code copies the rubric or the rules, and the tasks, into them ([Testing and evaluation](testing_and_evaluation.md#7-the-judge-judgepy)) |
 | `extract_links` | Reading relationships for the graph |
 
 `run_prompt(llm, trace, name, **values)` fills the gaps, sends the prompt and records the call, also a

@@ -71,6 +71,16 @@ Learning loop (ADR-0006 — the user is learning this domain; an equal goal):
   docs/plans/EV1_evaluation_experiments.md).
 - Notes are written one at a time, each reviewed with the user before the next, and built as a
   PDF.
+- Good-practice points: every document the owner reads also teaches. Wherever a design choice,
+  an experiment or a result embodies a practice of the field, the HLD, a plan, an experiment card
+  or a learning note says so beside it in a marked box (`> **Good practice.** …`), in two or three
+  plain sentences: what the practice is, what goes wrong without it, and how to say it in an
+  interview. Example: answer keys store a quote, never a chunk ID, because chunk IDs change with
+  the chunk size, so one question set stays valid for every chunk size.
+- The evaluation is performed by Claude Code, from writing the question sets to running the
+  experiments and writing up the results (ADR-0031); the owner monitors and learns. So each
+  experiment is written up so that it can be followed and learned from: what was asked, how it
+  was measured, what came out, and what it teaches.
 - Teach with flows: plain-text diagrams the user could redraw from memory.
 - Plain language, zero unexplained jargon (glossary: docs/hld.md §24). Explain the project's
   own labels (M0, R1, EV1, "gate", "[HUMAN]", ADR) the first time they appear. Answer any

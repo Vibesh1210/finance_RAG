@@ -32,6 +32,7 @@ and is not built) · Process (how we work) · Operations (running it).
 | [ADR-0028](ADR-0028-evaluation-experiments.md) | EV1: the evaluation experiments, each with a prediction, a card and a chart. Planned, not built | Process and scope |
 | [ADR-0029](ADR-0029-showcase-site.md) | UI1: the showcase is a static website with recorded answers. Planned, not built | Architecture and scope |
 | [ADR-0030](ADR-0030-documents-layout.md) | A document needs a reader; one place for each fact; PDFs for people, Markdown as the source | Process |
+| [ADR-0031](ADR-0031-claude-code-as-judge-and-question-writer.md) | A Claude Code agent grades the answers and writes the question sets | Architecture and process |
 
 ## Removed
 
