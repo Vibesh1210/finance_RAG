@@ -41,11 +41,20 @@
 .node .part-name { font-size: 14px; text-anchor: middle; }
 .node .part-join { stroke: var(--line-strong); stroke-width: 1.5; }
 
+/* A box that has stopped, and a stage that is struck out. The words in the box say it too. */
+.node.stopped .shape { stroke: var(--quiet); stroke-dasharray: 6 5; fill: var(--page); }
+.node.stopped .mark, .node.stopped .letter-box { stroke: var(--quiet); }
+.node.stopped .letter { fill: var(--quiet); }
+.node.stopped .part { fill: var(--page); }
+.node .part-stopped .part { stroke-dasharray: 4 3; }
+.node .strike { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+
 /* "Hide labels": the shape stays, the words go. */
 .labels-off .node .label { visibility: hidden; }
 
 /* Lines */
 .link path { fill: none; }
+.link .bridge { stroke: var(--page); stroke-width: 11; }
 .link .rest { stroke: var(--line-strong); stroke-width: 1.5; }
 .link .rest-head { fill: var(--line-strong); }
 .link .drawn { stroke: var(--lane); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
@@ -61,6 +70,8 @@
 .token.lane .chip { stroke: var(--lane); }
 .token.solid .chip { fill: var(--lane); stroke: var(--lane); }
 .token.solid text { fill: var(--on-lane); }
+.token.faint .chip { stroke: var(--line-strong); stroke-dasharray: 4 3; }
+.token.faint text { fill: var(--quiet); font-weight: 400; }
 .token.time .chip { stroke: var(--time); rx: 2px; }
 .token.time text { fill: var(--time); }
 

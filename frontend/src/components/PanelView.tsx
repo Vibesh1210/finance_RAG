@@ -28,6 +28,7 @@ function PanelBody({ panel }: { panel: Panel }) {
         <>
           <blockquote>{panel.text}</blockquote>
           <p class="quiet small">{panel.origin}</p>
+          {panel.link && <p class="small"><a href={panel.link.href}>{panel.link.label}</a></p>}
         </>
       );
     case 'json':

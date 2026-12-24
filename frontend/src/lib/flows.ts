@@ -3,10 +3,10 @@
  * scene to src/scenes, an entry here, and a page in src/pages/flows. See docs/design_notes.md.
  */
 import { numbersFlow } from '../scenes/numbers';
-import { story, terms } from './data';
+import { dataFile, recording, story, terms } from './data';
 import { longDate } from './links';
 import { checkScene, resolveScene, type Panel, type Scene } from './scene';
-import { numbersItemsSchema, type Story } from './schemas';
+import { corpusSchema, numbersItemsSchema, recordedInputsSchema, type Story } from './schemas';
 
 export type Flow = { slug: string; title: string; claim: string; scene: Scene; panels: Record<string, Panel>; story: Story; recordedOn: string | null };
 
@@ -19,6 +19,13 @@ function flow(slug: string, title: string, claim: string, from: Story, { scene, 
 }
 
 const numbers = story('numbers');
+const numbersItems = numbersItemsSchema.parse(numbers.items);
+const [cashFlow] = recordedInputsSchema.parse(recording('aapl-cash-q3').response.trace).numbers[0]!.result.inputs;
+/** Real rows that do not fit the question, so that the picture can show what a lookup leaves out. */
+const otherRows = {
+  years: corpusSchema.parse(dataFile('corpus')).companies.find((company) => company.ticker === numbersItems.calendar.ticker)!.fiscal_years,
+  otherTag: { name: cashFlow!.metric_key.replaceAll('_', ' '), value: Number(cashFlow!.value), until: cashFlow!.period_end },
+};
 
 export const flows: Flow[] = [
   flow(
@@ -26,7 +33,7 @@ export const flows: Flow[] = [
     'How an exact figure is found',
     'A question about a reported number is answered by lookups in tables. No model takes part.',
     numbers,
-    numbersFlow(numbers, numbersItemsSchema.parse(numbers.items)),
+    numbersFlow(numbers, numbersItems, otherRows),
   ),
 ];
 

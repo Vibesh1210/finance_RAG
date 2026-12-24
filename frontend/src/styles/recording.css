@@ -1,0 +1,57 @@
+/* One reply of the system: question, outcome, answer, sources, passages, trace. */
+
+.reply { display: grid; gap: var(--s5); max-width: 820px; }
+.reply > * { min-width: 0; }
+.reply-question { max-width: 26em; text-wrap: balance; scroll-margin-top: var(--s5); }
+.reply-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); margin-top: var(--s2); color: var(--quiet); }
+
+.lane-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--lane); color: var(--lane); font-size: 14px; font-weight: 700; line-height: 1; vertical-align: 1px; }
+.lane-letter.text { border-left-width: 5px; border-radius: 3px; }
+.lane-letter.agent { border-width: 3px; border-style: double; border-radius: 3px; }
+.lane-letter.graph { border-radius: 50%; }
+
+/* The result has the same frame for every outcome: a refusal is a result, not an error. */
+.reply-result { display: grid; gap: var(--s3); padding-left: var(--s4); border-left: 3px solid var(--lane); }
+.reply-result > * { min-width: 0; }
+.reply-outcome svg { vertical-align: -4px; margin-right: var(--s1); }
+.reply-text { font-size: var(--size-step); font-weight: 450; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.reply-ref { display: inline-block; min-width: 24px; margin-inline: 2px; padding: 0 5px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); font-size: 14px; font-weight: 600; line-height: 21px; text-align: center; text-decoration: none; vertical-align: 1px; }
+.reply-ref:hover { border-color: var(--ink); }
+
+.reply-sources { margin-top: var(--s2); padding: 0; list-style: none; counter-reset: source; border-top: 1px solid var(--line); }
+.reply-sources li { counter-increment: source; position: relative; padding: var(--s3) 0 var(--s3) 36px; border-bottom: 1px solid var(--line); }
+.reply-sources li::before { content: counter(source); position: absolute; left: 0; font-weight: 600; }
+.reply-sources li:target { box-shadow: inset 3px 0 0 var(--lane); padding-left: 36px; }
+.reply-sources li:target::before { left: 12px; }
+.reply-source-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); color: var(--quiet); font-size: var(--size-small); }
+.reply-source-line a { color: var(--ink); padding-block: 4px; }
+
+.reply-passage { padding-block: var(--s3); border-top: 1px solid var(--line); }
+.reply-passage blockquote { margin: var(--s1) 0 0; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.reply details summary { min-height: 44px; }
+
+.reply-trace ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.reply-trace li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 72px 4.5em; gap: 0 var(--s4); padding-block: var(--s2); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+.trace-name { font-weight: 600; }
+.trace-name::first-letter { text-transform: uppercase; }
+.trace-what > span { display: block; overflow-wrap: anywhere; }
+.trace-time { grid-column: 4; text-align: right; }
+.reply-trace li.skipped { color: var(--quiet); }
+.trace-bar { grid-column: 3; grid-row: 1; height: 5px; margin-top: 9px; }
+.trace-bar > span { display: block; height: 100%; min-width: 0; background: var(--lane); }
+.trace-total { display: flex; justify-content: space-between; margin-top: var(--s2); font-size: 15px; }
+.reply-raw { max-height: 420px; overflow: auto; padding: var(--s3); border: 1px solid var(--line); }
+.reply-foot > p { overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+  .reply-trace li { grid-template-columns: minmax(0, 1fr) 56px 4.2em; }
+  .trace-bar { grid-column: 2; }
+  .trace-time { grid-column: 3; }
+  .trace-what { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* The page with recorded replies: a short list of questions, then the replies below each other. */
+.reply-list { margin-top: var(--s2); padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.reply-list a { display: grid; gap: 0 var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); text-decoration: none; }
+.reply-list a:hover .reply-list-question { text-decoration: underline; text-underline-offset: 0.2em; }
+.reply-list-outcome { font-weight: 620; }
+@media (min-width: 760px) { .reply-list a { grid-template-columns: 8em minmax(0, 1fr) auto; } }

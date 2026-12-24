@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const FLOW = 'flows/numbers/';
-const LAST = 8;
+const LAST = 9;
 const at = (page: Page, step: number) => expect(page.locator('.player-step')).toContainText(`Step ${step} of ${LAST}`);
 const moving = (page: Page) => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length);
 

@@ -2,7 +2,7 @@
  * Draws one picture of a scene as SVG. The map, the small map and every flow use this one
  * component, so a box looks the same everywhere. It holds no state: same input, same picture.
  */
-import { headPath, linePath, textWidth, wrap } from '../lib/geometry';
+import { bridges, headPath, linePath, textWidth, wrap } from '../lib/geometry';
 import type { Layout, Picture, Point, Rect, Scene, SceneLine, SceneNode, Token } from '../lib/scene';
 
 const NAME_SIZE = 16;
@@ -28,14 +28,16 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
   const away = (act?: string) => (act && act !== picture.act ? ' away' : '');
   return (
     <svg class={`scene ${mini ? 'mini' : ''}`} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} aria-hidden="true" data-shape={shape}>
-      {scene.lines.map((line) => (
-        <g key={line.id} class={`act${away(line.act)}`}>
-          <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} />
+      {/* Two layers, so that a resting line never covers the lit part of a shared way. */}
+      {(['rest', 'drawn'] as const).map((layer) => scene.lines.map((line, i) => (
+        <g key={`${layer} ${line.id}`} class={`act${away(line.act)}`}>
+          <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} layer={layer}
+            under={line.over ? scene.lines.slice(0, i).filter((other) => !other.onlyActive).map((other) => layout.lines[other.id]!) : undefined} />
         </g>
-      ))}
+      )))}
       {scene.nodes.map((node) => (
         <g key={node.id} class={`act${away(node.act)}`}>
-          <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} shape={shape} mini={mini} />
+          <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} says={picture.says?.[node.id]} stopped={picture.stopped?.includes(node.id)} stoppedParts={picture.stoppedParts?.[node.id]} shape={shape} mini={mini} />
         </g>
       ))}
       {picture.tokens.map((token) => (
@@ -45,17 +47,25 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
   );
 }
 
-function Link({ line, points, active, mini }: { line: SceneLine; points: Point[]; active: boolean; mini: boolean }) {
+type LinkProps = { line: SceneLine; points: Point[]; active: boolean; mini: boolean; layer: 'rest' | 'drawn'; under?: Point[][] };
+
+function Link({ line, points, active, mini, layer, under = [] }: LinkProps) {
   if (mini) return null;
   const path = linePath(points, line.both);
   const heads = [headPath(points.at(-2)!, points.at(-1)!)];
   if (line.both) heads.push(headPath(points[1]!, points[0]!));
   return (
     <g class={`link${active ? ' active' : ''}${line.onlyActive ? ' only-active' : ''}`} data-line={line.id}>
-      <path class="rest" d={path} />
-      {heads.map((head) => <path class="rest-head" d={head} />)}
-      <path class="drawn" d={path} pathLength={1} />
-      {heads.map((head) => <path class="drawn-head" d={head} />)}
+      {layer === 'rest'
+        ? <>
+          {under.length > 0 && <path class="bridge" d={bridges(points, under)} />}
+          <path class="rest" d={path} />
+          {heads.map((head) => <path class="rest-head" d={head} />)}
+        </>
+        : <>
+          <path class="drawn" d={path} pathLength={1} />
+          {heads.map((head) => <path class="drawn-head" d={head} />)}
+        </>}
     </g>
   );
 }
@@ -68,11 +78,13 @@ function LaneMark({ node, rect: { x, y, w, h } }: { node: SceneNode; rect: Rect 
   return <path class="mark" d={rules.map((at) => `M${x} ${at}h7`).join('')} />;
 }
 
-function Box({ node, rect, active, notes, shape, mini }: { node: SceneNode; rect: Rect; active: boolean; notes?: string[]; shape: Shape; mini: boolean }) {
+type BoxProps = { node: SceneNode; rect: Rect; active: boolean; notes?: string[]; says?: string; stopped?: boolean; stoppedParts?: string[]; shape: Shape; mini: boolean };
+
+function Box({ node, rect, active, notes, says, stopped, stoppedParts, shape, mini }: BoxProps) {
   const { x, y, w, h } = rect;
   const outline = { x, y, width: w, height: h, rx: node.lane ? CORNERS[node.lane] : 4 };
   return (
-    <g class={`node ${node.look ?? 'box'}${active ? ' active' : ''}`} data-lane={node.lane} data-node={node.id}>
+    <g class={`node ${node.look ?? 'box'}${active ? ' active' : ''}${stopped ? ' stopped' : ''}`} data-lane={node.lane} data-node={node.id}>
       <rect class="shape" {...outline} />
       <LaneMark node={node} rect={rect} />
       <g class="lit">
@@ -82,12 +94,12 @@ function Box({ node, rect, active, notes, shape, mini }: { node: SceneNode; rect
       </g>
       {mini
         ? node.lane && <text class="letter" x={x + w / 2} y={y + h / 2 + 25}>{node.lane[0]!.toUpperCase()}</text>
-        : <BoxText node={node} rect={rect} notes={notes} shape={shape} />}
+        : <BoxText node={says ? { ...node, line: says } : node} rect={rect} notes={notes} stoppedParts={stoppedParts} shape={shape} />}
     </g>
   );
 }
 
-function BoxText({ node, rect: { x, y, w, h }, notes, shape }: { node: SceneNode; rect: Rect; notes?: string[]; shape: Shape }) {
+function BoxText({ node, rect: { x, y, w, h }, notes, stoppedParts, shape }: { node: SceneNode; rect: Rect; notes?: string[]; stoppedParts?: string[]; shape: Shape }) {
   const pad = node.lane === 'text' || node.lane === 'agent' ? 17 : 14;
   const left = x + pad;
   const nameX = node.lane ? left + 30 : left;
@@ -116,7 +128,7 @@ function BoxText({ node, rect: { x, y, w, h }, notes, shape }: { node: SceneNode
         <text key={note} class={`note${node.mono ? ' mono' : ''}`} x={noteX} y={noteY + i * NOTE_LINE}>{note}</text>
       ))}
       {node.parts && (
-        <Parts node={node} shape={shape} area={beside ? { x: x + 250, y: y + 11, w: w - 264, h: h - 22 } : partsArea(node, shape, { x: left, y, w: w - 2 * pad, h })} even={beside} />
+        <Parts node={node} shape={shape} stopped={stoppedParts} area={beside ? { x: x + 250, y: y + 11, w: w - 264, h: h - 22 } : partsArea(node, shape, { x: left, y, w: w - 2 * pad, h })} even={beside} />
       )}
     </>
   );
@@ -132,7 +144,7 @@ function partsArea(node: SceneNode, shape: Shape, box: Rect): Rect {
 }
 
 /** Small stages in a row. Each is as wide as its word needs, and the row fills the area. */
-function Parts({ node, shape, area, even }: { node: SceneNode; shape: Shape; area: Rect; even: boolean }) {
+function Parts({ node, shape, area, even, stopped = [] }: { node: SceneNode; shape: Shape; area: Rect; even: boolean; stopped?: string[] }) {
   const parts = node.parts!;
   const perRow = node.partsPerRow?.[shape] ?? parts.length;
   const gap = even ? 24 : 6;
@@ -149,10 +161,11 @@ function Parts({ node, shape, area, even }: { node: SceneNode; shape: Shape; are
           at += width + gap;
           const top = area.y + r * (PART_HEIGHT + 6);
           return (
-            <g>
+            <g class={stopped.includes(part) ? 'part-stopped' : undefined}>
               {i > 0 && node.partsJoined && <path class="part-join" d={`M${partX - gap} ${top + height / 2}h${gap}`} />}
               <rect class="part" x={partX} y={top} width={width} height={height} rx={2} />
               <text class="part-name label" x={partX + width / 2} y={top + height / 2 + 5}>{part}</text>
+              {stopped.includes(part) && <path class="strike" d={`M${partX + 3} ${top + height / 2}h${width - 6}`} />}
             </g>
           );
         });

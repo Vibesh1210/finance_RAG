@@ -12,6 +12,7 @@
     "preview": "astro preview --host 127.0.0.1",
     "check": "astro check",
     "verify": "npm run build && playwright test",
+    "numbers": "node scripts/numbers-match.ts",
     "shots": "playwright test --config playwright.shots.config.ts"
   },
   "dependencies": {

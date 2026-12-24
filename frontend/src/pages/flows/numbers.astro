@@ -3,15 +3,15 @@ import Fact from '../../components/Fact.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
-import { repositoryFile } from '../../lib/links';
+import { page, repositoryFile } from '../../lib/links';
 ---
 <Flow flow={flowBySlug('numbers')}>
   <h2>Why no model is used here</h2>
   <p>A wrong number looks exactly like a right one. So this <Term id="lane">lane</Term> does not estimate. It looks up one <Term id="fact">fact</Term>, or it says that it has none.</p>
   <p>Three things must fit at the same time: the tag, the first and last day of the period, and the <Term id="as-of-date">as-of date</Term>. If one of them does not fit, there is no answer, and the lane says why.</p>
   <details>
-    <summary>The honest miss: the one number that the evaluation counts as wrong</summary>
-    <p>It is the calculated quarter above. The draft answer key says <Fact id="stories/numbers.values.miss_key" />, a rounded figure from the press release. The system calculated <Fact id="stories/numbers.values.q4_answer_value" /> from four filings.</p>
+    <summary>The honest miss: the calculated quarter counts as wrong in the evaluation</summary>
+    <p>The evaluation compares each figure with an answer key, and no person has confirmed these keys yet. So the count is <Term id="provisional">provisional</Term>. The draft answer key says <Fact id="stories/numbers.values.miss_key" />, a rounded figure from the press release. The system calculated <Fact id="stories/numbers.values.q4_answer_value" /> from four filings.</p>
   </details>
 
   <Fragment slot="questions">
@@ -30,6 +30,7 @@ import { repositoryFile } from '../../lib/links';
   </Fragment>
 
   <ul slot="sources">
+    <li><a href={page('/ask/recorded/')}>Recorded replies, with their traces</a></li>
     <li><a href={repositoryFile('docs/hld.md#83-numbers-lane')}>High-level design: numbers lane</a></li>
     <li><a href={repositoryFile('docs/lld/numbers_engine.md')}>Low-level design: numbers engine</a></li>
   </ul>

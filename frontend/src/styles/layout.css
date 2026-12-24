@@ -35,9 +35,39 @@
   .page-head:has(.here) h1, .page-head:has(.here) .lead { grid-column: 1 / -1; }
 }
 
-.home-head { padding-block: var(--s7) var(--s6); }
+.home-head { display: grid; gap: var(--s6) var(--s7); align-items: center; padding-block: var(--s6); }
 .home-head h1 { max-width: 19em; }
 .home-head .lead { margin-top: var(--s4); max-width: var(--reading); }
+@media (min-width: 1000px) { .home-head { grid-template-columns: minmax(0, 1fr) 360px; } .home-head h1 { font-size: 42px; } }
+.rules { max-width: var(--reading); margin-top: var(--s2); padding: 0; list-style: none; }
+.rules li { padding-block: var(--s1); }
+
+/* One recorded answer, set like an extract from a register. */
+.example { padding: var(--s4) var(--s5); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--lane); border-radius: var(--radius-panel); }
+.example-question { margin-top: var(--s2); font-weight: 550; line-height: 1.4; text-wrap: balance; }
+.example-answer { margin-block: var(--s2) var(--s3); font-size: 34px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; }
+.example dl > div { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: var(--s2); padding-block: 5px; border-top: 1px solid var(--line); font-size: var(--size-small); line-height: 1.6; }
+.example dt { color: var(--quiet); }
+
+.watch-question { margin-block: var(--s2) var(--s5); font-size: var(--size-step); line-height: 1.6; }
+.after-replay { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); margin-top: var(--s4); }
+
+.traps, .entries { display: grid; gap: var(--s5) var(--s6); margin-top: var(--s5); }
+.traps > div { padding-top: var(--s3); border-top: 2px solid var(--ink); }
+.traps p { margin-top: var(--s2); }
+@media (min-width: 860px) { .traps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Proof: the figure on the left, what it says on the right. */
+.proof { margin-block: var(--s4) var(--s3); border-top: 1px solid var(--line); }
+.proof > div { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.proof dd { flex: 0 0 5em; font-size: var(--size-section); font-weight: 620; line-height: 1.2; }
+.proof dt { max-width: 34em; }
+
+.entries { padding: 0; list-style: none; gap: 0 var(--s7); border-top: 1px solid var(--line); }
+.entries a { display: block; height: 100%; padding-block: var(--s4); border-bottom: 1px solid var(--line); text-decoration: none; }
+.entries strong { display: block; font-weight: 620; }
+.entries a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (min-width: 760px) { .entries { grid-template-columns: 1fr 1fr; } }
 .doors { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
 
 /* Four figures in a row, separated by lines, without boxes. */

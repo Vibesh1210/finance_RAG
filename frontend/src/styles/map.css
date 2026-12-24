@@ -1,6 +1,23 @@
 /* The explorable map, its panel, and the small "you are here" copy. */
 
-.map { position: relative; }
+.map-picture { position: relative; }
+
+/* Two rows of choices: ways to look at the map, and parts that can break. */
+.map-choices { display: grid; gap: var(--s2); padding-bottom: var(--s4); }
+.map-choices > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.choice-label { flex: 0 0 9.2em; font-weight: 620; }
+.choice { min-height: 44px; padding: var(--s1) var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); cursor: pointer; }
+.choice:hover { border-color: var(--ink); }
+.choice[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 550; }
+.map-result { min-height: 3.2em; margin-top: var(--s2); max-width: 78ch; }
+@media (max-width: 759px) {
+  .choice-label { flex-basis: 100%; }
+  .choice { padding-inline: var(--s3); }
+  /* The result stays in view while the tall drawing scrolls below it. */
+  .map-choices { display: contents; }
+  .map-choices > div { margin-bottom: var(--s3); }
+  .map-result { position: sticky; top: 0; z-index: 4; min-height: 5.6em; margin: 0 calc(-1 * var(--edge)) var(--s3); padding: var(--s3) var(--edge); background: var(--page); border-block: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+}
 .map-button { position: absolute; padding: 0; border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; }
 .map-button:hover { box-shadow: 0 0 0 2px var(--quiet); }
 .map-button:focus-visible { outline-offset: 3px; }
@@ -27,11 +44,19 @@
   .map-panel, .map-panel.on-left, .map-panel.on-right { position: fixed; inset: auto 0 0 0; z-index: 20; width: auto; max-width: 560px; max-height: 70dvh; margin-inline: auto; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
 }
 
-.map-words { display: grid; gap: 0 var(--s7); margin-top: var(--s4); }
-.map-words > div { padding-block: var(--s3); border-bottom: 1px solid var(--line); }
-.map-words dt { font-weight: 620; }
-.map-words dd { color: var(--quiet); }
-@media (min-width: 900px) { .map-words { grid-template-columns: 1fr 1fr; } }
+.map-facts, .map-tables { margin-top: var(--s3); border-top: 1px solid var(--line); }
+.map-facts > div { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: var(--s3); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+.map-facts dt { color: var(--quiet); }
+.map-tables > div { padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+
+.map-words { margin-top: var(--s4); border-top: 1px solid var(--line); }
+.map-words > details { max-width: none; border-bottom: 1px solid var(--line); }
+.map-words > details > *:not(summary) { max-width: var(--reading); }
+.map-words h3 { margin-bottom: var(--s1); }
+.map-words ul { padding-left: 1.2em; }
+.map-words-name { display: inline-block; min-width: 13.5em; font-weight: 620; }
+.map-words summary .quiet { font-weight: 400; }
+@media (max-width: 759px) { .map-words-name { min-width: 0; } .map-words summary .quiet { display: block; padding-left: 1.1em; font-size: 15px; } }
 
 .here { display: block; width: 220px; padding: var(--s2); border: 1px solid transparent; border-radius: var(--radius-box); }
 .here:hover { border-color: var(--line-strong); background: var(--surface); }

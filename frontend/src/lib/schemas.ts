@@ -164,6 +164,13 @@ export const numbersItemsSchema = z.object({
   }),
 });
 
+/** The filed totals behind a calculated figure, as a trace holds them. */
+export const recordedInputsSchema = z.object({
+  numbers: z.array(z.object({
+    result: z.object({ inputs: z.array(z.object({ metric_key: text, ticker: text, value: z.string().regex(/^-?\d+$/), period_end: date })).min(1) }),
+  })).min(1),
+});
+
 const chunkItem = z.object({
   chunk_id: count,
   accession: text,
@@ -320,4 +327,5 @@ export const FILE_SCHEMAS: Record<string, z.ZodType> = {
 
 export type Story = z.infer<typeof storySchema>;
 export type NumbersItems = z.infer<typeof numbersItemsSchema>;
+export type Recording = z.infer<typeof recordingSchema>;
 export type Glossary = z.infer<typeof glossarySchema>;

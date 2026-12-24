@@ -1,9 +1,10 @@
-/** Checks of every page: links, typed figures, weight, widths, labels, accessibility, no JavaScript. */
+/** Checks of every page: links, numbers that match the data, weight, widths, labels, accessibility, no JavaScript. */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { checkSite, problemsOf } from '../scripts/numbers-match';
 import { BASE } from '../site.config';
 import { DIST, filesIn, FLOWS, PAGES, size } from './pages';
 
@@ -43,25 +44,19 @@ test('internal links, anchors and step links lead somewhere', async ({ page, bas
   expect(broken).toEqual([]);
 });
 
-test('no figure is typed into page text', async ({ page }) => {
-  /** Reviewed exceptions. Add a line only for a digit that is not a figure. */
-  const ALLOWED: RegExp[] = [];
-  const typed: string[] = [];
-  for (const path of PAGES) {
-    await page.goto(path);
-    const texts = await page.evaluate(() => {
-      const found: string[] = [];
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const parent = walker.currentNode.parentElement!;
-        // data-fact: read from the export. data-story: filled from a story, checked by checkScene().
-        if (!parent.closest('[data-fact], [data-story], script, style') && /\d/.test(walker.currentNode.textContent!)) found.push(walker.currentNode.textContent!.trim());
-      }
-      return found;
-    });
-    typed.push(...texts.filter((text) => !ALLOWED.some((pattern) => pattern.test(text))).map((text) => `${path}: ${text}`));
-  }
-  expect(typed).toEqual([]);
+test('numbers match: every digit on a page comes from the data', () => {
+  expect(checkSite(DIST)).toEqual([]);
+});
+
+test('numbers match: the check does find a typed figure, a wrong fact and an unknown recorded number', () => {
+  const known = new Set(['2025']);
+  const problems = (html: string) => problemsOf(html, known).length;
+  expect(problems('<p>41,175 facts</p>')).toBe(1);
+  expect(problems('<button aria-label="Show all 7 rows">Show</button>')).toBe(1);
+  expect(problems('<p><span data-fact="corpus.counts.facts">41,176</span></p>')).toBe(1);
+  expect(problems('<div data-story><p>In 2025: 99,999</p></div>')).toBe(1);
+  expect(problems('<div data-story><br><p>In 2025</p></div><p>PostgreSQL 16 holds bge-m3 vectors of a 10-K</p>')).toBe(0);
+  expect(problems('<div data-story><p>In 2025</p></div><p>PostgreSQL 17</p>')).toBe(1);
 });
 
 test('weight: 70 KB of script, 300 KB for the first view, 5 MB in all', async ({ browser, baseURL }) => {
@@ -131,6 +126,22 @@ const lookFor = (page: Page) => page.evaluate(() => {
       const frame = text.closest('.node, .token')!.querySelector('.shape, .chip')!.getBoundingClientRect();
       if (!inside(text.getBoundingClientRect(), frame, 1)) problems.push(`"${text.textContent}" leaves its box`);
     }
+    texts.forEach((text, i) => {
+      for (const other of texts.slice(i + 1)) if (cross(text.getBoundingClientRect(), other.getBoundingClientRect()) && !text.closest('.token') && !other.closest('.token')) problems.push(`"${text.textContent}" lies over "${other.textContent}"`);
+    });
+    // A line may cross a line, never a label.
+    for (const line of svg.querySelectorAll<SVGPathElement>('.link .rest, .link.active .drawn')) {
+      if (!seen(line)) continue;
+      const toScreen = line.getScreenCTM()!;
+      const whole = line.getTotalLength();
+      const names = texts.map((text) => ({ text, box: text.getBoundingClientRect() }));
+      const hit = new Set<string>();
+      for (let at = 0; at <= whole; at += 4) {
+        const { x, y } = line.getPointAtLength(at).matrixTransform(toScreen);
+        for (const { text, box } of names) if (x > box.left && x < box.right && y > box.top && y < box.bottom) hit.add(text.textContent!);
+      }
+      hit.forEach((name) => problems.push(`the line ${line.closest('[data-line]')!.getAttribute('data-line')} crosses "${name}"`));
+    }
     const chips = [...svg.querySelectorAll('.token')].filter(seen).map((token) => ({ name: token.textContent, box: token.querySelector('.chip')!.getBoundingClientRect() }));
     chips.forEach((chip, i) => {
       for (const other of chips.slice(i + 1)) if (cross(chip.box, other.box)) problems.push(`"${chip.name}" covers "${other.name}"`);
@@ -142,6 +153,7 @@ const lookFor = (page: Page) => page.evaluate(() => {
 
 for (const width of WIDTHS) {
   test(`${width} px: no sideways scroll, readable labels, nothing overlaps`, async ({ browser, baseURL }) => {
+    test.setTimeout(180_000);
     const problems: string[] = [];
     for (const colorScheme of SCHEMES) {
       const page = await browser.newPage({ baseURL, colorScheme, reducedMotion: 'reduce', viewport: { width, height: 844 } });
@@ -149,6 +161,24 @@ for (const width of WIDTHS) {
         await page.goto(path, { waitUntil: 'load' });
         await page.evaluate(() => document.fonts.ready);
         problems.push(...(await lookFor(page)).map((problem) => `${path} ${colorScheme}: ${problem}`));
+        if (path === 'map/') {
+          await page.waitForLoadState('networkidle');
+          for (const choice of await page.locator('.choice').all()) {
+            await choice.click();
+            const name = await choice.innerText();
+            problems.push(...(await lookFor(page)).map((problem) => `map, ${name}, ${colorScheme}: ${problem}`));
+          }
+        }
+        if (path === '') {
+          await page.locator('#watch').scrollIntoViewIfNeeded();
+          const next = page.getByRole('button', { name: 'Next step' });
+          await page.waitForLoadState('networkidle');
+          for (let step = 1; step <= 5; step += 1) {
+            await expect(page.locator('.player-step')).toContainText(`Step ${step} of 5`);
+            problems.push(...(await lookFor(page)).map((problem) => `home, step ${step}, ${colorScheme}: ${problem}`));
+            if (step < 5) await next.click();
+          }
+        }
         if (!FLOWS.includes(path)) continue;
         const steps = await page.locator('.player-list li').count();
         for (let step = 1; step <= steps; step += 1) {
@@ -183,6 +213,9 @@ test('axe finds no serious problem', async ({ browser, baseURL }) => {
     await page.goto('map/', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Numbers lane' }).click();
     await scan('map/ with a panel');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'LLM', exact: true }).click();
+    await scan('map/ without the LLM');
     for (const path of FLOWS) {
       const steps = (await page.goto(path), await page.locator('.player-list li').count());
       await page.goto(`${path}?step=${steps}`, { waitUntil: 'networkidle' });
@@ -203,11 +236,18 @@ test('without JavaScript every flow shows a still picture and its steps, and the
     for (const step of await page.locator('.player-list li').all()) await expect(step).toBeVisible();
     await expect(page.locator('.player-controls')).toBeHidden();
   }
-  for (const path of ['', 'map/']) {
-    await page.goto(path);
-    await expect(page.locator('.map svg.scene[data-shape="wide"]')).toBeVisible();
-    await expect(page.locator('.map-button').first()).toBeHidden();
-  }
-  await expect(page.locator('.map-words')).toBeVisible();
+  await page.goto('');
+  await expect(page.locator('.player svg.scene[data-shape="wide"]')).toBeVisible();
+  await expect(page.locator('.player-controls')).toBeHidden();
+  await page.getByText('The steps in words').click();
+  await expect(page.locator('.player-words-only li')).toHaveCount(5);
+  await page.goto('ask/recorded/');
+  await expect(page.locator('.reply-outcome')).toHaveCount(5);
+  await page.goto('map/');
+  await expect(page.locator('.map svg.scene[data-shape="wide"]')).toBeVisible();
+  await expect(page.locator('.map-button').first()).toBeHidden();
+  await expect(page.locator('.map-choices')).toBeHidden();
+  await page.locator('.map-words summary', { hasText: 'Text lane' }).click();
+  await expect(page.locator('.map-words details[open]')).toContainText('Why it is built this way');
   await context.close();
 });

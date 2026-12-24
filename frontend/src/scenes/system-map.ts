@@ -1,7 +1,7 @@
 /**
  * The system map: the one drawing that keeps its shape on every page (plan 2.2 and 4).
  * The boxes of the wide layout stand exactly where the plan's table puts them. Do not move them.
- * The lines follow the numbered arrows of HLD section 7.
+ * The lines follow the numbered arrows of HLD section 7, and 8.7 for the graph lane.
  */
 import type { Scene } from '../lib/scene';
 
@@ -10,9 +10,9 @@ export const systemMap: Scene = {
   nodes: [
     { id: 'ways-in', name: 'Ways in', line: 'Python, web API, MCP server, evaluation runner' },
     { id: 'configuration', name: 'Configuration', line: 'Which version of each stage is on' },
-    { id: 'router', name: 'Router', line: 'Decides which lane answers' },
+    { id: 'router', name: 'Router', line: 'Picks one lane' },
     { id: 'trace', name: 'Trace', line: 'One record of every step' },
-    { id: 'numbers', name: 'Numbers lane', lane: 'numbers', line: 'Exact lookups in tagged facts. No model.' },
+    { id: 'numbers', name: 'Numbers lane', lane: 'numbers', line: 'Exact lookups. No model.' },
     { id: 'agent', name: 'Agent lane', lane: 'agent', line: 'An LLM plans. Our code runs the tools.', off: true },
     { id: 'graph', name: 'Graph lane', lane: 'graph', line: 'Links that carry a quote', off: true },
     {
@@ -23,21 +23,22 @@ export const systemMap: Scene = {
     { id: 'database', name: 'PostgreSQL with pgvector', line: 'Facts, calendars, chunks, vectors. The as-of date is part of every query.' },
     { id: 'loading', name: 'Loading', line: 'Done before any question', parts: ['SEC', 'raw files', 'facts', 'chunks'], partsBeside: true },
   ],
+  // A line with `over` stands after the lines it crosses, so that its gap lies on top of them.
   lines: [
     { id: 'ways-router', from: 'ways-in', to: 'router', both: true },
     { id: 'configuration-router', from: 'configuration', to: 'router' },
     { id: 'router-trace', from: 'router', to: 'trace' },
     { id: 'router-numbers', from: 'router', to: 'numbers' },
     { id: 'router-agent', from: 'router', to: 'agent' },
-    { id: 'router-graph', from: 'router', to: 'graph', onlyActive: true },
     { id: 'router-text', from: 'router', to: 'text' },
     { id: 'numbers-agent', from: 'numbers', to: 'agent', both: true },
     { id: 'agent-text', from: 'agent', to: 'text', both: true },
     { id: 'agent-gateway', from: 'agent', to: 'gateway', both: true },
     { id: 'text-gateway', from: 'text', to: 'gateway', both: true },
+    { id: 'router-graph', from: 'router', to: 'graph', over: true },
     { id: 'numbers-database', from: 'numbers', to: 'database', both: true },
-    { id: 'graph-database', from: 'graph', to: 'database', both: true, onlyActive: true },
-    { id: 'text-database', from: 'text', to: 'database', both: true },
+    { id: 'graph-database', from: 'graph', to: 'database', both: true, over: true },
+    { id: 'text-database', from: 'text', to: 'database', both: true, over: true },
     { id: 'facts-database', from: 'loading', to: 'database' },
     { id: 'chunks-database', from: 'loading', to: 'database' },
   ],
@@ -67,20 +68,21 @@ export const systemMap: Scene = {
       'router-graph': [[665, 214], [665, 275]],
       'router-text': [[692, 214], [692, 244], [967, 244], [967, 275]],
       'numbers-agent': [[290, 330], [320, 330]],
-      'agent-text': [[520, 385], [520, 416], [810, 416], [810, 385]],
+      'agent-text': [[520, 385], [520, 401], [810, 401], [810, 385]],
       'agent-gateway': [[437, 385], [437, 445]],
-      'text-gateway': [[900, 385], [900, 445]],
+      'text-gateway': [[930, 385], [930, 445]],
       'numbers-database': [[165, 385], [165, 565]],
-      'graph-database': [[665, 385], [665, 565]],
-      'text-database': [[1090, 385], [1090, 565]],
+      // Around the gateway, because this lane uses no model when it answers.
+      'graph-database': [[665, 385], [665, 416], [1055, 416], [1055, 565]],
+      'text-database': [[1100, 385], [1100, 565]],
       'facts-database': [[828, 680], [828, 635]],
       'chunks-database': [[1048, 680], [1048, 635]],
     },
   },
   phone: {
     width: 360,
-    height: 1134,
-    view: { x: 6, y: 4, w: 348, h: 1126 },
+    height: 1162,
+    view: { x: 6, y: 4, w: 348, h: 1154 },
     boxes: {
       'ways-in': { x: 8, y: 8, w: 344, h: 80 },
       configuration: { x: 8, y: 108, w: 160, h: 92 },
@@ -91,26 +93,27 @@ export const systemMap: Scene = {
       graph: { x: 44, y: 540, w: 268, h: 64 },
       text: { x: 44, y: 628, w: 268, h: 142 },
       gateway: { x: 44, y: 794, w: 268, h: 88 },
-      database: { x: 8, y: 906, w: 344, h: 92 },
-      loading: { x: 8, y: 1026, w: 344, h: 100 },
+      database: { x: 8, y: 906, w: 344, h: 122 },
+      loading: { x: 8, y: 1054, w: 344, h: 100 },
     },
+    // On the left the ways from the router, on the right the ways to the database.
     lines: {
       'ways-router': [[180, 88], [180, 224]],
       'configuration-router': [[88, 200], [88, 224]],
       'router-trace': [[272, 224], [272, 200]],
       'router-numbers': [[18, 288], [18, 360], [44, 360]],
-      'router-agent': [[18, 288], [18, 472], [44, 472]],
+      'router-agent': [[18, 288], [18, 464], [44, 464]],
       'router-graph': [[18, 288], [18, 572], [44, 572]],
-      'router-text': [[18, 288], [18, 699], [44, 699]],
+      'router-text': [[18, 288], [18, 712], [44, 712]],
       'numbers-agent': [[178, 404], [178, 428]],
-      'agent-text': [[44, 496], [31, 496], [31, 650], [44, 650]],
-      'agent-gateway': [[312, 472], [328, 472], [328, 838], [312, 838]],
+      'agent-text': [[44, 496], [31, 496], [31, 656], [44, 656]],
+      'agent-gateway': [[312, 472], [329, 472], [329, 838], [312, 838]],
       'text-gateway': [[178, 770], [178, 794]],
       'numbers-database': [[312, 360], [345, 360], [345, 906]],
       'graph-database': [[312, 572], [345, 572], [345, 906]],
       'text-database': [[312, 700], [345, 700], [345, 906]],
-      'facts-database': [[216, 1026], [216, 998]],
-      'chunks-database': [[298, 1026], [298, 998]],
+      'facts-database': [[216, 1054], [216, 1028]],
+      'chunks-database': [[298, 1054], [298, 1028]],
     },
   },
   steps: [],

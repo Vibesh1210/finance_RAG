@@ -8,14 +8,16 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 
 | Built | Not built yet |
 |---|---|
-| Design system, light and dark | Final texts of the home page, and its replay of a question |
-| The system map, with panels that open | Most panel contents (only the router and the numbers lane are filled), the view switch, "break something" |
-| The player for flows | Eight of the nine flows |
-| The numbers flow, `/flows/numbers/` | Results, Ask, Decisions, Future, Practice, Glossary, About |
-| Checks: `npm run verify` | The GitHub job that builds and publishes |
+| Design system, light and dark | Eight of the nine flows |
+| Home page, with a replay of one recorded question | The pages Results, Ask, Decisions, Future, Practice, Glossary, About |
+| The system map: all panels, four views, "break something" | Live mode |
+| The player for flows, and the numbers flow, `/flows/numbers/` | The GitHub job that builds and publishes |
+| The display of a recorded reply, `/ask/recorded/` (five recordings; the Ask page will list all) | |
+| Checks: `npm run verify` | |
 
-**The site is built from test data now** (`src/fixtures/`), and its footer says so. To use the real export, change the
-two folder settings in [`site.config.ts`](site.config.ts).
+**The site is built from the real export** (`src/data/` and `public/recordings/`), which the backend writes. Never edit
+those two folders. `src/fixtures/` holds older test data; [`site.config.ts`](site.config.ts) can switch to it, and the
+footer then says so.
 
 ## Use it
 
@@ -28,12 +30,13 @@ npm run build       # writes dist/ and stops if a data file or a scene is wrong
 npm run preview     # serves dist/
 npm run check       # types
 npm run verify      # builds, then runs all browser checks, one at a time
+npm run numbers     # after a build: every digit on the pages must come from the data
 npm run shots       # pictures of the pages, into artifacts/shots
 ```
 
-`npm run verify` checks data shapes, links with the base path, typed figures, private data, weight, four screen widths
-in light and dark, labels and overlaps on every step, accessibility, keyboard use, reduced motion, and the pages
-without JavaScript.
+`npm run verify` checks data shapes, links with the base path, that every number comes from the data, private data,
+weight, four screen widths in light and dark, labels, lines and overlaps on every step, that a phone shows picture, words
+and controls together, accessibility, keyboard use, reduced motion, and the pages without JavaScript.
 
 ## Documents
 

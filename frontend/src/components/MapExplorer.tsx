@@ -1,21 +1,27 @@
 /**
- * The system map with boxes that open a panel. The drawing is SceneView; real buttons lie
- * over its boxes, so that keyboard and screen reader work as on any page.
+ * The system map with boxes that open a panel, four ways to look at it, and "break something".
+ * The drawing is SceneView; real buttons lie over its boxes, so that keyboard and screen reader
+ * work as on any page.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Scene } from '../lib/scene';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { Picture, Scene } from '../lib/scene';
 import type { MapPanel } from '../scenes/map-panels';
+import type { MapState } from '../scenes/map-views';
 import { Icon } from './Icon';
 import { SceneView, viewOf } from './SceneView';
 
-type Props = { scene: Scene; panels: Record<string, MapPanel> };
+type Props = { scene: Scene; panels: Record<string, MapPanel>; views?: MapState[]; failures?: MapState[] };
 
-export default function MapExplorer({ scene, panels }: Props) {
+export default function MapExplorer({ scene, panels, views = [], failures = [] }: Props) {
   const [open, setOpen] = useState<string | null>(null);
+  const [state, setState] = useState<MapState | null>(null);
+  const [ready, setReady] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => { if (open) heading.current?.focus(); }, [open]);
+  useEffect(() => setReady(true), []);
+  // Before the paint: a late focus would take the place of the one that a quick Escape gives back.
+  useLayoutEffect(() => { if (open) heading.current?.focus(); }, [open]);
 
   const close = () => {
     setOpen(null);
@@ -27,60 +33,110 @@ export default function MapExplorer({ scene, panels }: Props) {
   // The panel stands on the side away from the pressed box, so the box stays visible.
   const box = open ? scene.wide.boxes[open]! : undefined;
   const side = box && box.x + box.w / 2 > scene.wide.width / 2 ? 'left' : 'right';
-  const lit = open ? [open] : [];
-  const lines = scene.lines.filter((line) => open && (line.from === open || line.to === open)).map((line) => line.id);
+  const linesOf = (id: string) => scene.lines.filter((line) => line.from === id || line.to === id).map((line) => line.id);
+  const broken = failures.includes(state!);
+  const picture: Picture = {
+    ...state,
+    active: open ? [open] : (state?.active ?? []),
+    lines: open ? linesOf(open) : (state?.lines ?? []),
+    tokens: [],
+  };
+
+  const choose = (states: MapState[]) => states.map((entry) => (
+    <button key={entry.id} type="button" class="choice" aria-pressed={state === entry} onClick={() => { setOpen(null); setState(state === entry ? null : entry); }}>
+      {entry.label}
+    </button>
+  ));
 
   return (
     <div class="map" onKeyDown={(event) => { if (event.key === 'Escape' && open) close(); }}>
-      <div class="drawing moves" data-wide-from="960" data-lane={node?.lane}>
-        {(['wide', 'phone'] as const).map((shape) => {
-          const layout = scene[shape];
-          const view = viewOf(layout);
-          const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
-          return (
-            <div key={shape} class={`for-${shape}`}>
-              <SceneView scene={scene} picture={{ active: lit, lines, tokens: [] }} shape={shape} />
-              <div class="js-only">
-                {scene.nodes.map((entry) => {
-                  const { x, y, w, h } = layout.boxes[entry.id]!;
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      class="map-button"
-                      style={{ left: share(x - view.x, view.w), top: share(y - view.y, view.h), width: share(w, view.w), height: share(h, view.h) }}
-                      aria-expanded={open === entry.id}
-                      onClick={(event) => {
-                        opener.current = event.currentTarget;
-                        setOpen(open === entry.id ? null : entry.id);
-                      }}
-                    >
-                      <span class="visually-hidden">{entry.name}{entry.off ? ', off by default' : ''}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {node && panel && (
-        <section class={`map-panel on-${side}`} data-lane={node.lane} role="dialog" aria-labelledby="map-panel-title">
-          <div class="map-panel-head">
-            <h2 id="map-panel-title" tabIndex={-1} ref={heading}>{node.name}</h2>
-            <button type="button" class="control" onClick={close} aria-label="Close"><Icon name="close" /></button>
-          </div>
-          <p>{panel.does}</p>
-          {panel.how && <><h3>How it works</h3><ul>{panel.how.map((line) => <li key={line}>{line}</li>)}</ul></>}
-          {panel.choice && <><h3>The choice made</h3><p>{panel.choice}</p></>}
-          {panel.code && <><h3>Code</h3><p class="mono">{panel.code.map((path) => <span key={path} class="code-path">{path}</span>)}</p></>}
-          <p class="map-panel-links">
-            {panel.flow && <a class="button strong" href={panel.flow.href}>{panel.flow.label}</a>}
-            <a href={panel.source.href}>{panel.source.label}</a>
+      {(views.length > 0 || failures.length > 0) && (
+        <div class="map-choices js-only">
+          <div role="group" aria-labelledby="map-look"><span id="map-look" class="choice-label">Look at</span>{choose(views)}</div>
+          <div role="group" aria-labelledby="map-break"><span id="map-break" class="choice-label">Break something</span>{choose(failures)}</div>
+          <p class="map-result" aria-live="polite" data-broken={broken || undefined}>
+            {state
+              ? <><strong>{broken ? `Without the ${state.label === 'LLM' ? 'LLM' : state.label.toLowerCase()}.` : `${state.label}.`}</strong> {state.result} {state.link && <a href={state.link.href}>{state.link.label}</a>}</>
+              : 'Press a box to see what it does. Or switch a part off, and see what still works.'}
           </p>
-        </section>
+        </div>
       )}
+
+      <div class="map-picture">
+        <div class={`drawing${ready ? ' moves' : ''}`} data-wide-from="960" data-lane={open ? node?.lane : undefined}>
+          {(['wide', 'phone'] as const).map((shape) => {
+            const layout = scene[shape];
+            const view = viewOf(layout);
+            const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
+            return (
+              <div key={shape} class={`for-${shape}`}>
+                <SceneView scene={scene} picture={picture} shape={shape} />
+                <div class="js-only">
+                  {scene.nodes.map((entry) => {
+                    const { x, y, w, h } = layout.boxes[entry.id]!;
+                    const says = state?.says?.[entry.id];
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        class="map-button"
+                        style={{ left: share(x - view.x, view.w), top: share(y - view.y, view.h), width: share(w, view.w), height: share(h, view.h) }}
+                        aria-expanded={open === entry.id}
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
+                          setOpen(open === entry.id ? null : entry.id);
+                        }}
+                      >
+                        <span class="visually-hidden">{entry.name}{entry.off ? ', off by default' : ''}{says ? `. ${says}` : ''}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {node && panel && (
+          <section class={`map-panel on-${side}`} data-lane={node.lane} role="dialog" aria-labelledby="map-panel-title">
+            <div class="map-panel-head">
+              <h2 id="map-panel-title" tabIndex={-1} ref={heading}>{node.name}</h2>
+              <button type="button" class="control" onClick={close} aria-label="Close"><Icon name="close" /></button>
+            </div>
+            <PanelText panel={panel} />
+            <p class="map-panel-links">
+              {panel.flow && <a class="button strong" href={panel.flow.href}>{panel.flow.label}</a>}
+              {panel.flows?.map((flow) => <a key={flow.href} class="button strong" href={flow.href}>{flow.label}</a>)}
+              <a href={panel.source.href}>{panel.source.label}</a>
+            </p>
+          </section>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** The content of a panel. The map page shows the same below the picture, for readers without JavaScript. */
+export function PanelText({ panel }: { panel: MapPanel }) {
+  return (
+    <>
+      <p>{panel.does}</p>
+      {(panel.in || panel.uses) && (
+        <dl class="map-facts">
+          {panel.in && <div><dt>Goes in</dt><dd>{panel.in}</dd></div>}
+          {panel.out && <div><dt>Comes out</dt><dd>{panel.out}</dd></div>}
+          {panel.uses && <div><dt>Built with</dt><dd>{panel.uses}</dd></div>}
+        </dl>
+      )}
+      {panel.how && <><h3>How it works</h3><ul>{panel.how.map((line) => <li key={line}>{line}</li>)}</ul></>}
+      {panel.tables && (
+        <>
+          <h3>The tables</h3>
+          <dl class="map-tables">{panel.tables.map((table) => <div key={table.name}><dt class="mono">{table.name}</dt><dd>{table.holds}</dd></div>)}</dl>
+        </>
+      )}
+      {panel.choice && <><h3>Why it is built this way</h3><p>{panel.choice}</p></>}
+      {panel.code && <><h3>Code</h3><p class="mono">{panel.code.map((path) => <span key={path} class="code-path">{path}</span>)}</p></>}
+    </>
   );
 }

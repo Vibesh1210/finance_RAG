@@ -3,7 +3,9 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { FILE_SCHEMAS, numbersItemsSchema, recordingIndexSchema, recordingSchema, storySchema, textItemsSchema } from '../src/lib/schemas';
+import { withoutReviewed } from '../scripts/numbers-match';
 import { mapPanels } from '../src/scenes/map-panels';
+import { mapFailures, mapViews } from '../src/scenes/map-views';
 import { DIST, filesIn, read } from './pages';
 
 const EXPORT = 'src/data';
@@ -31,8 +33,11 @@ test('the exported data fits the Zod schemas', () => {
 });
 
 test('no figure is typed into the texts of the map', () => {
-  const typed = Object.entries(mapPanels).flatMap(([id, panel]) =>
-    [panel.does, ...(panel.how ?? []), panel.choice ?? ''].filter((text) => /\d/.test(text)).map((text) => `${id}: ${text}`));
+  const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
+  const typed = [
+    ...Object.entries(mapPanels).flatMap(([id, { source, ...panel }]) => texts(panel).map((text) => `${id}: ${text}`)),
+    ...[...mapViews, ...mapFailures].flatMap((state) => [state.result, ...texts(state.says)].map((text) => `${state.id}: ${text}`)),
+  ].filter((text) => /\d/.test(withoutReviewed(text)));
   expect(typed).toEqual([]);
 });
 

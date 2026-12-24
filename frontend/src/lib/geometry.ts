@@ -38,6 +38,24 @@ export function headPath(from: Point, tip: Point): string {
   return `M${show(tip)}L${show([base[0] - uy * half, base[1] + ux * half])}L${show([base[0] + uy * half, base[1] - ux * half])}Z`;
 }
 
+/** Short pieces of a line where it crosses others at a right angle. They are drawn wide in the page colour, as a bridge. */
+export function bridges(points: Point[], others: Point[][]): string {
+  const HALF = 8;
+  const inside = (value: number, a: number, b: number) => value > Math.min(a, b) + 3 && value < Math.max(a, b) - 3;
+  let path = '';
+  for (let i = 1; i < points.length; i += 1) {
+    const [a, b] = [points[i - 1]!, points[i]!];
+    for (const other of others) {
+      for (let j = 1; j < other.length; j += 1) {
+        const [c, d] = [other[j - 1]!, other[j]!];
+        if (a[1] === b[1] && c[0] === d[0] && inside(c[0], a[0], b[0]) && inside(a[1], c[1], d[1])) path += `M${c[0] - HALF} ${a[1]}h${2 * HALF}`;
+        if (a[0] === b[0] && c[1] === d[1] && inside(c[1], a[1], b[1]) && inside(a[0], c[0], d[0])) path += `M${a[0]} ${c[1] - HALF}v${2 * HALF}`;
+      }
+    }
+  }
+  return path;
+}
+
 /** Widths of Public Sans letters, as a share of the font size. Close enough to wrap and to size a chip. */
 function letterWidth(letter: string): number {
   if (/[iljI.,:;'’|!]/.test(letter)) return 0.29;

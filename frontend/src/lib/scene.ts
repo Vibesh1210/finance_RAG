@@ -64,6 +64,8 @@ export type SceneLine = {
   both?: boolean;
   /** Drawn only while it is active, for rare paths that would clutter the resting picture. */
   onlyActive?: boolean;
+  /** Crosses another line: it is drawn with a gap around it, like a bridge. List it after the lines it crosses. */
+  over?: boolean;
   act?: string;
 };
 
@@ -72,8 +74,8 @@ export type Token = {
   /** The middle of a box, a named spot, or a point. Prefer spots: they exist in both layouts. */
   at: NodeId | SpotId | Point;
   label: string;
-  /** `time` is a date stamp, `lane` is the scene's lane colour, `solid` the same, filled. */
-  tone?: 'plain' | 'lane' | 'solid' | 'time';
+  /** `time` is a date stamp, `lane` is the scene's lane colour, `solid` the same, filled, `faint` was looked at and does not fit. */
+  tone?: 'plain' | 'lane' | 'solid' | 'time' | 'faint';
   mono?: boolean;
   /** Travel along this line instead of straight, when stepping forward. */
   via?: LineId;
@@ -118,7 +120,7 @@ export type Scene = {
 /** The content of a panel, built from story data. The kind decides how it is drawn. */
 export type Panel =
   | { kind: 'table'; caption: string; rows: { label: string; value: string; mono?: boolean; time?: boolean }[] }
-  | { kind: 'passage'; caption: string; text: string; origin: string }
+  | { kind: 'passage'; caption: string; text: string; origin: string; link?: { label: string; href: string } }
   | { kind: 'json'; caption: string; json: string }
   | {
       kind: 'formula';
@@ -128,7 +130,14 @@ export type Panel =
     };
 
 /** The part of a step that the drawing needs. */
-export type Picture = Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'>;
+export type Picture = Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'> & {
+  /** Takes the place of a box's short line, for the views and failures of the map. */
+  says?: Record<NodeId, string>;
+  /** Boxes that have stopped: dashed outline, grey marks. */
+  stopped?: NodeId[];
+  /** Small stages inside a box that are struck out. */
+  stoppedParts?: Record<NodeId, string[]>;
+};
 
 export const MAX_STEP_TEXT = 160;
 

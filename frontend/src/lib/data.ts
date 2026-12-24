@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { z } from 'zod';
 import { DATA_FOLDER, RECORDINGS_FOLDER } from '../../site.config';
-import { FILE_SCHEMAS, glossarySchema, recordingIndexSchema, recordingSchema, storySchema, type Glossary, type Story } from './schemas';
+import { FILE_SCHEMAS, glossarySchema, recordingIndexSchema, recordingSchema, storySchema, type Glossary, type Recording, type Story } from './schemas';
 
 const problems: string[] = [];
 
@@ -51,6 +51,8 @@ export function dataFile(name: string): Record<string, unknown> {
 }
 
 export const story = (flow: string) => dataFile(`stories/${flow}`) as Story;
+
+export const recording = (id: string) => dataFile(`recordings/${id}`) as Recording;
 
 export const terms = new Map(glossaryTerms().map((entry) => [entry.id, entry]));
 

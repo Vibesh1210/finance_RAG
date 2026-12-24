@@ -1,0 +1,42 @@
+---
+/**
+ * Recorded questions, one for each outcome, plus one that shows passages. The Ask page of a later
+ * phase lists all recordings and uses the same RecordingView.
+ */
+import { RecordingView } from '../../components/RecordingView';
+import Term from '../../components/Term.astro';
+import Base from '../../layouts/Base.astro';
+import { recording } from '../../lib/data';
+import { page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
+
+const replies = ['aapl-net-sales-fy2025', 'aapl-risks', 'aapl-before', 'aapl-q3', 'nvda-price'].map(recording);
+---
+<Base title="Recorded questions" description="Real questions and real replies: an exact figure, passages, no answer, a question back, and a refusal.">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Four ways a question can end</h1>
+        <p class="lead">Every question ends as answered, no answer, asked back or refused. All four are results. These are real replies of the system, each with the <Term id="trace">trace</Term> of what happened.</p>
+      </div>
+    </div>
+
+    <nav aria-label="Recorded questions">
+      <ul class="reply-list" data-story>
+        {replies.map((reply) => (
+          <li><a href={`#${reply.id}`}><span class="reply-list-outcome">{OUTCOMES[reply.response.status].word}</span><span class="reply-list-question">{reply.request.question}</span><span class="quiet">{reply.teaches}</span></a></li>
+        ))}
+      </ul>
+    </nav>
+
+    {replies.map((reply) => <section class="section"><RecordingView reply={reply} raw={page(`/recordings/${reply.id}.json`)} /></section>)}
+
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <ul>
+        <li><a href={repositoryFile('docs/hld.md#7-architecture-overview')}>High-level design: the four outcomes</a></li>
+        <li><a href={repositoryFile('docs/hld.md#810-tracing')}>High-level design: tracing</a></li>
+      </ul>
+    </section>
+  </div>
+</Base>

@@ -5,10 +5,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
 import { alongLine } from '../lib/geometry';
-import type { Panel, Picture, Point, Scene } from '../lib/scene';
+import type { Layout, Panel, Picture, Point, Rect, Scene } from '../lib/scene';
 import { Icon } from './Icon';
 import { PanelView } from './PanelView';
-import { SceneView, tokenPoint } from './SceneView';
+import { SceneView, tokenPoint, viewOf } from './SceneView';
 
 export type TermText = { term: string; meaning: string };
 
@@ -19,6 +19,14 @@ type Props = {
   terms: Record<string, TermText>;
   /** For example "Run …, code …". Stands in small text under the picture. */
   recording: string;
+  /** `beside`: words to the right of the picture. `stacked`: picture over the full width, words in the bar below it. */
+  arrange?: 'beside' | 'stacked';
+  /** Width of the frame from which the wide drawing is used. */
+  wideFrom?: 700 | 960;
+  /** Plays once by itself when it comes into view. Only the home page does this. Never with reduced motion. */
+  autoplay?: boolean;
+  /** False if the page has a player among other things: then the step is not kept in the address and the list is folded. */
+  main?: boolean;
 };
 
 const TOKEN_MS = 700;
@@ -28,7 +36,7 @@ const MOVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const stayFor = (text: string) => 1200 + 55 * text.length;
 const movesLess = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
+export default function FlowPlayer({ scene, panels, terms, recording, arrange = 'beside', wideFrom = 700, autoplay = false, main = true }: Props) {
   const last = scene.steps.length - 1;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -36,6 +44,8 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
   const [labelsOff, setLabelsOff] = useState(false);
   const [ready, setReady] = useState(false);
   const root = useRef<HTMLElement>(null);
+  /** True while the reader steers. Then the page follows the active part, if it is hidden. */
+  const follow = useRef(false);
 
   const step = scene.steps[index]!;
   const picture: Picture = opening && scene.opening ? scene.opening : step;
@@ -43,7 +53,7 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
   // Open at the step in the address, without movement. Then allow movement.
   useEffect(() => {
     const wanted = Number(new URLSearchParams(window.location.search).get('step'));
-    if (Number.isInteger(wanted) && wanted >= 1 && wanted <= last + 1) setIndex(wanted - 1);
+    if (main && Number.isInteger(wanted) && wanted >= 1 && wanted <= last + 1) setIndex(wanted - 1);
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -51,6 +61,7 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
   const show = useCallback((next: number) => {
     setOpening(false);
     setIndex(next);
+    if (!main) return;
     const address = new URL(window.location.href);
     address.searchParams.set('step', String(next + 1));
     window.history.replaceState(null, '', address);
@@ -58,6 +69,7 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
 
   const goTo = useCallback((next: number) => {
     setPlaying(false);
+    follow.current = true;
     show(Math.max(0, Math.min(last, next)));
   }, [show, last]);
 
@@ -68,6 +80,7 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
   }, [show, scene]);
 
   const togglePlay = useCallback(() => {
+    follow.current = true;
     if (playing) setPlaying(false);
     else if (index === last || index === 0) playFromStart();
     else setPlaying(true);
@@ -86,6 +99,22 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
   }, [playing, opening, index]);
 
   useTravel(root, scene, picture, opening ? -1 : index, ready);
+  useFollow(root, scene, picture, follow, ready);
+
+  // The one replay that starts by itself, once, and only if nobody has pressed anything yet.
+  useEffect(() => {
+    const target = root.current?.querySelector('.player-picture');
+    if (!autoplay || !target || movesLess()) return;
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      watcher.disconnect();
+      if (!follow.current) playFromStart();
+    }, { rootMargin: '0px 0px -40% 0px' });
+    watcher.observe(target);
+    return () => watcher.disconnect();
+  }, []);
+
+  const replay = () => { follow.current = true; playFromStart(); };
 
   // Keys work while the focus is inside the player, so they never take a key from the page.
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLElement>) => {
@@ -94,7 +123,7 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
     const actions: Record<string, () => void> = {
       ArrowRight: () => goTo(index + 1),
       ArrowLeft: () => goTo(index - 1),
-      r: playFromStart,
+      r: replay,
       l: () => setLabelsOff((off) => !off),
     };
     if (!onControl) actions[' '] = togglePlay; // on a button, space presses the button
@@ -106,13 +135,14 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
 
   const term = step.term ? terms[step.term] : undefined;
   const atEnd = index === last && !playing;
+  const Title = main ? 'h2' : 'h3';
   const playLabel = playing ? 'Pause' : atEnd ? 'Play again' : 'Play';
 
   return (
-    <section class="player" data-lane={scene.lane} data-story ref={root} tabIndex={-1} onKeyDown={onKeyDown} aria-label="Step-by-step picture">
+    <section class={`player ${arrange}`} data-lane={scene.lane} data-story ref={root} tabIndex={-1} onKeyDown={onKeyDown} aria-label="Step-by-step picture">
       <div class="player-main">
         <div class="player-picture">
-          <div class={`drawing${ready ? ' moves' : ''}${labelsOff ? ' labels-off' : ''}`} data-wide-from="700">
+          <div class={`drawing${ready ? ' moves' : ''}${labelsOff ? ' labels-off' : ''}`} data-wide-from={wideFrom}>
             <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
             <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
           </div>
@@ -122,18 +152,20 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
         <div class="player-words">
           <div class="player-step" aria-live={playing ? 'off' : 'polite'}>
             <p class="quiet small">Step {index + 1} of {last + 1}</p>
-            <h2>{step.title}</h2>
+            <Title class="player-title">{step.title}</Title>
             <p class="player-text">{step.text}</p>
           </div>
-          {step.panel && <PanelView panel={panels[step.panel.ref]!} />}
-          {term && <p class="player-term small"><strong>{term.term}.</strong> {term.meaning}</p>}
+          <div class="player-more">
+            {step.panel && <PanelView panel={panels[step.panel.ref]!} />}
+            {term && <p class="player-term small"><strong>{term.term}.</strong> {term.meaning}</p>}
+          </div>
         </div>
 
         <div class="player-controls js-only" role="group" aria-label="Controls">
           <button type="button" class="control" onClick={() => goTo(index - 1)} aria-disabled={index === 0} aria-label="Previous step"><Icon name="back" /></button>
           <button type="button" class="control play" onClick={togglePlay} aria-label={playLabel}><Icon name={playing ? 'pause' : 'play'} /></button>
           <button type="button" class="control" onClick={() => goTo(index + 1)} aria-disabled={index === last} aria-label="Next step"><Icon name="next" /></button>
-          <button type="button" class="control" onClick={playFromStart} aria-label="Replay from the start"><Icon name="replay" /></button>
+          <button type="button" class="control" onClick={replay} aria-label="Replay from the start"><Icon name="replay" /></button>
           <div class="dots">
             {scene.steps.map((entry, i) => (
               <button type="button" key={entry.id} class={`dot${i <= index ? ' done' : ''}`} onClick={() => goTo(i)} aria-label={`Step ${i + 1}: ${entry.title}`} aria-current={i === index ? 'step' : undefined} />
@@ -147,7 +179,14 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
         Keys, once you have clicked the picture: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play or pause, <kbd>R</kbd> replay, <kbd>L</kbd> labels.
       </p>
 
-      <div class="player-list">
+      {!main && (
+        <details class="player-words-only">
+          <summary>The steps in words</summary>
+          <ol>{scene.steps.map((entry) => <li key={entry.id}><strong>{entry.title}.</strong> {entry.text}</li>)}</ol>
+        </details>
+      )}
+
+      {main && <div class="player-list">
         <h2 id="all-steps">All steps in words</h2>
         <ol>
           {scene.steps.map((entry, i) => (
@@ -167,9 +206,46 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
             </li>
           ))}
         </ol>
-      </div>
+      </div>}
     </section>
   );
+}
+
+/**
+ * On a small screen the bar with the words and the controls lies over the lower part of the picture.
+ * When the reader steps and the active part is hidden, the page scrolls just far enough to show it.
+ * It never scrolls while the reader scrolls, and never for a replay that started by itself.
+ */
+function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture: Picture, follow: { current: boolean }, ready: boolean) {
+  useEffect(() => {
+    const stop = () => { follow.current = false; };
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchmove', stop, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchmove', stop);
+    };
+  }, []);
+  useEffect(() => {
+    const words = root.current?.querySelector<HTMLElement>('.player-step');
+    const controls = root.current?.querySelector<HTMLElement>('.player-controls');
+    if (!ready || !follow.current || !words || !controls || getComputedStyle(words).position !== 'sticky') return;
+    const shape = (['wide', 'phone'] as const).find((name) => root.current!.querySelector(`svg[data-shape="${name}"]`)!.getClientRects().length);
+    if (!shape) return;
+    const drawn = root.current!.querySelector(`svg[data-shape="${shape}"]`)!.getBoundingClientRect();
+    const layout: Layout = scene[shape];
+    const view = viewOf(layout);
+    const scale = drawn.width / view.w;
+    const onScreen = ({ y, h }: Rect) => ({ top: drawn.top + (y - view.y) * scale, bottom: drawn.top + (y + h - view.y) * scale });
+    const boxes = picture.active.map((id) => onScreen(layout.boxes[id]!));
+    if (!boxes.length) return;
+    const free = { top: 12, bottom: Math.min(words.getBoundingClientRect().top, controls.getBoundingClientRect().top) - 12 };
+    let part = { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
+    // Too tall for the free space: show the box where the step ends.
+    if (part.bottom - part.top > free.bottom - free.top) part = boxes.at(-1)!;
+    const distance = part.bottom > free.bottom ? part.bottom - free.bottom : part.top < free.top ? part.top - free.top : 0;
+    if (distance) window.scrollBy({ top: distance, behavior: movesLess() ? 'instant' : 'smooth' });
+  }, [picture, ready]);
 }
 
 /**

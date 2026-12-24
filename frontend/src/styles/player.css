@@ -12,7 +12,7 @@
 .player-recording { margin-top: var(--s2); overflow-wrap: anywhere; }
 
 .player-step { min-height: 148px; }
-.player-step h2 { margin-top: var(--s1); }
+.player-title { margin-top: var(--s1); }
 .player-text { margin-top: var(--s2); font-size: var(--size-step); font-weight: 450; line-height: 1.45; text-wrap: pretty; }
 .player-term { margin-top: var(--s4); padding-left: var(--s3); border-left: 2px solid var(--line-strong); }
 
@@ -70,7 +70,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid
 
 @media (min-width: 760px) {
   .dots { display: flex; flex: 1; justify-content: center; }
-  .player-controls { position: static; margin-inline: 0; padding-inline: 0; }
+  .player.beside .player-controls { position: static; margin-inline: 0; padding-inline: 0; }
 }
 @media (min-width: 760px) and (hover: hover) { .player-keys { display: block; } }
 
@@ -80,11 +80,37 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid
   .player-step { min-height: 0; }
 }
 
-/* On a phone with enough height the picture stays in view while the words scroll below it. */
+/* On a phone the step text and the controls form one bar at the lower edge, so that both are in view
+   with the picture. The data panel stands between picture and bar. If the bar hides the active part,
+   the player scrolls just far enough (useFollow in FlowPlayer.tsx). */
 @media (max-width: 759px) {
-  .player-main { display: block; }
-  .player-words { padding-block: var(--s3) var(--s4); }
+  .player-main { display: flex; flex-direction: column; gap: 0; }
+  .player-words { display: contents; }
+  .player-more { order: 1; padding-block: var(--s2) var(--s5); }
+  .player-step { order: 2; min-height: 0; margin-inline: calc(-1 * var(--edge)); padding: var(--s3) var(--edge) var(--s1); background: var(--page); border-top: 1px solid var(--line-strong); }
+  .player-controls { order: 3; border-top: 0; padding-block: var(--s1) var(--s2); }
+  .player-step > p:first-child { float: right; margin-left: var(--s3); }
+  .player-title { margin-top: 0; font-size: 18px; }
+  .player-text { margin-top: 2px; font-size: 16px; line-height: 1.4; }
 }
-@media (max-width: 759px) and (min-height: 800px) {
-  .player-picture { position: sticky; top: 0; z-index: 4; padding-block: var(--s2); background: var(--page); border-bottom: 1px solid var(--line); }
+@media (max-width: 759px) and (min-height: 560px) {
+  .player-step { position: sticky; bottom: 60px; z-index: 5; }
+}
+.no-js .player-step { position: static; }
+
+/* Picture over the full width; words and controls in one bar that stays at the lower edge. */
+.player-words-only { margin-top: var(--s2); }
+.player-words-only ol { margin: 0; padding-left: 1.4em; }
+.player-words-only li + li { margin-top: var(--s2); }
+@media (min-width: 760px) {
+  .stacked .player-main { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; }
+  .stacked .player-picture { flex: 0 0 100%; }
+  .stacked .player-words { display: contents; }
+  .stacked .player-more { flex: 0 0 100%; order: 1; }
+  .stacked .player-step { order: 2; flex: 1; min-width: 0; min-height: 98px; padding: var(--s3) var(--s5) var(--s3) 0; background: var(--page); border-top: 1px solid var(--line-strong); position: sticky; bottom: 0; z-index: 5; }
+  .stacked .player-controls { order: 3; flex: 0 0 auto; align-self: stretch; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
+  .stacked .player-title { display: inline; margin: 0; font-size: 20px; }
+  .stacked .player-step > p:first-child { float: right; }
+  .stacked .player-text { margin-top: var(--s1); font-size: 17px; }
+  .stacked .control.wide-text { margin-left: 0; }
 }
