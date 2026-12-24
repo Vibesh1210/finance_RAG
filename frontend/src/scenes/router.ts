@@ -33,6 +33,8 @@ const CAUGHT: { id: string; word: RegExp; title: string; text: string }[] = [
   { id: 'exact', word: /net sales/, title: 'Nothing left over', text: 'A company, a figure and a period, with nothing left over. This one gets an exact lookup.' },
 ];
 
+/** On a phone: the space below an exit, before the next test. */
+const GAP_BELOW = 8;
 const chipWidth = (label: string) => textWidth(label, 15) * 1.02 + 16;
 
 function layoutOf(shape: 'wide' | 'phone', items: RouterItems, caught: { word: string; test: number }[]): Layout {
@@ -54,15 +56,16 @@ function layoutOf(shape: 'wide' | 'phone', items: RouterItems, caught: { word: s
   boxes.capitals = { x: left, y: y + 8, w: right - left, h: 42 };
   const namesEnd = y + 8 + boxes.capitals.h;
 
-  // Act "fall": the column of tests. On a phone each exit stands below its test.
-  const [testWidth, exitX, down, testHeight] = isWide ? [400, 470, 208, 40] : [352, 100, 52, 30];
-  const question = { x: left, y: 4, w: right - left, h: isWide ? 62 : 84 };
+  // Act "fall": the column of tests. On a phone each exit stands below its test, and the rows are low,
+  // so that question, tests and exit fit above the bar with the step text.
+  const [testWidth, exitX, down, testHeight] = isWide ? [400, 470, 208, 40] : [352, 100, 52, 28];
+  const question = { x: left, y: 4, w: right - left, h: isWide ? 62 : 80 };
   boxes.question = question;
-  y = question.y + question.h + (isWide ? 16 : 14);
+  y = question.y + question.h + (isWide ? 16 : 12);
   items.tests.forEach((test, i) => {
-    const exitHeight = GOALS[test.leads_to].line ? 56 : testHeight;
+    const exitHeight = GOALS[test.leads_to].line ? (isWide ? 56 : 54) : testHeight;
     const box = { x: left, y, w: testWidth, h: isWide ? Math.max(testHeight, exitHeight) : testHeight };
-    const exit = { x: exitX, y: isWide ? y : y + testHeight + 5, w: right - exitX, h: exitHeight };
+    const exit = { x: exitX, y: isWide ? y : y + testHeight + 3, w: right - exitX, h: exitHeight };
     const middle = exit.y + exit.h / 2;
     boxes[`test-${test.number}`] = box;
     boxes[`exit-${test.number}`] = exit;
@@ -73,14 +76,14 @@ function layoutOf(shape: 'wide' | 'phone', items: RouterItems, caught: { word: s
       const above = boxes[`test-${items.tests[i - 1]!.number}`]!;
       lines[`no-${items.tests[i - 1]!.number}`] = [[down, above.y + above.h], [down, box.y]];
     }
-    y = isWide ? box.y + box.h + 16 : exit.y + exit.h + 11;
+    y = isWide ? box.y + box.h + 16 : exit.y + exit.h + GAP_BELOW;
   });
   for (const { word, test } of caught) {
     const exit = boxes[`exit-${test}`]!;
     spots[`caught-${test}`] = [exit.x + exit.w - 11 - chipWidth(word) / 2, exit.y + exit.h / 2];
   }
   const tokenSizes = isWide ? undefined : Object.fromEntries(caught.map(({ word, test }): [string, [number, number]] => [`caught-${test}`, [chipWidth(word), 22]]));
-  return { width: isWide ? 760 : 360, height: Math.max(namesEnd, y - 11) + 4, boxes, lines, spots, tokenSizes };
+  return { width: isWide ? 760 : 360, height: Math.max(namesEnd, y - GAP_BELOW) + 4, boxes, lines, spots, tokenSizes };
 }
 
 export function routerFlow(story: Story, items: RouterItems): { scene: Scene; panels: Record<string, Panel>; values: Story['values'] } {
@@ -124,7 +127,8 @@ export function routerFlow(story: Story, items: RouterItems): { scene: Scene; pa
       id: entry.id, act: FALL, title: entry.title, text: entry.text,
       active: ['question', `test-${entry.test}`, `exit-${entry.test}`],
       muted: items.tests.filter((test) => test.number > entry.test).map((test) => `test-${test.number}`),
-      lines: [`fall-${entry.test}`],
+      // The way through the tests: a "no" leads on, the "yes" leads out. The chip travels along `fall`, which is never drawn.
+      lines: ['to-first', ...items.tests.filter((test) => test.number < entry.test).map((test) => `no-${test.number}`), `yes-${entry.test}`],
       tokens: chips(i),
       notes: {
         question: [`{values.question_${i}}`],
@@ -176,8 +180,8 @@ export function routerFlow(story: Story, items: RouterItems): { scene: Scene; pa
       { id: 'to-first', from: 'question', to: 'test-1', act: FALL },
       ...items.tests.slice(0, -1).map((test) => ({ id: `no-${test.number}`, from: `test-${test.number}`, to: `test-${test.number + 1}`, act: FALL })),
       ...items.tests.flatMap((test) => [
-        { id: `yes-${test.number}`, from: `test-${test.number}`, to: `exit-${test.number}`, act: FALL },
-        { id: `fall-${test.number}`, from: 'question', to: `exit-${test.number}`, onlyActive: true, lane: GOALS[test.leads_to].lane, act: FALL },
+        { id: `yes-${test.number}`, from: `test-${test.number}`, to: `exit-${test.number}`, lane: GOALS[test.leads_to].lane, act: FALL },
+        { id: `fall-${test.number}`, from: 'question', to: `exit-${test.number}`, onlyActive: true, act: FALL },
       ]),
     ],
     steps: steps.map((step) => ({ ...step, recording: '{values.origin}' })),

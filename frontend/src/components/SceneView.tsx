@@ -45,7 +45,7 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
     </g>
   )));
   return (
-    <svg class={`scene ${mini ? 'mini' : ''}`} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} aria-hidden="true" data-shape={shape}>
+    <svg class={`scene ${mini ? 'mini' : ''}`} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} aria-hidden="true" data-shape={shape} data-scene={scene.id}>
       {linesOf(false)}
       {scene.nodes.map((node) => (
         <>

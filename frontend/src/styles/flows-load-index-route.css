@@ -1,4 +1,5 @@
-/* What only the ingestion, chunking and router flows need on top of scene.css. */
+/* What only the ingestion, chunking and router flows need on top of scene.css. Other flows use some of the same
+   box names, so a rule for a box or a chip starts with its scene. */
 
 /* Small rectangles drawn to scale inside a box: src/components/flows/chunking/Tiles.tsx */
 .tile { fill: none; stroke: none; }
@@ -30,18 +31,14 @@
 .moves .act:not(.away) .tile.fills { transition: opacity var(--time-light) ease-out calc(var(--turn) * 60ms); }
 
 /* A label that must not be trusted. */
-.token[data-token='label-struck'] .chip { stroke-dasharray: 4 3; }
-.token[data-token='label-struck'] text { fill: var(--quiet); text-decoration: line-through; text-decoration-thickness: 2px; }
+[data-scene='ingestion'] .token[data-token='label-struck'] .chip { stroke-dasharray: 4 3; }
+[data-scene='ingestion'] .token[data-token='label-struck'] text { fill: var(--quiet); text-decoration: line-through; text-decoration-thickness: 2px; }
 /* The part of the filing that is left out. */
-.token[data-token='statements'] .chip { stroke-dasharray: 4 3; fill: var(--page); }
-.token[data-token='statements'] text { fill: var(--quiet); }
+[data-scene='ingestion'] .token[data-token='statements'] .chip { stroke-dasharray: 4 3; fill: var(--page); }
+[data-scene='ingestion'] .token[data-token='statements'] text { fill: var(--quiet); }
 
 /* The words of a chunk around the shared sentence: running text, no box. */
-.node:is([data-node='before-text'], [data-node='after-text'], [data-node='limit'], [data-node='shared'], [data-node='stretch'], [data-node^='words-'], [data-node^='bar-']) .shape { fill: none; stroke: none; }
-.node:is([data-node='before-text'], [data-node='after-text'], [data-node^='words-']) .note { fill: var(--quiet); font-weight: 400; }
-.node[data-node='ghost'] .shape { fill: none; stroke: var(--quiet); }
-
-/* These pictures are nearly as tall as a phone, so they scroll away with the page (see flows-time-agent-graph.css). */
-@media (max-width: 759px) {
-  .player-picture:has(:is([data-node='raw'], [data-node='same-first'], [data-node='exit-1'])) { position: static; }
-}
+[data-scene='ingestion'] .node[data-node^='bar-'] .shape,
+[data-scene='chunking'] .node:is([data-node='before-text'], [data-node='after-text'], [data-node='limit'], [data-node='shared'], [data-node='stretch'], [data-node^='words-']) .shape { fill: none; stroke: none; }
+[data-scene='chunking'] .node:is([data-node='before-text'], [data-node='after-text'], [data-node^='words-']) .note { fill: var(--quiet); font-weight: 400; }
+[data-scene='chunking'] .node[data-node='ghost'] .shape { fill: none; stroke: var(--quiet); }

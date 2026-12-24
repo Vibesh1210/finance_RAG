@@ -5,7 +5,7 @@ import { passagesOf, readAnswer, readCitation, traceRows, type Reply } from '../
 import { mapPanels } from '../src/scenes/map-panels';
 import { mapFailures } from '../src/scenes/map-views';
 import { systemMap } from '../src/scenes/system-map';
-import { FLOWS } from './pages';
+import { FLOWS, PLAYERS_INSIDE } from './pages';
 
 const step = (page: Page, text: string) => expect(page.locator('.player-step')).toContainText(text);
 
@@ -64,7 +64,7 @@ test.describe('home', () => {
 });
 
 test('home, the list of flows and the map lead to every flow', async ({ page }) => {
-  expect(FLOWS).toEqual(expect.arrayContaining(['numbers', 'text', 'checking', 'as-of', 'agent', 'graph'].map((flow) => `flows/${flow}/`)));
+  expect(FLOWS).toEqual(['agent', 'as-of', 'checking', 'chunking', 'graph', 'ingestion', 'numbers', 'router', 'text'].map((flow) => `flows/${flow}/`));
   for (const path of ['', 'flows/', 'map/']) {
     await page.goto(path);
     for (const flow of FLOWS) expect(await page.locator(`main a[href$="/${flow}"]`).count(), `${path || 'home'} to ${flow}`).toBeGreaterThan(0);
@@ -140,10 +140,11 @@ for (const height of [844, 664]) {
   test(`phone, ${height} px high: picture, words and controls are usable together at every step`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ baseURL, viewport: { width: 390, height }, reducedMotion: 'reduce', hasTouch: true });
     const problems: string[] = [];
-    for (const path of [...FLOWS, '']) {
+    for (const path of [...FLOWS, ...Object.keys(PLAYERS_INSIDE)]) {
       await page.goto(path, { waitUntil: 'networkidle' });
-      const steps = path === '' ? 5 : await page.locator('.player-list li').count();
-      if (path === '') await page.locator('#watch').evaluate((section) => section.scrollIntoView());
+      const inside = PLAYERS_INSIDE[path];
+      const steps = inside?.steps ?? await page.locator('.player-list li').count();
+      if (inside) await page.locator(inside.section).evaluate((section) => section.scrollIntoView());
       const next = page.getByRole('button', { name: 'Next step' });
       for (let i = 2; i <= steps; i += 1) {
         await next.click();
@@ -157,12 +158,14 @@ for (const height of [844, 664]) {
           const [top, bottom] = [Math.min(...lit.map((box) => box.top)), Math.max(...lit.map((box) => box.bottom))];
           // If the lit part is taller than the free space, the box where the step ends must be visible.
           const free = bar.top;
-          const last = lit.some((box) => box.top >= 0 && box.bottom <= free);
+          // A banner that stays at the upper edge covers the top.
+          const roof = Math.max(0, document.querySelector('[data-top-bar]')?.getBoundingClientRect().bottom ?? 0);
+          const last = lit.some((box) => box.top >= roof && box.bottom <= free);
           // A single box that is taller than the free space must fill it, from its own top.
-          const fills = lit.some((box) => box.height > free - 24 && box.top >= 0 && box.top <= 24);
+          const fills = lit.some((box) => box.height > free - roof - 24 && box.top >= roof && box.top <= roof + 24);
           const slider = document.querySelector('.date-slider')?.getBoundingClientRect();
           if (slider && slider.bottom > free) found.push(`${where}: the bar hides the slider`);
-          if (!(top >= 0 && bottom <= free) && !(bottom - top > free - 24 && (last || fills))) found.push(`${where}: the bar hides the active part (${Math.round(top)} to ${Math.round(bottom)}, free ${Math.round(free)})`);
+          if (!(top >= roof && bottom <= free) && !(bottom - top > free - roof - 24 && (last || fills))) found.push(`${where}: the bar hides the active part (${Math.round(top)} to ${Math.round(bottom)}, free ${Math.round(roof)} to ${Math.round(free)})`);
           return found;
         }, { where: `${path || 'home'} step ${i}` });
         // The page follows just after the step is drawn, so it gets a moment.

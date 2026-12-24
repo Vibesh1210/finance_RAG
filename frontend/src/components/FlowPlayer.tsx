@@ -247,7 +247,9 @@ function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture:
     if (!boxes.length) return;
     // Where the bar will lie once the picture is in view; at the top of the page it may still be lower.
     const lies = (bar: HTMLElement) => window.innerHeight - parseFloat(getComputedStyle(bar).bottom) - bar.offsetHeight;
-    const free = { top: 12, bottom: Math.min(lies(words), lies(controls)) - 12 };
+    // A bar that a page keeps at the upper edge, such as the banner of Results, covers the top.
+    const covered = document.querySelector<HTMLElement>('[data-top-bar]')?.offsetHeight ?? 0;
+    const free = { top: covered + 12, bottom: Math.min(lies(words), lies(controls)) - 12 };
     const fits = ({ top, bottom }: { top: number; bottom: number }) => bottom - top <= free.bottom - free.top;
     let part = { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
     // Too tall for the free space: show the box where the step ends.

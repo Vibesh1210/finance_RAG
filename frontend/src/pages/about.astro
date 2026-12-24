@@ -45,7 +45,7 @@ const exists = (path: string) => NAVIGATION.some((entry) => entry.path === path 
       <dl class="real">
         <div><dt>Filings and figures</dt><dd><strong>Real.</strong> From the public archive of the SEC, the US stock-market regulator. Each answer links to its filing.</dd></div>
         <div><dt>Questions and answers</dt><dd><strong>Real, and recorded.</strong> <span data-story>{recorded.length} replies of the system, saved on {days.map(longDate).join(' and ')}, {written.length} of them with text written by a language model.</span> Nothing is asked live while you read.</dd></div>
-        <div><dt>Flows</dt><dd><strong>Real runs, slowed down.</strong> The values in each step come from a recorded run.</dd></div>
+        <div><dt>Flows</dt><dd><strong>Real runs, slowed down.</strong> The values in each step come from a recorded run or from the stored filings.</dd></div>
         <div><dt>Scores</dt><dd><strong>Real measurements, still <Term id="provisional">provisional</Term>.</strong> An AI drafted the answer keys, and no person has confirmed them yet. {exists('/results/') && <a href={page('/results/')}>See the results</a>}</dd></div>
         <div><dt>Worked examples</dt><dd><strong>Made up.</strong> They teach how a score works and are marked where they stand.</dd></div>
         <div><dt>Version</dt><dd>Exported on <span data-story>{longDate(String(dataFile('results').exported_at))}</span> with code <span class="mono"><Fact id="results.code_version" /></span>. Each recording names its own version.</dd></div>

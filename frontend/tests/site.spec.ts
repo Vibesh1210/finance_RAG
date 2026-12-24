@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { checkSite, problemsOf } from '../scripts/numbers-match';
 import { BASE } from '../site.config';
-import { DIST, filesIn, FLOWS, PAGES, size } from './pages';
+import { DIST, filesIn, FLOWS, PAGES, PLAYERS_INSIDE, size } from './pages';
 
 const SCHEMES = ['light', 'dark'] as const;
 const WIDTHS = [360, 390, 768, 1440];
@@ -154,7 +154,6 @@ const lookFor = (page: Page) => page.evaluate(() => {
 
 for (const width of WIDTHS) {
   test(`${width} px: no sideways scroll, readable labels, nothing overlaps`, async ({ browser, baseURL }) => {
-    test.setTimeout(180_000);
     const problems: string[] = [];
     for (const colorScheme of SCHEMES) {
       const page = await browser.newPage({ baseURL, colorScheme, reducedMotion: 'reduce', viewport: { width, height: 844 } });
@@ -170,14 +169,16 @@ for (const width of WIDTHS) {
             problems.push(...(await lookFor(page)).map((problem) => `map, ${name}, ${colorScheme}: ${problem}`));
           }
         }
-        if (path === '') {
-          await page.locator('#watch').scrollIntoViewIfNeeded();
+        const inside = PLAYERS_INSIDE[path];
+        if (inside) {
+          const { section, steps } = inside;
+          await page.locator(section).scrollIntoViewIfNeeded();
           const next = page.getByRole('button', { name: 'Next step' });
           await page.waitForLoadState('networkidle');
-          for (let step = 1; step <= 5; step += 1) {
-            await expect(page.locator('.player-step')).toContainText(`Step ${step} of 5`);
-            problems.push(...(await lookFor(page)).map((problem) => `home, step ${step}, ${colorScheme}: ${problem}`));
-            if (step < 5) await next.click();
+          for (let step = 1; step <= steps; step += 1) {
+            await expect(page.locator('.player-step')).toContainText(`Step ${step} of ${steps}`);
+            problems.push(...(await lookFor(page)).map((problem) => `${path || 'home'}, step ${step}, ${colorScheme}: ${problem}`));
+            if (step < steps) await next.click();
           }
         }
         if (!FLOWS.includes(path)) continue;
@@ -195,7 +196,6 @@ for (const width of WIDTHS) {
 }
 
 test('axe finds no serious problem', async ({ browser, baseURL }) => {
-  test.setTimeout(120_000); // every page, in both schemes
   const serious: string[] = [];
   for (const colorScheme of SCHEMES) {
     const context = await browser.newContext({ baseURL, colorScheme, reducedMotion: 'reduce' });

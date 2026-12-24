@@ -3,7 +3,7 @@ import Fact from '../../components/Fact.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
-import { longDate, repositoryFile } from '../../lib/links';
+import { longDate, page, repositoryFile } from '../../lib/links';
 
 const flow = flowBySlug('chunking');
 const { story } = flow;
@@ -14,7 +14,7 @@ const { story } = flow;
   <p>The <Term id="overlap">overlap</Term> is text that stands in two neighbours. It costs some space. In return, a sentence near the border keeps its neighbours in at least one of them.</p>
   <p>A <Term id="embedder-embedding-vector">vector</Term> is a list of numbers that a model gives to a text. Texts with a similar meaning get similar lists, so a search can compare meaning by comparing numbers. No single number means anything by itself.</p>
   <h3>Small or large?</h3>
-  <p>A small chunk matches a question precisely but may lose its context. A large one keeps the context, but its vector mixes several topics. That is why three sets exist: so that the choice can be measured and not guessed.</p>
+  <p>A small chunk matches a question precisely but may lose its context. A large one keeps the context, but its vector mixes several topics. That is why three sets exist: so that the choice can be measured and not guessed. <a href={`${page('/results/')}#scores`}>See what was measured</a></p>
   <details>
     <summary>Why chunk <Fact id="stories/chunking.values.second_chunk" /> reaches past the line</summary>
     <p>The first set estimates tokens, as characters divided by four. After the repeated paragraphs, one paragraph is always added, even if it passes the line. So the target of <Fact id="stories/chunking.values.target_tokens" /> is an "about". The two newer sets count exactly.</p>

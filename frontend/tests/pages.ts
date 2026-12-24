@@ -22,3 +22,9 @@ export const PAGES = filesIn(DIST)
 
 /** The flow pages: every folder below flows/. */
 export const FLOWS = PAGES.filter((path) => /^flows\/.+\/$/.test(path));
+
+/** Pages with a player among other things: the section it stands in, and its number of steps. */
+export const PLAYERS_INSIDE: Record<string, { section: string; steps: number }> = {
+  '': { section: '#watch', steps: 5 },
+  'results/': { section: '#run', steps: 10 },
+};

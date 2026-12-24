@@ -2,6 +2,7 @@
 /** The versions of a stage that the main picture does not use: a still each, and what was measured. */
 import Fact from '../Fact.astro';
 import Term from '../Term.astro';
+import { page } from '../../lib/links';
 
 const row = (configuration: string) => `results.rows.${configuration}.scores.answer_in_passages`;
 type Version = { id: string; name: string; text: string; row?: string; parent?: string };
@@ -17,7 +18,7 @@ const open: Version[] = [
 ---
 <section class="section">
   <h2>Other versions of a stage</h2>
-  <p class="versions-lead">Each stage can be exchanged alone. The score is the share of answer sentences that reached the passages. All scores are <Term id="provisional">provisional</Term>: no person has confirmed the answer key yet.</p>
+  <p class="versions-lead">Each stage can be exchanged alone. The score is the share of answer sentences that reached the passages. All scores are <Term id="provisional">provisional</Term>: no person has confirmed the answer key yet. <a href={page('/results/')}>See all measurements</a></p>
   <ul class="versions">
     {[...measured, ...open].map((version) => (
       <li>
