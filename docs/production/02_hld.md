@@ -1,614 +1,2401 @@
-# 02 · High-level design, as built
+# High-level design: a question-answering system for US company filings
 
-This document explains the whole system: its parts, how a question travels through them, and why it
-is built this way. A high-level design (HLD) stops at the level of parts and flows. For function
-signatures and exact rules, follow the links to the low-level designs (LLDs) in `lld/`.
+## 1. Document control
 
-It describes the code on branch `r1/target-design` on 24 December 2026. **R1** is the project step
-that rebuilt the answering side; its original plan is kept in
-[`R1_target_hld.md`](../implementation/current/R1_target_hld.md). Where that plan and this document
-differ, this document is right.
+| | |
+|---|---|
+| **Purpose** | Explain the whole system: its parts, how a question travels through them, why each choice was made, how it is measured, and what it cannot do |
+| **Describes** | The code as it stands on 24 December 2026, on the branch `r1/target-design` |
+| **Readers** | Anyone who wants to understand the project. No knowledge of finance or of language models is assumed |
+| **Rule** | If this document and the code disagree, the code is right and this document has to be corrected |
+| **More detail** | One low-level design (LLD) per component, in [`lld/`](lld/answering.md): exact rules, function names and tables |
 
-**Contents:** 1 The system in one page · 2 The ideas everything rests on · 3 Parts · 4 The router ·
-5 The numbers lane · 6 The text lane · 7 The agent lane · 8 The graph example · 9 Models ·
-10 Storage and the as-of rule · 11 Configurations and settings · 12 Ways in: API, container, MCP ·
-13 Traces · 14 Evaluation · 15 When something fails · 16 Security and compliance · 17 Limits ·
-18 Differences from the original designs
+**How to read it.** Sections 2, 6 and 7 give the picture in ten minutes. Section 8 explains every part, section 9 follows real questions step by step, and section 11 gives the reasons for each technology. Section 12 is about measuring. Section 22 lists the limits. Section 24 explains every term in one line.
+
+**How to read the diagrams.** Boxes are parts. Arrows show what is passed from one part to another. Every arrow has a number, and the list below the diagram explains the numbers in order. `◄──►` means a request goes out and an answer comes back.
+
+**Names of project steps.** **M0** was the first working version: loading, search and exact numbers. **R1** is the step that rebuilt the answering side in December 2026. A **gate** is a test script that must pass before a step counts as done. An **ADR** (architecture decision record) is a one-page note about one decision; they are in [`adr/`](adr/README.md).
 
 ---
 
-## 1. The system in one page
+## 2. Summary
 
-The system answers questions about ten US companies from their SEC filings (the reports that listed
-companies must publish). Every answer names its source, and uses only what was public on a date the
-caller gives. This is **RAG**, retrieval-augmented generation: find the relevant source first, then
-answer from it.
+The system answers questions about ten large US companies from the reports they file with the **SEC**, the US stock-market regulator. Every answer names the filing it came from. When the sources do not support an answer, the system says so.
 
-There are two halves that share one database. **Ingestion** runs rarely and fills the database.
-**Answering** runs for every question and only reads.
+It is a **RAG** system, short for retrieval-augmented generation: first find the relevant source, then answer from that source only. A **large language model (LLM)** is a model that reads and writes text, such as Gemma or Gemini. On its own, an LLM answers from memory, cannot name its source, and can invent a figure that looks real. RAG gives it the source to work from.
 
 ```text
- INGESTION (offline)                                ANSWERING (per question)
+ LOADING (by hand, before any question)       ANSWERING (for every question)
 
- SEC filings                                        question + as-of date
-     │ 1                                                   │ 4
-     ▼                                                     ▼
- download ──► raw files                                 ROUTER
-     │ 2                                        ┌──────────┼───────────┐
-     ├──► tagged numbers ─► facts               │ 5        │ 6         │ 7
-     │                        │                 ▼          ▼           ▼
-     └──► text ─► chunks ─► vectors          NUMBERS     TEXT        AGENT
-                      │ 3     │ 3             LANE       LANE         LANE
-                      ▼       ▼                 ▲ 8        ▲ 8         │ 9
-                 ┌───────────────────┐          │          │           │
-                 │    PostgreSQL     │──────────┴──────────┘◄──────────┘
-                 │   with pgvector   │                 │ 10
-                 └───────────────────┘                 ▼
-                                             answer + sources + trace
+ ┌──────────────────────────────┐             ┌───────────────────────────────┐
+ │         SEC filings          │             │     question + as-of date     │
+ └──────────────────────────────┘             └───────────────────────────────┘
+                │ 1                                           │ 5
+                ▼                                             ▼
+ ┌──────────────────────────────┐             ┌───────────────────────────────┐
+ │   raw files, kept on disk    │             │             ROUTER            │─ 6 ─► refuse
+ └──────────────────────────────┘             └───────────────────────────────┘       or ask
+        │ 2              │ 3                       │ 7        │ 8        │ 9
+        ▼                ▼                         ▼          ▼          ▼
+ ┌─────────────┐  ┌─────────────┐             ┌─────────┐┌─────────┐┌─────────┐
+ │    tagged   │  │  text, cut  │             │ NUMBERS ││   TEXT  ││  AGENT  │
+ │   numbers   │  │ into chunks,│             │   LANE  ││   LANE  ││   LANE  │
+ │   (facts)   │  │   vectors   │             │         ││         ││ (option)│
+ └─────────────┘  └─────────────┘             └─────────┘└─────────┘└─────────┘
+        │ 4              │ 4                       ▲                     │ 11
+        ▼                ▼                         │                     │
+ ┌──────────────────────────────┐                  │                     ▼
+ │   PostgreSQL with pgvector   │◄─────── 10 ──────┘    ┌─────────────────────────────────┐
+ └──────────────────────────────┘                       │ answer, sources, one trace line │
+                                                        └─────────────────────────────────┘
 ```
 
-| Arrow | What moves along it |
-|---|---|
-| 1 | Filing documents, and the SEC's file of tagged numbers |
-| 2 | The same data, split into numbers and text |
-| 3 | Facts, text chunks (pieces of a filing) and their vectors, each with the time it became public |
-| 4 | The question and the **as-of date**: "answer as if today were this date" |
-| 5 | A question about a reported number |
-| 6 | A question about what a filing says |
-| 7 | A question that needs several steps (only when the agent is switched on) |
-| 8 | Rows from the database, already limited to the as-of date |
-| 9 | Calls to the other two lanes, used as tools |
-| 10 | The answer, its citations, and a **trace**: a record of everything that happened |
+**How to read this diagram**
 
-A **lane** is one complete way from question to answer. Besides the three lanes, the router can
-refuse a question or ask the user for a missing detail.
+1. Filings are downloaded once from the SEC and kept as raw files, so nothing has to be downloaded twice.
+2. The SEC also publishes the figures of each filing with a tag, such as "revenue". These tagged figures are loaded as **facts**.
+3. The text is cut into **chunks**, passages of a few paragraphs. Each chunk gets a **vector**, a list of numbers that represents its meaning.
+4. Both are stored in one database, each row with the moment it became public.
+5. A question arrives with an **as-of date**: "answer as if today were this date".
+6. The router refuses what is out of scope ("What is Apple's share price?") and asks back when a detail is missing.
+7. A question about a reported figure goes to the numbers lane.
+8. A question about what a filing says goes to the text lane.
+9. A question that needs several steps goes to the agent lane, if that lane is switched on.
+10. The lanes read the database. Every read is limited to the as-of date. The agent reads it through the other two lanes.
+11. The answer leaves with its sources. One line in a file, the **trace**, records everything that happened. The arrow is drawn once and holds for all lanes.
 
-**What works without a language model.** An LLM (large language model) is optional. Without one,
-the numbers lane works in full, the text lane returns the best passages with their sources, and the
-agent is off.
+A **lane** is one complete path from question to answer:
 
----
-
-## 2. The ideas everything rests on
-
-Financial questions punish the usual RAG mistakes: a wrong digit looks exactly like a right one.
-Five ideas guard against that, and each is enforced by code, not by asking a model nicely.
-
-1. **Numbers are looked up, words are searched.** A reported figure comes from a database of
-   tagged facts. It is never picked out of text by a model, and no model does arithmetic.
-2. **Two clocks.** Every fact and every chunk stores the period it describes and the moment it
-   became public. Every query is limited to what was public on the as-of date. Using later
-   information by mistake is called **look-ahead**.
-3. **Check, then answer.** A sentence written by a model is a draft. Code compares its numbers and
-   citations with the sources before anyone sees it. A draft that fails twice is thrown away.
-4. **"I don't know" is a real answer.** There are four outcomes: `answered`, `abstained` (tried,
-   but the sources do not support an answer), `refused` (out of scope) and `clarify` (a detail is
-   missing).
-5. **Every step can be swapped and measured.** Each step of the text lane has several versions. A
-   named configuration picks one version of each, so two approaches can be compared on the same
-   questions.
-
----
-
-## 3. Parts
-
-Code paths are under `backend/src/us_rag/`.
-
-| Part | Code | Job | LLD |
+| Lane | Example | How it answers | Default |
 |---|---|---|---|
-| Entry function | `query/ask.py` | The one way in: question in, answer and trace out | [answering](lld/answering.md) |
-| Router | `query/router.py` | Chooses the lane, finds the companies | [answering](lld/answering.md) |
-| Numbers lane | `query/numbers.py`, `query/metrics.py` | Exact figures, with sources | [numbers_engine](lld/numbers_engine.md) |
-| Text lane | `query/stages/` | Six stages from question to checked answer | [retrieval](lld/retrieval.md) (stages 1 to 4), [answering](lld/answering.md) (5 and 6) |
-| Agent lane | `agent/` | Plans several steps and calls the other lanes | [agent_lane](lld/agent_lane.md) |
-| Graph example | `graph/` | Who supplies, buys from or competes with whom | [graph_example](lld/graph_example.md) |
-| Model gateway | `models/` | The only code that talks to a model | [model_gateway](lld/model_gateway.md) |
-| API and MCP server | `serve/` | Ways in for other programs | [api_and_mcp](lld/api_and_mcp.md) |
-| Configurations, settings, traces | `configurations.py`, `settings.py`, `trace.py`, `prompts/` | What runs, where, and what happened | [configurations_and_tracing](lld/configurations_and_tracing.md) |
-| Evaluation | `eval/` | Runs question sets and writes the results table | [evaluation_harness](lld/evaluation_harness.md) |
-| Ingestion | `ingest/` | From the SEC into the database | [ingestion](lld/ingestion.md) |
-| Database | `store/`, `backend/db/migrations/` | Tables, the as-of rule, chunk sets | [data_model](lld/data_model.md) |
+| **Numbers** | "What was Apple's revenue for fiscal year 2025?" | Exact lookup of a tagged figure. No model takes part | On |
+| **Text** | "What risks did Apple disclose about its supply chain?" | Searches the filings, then an LLM writes a cited answer, or the best passages are shown | On |
+| **Agent** | "How did Apple's gross margin change, and why?" | An LLM plans the steps; our code runs them, using the other two lanes | Off |
+| **Graph** (small example) | "Which competitors does Caterpillar name?" | Follows stored links between companies | Off |
 
-`frontend/` holds UI proposals and an unfinished learning site. There is no user interface for
-asking questions yet.
+**Five ideas carry the design:**
 
----
+1. **Numbers are looked up, words are searched.** A reported figure comes from a table of facts. No model produces a number or does arithmetic.
+2. **Nothing from the future.** Every query is limited to what was public on the as-of date.
+3. **Check, then answer.** Text written by a model is a draft. Code compares its figures and citations with the sources before anyone sees it.
+4. **"I don't know" is a real answer.** The system can abstain, refuse or ask back.
+5. **Every step can be swapped and measured.** Each stage has several versions, and one table shows what each version gained.
 
-## 4. The router
-
-The router decides which lane a question needs, and it does so with rules by default. Rules are
-free, instant and can be read line by line.
-
-It works in this order, and the first match wins:
-
-```text
- question
-    │ find the companies by name or ticker
-    ▼
- out of scope? ──yes──► REFUSE    CUSIP numbers, share prices, analysts' targets,
-    │ no                          earnings calls, figures by country, other companies
-    ▼
- a company we ───yes──► CLARIFY   "Compare Apple and Netflix": says which one is missing
- do not cover?
-    │ no
-    ▼
- several steps? ─yes──► AGENT     only when the configuration has the agent on
-    │ no
-    ▼
- about words? ───yes──► TEXT      risks, strategy, "what did they say about"
-    │ no
-    ▼
- about links? ───yes──► GRAPH     refused unless the graph is on
-    │ no
-    ▼
- ambiguous? ─────yes──► CLARIFY   "Q3 2024": fiscal or calendar?
-    │ no
-    ▼
- one product or  yes──► TEXT      "iPhone revenue": we hold company totals only
- segment? ───────┘
-    │ no
-    ▼
- a metric and a  yes──► NUMBERS
- company? ───────┘
-    │ no
-    ▼
- TEXT (or AGENT, when it is on)
-```
-
-The arrows carry the question itself; the only things added are the companies found and the reason
-for the choice, which goes into the trace.
-
-- **Products and segments.** The facts table holds whole-company figures. "Apple's iPhone revenue"
-  must therefore never be answered with Apple's total, so it goes to the filing text. The same
-  happens with any other word that changes what is measured: "adjusted", "excluding", "guidance".
-- **With the graph on**, clear relationship questions ("Who are Apple's competitors?") are
-  recognised early, before the rule about companies we do not cover.
-- **A second version, `model`,** asks an LLM for the lane. Companies are still found by code. A
-  reply that cannot be used falls back to the rules. It has not been measured.
+**State in one paragraph.** All four lanes, the API, the evaluation and the traces are built. So far the embedder and the reranker have run inside our own process on a laptop. No LLM has been hosted for the project, so by default text questions are answered with passages. Only a handful of answers have been written by an LLM (Gemini), and their quality has not been graded. All scores are provisional, because a person has not yet confirmed the answer keys. There is no web page and no cloud deployment.
 
 ---
 
-## 5. The numbers lane
+## 3. Background: what makes financial questions hard
 
-This lane answers "What was X's revenue in fiscal 2025?" with an exact value and its filing. No
-model is involved at any point.
+A general RAG tutorial splits documents, searches them and lets an LLM answer. For company filings that is not enough, because a wrong figure looks exactly like a right one. This section shows the five difficulties that shaped the design.
 
-```text
- question ──1──► metrics and periods named ──2──► dates of each period
-                                                        │ 3
- answer ◄──5── checked value + filing ◄──4── facts public on the as-of date
-```
+### 3.1 The documents
 
-| Arrow | What moves along it |
+| Name | What it is |
 |---|---|
-| 1 | The words of the question; every metric and every period it names is read |
-| 2 | Labels such as `Q3 FY2025` |
-| 3 | Exact start and end dates, looked up in a calendar table, never calculated |
-| 4 | The matching fact, found through the **metric registry** (a reviewed list saying which SEC tag means "revenue" for which company) |
-| 5 | The value formatted by code, with its citation |
+| **10-K** | Annual report: business, risks, management's discussion, audited statements |
+| **10-Q** | Quarterly report, for the first three quarters only |
+| **8-K** | Announcement of an event. The ones used here carry the earnings press release |
+| **Tagged facts (XBRL)** | The figures of a filing in machine-readable form, each with a tag, a unit and a period |
 
-The rules that matter most:
+### 3.2 What is loaded
 
-- **Every word of the question must be accounted for.** Companies, metrics and periods are marked;
-  each word left over must be on a short list of harmless words. One unknown word is enough to
-  withhold the plain figure. A list of *dangerous* words would never be complete; with a list of
-  *harmless* ones, a gap costs an answer instead of giving a wrong one.
-- **Net sales is not revenue.** Walmart reports both for fiscal 2025: $674,538 million and $680,985
-  million. They are separate metrics. Where only the filing text gives net sales (Costco, Deere,
-  Caterpillar), the lane declines.
-- **A period given by its last day is looked up.** "The 13 weeks ended June 28, 2025" is Apple's third
-  quarter. If no period of the company ends on that day, the lane declines and names the nearest ones.
-- **Every metric and period named gets an answer** or a plain reason why it has none. None is left
-  out in silence.
-- **A fourth quarter is calculated by code** as the year minus three quarters, because companies
-  do not file it. It cites all four inputs.
-- **Gross margin is calculated by code** and cites both inputs.
-- **Growth and other calculations are not done here.** With the agent available, the question goes
-  there. With `today`, the lane abstains with the reason `needs_calculation`. If the configuration
-  has the agent on but there is no LLM, the text lane shows passages instead.
-- **A year-to-date total is never shown as a quarter.** Companies file quarterly cash flow as
-  totals since the start of the year, so most quarterly cash-flow questions are declined.
-- **A bank has no gross profit.** For JPMorgan the registry says so, and the lane declines.
+| Content | Amount on 24 December 2026 |
+|---|---|
+| Companies | 10: Apple, Caterpillar, Costco, Deere, Johnson & Johnson, JPMorgan Chase, Microsoft, NVIDIA, Walmart, ExxonMobil |
+| Time window | Fiscal years 2024 and 2025 of each company |
+| Filings | 389 registered: 350 downloaded and used, 39 known by their dates only |
+| Facts | 41,175 |
+| Links from an old figure to its restated version | 405 |
+| Fiscal-calendar rows | 100: 10 companies, 2 years, 5 periods each |
+| Reviewed metrics | 14 metrics in 29 rows |
+| Text chunks (standard size) | 7,037 |
+| Stock prices | None |
+
+### 3.3 Five difficulties
+
+| Difficulty | Real example | How the design answers it |
+|---|---|---|
+| **A fiscal year is not a calendar year** | Apple's fiscal 2025 ran from 29 September 2024 to 27 September 2025 | Period dates are looked up in a calendar table (8.3) |
+| **Figures are revised later** | Johnson & Johnson's revenue for the first half of 2023 was first reported as $50,276 million and later as $42,413 million | Both are kept, with the date each became known (section 10) |
+| **Similar names, different figures** | Walmart's fiscal 2025 net sales were $674,538 million, its revenue $680,985 million | They are separate metrics, never exchanged (8.3) |
+| **Some quarters are never filed on their own** | There is no 10-Q for a fourth quarter, and cash flow is filed as a total since the start of the year | Code calculates the quarter from filed totals, and shows how (8.3) |
+| **Words and numbers mislead a language model** | "$416,161" in a table headed "in millions" | Code checks digits and scale (8.4.6) |
+
+### 3.4 Defects that shaped the numbers lane
+
+The first version, M0, had defects that are worth knowing, because the present rules exist to prevent them. Each was fixed starting from a failing test.
+
+| Defect in M0 | Now |
+|---|---|
+| Gross margin was shown as "$0 million", without a source | Shown as a percentage, with both inputs cited |
+| "Revenue growth" was answered with the revenue itself | Recognised as a calculation, and passed to the agent or declined |
+| A year-to-date total could be returned as a quarter | The start of the period is checked as well as its end |
+| A comparison without any data was reported as answered | It abstains |
+| A calculated fourth quarter cited one filing | It cites all inputs |
 
 ---
 
-## 6. The text lane
+## 4. Goals, non-goals and failure conditions
 
-This lane answers from the words of the filings, in six stages. Each stage has a fixed input and
-output, so one version can be replaced without touching the others.
+### 4.1 Goals
+
+1. Cover the main RAG techniques used in industry, each one built, switchable, and explainable by the owner.
+2. Show the effect of each technique in one results table, on the same questions.
+3. Answer questions with several steps, through an agent that cannot invent a number.
+4. Work with any LLM, or with none.
+5. Behave like a real service: an API, a record of every question, models behind an interface, settings outside the code.
+6. Never lose the financial guarantees: exact figures, sources, no information from the future.
+
+### 4.2 Techniques covered
+
+| In plain words | Industry name | Section |
+|---|---|---|
+| Choose the path for each question | Query routing | 8.2 |
+| Ask the question in several ways | Multi-query, RAG-fusion | 8.4.1 |
+| Search with an imagined answer | HyDE | 8.4.1 |
+| Split a comparison into separate searches | Query decomposition | 8.4.1 |
+| Search by meaning and by words, then combine | Hybrid search, reciprocal rank fusion | 8.4.2 |
+| Let a model weight the important words | Learned sparse retrieval | 8.4.2 |
+| Read the best results again with a slower model | Reranking, cross-encoder | 8.4.3 |
+| Search small pieces, read large ones | Parent-child (small-to-big) retrieval | 8.4.4 |
+| Write only from the sources | Grounded generation | 8.4.5 |
+| Check the answer, and refuse if it fails | Guardrails, groundedness check, abstention | 8.4.6 |
+| A model that plans and uses tools | Agentic RAG, tool calling | 8.5 |
+| A standard plug for tools | MCP | 8.6 |
+| Answer from a map of relationships | GraphRAG | 8.7 |
+| Grade search and answers | Retrieval evaluation, LLM-as-judge | 12 |
+| Record every step | Tracing, observability | 13 |
+
+### 4.3 Non-goals
+
+- Investment advice, price targets or predictions.
+- More companies, more years, share prices or live market data.
+- Cache, queue, user accounts, streaming answers, live monitoring.
+- The highest possible score. A fair comparison between versions comes first.
+
+### 4.4 What would make this a failure even if it works
+
+| Failure | Why it counts |
+|---|---|
+| The owner cannot explain a stage | Learning is half the purpose |
+| A stage exists but has no row in the results table | A technique without a measurement is only a claim. Section 12.5 names the rows that are missing today |
+| Scores are quoted without the number of questions or the word "provisional" | It misleads the reader |
+| The agent gives fluent answers with wrong numbers | It breaks the central promise |
+| Switching on an LLM weakens a guarantee, such as the as-of date | Safety must not depend on a model |
+| A result cannot be reproduced from its record | A number nobody can check has no value |
+
+---
+
+## 5. Requirements and constraints
+
+### 5.1 What the system does
+
+| ID | Function | Where |
+|---|---|---|
+| F1 | Answers a metric question for a company and period with an exact, cited figure | 8.3 |
+| F2 | Compares one metric across companies, and warns when values are not comparable | 8.3 |
+| F3 | Answers a question about what a filing says, with citations | 8.4 |
+| F4 | Answers a question that needs several steps (with an LLM) | 8.5 |
+| F5 | Refuses what is out of scope, and asks back when a question is ambiguous | 8.2 |
+| F6 | Uses only what was public on the as-of date | 10, 16 |
+| F7 | Lets a request choose a configuration by name | 8.9 |
+| F8 | Records a full trace for each question | 8.10 |
+| F9 | Works without an LLM, in a reduced form | 17 |
+| F10 | Offers its tools to other LLM applications | 8.6 |
+| F11 | Runs any configuration over a question set and writes a results row | 12 |
+
+### 5.2 Qualities
+
+| Quality | What it means here |
+|---|---|
+| Correctness | No figure leaves the system unless a source or a calculation by code contains it |
+| Traceability | A failed answer can be explained from its trace alone |
+| Repeatability | The same configuration and data give the same search results |
+| Replaceability | A model can be changed through settings |
+| Speed and cost | No limits are set. Time is measured for each stage |
+
+### 5.3 Hard rules
+
+| Rule | In plain words |
+|---|---|
+| Fiscal periods are looked up | Dates come from the table `fiscal_calendars`, never from a formula |
+| Facts are append-only | A correction is a new row. Old rows are never changed, so history stays intact |
+| No arithmetic by an LLM | It may ask for a calculation; code performs it |
+| Polite downloading | The SEC client always identifies itself and stays below the permitted request rate |
+| Automatic tests use stored examples only | They never call an outside service |
+
+### 5.4 Environment
+
+| Constraint | Effect on the design |
+|---|---|
+| Development on a laptop with 8 GB of memory | Only one process may hold a real model at a time |
+| Zero cost for software and models | Open models, and Gemini's free tier for grading |
+| The project's GPU server has not been connected yet | Every model sits behind an interface, and can run here or there |
+| One person builds and reviews | Few moving parts: one database, plain Python, files for records |
+
+---
+
+## 6. System context
+
+This diagram treats the system as one box and shows who talks to it.
+
+```text
+┌───────────────────────┐        ┌─────────────────────────┐      ┌────────────────────────┐
+│   Person or program   │        │                         │      │     Model servers      │
+│    (asks questions)   │◄─ 1 ──►│                         │◄ 4 ─►│embedder, reranker, LLM │
+│                       │        │                         │      │(built for, not yet met)│
+└───────────────────────┘        │       THIS SYSTEM       │      └────────────────────────┘
+                                 │                         │
+                                 │    API and MCP server   │
+┌───────────────────────┐        │          router         │      ┌────────────────────────┐
+│ Other LLM application │        │       numbers lane      │      │         Gemini         │
+│    (uses our tools)   │◄─ 2 ──►│        text lane        │◄ 5 ─►│ (judge; also the LLM,  │
+│                       │        │        agent lane       │      │if the settings say so) │
+└───────────────────────┘        │      model gateway      │      └────────────────────────┘
+                                 │          traces         │
+                                 │    evaluation runner    │
+┌───────────────────────┐        │  ingestion and indexing │      ┌────────────────────────┐
+│     Project owner     │        │                         │      │       SEC EDGAR        │
+│      (loads data,     │◄─ 3 ──►│                         │◄ 6 ──│  (source of filings)   │
+│    runs evaluation)   │        │                         │      │                        │
+└───────────────────────┘        │                         │      └────────────────────────┘
+                                 └─────────────────────────┘
+                                        ▲           ▲
+                                        │ 7         │ 8
+                                        ▼           ▼
+             ┌─────────────────────────────┐    ┌─────────────────────────────┐
+             │   PostgreSQL 16 + pgvector  │    │     Files on the laptop     │
+             │  facts, calendars, chunks,  │    │     raw filings, traces,    │
+             │     vectors, graph links    │    │      evaluation results     │
+             └─────────────────────────────┘    └─────────────────────────────┘
+```
+
+**How to read this diagram**
+
+1. A person or a program sends a question with an as-of date, through the API or directly from Python. An answer with sources comes back.
+2. Another LLM application, such as a desktop assistant, uses our tools through the MCP server (8.6).
+3. The owner starts downloads, builds chunk sets and runs evaluations with `make` commands. Results come back as files.
+4. The system can send texts to model servers and receive vectors, scores or written text. The connections are built and tested against stand-ins; no server has been connected so far. Until then the embedder and the reranker run inside our own process.
+5. Gemini, Google's hosted model, has two possible roles: judge during evaluation, and working LLM if the settings select it. Texts sent there leave our machines.
+6. Filings come from EDGAR, the SEC's public archive. This happens only while loading data, never while answering.
+7. PostgreSQL holds everything that is searched. Answering only reads from it.
+8. Raw filings, traces and evaluation results are ordinary files.
+
+---
+
+## 7. Architecture overview
+
+This diagram opens the box for one question.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│                                         WAYS IN                                          │
+│         Python: ask()  ·  API: POST /query  ·  MCP server  ·  evaluation runner          │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+                                             ▲
+                                             │ 1
+                                             ▼
+┌──────────────────────┐         ┌────────────────────────┐         ┌──────────────────────┐
+│    CONFIGURATION     │         │         ROUTER         │         │     TRACE WRITER     │
+│which version of each │─── 2 ──►│   decides which lane   │─── 3 ──►│   one line of JSON   │
+│ stage is switched on │         │  answers the question  │         │     per question     │
+└──────────────────────┘         └───┬───────┬────────┬───┘         └──────────────────────┘
+                                     │       │        │
+            ┌────────── 4 ───────────┘       │ 5      └────────── 6 ───────────┐
+            ▼                                ▼                                 ▼
+┌───────────────────────┐        ┌────────────────────────┐        ┌───────────────────────┐
+│      NUMBERS LANE     │        │       AGENT LANE       │        │       TEXT LANE       │
+│  exact, fixed lookups │◄─ 7 ──►│ an LLM plans; our code │◄─ 8 ──►│  six stages: rewrite, │
+│    in tagged facts;   │        │runs the tools, does the│        │search, rerank, context│
+│   no model involved   │        │sums, checks the answer │        │    generate, check    │
+└───────────────────────┘        └────────────────────────┘        └───────────────────────┘
+            ▲                                ▲                          ▲           ▲
+            │                                │ 9                        │ 10        │
+            │                                ▼                          ▼           │
+            │                 ┌────────────────────────────────────────────┐        │
+            │                 │               MODEL GATEWAY                │        │
+            │                 │       embedder  ·  reranker  ·  LLM        │        │
+            │                 └────────────────────────────────────────────┘        │
+            │ 12                                    ▲                               │ 13
+            │                                       │ 11                            │
+            │                                       ▼                               │
+            │                 ┌────────────────────────────────────────────┐        │
+            │                 │  bge-m3 and the reranker in this process,  │        │
+            │                 │     or model servers over HTTP; Gemini     │        │
+            │                 └────────────────────────────────────────────┘        │
+            ▼                                                                       ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│                                 PostgreSQL 16 + pgvector                                 │
+│                  read-only login; the as-of date is part of every query                  │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**How to read this diagram**
+
+1. All ways in lead to one function, `ask()`. It receives the question, the as-of date and the name of a configuration, and returns a status, a text and citations. Because there is one entry, the API, the evaluation and the tests all exercise the same code.
+2. The configuration tells `ask()` which version of each stage to use.
+3. What happens in every part is collected and written as one trace line when the answer is ready, also when an error stops the question.
+4. The router passes a question about a reported figure, with the companies it found, to the numbers lane.
+5. It passes a question with several steps to the agent lane.
+6. It passes a question about a filing's content to the text lane.
+7. The agent asks the numbers lane for figures and gets exact values with sources. In the other direction, the numbers lane hands over a question that needs a calculation, once at most.
+8. The agent asks the text lane for passages. If the LLM fails during agent work, the question goes to the text lane instead.
+9. The agent sends its prompts to the LLM through the gateway.
+10. The text lane uses the gateway for vectors, for reranking and for writing.
+11. The gateway sends each request to the model that the settings name, in this process or over HTTP. No other code talks to a model.
+12. The numbers lane reads facts, calendars and the metric registry.
+13. The text lane reads chunks and vectors.
+
+**The four outcomes.** Every question ends with exactly one status:
+
+| Status | Meaning | Example |
+|---|---|---|
+| `answered` | An answer with sources | Apple's fiscal 2025 revenue |
+| `abstained` | In scope, but the sources do not support an answer | JPMorgan's gross profit: a bank does not report one |
+| `refused` | Out of scope | A share price |
+| `clarify` | A detail is missing, and the user is asked for it | "Revenue in Q3 2024": fiscal or calendar quarter? |
+
+**Where the code is.** All paths are under `backend/src/us_rag/`.
+
+| Part | Code | LLD |
+|---|---|---|
+| Entry and router | `query/ask.py`, `query/router.py` | [answering](lld/answering.md) |
+| Numbers lane | `query/numbers.py`, `query/metrics.py` | [numbers_engine](lld/numbers_engine.md) |
+| Text lane | `query/stages/` | [retrieval](lld/retrieval.md), [answering](lld/answering.md) |
+| Agent lane | `agent/` | [agent_lane](lld/agent_lane.md) |
+| Graph example | `graph/` | [graph_example](lld/graph_example.md) |
+| Model gateway | `models/` | [model_gateway](lld/model_gateway.md) |
+| API and MCP server | `serve/` | [api_and_mcp](lld/api_and_mcp.md) |
+| Configurations, settings, traces, prompts | `configurations.py`, `settings.py`, `trace.py`, `prompts/` | [configurations_and_tracing](lld/configurations_and_tracing.md) |
+| Evaluation | `eval/` | [evaluation_harness](lld/evaluation_harness.md) |
+| Loading and indexing | `ingest/` | [ingestion](lld/ingestion.md) |
+| Database | `store/`, `backend/db/migrations/` | [data_model](lld/data_model.md) |
+
+---
+
+## 8. Component design
+
+Each part below answers the same questions: what it is for, how it works, which choice was made and why. Section 11 compares the technologies in more depth.
+
+### 8.1 API
+
+**What it is for.** An **API** is a door for other programs. Ours takes a question over HTTP, the protocol of the web, and returns the answer as JSON, a common text format for data.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /query` | Takes a question of at most 2,000 characters, an as-of date and, optionally, a configuration name. Returns the status, text, citations and exact values, and the trace if asked for |
+| `GET /health` | Reports whether the database, the chunk set and the models answer |
+
+**How it works.** The API is thin: it checks the request, calls `ask()` and formats the reply. It holds no logic of its own, so an answer is the same whether it comes through the API or from Python.
+
+- All four outcomes are normal replies (HTTP code 200). A refusal is a correct result, not an error.
+- Real errors have their own codes: an unknown configuration (400), a request that is too large (413) or badly formed (422), and a model, database or chunk set that is not available (503).
+- An error in the outside world never shows internal addresses, file paths or keys.
+- A draft that the check rejected is not included in a returned trace, because it may contain an invented figure.
+- It listens on `127.0.0.1:8000`, which means this machine only. It has no login.
+
+**A container image** exists as well: a package with the program and all it needs, about 247 MB. It contains no model, so it reaches the embedder over HTTP. Until a chunk set has been built through a model server, the container answers number questions and reports `not_ready` for text questions.
+
+**Choice.** FastAPI, a Python web framework. See 11.10. Details: [api_and_mcp](lld/api_and_mcp.md).
+
+### 8.2 Router
+
+**What it is for.** The router reads the question and picks the lane. It also finds the companies named, which later limits every search to those companies.
+
+**How it works.** By default it uses ordered rules: patterns of words, tried one after the other. The first rule that fits decides.
+
+```text
+              question + as-of date
+                       │ 1  find the companies named
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │              Out of scope?              │
+  │      CUSIP, share price, analysts,      │──── yes ───► REFUSE, with the reason
+  │    earnings call, figures by country    │
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │        A company we do not cover?       │──── yes ───► ASK BACK, or refuse if alone
+  │       "Compare Apple and Netflix"       │
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │              Several steps?             │
+  │   why + a figure, growth, difference,   │──── yes ───► AGENT (only if switched on)
+  │     two companies compared in words     │
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │        About what a filing says?        │──── yes ───► TEXT LANE
+  │    risk, strategy, describe, disclose   │
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │     About suppliers or competitors?     │──── yes ───► GRAPH if on, else refuse
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │       Can it be read in two ways?       │──── yes ───► ASK BACK
+  │      "Q3 2024": fiscal or calendar?     │
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │    Not the company's reported total?    │──── yes ───► TEXT LANE
+  │    "iPhone revenue", "excluding ..."    │
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │         A metric and a company?         │──── yes ───► NUMBERS LANE
+  └─────────────────────────────────────────┘
+                       │ no
+                       ▼
+      TEXT LANE (or AGENT, if it is switched on)
+```
+
+**How to read this diagram**
+
+- Arrow 1: before any rule, code finds company names and tickers in the question. A ticker such as `CAT` counts only in capitals, so that "cat" stays an animal.
+- Arrows `no`: the question then falls from box to box.
+- Arrows `yes`: the first box that fits decides, and the arrow to the right shows where the question goes.
+- The last arrow: a question that no box recognises goes to the text lane, which can search for anything. With the agent on, it goes to the agent.
+
+The reason for the decision is written to the trace. The drawing leaves out two details: with the graph on, clear relationship questions are recognised before the rule about companies we do not cover; and questions about what was announced or known by a date go to the text lane.
+
+**What counts as simple.** A question is simple when one lane can answer it in one step.
+
+| Question | Class | Lane |
+|---|---|---|
+| "What was Apple's total net sales for fiscal year 2025?" | Company, metric, period, nothing else | Numbers |
+| "Compare Apple's and Microsoft's total revenue for fiscal year 2025." | One metric, one period, two companies | Numbers |
+| "What risks did Microsoft disclose related to artificial intelligence?" | What a filing says | Text |
+| "What was Apple's iPhone revenue?" | A product, not the company's total | Text |
+| "Why did Apple's gross margin change?" | A number and an explanation | Agent, if on |
+| "How fast did NVIDIA's revenue grow in fiscal 2025?" | A calculation over two numbers | Agent, if on |
+| "What was Apple's Q3 2024 revenue?" | Fiscal or calendar quarter? | Asks back |
+| "What is Apple's CUSIP number?" | Not stored | Refuses |
+
+**Why the test for several steps comes before the test for ambiguity.** "Why did Apple's margin fall?" names no period. Tested for ambiguity first, it would only earn a question back. The agent can work with it, but has to state the periods it used, or ask for them.
+
+**Why products go to the text lane.** The facts table holds figures for the whole company. Answering "iPhone revenue" with Apple's total would be a wrong answer with a correct source, which is the most dangerous kind.
+
+**Choice: rules, with a model router as an option.** Rules cost nothing, take no time, and every decision can be read. Their weakness is wording that nobody foresaw. The second version, `model`, lets an LLM name the lane. Companies are still found by code, the two guards for number questions still apply, and an unusable reply falls back to the rules. It needs an LLM and has not been measured. See [ADR-0014](adr/ADR-0014-rule-based-router.md). Details: [answering](lld/answering.md).
+
+### 8.3 Numbers lane
+
+**What it is for.** It answers "What was X's revenue in fiscal 2025?" with the exact figure and its filing. No model takes part at any point.
 
 ```text
  question
     │ 1
     ▼
- 1 REWRITE ──2──► 2 SEARCH ──3──► 3 RERANK ──4──► 4 CONTEXT
-                                                      │ 5
-                                                      ▼
- answer ◄──7── 6 CHECK ◄──────────6────────────── 5 GENERATE
-                  │                                   ▲
-                  └──8── reasons, one more try ───────┘
+ ┌────────────────────────┐       ┌────────────────────────┐       ┌───────────────────────┐
+ │ Account for every word │── 2 ─►│   Look up the dates    │── 3 ─►│   Look up the tag     │
+ │ companies, metrics,    │       │   of each period       │       │   for each metric     │
+ │ periods, harmless rest │       │   (fiscal_calendars)   │       │   (metric registry)   │
+ └────────────────────────┘       └────────────────────────┘       └───────────────────────┘
+    │                                                                          │ 4
+    │ 7                                                                        ▼
+    ▼                             ┌────────────────────────┐       ┌───────────────────────┐
+ decline with a reason,           │   Verify, then write   │       │   Read the fact       │
+ or hand to the agent    ◄─ 6 ────│   the sentence         │◄─ 5 ──│   known on the date   │
+                                  │   (fixed wording)      │       │   (facts)             │
+                                  └────────────────────────┘       └───────────────────────┘
+                                              │ 8
+                                              ▼
+                                   exact figure + its filing
 ```
 
-| Arrow | What moves along it |
+**How to read this diagram**
+
+1. The question arrives with the as-of date and the companies the router found.
+2. Every word is sorted: company, metric, period, or a word known to be harmless. The periods go on to the calendar.
+3. The calendar table returns the first and last day of each period. The metrics go on to the registry.
+4. The **metric registry** is a list, reviewed by hand, that says which SEC tag means "revenue" for which company. The tag, the dates and the as-of date go to the facts table.
+5. The matching fact comes back with its filing: the newest version that was public on the as-of date.
+6. If no fact fits exactly, the lane declines and says why.
+7. If a word is left over that the lane does not know, or the question needs a calculation, the lane declines as well, or hands the question to the agent.
+8. The verified figure is put into a fixed sentence by code, for example "$416,161 million", with its source.
+
+**The rules that matter most**
+
+- **Every word must be accounted for.** One unknown word is enough to withhold the plain figure, because that word may change what is asked ("excluding", "adjusted"). A list of *dangerous* words would never be complete. With a list of *harmless* words, a gap costs an answer instead of producing a wrong one.
+- **Net sales is not revenue.** Where the tagged facts hold only revenue (Costco, Deere, Caterpillar), a question about net sales is declined.
+- **A period is found by its dates, not by its label.** A quarter and the year to date can end on the same day, so the first day is compared too. "The 13 weeks ended June 28, 2025" is recognised as Apple's third quarter of fiscal 2025.
+- **A fourth quarter is calculated by code**: NVIDIA's fiscal 2025 revenue of $130,497 million minus $26,044, $30,040 and $35,082 million gives $39,331 million. All four inputs are cited. Earnings per share cannot be subtracted like this, so it is declined.
+- **Gross margin is calculated by code** and cites both inputs. JPMorgan has no gross profit, as a bank, and the lane says so.
+- **Growth is not calculated here.** With the agent available, the question goes there; otherwise the lane answers that it needs a calculation.
+- **A quarter of cash flow is calculated from two filed totals.** Companies report operating cash flow and capital expenditure as totals since the start of the fiscal year. The third quarter is therefore nine months minus six months. The answer says "calculated, not filed", shows both totals and cites both ([ADR-0026](adr/ADR-0026-quarterly-cash-flow-by-subtraction.md)). For Apple's third quarter of fiscal 2025, operating cash flow is $81,754 million minus $53,887 million, which is $27,867 million. If a filing gives the quarter alone, that figure is used. If only one of the two totals was later restated, the lane declines, because the difference would mix two bases.
+
+**Alternative turned down: let an LLM write the database query (text-to-SQL).** It is flexible, but a query that is slightly wrong still returns a figure. Fixed lookups can answer less, and what they answer is right. Details: [numbers_engine](lld/numbers_engine.md).
+
+### 8.4 Text lane
+
+**What it is for.** It answers from the words of the filings. It works in six stages. Each stage has a fixed input and output, so one version can be exchanged without touching the others.
+
+```text
+  question, as-of date, companies
+                  │ 1
+                  ▼
+┌─────────────────────────────────────┐                     ┌──────────────────────────────┐
+│              1  REWRITE             │◄──────── 8 ────────►│             LLM              │
+│       make better search texts      │                     │    (only if switched on)     │
+└─────────────────────────────────────┘                     └──────────────────────────────┘
+                  │ 2
+                  ▼
+┌─────────────────────────────────────┐                     ┌──────────────────────────────┐
+│              2  SEARCH              │◄──────── 9 ────────►│   Embedder and PostgreSQL    │
+│  by meaning and by words, then fuse │                     │  as-of date in every query   │
+└─────────────────────────────────────┘                     └──────────────────────────────┘
+                  │ 3
+                  ▼
+┌─────────────────────────────────────┐                     ┌──────────────────────────────┐
+│              3  RERANK              │◄──────── 10 ───────►│           Reranker           │
+│  re-read the best 20, reorder them  │                     │    (only if switched on)     │
+└─────────────────────────────────────┘                     └──────────────────────────────┘
+                  │ 4
+                  ▼
+┌─────────────────────────────────────┐                     ┌──────────────────────────────┐
+│              4  CONTEXT             │◄──────── 11 ───────►│          PostgreSQL          │
+│ keep the best 8 that fit the budget │                     │(larger parent passages only) │
+└─────────────────────────────────────┘                     └──────────────────────────────┘
+                  │ 5
+                  ▼
+┌─────────────────────────────────────┐                     ┌──────────────────────────────┐
+│             5  GENERATE             │◄──────── 12 ───────►│             LLM              │
+│    write an answer with citations   │◄─────┐              │  (none: show the passages)   │
+└─────────────────────────────────────┘      │              └──────────────────────────────┘
+                  │ 6                        │
+                  ▼                          │ 14  one retry
+┌─────────────────────────────────────┐      │              ┌──────────────────────────────┐
+│               6  CHECK              │◄─────│── 13 ───────►│             LLM              │
+│    citations and numbers, by code   │──────┘              │    (optional claim check)    │
+└─────────────────────────────────────┘                     └──────────────────────────────┘
+                  │ 7
+                  ▼
+      answer, or abstain with the reason
+```
+
+**How to read this diagram**
+
+1. The question enters with its as-of date and the companies found by the router.
+2. One or more search texts go to the search stage.
+3. Up to 20 candidate chunks move on, best first.
+4. The same candidates move on, possibly in a better order.
+5. The passages chosen for the answer move on: at most 8, within a budget of 6,000 tokens. A **token** is the piece of text a model reads, roughly three quarters of an English word.
+6. A draft answer moves on, in which each sentence names its passage with a label such as `[p2]`.
+7. The checked answer leaves, with labels replaced by real filings. If the draft failed twice, the lane abstains and gives the reason.
+8. The rewrite stage asks the LLM for other wordings, if a version that needs it is on.
+9. The search stage gets a vector for the search text, and sends queries to the database.
+10. The rerank stage gets one score per candidate, if it is on.
+11. The context stage reads larger passages around small chunks, in one version.
+12. The generate stage sends the question and the passages, and gets a draft. Without an LLM it presents the passages themselves.
+13. The check stage can ask the LLM whether the passages support each claim, in one version.
+14. If the check fails, the reasons go back, and the LLM may try once more.
+
+**Versions of each stage.** The first one listed is the default, used by the configuration `today`.
+
+| Stage | Versions |
 |---|---|
-| 1 | The question, the as-of date and the companies found by the router |
-| 2 | One or more search queries |
-| 3 | Up to 20 candidate chunks, best first |
-| 4 | The same candidates, possibly in a better order |
-| 5 | The passages for the answer: whole chunks, at most 8, within a budget of 6,000 tokens (a token is a piece of a word). With the exact token counts, 17 of the 26 test questions get all 8 |
-| 6 | A draft whose sentences carry labels such as `[p2]` |
-| 7 | A draft that passed, with labels replaced by real sources |
-| 8 | What was wrong with the draft. A second failure ends in `abstained` |
+| 1 Rewrite | `off`, `multi_query`, `hyde`, `decompose` |
+| 2 Search | meaning: `on` or `off`; keyword: `all_words`, `any_words`, `learned_sparse`, `off` |
+| 3 Rerank | `off`, `cross_encoder` |
+| 4 Context | `top_results`, `parent_expansion`, `dedup` |
+| 5 Generate | `written`, `passages` |
+| 6 Check | `standard`, `with_groundedness` |
 
-**The versions of each stage.** The first one is the default.
+#### 8.4.1 Stage 1: Rewrite
 
-| Stage | Versions | What they do |
+**The problem.** Users and filings use different words. A user asks about "chip shortages"; a filing writes "constraints in the supply of semiconductors".
+
+| Version | What it does | Needs an LLM |
 |---|---|---|
-| 1 Rewrite | `off` | Search with the question as it is |
-| | `multi_query` | Also search with up to three paraphrases written by an LLM |
-| | `hyde` | Also search with an imagined answer written by an LLM (HyDE: hypothetical document embeddings) |
-| | `decompose` | One search per company named, when there are two or more; needs no LLM |
-| 2 Search | meaning `on` | Compare vectors: finds text with a similar meaning |
-| | keyword `all_words` | Chunks containing every word of the question |
-| | keyword `any_words` | Chunks containing some of the words, those with most first |
-| | keyword `learned_sparse` | Word weights produced by the embedding model |
-| 3 Rerank | `off` | Keep the order |
-| | `cross_encoder` | A second model reads question and chunk together and scores the pair |
-| 4 Context | `top_results` | The best chunks that fit |
-| | `parent_expansion` | Search small chunks, hand on the larger passage around each |
-| | `dedup` | Drop a chunk that repeats one already kept |
-| 5 Generate | `written` | An LLM writes the answer |
-| | `passages` | No LLM; the best passages are the answer |
-| 6 Check | `standard` | Code checks citations and numbers |
-| | `with_groundedness` | Then an LLM checks that a passage supports each claim |
+| `off` | Searches with the question as it is | No |
+| `multi_query` | Also searches with up to three other wordings, written by an LLM | Yes |
+| `hyde` | Lets an LLM write an imagined answer, and searches by meaning with that too. An answer often resembles the wanted passage more than a question does. HyDE stands for hypothetical document embeddings | Yes |
+| `decompose` | Runs one search for each company named, when there are two or more | No |
 
-**How two search lists become one.** Meaning search and keyword search give scores that cannot be
-compared. Reciprocal rank fusion (RRF) uses only positions: a chunk earns 1 / (60 + position) from
-each list, and the sums decide the order.
+The imagined answer is used only as a search text. It is never shown and never counts as a source. The risk of rewriting is drift: a new wording can ask something slightly different. That is why the original question is always searched too, except in `decompose`, where one question per company replaces it.
 
-**What the check guarantees, and what it does not.** Every number in the answer must stand in a
-passage that the answer cites, with the same digits. If the answer says "million", the passage must
-say so too, beside the number or in the note of its table. Quantities in words ("five billion") are
-checked in the same way. Every citation must point to a supplied passage. The check does **not** see
-what a figure refers to, which of the cited passages it comes from, or whether it rose or fell: "Net
-income was 416,161 million" passes, although that figure is revenue. Those need the optional LLM check, or a careful reader.
+`decompose` works without an LLM because the router already knows the companies. In a joint search, one company can fill the whole list; separate searches give each company its places.
 
----
+#### 8.4.2 Stage 2: Search
 
-## 7. The agent lane
-
-Some questions need several steps: "How fast did NVIDIA's revenue grow, and why?" In this lane an
-LLM chooses the steps and our code carries them out. It is off by default.
+**The problem.** Find the 20 best chunks out of thousands, for the right companies and never from after the as-of date.
 
 ```text
-              ┌──────────────2── one action ──────────────┐
-              │                                           ▼
- question ─1─► LLM                                     OUR CODE ──3──► numbers lane
-              ▲                                           │            text search
-              │                                           │            exact arithmetic
-              └──────4── results with IDs: r1, p1 ────────┘
-              │
-              └──5── "finish" ──► CHECK ──6──► answer
+                          ┌──────────────────────────────────────┐
+                          │     One search text (or several)     │
+                          │       + as-of date + companies       │
+                          └──────────────────────────────────────┘
+                                 │ 1                      │ 2
+                                 ▼                        ▼
+    ┌──────────────────────────────────────┐    ┌──────────────────────────────────────┐
+    │      SEARCH BY MEANING (dense)       │    │      SEARCH BY WORDS (keyword)       │
+    │   bge-m3 vectors, cosine distance    │    │all_words, any_words or learned_sparse│
+    │        the 50 nearest chunks         │    │          the 50 best chunks          │
+    └──────────────────────────────────────┘    └──────────────────────────────────────┘
+                                 │ 3                      │ 4
+                                 ▼                        ▼
+                          ┌──────────────────────────────────────┐
+                          │        RECIPROCAL RANK FUSION        │
+                          │  score = sum of 1 / (60 + position)  │
+                          └──────────────────────────────────────┘
+                                             │ 5
+                                             ▼
+                          ┌──────────────────────────────────────┐
+                          │     One list: the best 20 chunks     │
+                          │    with text, filing and section     │
+                          └──────────────────────────────────────┘
 ```
 
-| Arrow | What moves along it |
-|---|---|
-| 1 | The question, the list of tools and the companies covered |
-| 2 | One small JSON object, for example "look up revenue, NVDA, FY2025" |
-| 3 | The call, with the as-of date added by code. The LLM cannot set or change it |
-| 4 | Results. A number is `r1`, `r2`; a passage is `p1`, `p2` |
-| 5 | A final text that cites those IDs |
-| 6 | The text with real sources, if every number in it matches a source cited in the same sentence |
+**How to read this diagram**
 
-- **The LLM never calculates.** It asks for "percent change from r1 to r2" and gets the result.
-  It cannot type a number into a calculation, only result IDs.
-- **It is bounded.** Six steps by default. Then it stops and says what it found.
-- **A question about one product or segment gets no metric tools,** because those return company
-  totals. The agent must use the filing text for such a figure.
-- **Its final text is checked by the same number reader as the text lane.** A figure must match a source
-  cited in the same sentence. Exact results may be rounded, correctly and to at least two significant
-  digits ("$130.5 billion"); numbers taken from a passage may not. "Fell" beside a calculated rise is
-  refused.
-- **A question back to the user holds no figures,** only years and periods. Anything else is replaced by
-  a fixed question.
-- **A cited calculation stands for its inputs.** "Grew 114.2%, from $60.92 billion to $130.50 billion [r3]"
-  is accepted, because `r3` was calculated from exactly those two figures.
-- **It has met a real LLM once,** in a trial of two questions. Our check refused a correct answer; the rule
-  above is the correction. It has not been tried live since, and no results row exists.
-- **It cannot swap metrics.** If the question says net sales, a look-up of revenue is refused, unless the
-  company's filing has one line for both.
-- **We wrote the loop ourselves,** in plain Python with our own JSON format, so that every line can
-  be explained and any LLM that writes JSON will do.
+1. The text goes to the search by meaning. The embedder turns it into a vector, and the database returns the 50 chunks whose vectors are closest.
+2. The same text goes to the search by words, which returns the 50 best chunks by matching words.
+3. The first ranked list goes to the fusion.
+4. The second ranked list goes to the fusion. With several search texts there are more lists, and all are treated alike.
+5. The fused list is cut to 20 and leaves with the text, filing and section of each chunk.
 
----
+**Why two searches.** Search by meaning finds "liquidity risk" when you ask about "running out of cash". It is weak on exact names and codes. Search by words is the opposite. Together they are called **hybrid search**.
 
-## 8. The graph example
+**How search by meaning works.** The embedder `bge-m3` turns any text into 1,024 numbers. Texts with similar meaning get similar numbers. Closeness is measured by the angle between two vectors (**cosine distance**).
 
-A graph stores companies as points and relationships as lines between them. This small example
-answers "Which competitors does Caterpillar name?" by following stored links. It is off by default.
+**The three versions of keyword search**
 
-```text
- filing passage ─1─► LLM proposes links ─2─► code checks the quote ─3─► nodes and links
-                                                                             │ 4
- answer with quotes ◄──────────5── follow links public on the date ◄─────────┘
-```
+| Version | Rule | What we saw |
+|---|---|---|
+| `all_words` | A chunk must contain every important word of the question | Finds anything at all for only 4 of the 26 test questions: a full question rarely fits into one chunk |
+| `any_words` | A chunk needs some of the words. Those with the most different words come first | Finds chunks for all 26 |
+| `learned_sparse` | The embedder also gives each word a weight, so that "tariffs" counts more than "company". Chunks are compared by these weights | Built. No chunk set has these weights yet, so it is not measured |
 
-| Arrow | What moves along it |
-|---|---|
-| 1 | A passage that seems to name other companies |
-| 2 | Proposed links: a relation, names, and the sentence that states it |
-| 3 | Only links whose sentence stands in the passage word for word and names the company |
-| 4 | Links already public on the as-of date |
-| 5 | Names, the quoted sentences and their filings, put together by code without an LLM |
+**How the lists are combined.** The two searches score on scales that cannot be compared. **Reciprocal rank fusion (RRF)** ignores the scores and uses only positions. A chunk earns 1 / (60 + position) from each list, and the sums decide:
 
-It holds 139 links between 117 companies, taken from 11 passages of 7 filings: 125 competitor links
-and 14 supplier links. A quote containing money or percentages is rejected, so the graph holds no
-figures. **It cannot answer the question bank's four graph questions** (F29 to F32), because the
-filings do not name those suppliers and customers. That is the finding of this example: a graph is
-only as good as what the documents state. Four other questions that the links can answer form a draft
-question set of their own (`relationships`); `with_graph` names all
-expected companies there (provisional; the questions were chosen to fit the links).
-
----
-
-## 9. Models
-
-Up to four models have a role, and only the first is needed for text questions.
-
-| Role | Model | Job | State |
+| Chunk | By meaning | By words | Sum |
 |---|---|---|---|
-| Embedder | bge-m3 | Turns text into vectors (lists of 1,024 numbers), so that similar meanings lie close together | Works in this process |
-| Reranker | bge-reranker-v2-m3 | Scores a question and a chunk read together | Works in this process |
-| Working LLM | Gemma planned, size not chosen | Writes, rewrites, plans | Not hosted yet |
-| Judge | Gemini | Grades written answers during evaluation | Client works; no answers to grade yet |
+| A | 1st: 1/61 = 0.0164 | not found | 0.0164 |
+| B | 3rd: 1/63 = 0.0159 | 2nd: 1/62 = 0.0161 | **0.0320** |
 
-All model calls go through one **gateway** (`models/`). The rest of the code does not know whether
-a model runs in the same process or on a server. The plan is to run the first three on a GPU server
-and reach them over HTTP. The HTTP clients are built and tested against a fake server, but **have
-not met a real one**.
+B wins, because two different methods agree on it. The constant 60 keeps the first place from dominating.
+
+**Filters belong inside the query.** The as-of date and the companies are conditions of the SQL query itself, in every search. Filtering afterwards would be dangerous (a future chunk could slip through) and wasteful (the 50 places could be filled by the wrong companies).
+
+**A trap we met: a vector index and a filter.** The index type **HNSW** links each vector to its neighbours and walks along these links, which is much faster than comparing with every vector. But it applies filters after the walk. Forced to use the index with an Apple-only filter, it returned 0 to 5 of the 50 wanted chunks. Two settings fix this: a wider walk (`ef_search = 200`) and a walk that continues until enough rows are found (`iterative_scan`). With them all 50 came back. At today's size the database usually chooses to compare with every vector anyway, which is exact.
+
+#### 8.4.3 Stage 3: Rerank
+
+**The problem.** Search compares a question and a chunk that were turned into numbers separately. Fine differences get lost.
+
+**How it works.** A **cross-encoder** reads the question and one chunk together, and gives the pair a score. This is more careful and much slower, so it is applied only to the 20 candidates that search already found. All 20 are returned in the new order. It always scores against the original question, not a rewritten one.
+
+**A detail that matters.** A pair longer than 2,048 tokens is an error, never cut in silence. A cut chunk would be judged on its first part only, and nobody would notice.
+
+**Choice.** `bge-reranker-v2-m3`, off by default. On the laptop it is very slow: in the measured run it took 45 seconds for the middle question. Section 12.5 shows what it gained.
+
+#### 8.4.4 Stage 4: Context
+
+**The problem.** An LLM reads a limited amount, and unhelpful text distracts it. This stage decides what it gets to see: its **context**.
+
+| Version | What it does |
+|---|---|
+| `top_results` | Takes chunks in order, while they fit: at most 8, at most 6,000 tokens. A chunk that does not fit is skipped, never cut |
+| `parent_expansion` | Searches small chunks of 200 tokens, then hands on the parent passage of 1,000 tokens around each. If two small chunks share a parent, it is used once |
+| `dedup` | Leaves out a chunk that repeats one already chosen |
+
+**Why chunks are never cut.** M0 kept only the first 1,500 characters of each passage. The sentence with the answer could be in the missing part.
+
+**Why `dedup` also looks at the numbers.** Two years of the same table share nearly all their words and differ in the figures. A chunk is therefore dropped only if at least 80% of its word sequences **and** every one of its numbers occur in a chosen chunk of the same company. By words alone, 20,539 pairs of chunks would count as repeats; with the condition on numbers it is 4,545.
+
+#### 8.4.5 Stage 5: Generate
+
+**What it does.** The LLM receives the question, the numbered passages and strict instructions: use only these passages, name the passage after each statement, write at most six sentences, and reply `NOT_IN_SOURCES` if the answer is not there.
+
+**Citations are the writer's own.** The LLM writes labels such as `[p2]`, and code replaces them by the real filing and section. The LLM never types a filing number, so it cannot invent one.
+
+**Without an LLM,** or with the version `passages`, the three best passages are shown with their sources, and the reason says so. This is less convenient, and still honest.
+
+#### 8.4.6 Stage 6: Check
+
+**The problem.** Instructions to an LLM are requests. A check by code is a guarantee, within limits that should be known.
+
+| The check (`standard`) makes sure that | Example of what it stops |
+|---|---|
+| The draft is complete | A reply cut off at the length limit |
+| Every citation points to a supplied passage | `[p9]` when there were 8 passages |
+| Every figure stands in a passage that the answer cites, with the same digits | An invented percentage |
+| The scale is the same: "million" needs "million" beside the figure or in the note of its table | "$416,161 billion" from a table in millions |
+| Quantities in words are checked too | "about five billion" |
+| The currency is the same | Euros from a table in dollars |
+
+On failure, the LLM gets the reasons and one more try. If it fails again, the lane abstains. A wrong draft is never shown.
+
+**What it cannot see.** The code does not know what a figure refers to, which of the cited passages it comes from, or whether something rose or fell. "Net income was 416,161 million" passes if a cited passage contains that figure, although it is revenue. For this there is a second version, `with_groundedness`: after the code check has passed, an LLM is asked whether the passages support each claim. It can only make the result stricter. If it fails to reply, the code check stands and the answer is marked `groundedness_not_checked`.
+
+**How often is the check itself wrong?** Two tests were made with sentences and tables from the loaded filings. When 24,093 sentences were checked against the passage they came from, 3 were wrongly rejected. Scale words are harder: many chunks were cut from a table without its note "(in millions)". There, a correct scale word was rejected in 27.8% of the cases, and a wrong one was accepted in 0.5%. This second test was made before the check learned to look above the chunk, as described next, and has not been repeated since.
+
+**Looking for the note above the chunk.** If a cited passage holds the figure without a scale, the check reads the text above it in the same section of the same filing. It accepts "million" if the note of the same table says so, or if the section states one scale for all its amounts. The search ends where the table can no longer be the same one. Rows that count things, such as employees or stores, are never read as money.
+
+Details of stages 1 to 4: [retrieval](lld/retrieval.md). Of 5 and 6: [answering](lld/answering.md).
+
+### 8.5 Agent lane
+
+**What it is for.** Some questions need several steps: "How did Apple's gross margin change, and why?" needs two figures, a subtraction and a search. An **agent** is an LLM that chooses the next step itself, looks at the result, and goes on until it can answer.
+
+**It is off by default.** It runs only if the configuration switches it on, the setting `AGENT_ENABLED` allows it, and an LLM is available.
 
 ```text
-                     ┌─ in this process ─► bge-m3, bge-reranker-v2-m3   (works today)
- our code ─1─► GATEWAY
-                     ├─ HTTP ─2─► embedder :8001, reranker :8002, LLM :8003   (not tried for real)
-                     └─ Google's service ─2─► Gemini   (judge; or LLM, if chosen)
+    question (from the router or the numbers lane)
+                 │ 1
+                 ▼
+   ┌──────────────────────────────┐                    ┌─────────────────────────────────┐
+   │    AGENT LOOP (our code)     │──────── 2 ────────►│               LLM               │
+┌──┤ counts the steps, holds the  │                    │  reads the question and results │
+│  │  as-of date and all results  │◄─────── 3 ─────────│ replies with ONE action, as JSON│
+│  └──────────────────────────────┘                    └─────────────────────────────────┘
+│           │ 4          ▲
+│           ▼            │ 5
+│  ┌──────────────────────────────┐                    ┌─────────────────────────────────┐
+│  │    FIVE TOOLS (our code)     │                    │      NUMBERS LANE'S ENGINE      │
+│  │        lookup_metric         │◄─────── 6 ────────►│ exact values with their filings │
+│  │          get_series          │                    └─────────────────────────────────┘
+│  │       compare_metrics        │                    ┌─────────────────────────────────┐
+│  │        search_filings        │◄─────── 7 ────────►│     TEXT LANE, stages 1 to 4    │
+│  │          calculate           │                    │   passages with their filings   │
+│  └──────────────────────────────┘                    └─────────────────────────────────┘
+│ 8
+│  ┌──────────────────────────────────────────────────┐
+│  │              FINAL CHECK (our code)              │
+└─►│  every figure must match a source cited in the   │── 9 ──► answer, or abstain
+   │     same sentence; every citation must exist     │         after one more try
+   └──────────────────────────────────────────────────┘
 ```
 
-Arrows: 1 texts or a prompt, always through the same interface; 2 the same content, sent to another
-program. The settings decide which branch is used.
+**How to read this diagram**
 
-Whether a model answers is checked when someone asks `GET /health` and before each evaluation run.
-Starting the API does not check it.
+1. The question comes from the router, or from the numbers lane when it finds that a calculation is needed.
+2. Our code sends the LLM the question, the list of tools and all results so far.
+3. The LLM replies with one action, written as a small JSON object, for example `{"action": "get_series", ...}`.
+4. Our code checks the action, adds the as-of date and runs the tool.
+5. The result comes back with a short name: `r1`, `r2` for figures, `p1`, `p2` for passages. Steps 2 to 5 repeat.
+6. Tools for figures use the same engine as the numbers lane.
+7. The search tool uses stages 1 to 4 of the text lane, with the versions of the present configuration.
+8. When the LLM replies `finish`, its text goes to the final check.
+9. If every figure and citation holds, the answer leaves. If not, the LLM gets one more try, and then the lane abstains.
 
-Three rules shape this part:
+**The five tools**
 
-- **An embedder has an identity**, made of its name, how it runs and its input limit. Vectors from
-  two identities are never compared.
-- **Only one process may hold a real model** on the laptop, which has 8 GB of memory. A lock file
-  makes a second one wait.
-- **A Gemini key alone never makes Gemini the working LLM,** because that would send filing text to
-  an outside service without anyone choosing it.
-
-Learned word weights (`learned_sparse`) come only from the embedder in this process. The HTTP
-embedder does not offer them yet.
-
----
-
-## 10. Storage and the as-of rule
-
-One PostgreSQL 16 database holds everything, including the vectors, through the extension pgvector.
-One store means that the date filter, the company filter and the vector search are one query.
-
-| Content | Table |
+| Tool | Returns |
 |---|---|
-| Filings, with the exact time each became public | `documents` |
-| Tagged numbers, append-only | `facts` |
-| Fiscal periods of each company | `fiscal_calendars` |
-| Which tag means which metric | `metric_mappings` |
-| Pieces of text with vectors | `chunks`, and one table per further chunk set |
-| The list of chunk sets | `chunk_sets` |
-| Larger passages around small chunks | `parent_passages` |
-| The graph | `graph_nodes`, `graph_links` |
+| `lookup_metric` | One figure for one company and period |
+| `get_series` | One metric over the last 2 to 5 periods |
+| `compare_metrics` | One metric for several companies |
+| `search_filings` | Passages from the text lane |
+| `calculate` | Difference, percent change, ratio or growth rate of two earlier results |
 
-**Chunk sets.** A chunk set is all filings cut in one particular way. Three are defined:
+Two more replies are possible: `finish` with the answer, and `clarify` with a question to the user.
 
-| Set | Chunk size | State on 24 December 2026 |
-|---|---|---|
-| `standard` | About 800 tokens | Complete: 7,037 chunks, 710.5 tokens on average |
-| `small` | 400 tokens | Complete: 11,932 chunks |
-| `parent_child` | 200 tokens, inside parents of 1,000 | Complete: 24,674 chunks inside 4,226 parents |
+**The guards**
 
-Each set is registered under its name **and** the identity of the embedder that made its vectors.
-Search refuses a set that is unfinished or was made by another embedder. No set has learned word
-weights yet, so `learned_sparse` cannot run.
+- **The LLM cannot calculate, and cannot supply a number for a calculation.** `calculate` accepts only names of results, such as `r1` and `r2`.
+- **It cannot move the date.** Code adds the as-of date. An action that names a date itself is refused.
+- **It is bounded.** Six replies by default. An unreadable reply costs one of them. A call that was already made is not run again.
+- **It cannot mistake a total for a part.** For questions about a product or segment, the tools for figures are withheld, because they return company totals.
+- **It cannot exchange similar metrics.** If the question says net sales, a lookup of revenue is refused, unless the company's filing has one line for both.
+- **Every figure must match a source cited in the same sentence.** Exact results may be rounded, correctly and to at least two significant digits: "$130.5 billion" for 130,497 million. Figures quoted from a passage must match exactly. "Fell" beside a calculated rise is refused.
+- **A cited calculation stands for its inputs.** "Grew 114.2%, from $60.92 billion to $130.50 billion [r3]" is accepted, because `r3` was calculated from exactly these two.
+- **The company, period and metric must fit.** If the sentence says "Microsoft" and the figure is Apple's, the draft is refused; the same holds for the wrong year or the wrong metric. The check compares what the sentence names with what the result is about. It reads patterns of words, not meaning: a sentence that names no company gives it nothing to compare.
+- **A question back to the user holds no figures** except years and periods. A figure there would look confirmed by us.
 
-**The as-of rule.** A row is visible on a date only if it was public by then, and, for a fact, if
-no later correction was public yet. Example: Johnson & Johnson's revenue for the first half of 2023
-is $50,276 million on 1 January 2024, and $42,413 million a year later, after a restatement. The
-filter is part of every SQL query, so a later chunk is never found and then removed; it is never
-found at all.
+**What has been tried.** The loop is tested with scripted replies. It met a real LLM once, in a trial of two questions with Gemini. The calculated growth of NVIDIA's revenue, 114.2%, was right, and our own check refused the answer twice. The rule about calculations above is the correction. It has not been tried live since, and there is no results row for the agent.
 
-Raw files stay on disk in `blobs/`, so everything can be rebuilt.
+**Choice: our own loop and our own JSON format,** instead of a framework or the tool-calling feature of a provider. See 11.12. Details: [agent_lane](lld/agent_lane.md).
 
----
+### 8.6 Tools and MCP server
 
-## 11. Configurations and settings
+**MCP**, the Model Context Protocol, is a common standard for offering tools to LLM applications, like one plug that fits many devices. Our MCP server offers the same five tools to any application that speaks it.
 
-Two kinds of choice are kept apart, because they change for different reasons.
+- The as-of date is a required input of every tool, so nobody gets today's knowledge by accident.
+- Every tool only reads.
+- Results are not remembered between calls. `calculate` therefore takes two complete lookups instead of names such as `r1`.
+- Each call leaves a trace.
+- It runs as a program on the same machine and talks over standard input and output, without a network port.
 
-| | Configuration | Setting |
-|---|---|---|
-| Question it answers | Which version of each step runs? | Where are things, and how strong is this machine? |
-| File | `configurations.yaml` | `.env.dev` |
-| Same on laptop and cloud? | Yes | No |
-| Example | `rerank: cross_encoder` | `RERANK_URL=http://localhost:8002` |
+**Why it is useful.** Each new client of the API needs its own code. An MCP application can use the tools at once. Nothing inside the system depends on it. Details: [api_and_mcp](lld/api_and_mcp.md).
 
-There are 17 configurations. Every one except the baseline is a parent plus **exactly one change**,
-and a test enforces that. If a result differs, there is only one possible cause.
+### 8.7 GraphRAG example
 
-The baseline is called `today`. It means "the same **search** as before R1", not "the same system".
-Some R1 behaviour applies in every configuration: product questions go to the text, the numbers lane
-is fixed, passages are whole instead of cut at 1,500 characters, written answers are always checked,
-and a Gemini key no longer switches writing on.
-
-`today` stays the default until measurements justify something else.
-
----
-
-## 12. Ways in
-
-| Way in | For | Start |
-|---|---|---|
-| Python: `ask(conn, question, as_of=…)` | Tests, evaluation, scripts | |
-| HTTP API: `POST /query`, `GET /health` | Other programs | `make serve` |
-| Container | The same API, packaged | `docker compose --profile api up -d --build --wait` |
-| MCP server: five tools | Other LLM applications. MCP (Model Context Protocol) is a standard way to offer them tools | `make mcp` |
-
-- `as_of` is required everywhere. There is no default date, because a silent default would hide
-  look-ahead.
-- All four outcomes, refusals included, are HTTP 200. A missing model, chunk set or database is
-  503 and says which.
-- The API has no login. It listens on this machine only.
-- A trace returned by the API leaves out every text that a model wrote and no check accepted. The file on
-  disk keeps it.
-- The container has no embedding model inside. Until a chunk set is built through the HTTP
-  embedder, it answers number questions, and text questions get 503 `not_ready`.
-- The older function `answer()` in `query/generate.py` is still there, because gate 5 (the check of
-  the first working version) uses it. New code uses `ask()`.
-
----
-
-## 13. Traces
-
-Every question asked through `ask()`, and every call to the MCP server, leaves one line of JSON in `traces/`. It records the
-configuration, the code version, the models, the lane and the reason for it, the input and output
-of each stage, every LLM call, every check and every fallback, with times.
-
-With it, "why did it say that?" is answered by reading, not by guessing or running again. Search
-scores can also be computed from it. Keys are never recorded; questions are, so the folder is not
-committed.
-
----
-
-## 14. Evaluation
-
-Evaluation runs a set of questions with known answers through a configuration and adds one row to a
-results table. Each row is compared with its parent, question by question.
+**The idea.** A **graph** stores things as points and relationships as lines between them. It suits questions about connections: who competes with whom, who supplies whom. This is a small example, off by default.
 
 ```text
- question set ─1─► runner ─2─► ask() or search only ─3─► scores ─4─► results table ─5─► report
+ BUILD, by hand, with an LLM
+ passage of a filing ─1─► LLM proposes links ─2─► code checks each quote ─3─► graph tables
+                                                                                   │
+ ANSWER, without an LLM                                                            │ 4
+ question ─────5────► companies and relation ─────► follow the links ◄─────────────┘
+                                                            │ 6
+                                                            ▼
+                                             names + quoted sentences + filings
 ```
 
-Arrows: 1 questions with their as-of dates; 2 one question and one configuration; 3 the answer and
-its trace; 4 averages with the number of questions behind them; 5 a page for the reader.
+**How to read this diagram**
 
-**What is measured so far:** 11 of the 17 configurations, on at least one question set. In search, with
-26 questions, Recall@10 (the share of right sections among the ten best) is 0.67 for `today` and between
-0.62 and 0.73 for the others, all within noise. **One difference passes the significance test:** with
-smaller chunks (`small_chunks`) the first right section stands higher in the list (MRR 0.49 against 0.40;
-11 questions won, 2 lost). About one row in twenty passes by luck, so this needs confirming on another
-question set. Still smaller chunks alone (`child_chunks`, 200 tokens) score lower everywhere, within noise;
-handing over the larger passage around them (`parent_child`) puts the answer sentence before the writer
-more often (0.40 against 0.27, within noise). All scores are **provisional**, because the owner has not confirmed the answer keys. The
-quality of written answers is not measured. Details:
-[03_evaluation_and_testing.md](03_evaluation_and_testing.md).
+1. A passage that seems to name other companies goes to an LLM, once, while building.
+2. The LLM proposes links: two names, a relation, and the sentence that states it.
+3. Code keeps a link only if that sentence stands in the passage word for word, names the company and contains no figures.
+4. When a question is asked, only links public on the as-of date are visible.
+5. Code finds the companies and the relation in the question. No LLM is used.
+6. The names leave with the quoted sentences and their filings.
 
----
+**What it holds.** 139 links between 117 companies, from 11 passages of 7 filings: 125 competitor links and 14 supplier links.
 
-## 15. When something fails
+**What we learned.** Four questions of the main question set, F29 to F32, were written for a graph. They cannot be answered, because the filings do not name those suppliers and customers. A graph is only as good as what its documents state. Four other questions, which the links can answer, form a small set of their own.
 
-The rule is: do less, say so, and never pretend. A **fallback** is a planned lesser answer, and each
-one is written into the trace.
+**Choice: two PostgreSQL tables instead of a graph database** such as Neo4j. With 139 links, a second system would add work and no benefit. Details: [graph_example](lld/graph_example.md).
 
-| What is down | What the user gets |
+### 8.8 Model gateway
+
+**What it is for.** All contact with models goes through one place. The rest of the code asks for "a vector" or "a text" and does not know which model answers, or where it runs.
+
+```text
+┌──────────────────────────┐    ┌──────────────────────────┐    ┌──────────────────────────┐
+│       Search stage       │    │       Rerank stage       │    │Rewrite, generate, check, │
+│    and index building    │    │                          │    │   agent, model router,   │
+│                          │    │                          │    │ judge, graph extraction  │
+└──────────────────────────┘    └──────────────────────────┘    └──────────────────────────┘
+             ▲                               ▲                               ▲
+             │ 1                             │ 2                             │ 3
+             ▼                               ▼                               ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│                                      MODEL GATEWAY                                       │
+│                                                                                          │
+│   Embedder interface             Reranker interface             LLM interface            │
+│   - in this process              - in this process              - OpenAI-compatible      │
+│   - HTTP server                  - HTTP server                  - Gemini                 │
+│   - stand-in for tests           - stand-in for tests           - stand-in for tests     │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+             ▲                               ▲                      ▲               ▲
+             │ 4                             │ 5                    │ 6             │ 7
+             ▼                               ▼                      ▼               ▼
+┌──────────────────────────┐    ┌─────────────────────────┐  ┌─────────────┐ ┌─────────────┐
+│          bge-m3          │    │    bge-reranker-v2-m3   │  │  LLM server │ │  Gemini API │
+│   this process today;    │    │   this process today;   │  │ (not hosted │ │   (Google)  │
+│      or a server         │    │      or a server        │  │     yet)    │ │             │
+└──────────────────────────┘    └─────────────────────────┘  └─────────────┘ └─────────────┘
+```
+
+**How to read this diagram**
+
+1. The search stage and the index builder send texts and get vectors, and word weights if asked.
+2. The rerank stage sends the question with a list of passages and gets one score for each.
+3. Everything that needs written text sends a prompt and gets a reply with its token counts.
+4. The settings decide where the embedder runs. By default it is this process.
+5. The same holds for the reranker. By default there is none; it is switched on by the settings and a configuration.
+6. An LLM on a server is reached in the format OpenAI made common. Most server programs understand it. No server has been connected so far.
+7. Gemini is reached through Google's interface. It is always the judge. It becomes the working LLM only if the settings say so.
+
+**The rules**
+
+- **Stand-ins.** For tests each interface has a stand-in: a small program that returns predictable results. All automatic tests run without a real model.
+- **An embedder has an identity**: its name, how it runs and its input limit. Every chunk set records it. Vectors from two identities are never compared, because closeness between them means nothing.
+- **Every failure has a type**: unreachable, too slow, quota used up, or an unusable reply. The caller decides what to do (section 17). A request is not repeated in silence.
+- **Too long is an error.** Our own server refuses a long text instead of cutting it.
+- **One real model process at a time** on the laptop with 8 GB. A lock file stops a second one.
+- **A Gemini key alone never makes Gemini the working LLM.** That would send texts to an outside service without anyone having chosen it.
+
+**Our own model server.** `make serve-models` offers the embedder and the reranker over HTTP, for a machine with a graphics processor. It also delivers the word weights for `learned_sparse`, which common server programs do not all offer. It is tested with stand-ins and has not yet run on such a machine. Details: [model_gateway](lld/model_gateway.md).
+
+### 8.9 Configuration
+
+**What it is for.** To compare two techniques, the system must be able to run both ways, and everything else must stay the same.
+
+```text
+ configurations.yaml                                  .env.dev and .env
+ "today", "with_rerank", ...                          addresses, model names, limits
+        │ 1                                                  │ 2
+        ▼                                                    ▼
+ ┌───────────────────────────┐                    ┌───────────────────────────┐
+ │ WHICH version of each     │                    │ WHERE things are, and how │
+ │ stage runs (configuration)│                    │ strong the machine is     │
+ └───────────────────────────┘                    └───────────────────────────┘
+        │ 3                                                  │ 4
+        └───────────────────────► ask() ◄────────────────────┘
+                                    │ 5
+                                    ▼
+                    trace: the full configuration, the model
+                    names and the code version of this answer
+```
+
+**How to read this diagram**
+
+1. A **configuration** is a named choice of one version for each stage. All of them stand in one file that is kept with the code.
+2. **Settings** say where the database and models are, and hold keys and limits. They stand in files that are never committed.
+3. `ask()` takes the versions from the configuration.
+4. It takes addresses and limits from the settings.
+5. The trace records both, without the keys, so any answer can be explained later.
+
+**Why two things?** Settings differ from machine to machine. Configurations must not: "with_rerank" has to mean the same everywhere, or results cannot be compared.
+
+**The rule that makes comparison possible.** Every configuration names its parent and changes **exactly one thing**. A test enforces this. If a score moves, there is one possible cause.
+
+| Configuration | Based on | The one change |
+|---|---|---|
+| `today` | – | The baseline: hybrid search with `all_words`, no rewriting, no reranking |
+| `meaning_only` | `today` | Keyword search off |
+| `keyword_any_words` | `today` | Keyword version `any_words` |
+| `keyword_learned_sparse` | `today` | Keyword version `learned_sparse` |
+| `with_rerank` | `today` | Reranker on |
+| `with_multi_query` | `today` | Several wordings |
+| `with_hyde` | `today` | Imagined answer |
+| `with_decompose` | `today` | One search per company |
+| `small_chunks` | `today` | Chunks of 400 tokens |
+| `child_chunks` | `today` | Chunks of 200 tokens |
+| `parent_child` | `child_chunks` | The larger passage around each small chunk |
+| `with_dedup` | `today` | Repeats left out |
+| `passages_only` | `today` | No written answer |
+| `with_groundedness` | `today` | LLM check of each claim |
+| `with_model_router` | `today` | An LLM chooses the lane |
+| `with_agent` | `today` | Agent lane on |
+| `with_graph` | `today` | Graph lane on |
+
+**A worked example.** `parent_child` differs from `today` in two ways: smaller chunks, and larger passages handed on. Compared directly, nobody could say which one mattered. The step in between, `child_chunks`, separates them.
+
+**Contradictions stop the start.** A URL for a model server together with a setting that says "no server" is an error, not a silent guess. Details: [configurations_and_tracing](lld/configurations_and_tracing.md).
+
+### 8.10 Tracing
+
+**What it is for.** When an answer is wrong, one must be able to see where it went wrong. A **trace** is one line of JSON per question with everything that happened.
+
+| Part of a trace | Content |
 |---|---|
-| The LLM that checks claims (`with_groundedness`) | The code check alone, reason `groundedness_not_checked` |
-| Working LLM | Numbers in full; text questions answered with passages, reason `no_llm` |
-| Reranker | The order from search, noted in the trace |
-| Model router | The rules |
-| LLM while the agent works | The text lane, reason `agent_unavailable` |
-| Embedder | An error for text questions, naming the model. Numbers still work |
-| Chunk set missing or unfinished | An error with the command that builds it |
-| Database | An error |
+| Request | Question, as-of date, full configuration |
+| Setup | Model names, code version, chunk set |
+| Routing | Lane, companies, reason, and whether the lane was changed |
+| Each stage | Input, output, time taken |
+| Exact figures | Name of the fixed lookup with its arguments, value, filing |
+| LLM calls | Purpose, tokens in and out, time |
+| Checks | What was checked and what failed |
+| Agent | Each action with its result |
+| End | Status, reason, fallbacks used, total time |
 
-There is no switch to keyword-only search when the embedder is down. The answers would look normal
-and be worse.
+Keys are never recorded. Traces go to `traces/`, one file per day. Those of an evaluation go to the folder of its run.
 
-During evaluation the system runs in **strict** mode: every fallback is an error. Otherwise a row
-could silently measure something else than its name says.
+### 8.11 Storage
+
+One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. The extension **pgvector** adds a column type for vectors and the search by closeness. Section 10 describes the data, section 11.1 the choice.
+
+### 8.12 Indexing pipeline
+
+**What it is for.** It turns stored filings into a searchable **chunk set**: all filings, cut in one particular way, with a vector for each piece.
+
+```text
+┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
+│   Raw filing (HTML)    │       │   Section extraction   │       │ Section audit (gate 2) │
+│       in blobs/        │── 1 ─►│   Items 1, 1A, 7, 7A   │── 2 ─►│  finds wrong section   │
+│nothing downloaded again│       │  and their 10-Q parts  │       │       boundaries       │
+└────────────────────────┘       └────────────────────────┘       └────────────────────────┘
+                                             │ 3
+                                             ▼
+              ┌──────────────────────────────────────────────────────────────┐
+              │               CHUNKER, one rule per chunk set                │
+              │       standard ~800 (overlap ~100)  ·  small 400 (50)        │
+              │   parent_child: children 200 (25) inside parents of 1,000    │
+              └──────────────────────────────────────────────────────────────┘
+                            │ 4                                │ 5
+                            ▼                                  ▼
+      ┌────────────────────────────────────┐    ┌────────────────────────────────────┐
+      │              EMBEDDER              │    │        DETAILS OF THE CHUNK        │
+      │ one vector (1,024 numbers) a chunk │    │ text, filing, section, public time │
+      └────────────────────────────────────┘    └────────────────────────────────────┘
+                            │ 6                                │ 7
+                            ▼                                  ▼
+              ┌──────────────────────────────────────────────────────────────┐
+              │             PostgreSQL: one table per chunk set              │
+              │  registered with the identity of the embedder that built it  │
+              └──────────────────────────────────────────────────────────────┘
+```
+
+**How to read this diagram**
+
+1. The raw filing is read from disk. Code finds the headings and takes out the wanted sections.
+2. An audit looks for wrong section boundaries. It is part of gate 2 and reports problems; it does not stand in the way of the text.
+3. The sections go to the chunker, which cuts them by the rule of the chosen set.
+4. The text of each chunk goes to the embedder.
+5. The details of the chunk are kept beside it.
+6. The vector is stored with the chunk.
+7. The details are stored too, above all the moment the filing became public.
+
+| Set | Chunk size (overlap) in tokens | Chunks loaded |
+|---|---|---|
+| `standard` | About 800 (about 100) | 7,037; 710.5 tokens on average, 1,632 at most |
+| `small` | 400 (50) | 11,932 |
+| `parent_child` | 200 (25), inside parents of 1,000 | 24,674 in 4,226 parents |
+
+**Why these sizes.** A small chunk matches a question precisely, but may lose the context. A large chunk keeps the context, but its vector mixes several topics. Three sizes make the trade-off visible. The parent size of 1,000 is close to a standard chunk, so the comparison is fair, and six of them fit the budget. The **overlap** repeats the end of one chunk at the start of the next, so that a sentence at the border is not lost.
+
+**Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. The two newer sets count exactly.
+
+**The rules.** A chunk never crosses from one section into another. Of the annual report, four parts are used: business (Item 1), risks (1A), management's discussion (7) and market risk (7A). Of quarterly reports, the matching parts; of an 8-K, the press release. The notes to the financial statements are left out ([ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md)). Building saves as it goes, so it can be stopped and continued. Details: [ingestion](lld/ingestion.md).
 
 ---
 
-## 16. Security and compliance
+## 9. Sequence diagrams
 
-- **Not investment advice.** Every answered response ends with that statement.
-- **Look-ahead, reviewed on 24 December 2026.** No leak was found. Every search statement carries the
-  date filter in its SQL, and no way was found for the agent, the API or the MCP server to move the
-  date.
-- **Read-only answering.** The API and the evaluation use a database role that cannot write.
-- **Default passwords: fine on a laptop, not beyond it.** The read-only role's password is written in
-  a migration, in `db.py` and in `docker-compose.yml`; the owner's is in `docker-compose.yml` and
-  `db.py`. The database port is published to this machine only (`127.0.0.1`). What to change before the system
-  leaves the laptop is in the [runbook](04_runbook.md#8-before-this-leaves-the-laptop).
-- **Filing text is data, not instructions.** Every prompt says so, passages are marked as quoted
-  material, and an LLM reply is never run as code. The as-of date and the arithmetic stay outside
-  the LLM's reach whatever a filing says.
-- **Keys** live in `.env` and `.env.dev`, which are never committed. They are left out of traces,
-  errors and API replies. API messages also hide addresses and file paths.
-- **SEC fair access.** The download client stays below the SEC's ten requests per second and always
-  identifies itself.
-- **Licences.** CUSIP and ISIN identifiers are not stored.
+A sequence diagram shows the same parts in time. Each part has a vertical line. Time runs downwards. An arrow is a call or its reply. A small loop on one line is work a part does by itself.
+
+### 9.1 A number question
+
+**Question:** "What was Apple's revenue for fiscal year 2025?" No model is used.
+
+```text
+ ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐
+ │   Client  │  │  API and  │  │   Router  │  │  Numbers  │  │ PostgreSQL│  │ Trace file│
+ │           │  │   ask()   │  │           │  │    lane   │  │           │  │           │
+ └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
+       │              │              │              │              │              │
+       │  question,   │              │              │              │              │
+       │  as-of date  │              │              │              │              │
+       │───── 1 ─────►│              │              │              │              │
+       │              │              │              │              │              │
+       │              │ which lane?  │              │              │              │
+       │              │───── 2 ─────►│              │              │              │
+       │              │              │              │              │              │
+       │              │              │  look up names and tickers  │              │
+       │              │              │───────────── 3 ────────────►│              │
+       │              │              │              │              │              │
+       │              │   numbers    │              │              │              │
+       │              │ lane, Apple  │              │              │              │
+       │              │◄──── 4 ──────│              │              │              │
+       │              │              │              │              │              │
+       │              │  question, companies, as-of │              │              │
+       │              │             date            │              │              │
+       │              │───────────── 5 ────────────►│              │              │
+       │              │              │              │              │              │
+       │              │              │              ├─┐ 6          │              │
+       │              │              │              │ │ account    │              │
+       │              │              │              │ │ for every  │              │
+       │              │              │              │ │ word       │              │
+       │              │              │              │◄┘            │              │
+       │              │              │              │              │              │
+       │              │              │              │   dates of   │              │
+       │              │              │              │    FY2025    │              │
+       │              │              │              │───── 7 ─────►│              │
+       │              │              │              │              │              │
+       │              │              │              │ tag for this │              │
+       │              │              │              │    metric    │              │
+       │              │              │              │───── 8 ─────►│              │
+       │              │              │              │              │              │
+       │              │              │              │ facts known  │              │
+       │              │              │              │ by the date  │              │
+       │              │              │              │───── 9 ─────►│              │
+       │              │              │              │              │              │
+       │              │              │              │ exact value, │              │
+       │              │              │              │  filing ID   │              │
+       │              │              │              │◄──── 10 ─────│              │
+       │              │              │              │              │              │
+       │              │              │              ├─┐ 11         │              │
+       │              │              │              │ │ verify,    │              │
+       │              │              │              │ │ write      │              │
+       │              │              │              │ │ sentence   │              │
+       │              │              │              │◄┘            │              │
+       │              │              │              │              │              │
+       │              │   answer, citation, value   │              │              │
+       │              │◄──────────── 12 ────────────│              │              │
+       │              │              │              │              │              │
+       │              │   one JSON line: lane, reason, lookup, value, citation,   │
+       │              │                            time                           │
+       │              │──────────────────────────── 13 ──────────────────────────►│
+       │              │              │              │              │              │
+       │   status,    │              │              │              │              │
+       │    text,     │              │              │              │              │
+       │  citations   │              │              │              │              │
+       │◄──── 14 ─────│              │              │              │              │
+       │              │              │              │              │              │
+```
+
+**Walk through the arrows**
+
+1. A client sends the question and the as-of date.
+2. `ask()` hands the question to the router.
+3. The router reads the table of company names and tickers.
+4. It finds Apple and a metric, and names the numbers lane.
+5. `ask()` calls the numbers lane with the question, the companies and the date.
+6. The lane sorts every word: Apple (company), revenue (metric), fiscal year 2025 (period), and harmless words. Nothing is left over.
+7. It looks up fiscal 2025 of Apple: 29 September 2024 to 27 September 2025.
+8. It looks up which tag Apple uses for revenue.
+9. It asks for facts with that tag and those dates that were public on the as-of date.
+10. The exact value comes back with the number of its filing.
+11. The lane verifies the result and fills the fixed sentence.
+12. The answer goes back to `ask()`.
+13. The trace is written as one line.
+14. The client gets "$416,161 million" with its source.
+
+### 9.2 A text question through all six stages
+
+**Question:** "What risks did Apple disclose about its supply chain?" The drawing switches on two optional stages, to show every part. The default `today` skips arrows 2, 3, 9 and 10.
+
+```text
+ ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐
+ │   ask()   │  │ Text lane │  │    LLM    │  │  Embedder │  │ PostgreSQL│  │  Reranker │
+ └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
+       │              │              │              │              │              │
+       │  question,   │              │              │              │              │
+       │    date,     │              │              │              │              │
+       │   company    │              │              │              │              │
+       │───── 1 ─────►│              │              │              │              │
+       │              │              │              │              │              │
+┄┄ stage 1, rewrite (here: multi_query; needs an LLM) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │   ask for    │              │              │              │
+       │              │    other     │              │              │              │
+       │              │   wordings   │              │              │              │
+       │              │───── 2 ─────►│              │              │              │
+       │              │              │              │              │              │
+       │              │   up to 3    │              │              │              │
+       │              │   wordings   │              │              │              │
+       │              │◄──── 3 ──────│              │              │              │
+       │              │              │              │              │              │
+┄┄ stage 2, search ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │    each wording, as text    │              │              │
+       │              │───────────── 4 ────────────►│              │              │
+       │              │              │              │              │              │
+       │              │    one vector per wording   │              │              │
+       │              │◄──────────── 5 ─────────────│              │              │
+       │              │              │              │              │              │
+       │              │ search by meaning and by words, as-of date │              │
+       │              │               inside the SQL               │              │
+       │              │──────────────────── 6 ────────────────────►│              │
+       │              │              │              │              │              │
+       │              │   two ranked lists per wording, 50 each    │              │
+       │              │◄─────────────────── 7 ─────────────────────│              │
+       │              │              │              │              │              │
+       │              ├─┐ 8          │              │              │              │
+       │              │ │ fuse, keep │              │              │              │
+       │              │ │ 20         │              │              │              │
+       │              │◄┘            │              │              │              │
+       │              │              │              │              │              │
+┄┄ stage 3, rerank (here: cross_encoder) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │          the question with each of the 20 chunks          │
+       │              │──────────────────────────── 9 ───────────────────────────►│
+       │              │              │              │              │              │
+       │              │                    20 relevance scores                    │
+       │              │◄─────────────────────────── 10 ───────────────────────────│
+       │              │              │              │              │              │
+┄┄ stage 4, context ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              ├─┐ 11         │              │              │              │
+       │              │ │ best 8     │              │              │              │
+       │              │ │ that fit   │              │              │              │
+       │              │ │ 6,000      │              │              │              │
+       │              │ │ tokens     │              │              │              │
+       │              │◄┘            │              │              │              │
+       │              │              │              │              │              │
+┄┄ stage 5, generate ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │ question and │              │              │              │
+       │              │   passages   │              │              │              │
+       │              │    p1..p8    │              │              │              │
+       │              │───── 12 ────►│              │              │              │
+       │              │              │              │              │              │
+       │              │  draft with  │              │              │              │
+       │              │     [p2]     │              │              │              │
+       │              │◄──── 13 ─────│              │              │              │
+       │              │              │              │              │              │
+┄┄ stage 6, check (on failure: 12 and 13 once more, then abstain) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              ├─┐ 14         │              │              │              │
+       │              │ │ check      │              │              │              │
+       │              │ │ citations  │              │              │              │
+       │              │ │ and        │              │              │              │
+       │              │ │ numbers    │              │              │              │
+       │              │◄┘            │              │              │              │
+       │              │              │              │              │              │
+       │ answer with  │              │              │              │              │
+       │ real sources │              │              │              │              │
+       │◄──── 15 ─────│              │              │              │              │
+       │              │              │              │              │              │
+```
+
+**Walk through the arrows**
+
+1. The text lane gets the question, the date and the company.
+2. Stage 1 asks the LLM for other wordings.
+3. Up to three come back. The original question stays in the list.
+4. Stage 2 sends each wording to the embedder.
+5. One vector comes back for each.
+6. For each wording the database is searched twice, by meaning and by words. Date and company are conditions of the query.
+7. Each search returns up to 50 chunks in order.
+8. The lists are fused by position, and the best 20 stay.
+9. Stage 3 sends the original question with each of the 20 chunks to the reranker.
+10. The scores come back, and the 20 are put in the new order.
+11. Stage 4 takes the best 8 that fit the budget.
+12. Stage 5 sends the question with the passages, labelled `p1` to `p8`.
+13. A draft comes back, with labels after its statements.
+14. Stage 6 compares citations, figures and scale words with the passages. If something is wrong, arrows 12 and 13 happen once more, with the reasons.
+15. The labels are replaced by filings and sections, and the answer leaves.
+
+### 9.3 An agent question
+
+**Question:** "How did Apple's gross margin change in fiscal 2025, and why?" This needs an LLM and the agent switched on. The actions shown are an example; the LLM chooses them.
+
+```text
+ ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐
+ │   ask()   │  │ Agent loop│  │    LLM    │  │   Tools   │  │  Numbers  │  │ Text lane │
+ │           │  │           │  │           │  │           │  │   engine  │  │           │
+ └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
+       │              │              │              │              │              │
+       │  question,   │              │              │              │              │
+       │  as-of date  │              │              │              │              │
+       │───── 1 ─────►│              │              │              │              │
+       │              │              │              │              │              │
+┄┄ loop: at most 6 LLM replies (AGENT_MAX_STEPS) ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │  question,   │              │              │              │
+       │              │    tools,    │              │              │              │
+       │              │  results so  │              │              │              │
+       │              │     far      │              │              │              │
+       │              │───── 2 ─────►│              │              │              │
+       │              │              │              │              │              │
+       │              │   get the    │              │              │              │
+       │              │ margin of 2  │              │              │              │
+       │              │    years     │              │              │              │
+       │              │◄──── 3 ──────│              │              │              │
+       │              │              │              │              │              │
+       │              │  run it; the as-of date is  │              │              │
+       │              │        added by code        │              │              │
+       │              │───────────── 4 ────────────►│              │              │
+       │              │              │              │              │              │
+       │              │              │              │    gross     │              │
+       │              │              │              │  margin, 2   │              │
+       │              │              │              │    years     │              │
+       │              │              │              │───── 5 ─────►│              │
+       │              │              │              │              │              │
+       │              │              │              │   values,    │              │
+       │              │              │              │  formulas,   │              │
+       │              │              │              │   filings    │              │
+       │              │              │              │◄──── 6 ──────│              │
+       │              │              │              │              │              │
+       │              │   r1 = FY2024, r2 = FY2025  │              │              │
+       │              │◄──────────── 7 ─────────────│              │              │
+       │              │              │              │              │              │
+┄┄ 2 and 3 come again before each of the next actions ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │  calculate: difference, r1, │              │              │
+       │              │              r2             │              │              │
+       │              │───────────── 8 ────────────►│              │              │
+       │              │              │              │              │              │
+       │              │     r3, with its formula    │              │              │
+       │              │◄──────────── 9 ─────────────│              │              │
+       │              │              │              │              │              │
+       │              │ search_filings: reasons for │              │              │
+       │              │          the change         │              │              │
+       │              │───────────── 10 ───────────►│              │              │
+       │              │              │              │              │              │
+       │              │              │              │      run stages 1 to 4      │
+       │              │              │              │───────────── 11 ───────────►│
+       │              │              │              │              │              │
+       │              │              │              │      passages, sources      │
+       │              │              │              │◄──────────── 12 ────────────│
+       │              │              │              │              │              │
+       │              │      passages p1 to p8      │              │              │
+       │              │◄──────────── 13 ────────────│              │              │
+       │              │              │              │              │              │
+┄┄ end of the loop ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+       │              │              │              │              │              │
+       │              │   finish,    │              │              │              │
+       │              │  draft text  │              │              │              │
+       │              │◄──── 14 ─────│              │              │              │
+       │              │              │              │              │              │
+       │              ├─┐ 15         │              │              │              │
+       │              │ │ check each │              │              │              │
+       │              │ │ figure     │              │              │              │
+       │              │◄┘            │              │              │              │
+       │              │              │              │              │              │
+       │   answer,    │              │              │              │              │
+       │   sources,   │              │              │              │              │
+       │    steps     │              │              │              │              │
+       │◄──── 16 ─────│              │              │              │              │
+       │              │              │              │              │              │
+```
+
+**Walk through the arrows**
+
+1. The agent loop gets the question and the date.
+2. It sends the LLM the question, the tools and the results so far (none yet).
+3. The LLM asks for Apple's gross margin over two years.
+4. Our code checks the request, adds the as-of date and runs the tool.
+5. The tool asks the numbers engine.
+6. Two percentages come back, each with its formula and filings.
+7. They are stored as `r1` and `r2`. The LLM now sees them.
+8. The LLM asked for the difference of `r1` and `r2`. It named results, not figures. Our code runs the calculation.
+9. The result is stored as `r3`.
+10. The LLM asked for passages about the reasons.
+11. The search tool runs stages 1 to 4 of the text lane.
+12. Passages come back with their sources.
+13. They are stored as `p1` to `p8`.
+14. The LLM replies `finish`, with a text that cites `[r3]` and `[p2]`.
+15. Our code checks each figure against the sources cited in the same sentence, and that company, period and metric fit.
+16. The answer leaves, with its sources and the list of steps.
+
+This example takes four replies of the LLM: three actions and `finish`. The limit is six.
+
+### 9.4 A text question without an LLM
+
+This is what happens today by default.
+
+```text
+ ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+ │    ask()     │  │    Router    │  │  Text lane   │  │   Embedder   │  │  PostgreSQL  │
+ └───────┬──────┘  └───────┬──────┘  └───────┬──────┘  └───────┬──────┘  └───────┬──────┘
+         │                 │                 │                 │                 │
+         │     question    │                 │                 │                 │
+         │─────── 1 ──────►│                 │                 │                 │
+         │                 │                 │                 │                 │
+         │    text lane    │                 │                 │                 │
+         │◄────── 2 ───────│                 │                 │                 │
+         │                 │                 │                 │                 │
+         │   question, as-of date, company   │                 │                 │
+         │──────────────── 3 ───────────────►│                 │                 │
+         │                 │                 │                 │                 │
+         │                 │                 ├─┐ 4             │                 │
+         │                 │                 │ │ search with   │                 │
+         │                 │                 │ │ the question  │                 │
+         │                 │                 │ │ as it is      │                 │
+         │                 │                 │◄┘               │                 │
+         │                 │                 │                 │                 │
+         │                 │                 │   question as   │                 │
+         │                 │                 │       text      │                 │
+         │                 │                 │─────── 5 ──────►│                 │
+         │                 │                 │                 │                 │
+         │                 │                 │    one vector   │                 │
+         │                 │                 │◄────── 6 ───────│                 │
+         │                 │                 │                 │                 │
+         │                 │                 │  both searches, as-of date inside │
+         │                 │                 │              the SQL              │
+         │                 │                 │──────────────── 7 ───────────────►│
+         │                 │                 │                 │                 │
+         │                 │                 │          two ranked lists         │
+         │                 │                 │◄─────────────── 8 ────────────────│
+         │                 │                 │                 │                 │
+         │                 │                 ├─┐ 9             │                 │
+         │                 │                 │ │ fuse, choose  │                 │
+         │                 │                 │ │ the passages  │                 │
+         │                 │                 │◄┘               │                 │
+         │                 │                 │                 │                 │
+         │   best 3 passages, reason no_llm  │                 │                 │
+         │◄─────────────── 10 ───────────────│                 │                 │
+         │                 │                 │                 │                 │
+```
+
+**Walk through the arrows**
+
+1. `ask()` hands the question to the router.
+2. The router names the text lane. It uses rules, so it needs no LLM.
+3. The text lane gets the question.
+4. No rewriting takes place.
+5. The question goes to the embedder. This one model is always needed for text questions.
+6. A vector comes back.
+7. The database is searched by meaning and by words.
+8. Two ranked lists come back.
+9. They are fused and the passages are chosen.
+10. The best three passages are the answer, each with its filing. The reason `no_llm` says why nothing was written.
+
+### 9.5 Indexing filings into a chunk set
+
+```text
+ ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+ │  make index  │  │  Raw files   │  │   Chunker    │  │   Embedder   │  │  PostgreSQL  │
+ │              │  │   (blobs/)   │  │              │  │              │  │              │
+ └───────┬──────┘  └───────┬──────┘  └───────┬──────┘  └───────┬──────┘  └───────┬──────┘
+         │                 │                 │                 │                 │
+         │    register the set: name, chunking rule, identity of the embedder    │
+         │────────────────────────────────── 1 ─────────────────────────────────►│
+         │                 │                 │                 │                 │
+         │                 which filings are not in this set yet?                │
+         │────────────────────────────────── 2 ─────────────────────────────────►│
+         │                 │                 │                 │                 │
+         │               filings, with the time each became public               │
+         │◄───────────────────────────────── 3 ──────────────────────────────────│
+         │                 │                 │                 │                 │
+┄┄ step one: cut. Repeated for each filing, saved after each ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+         │                 │                 │                 │                 │
+         │   read filing   │                 │                 │                 │
+         │─────── 4 ──────►│                 │                 │                 │
+         │                 │                 │                 │                 │
+         │       HTML      │                 │                 │                 │
+         │◄────── 5 ───────│                 │                 │                 │
+         │                 │                 │                 │                 │
+         │      sections, chunking rule      │                 │                 │
+         │──────────────── 6 ───────────────►│                 │                 │
+         │                 │                 │                 │                 │
+         │     chunks, exact token counts    │                 │                 │
+         │◄─────────────── 7 ────────────────│                 │                 │
+         │                 │                 │                 │                 │
+         │             store the chunks with the filing's public time            │
+         │────────────────────────────────── 8 ─────────────────────────────────►│
+         │                 │                 │                 │                 │
+┄┄ step two: embed. Repeated for every 16 chunks, saved after each ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+         │                 │                 │                 │                 │
+         │                  texts of 16 chunks                 │                 │
+         │───────────────────────── 9 ────────────────────────►│                 │
+         │                 │                 │                 │                 │
+         │                      16 vectors                     │                 │
+         │◄──────────────────────── 10 ────────────────────────│                 │
+         │                 │                 │                 │                 │
+         │                           store the vectors                           │
+         │────────────────────────────────── 11 ────────────────────────────────►│
+         │                 │                 │                 │                 │
+┄┄ when no chunk is missing a vector ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+         │                 │                 │                 │                 │
+         │              mark the set complete, with its chunk count              │
+         │────────────────────────────────── 12 ────────────────────────────────►│
+         │                 │                 │                 │                 │
+```
+
+**Walk through the arrows**
+
+1. The set is registered with its name, its cutting rule and the identity of the embedder.
+2. The program asks which filings are still missing. After a stop, it continues here.
+3. The missing filings come back with the time each became public.
+4. For each filing the raw file is read.
+5. Its HTML comes back, and code takes out the sections.
+6. The sections go to the chunker.
+7. Chunks come back with exact token counts.
+8. They are stored with the public time of their filing. Without it, the as-of rule could not work.
+9. In the second step, chunks go to the embedder in groups of 16.
+10. The vectors come back.
+11. They are stored. After an interruption at most one group is lost.
+12. Only when no vector is missing is the set marked complete. Search refuses an incomplete set.
+
+### 9.6 One evaluation run
+
+```text
+ ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+ │    Runner    │  │Configuration,│  │   ask() or   │  │Models, chunk │  │ Result files │
+ │              │  │  questions   │  │search_only() │  │     set      │  │              │
+ └───────┬──────┘  └───────┬──────┘  └───────┬──────┘  └───────┬──────┘  └───────┬──────┘
+         │                 │                 │                 │                 │
+         │  load this row  │                 │                 │                 │
+         │─────── 1 ──────►│                 │                 │                 │
+         │                 │                 │                 │                 │
+         │    versions,    │                 │                 │                 │
+         │ questions, keys │                 │                 │                 │
+         │◄────── 2 ───────│                 │                 │                 │
+         │                 │                 │                 │                 │
+         │       is everything here that this row needs?       │                 │
+         │───────────────────────── 3 ────────────────────────►│                 │
+         │                 │                 │                 │                 │
+         │       yes, or the row is written as "not run"       │                 │
+         │◄──────────────────────── 4 ─────────────────────────│                 │
+         │                 │                 │                 │                 │
+┄┄ repeated for each question ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+         │                 │                 │                 │                 │
+         │ question, as-of date, strict mode │                 │                 │
+         │──────────────── 5 ───────────────►│                 │                 │
+         │                 │                 │                 │                 │
+         │ answer or passages, and the trace │                 │                 │
+         │◄─────────────── 6 ────────────────│                 │                 │
+         │                 │                 │                 │                 │
+         │            append the trace and the scores of this question           │
+         │────────────────────────────────── 7 ─────────────────────────────────►│
+         │                 │                 │                 │                 │
+┄┄ after the last question ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+         │                 │                 │                 │                 │
+         ├─┐ 8             │                 │                 │                 │
+         │ │ average,      │                 │                 │                 │
+         │ │ compare with  │                 │                 │                 │
+         │ │ parent        │                 │                 │                 │
+         │◄┘               │                 │                 │                 │
+         │                 │                 │                 │                 │
+         │                      add one row to results.jsonl                     │
+         │────────────────────────────────── 9 ─────────────────────────────────►│
+         │                 │                 │                 │                 │
+         │                  write report.md again from all rows                  │
+         │────────────────────────────────── 10 ────────────────────────────────►│
+         │                 │                 │                 │                 │
+```
+
+**Walk through the arrows**
+
+1. The runner loads the configuration and the question set.
+2. It gets the versions to run, the questions and the answer keys.
+3. Before the first question it checks that the models answer and the chunk set is complete.
+4. If not, the row says "not run" with the reason. It never gets invented or partial scores.
+5. Each question goes through the same function as a user's question, in **strict** mode: a fallback is an error, so a row cannot measure something else than its name says.
+6. The answer and the trace come back.
+7. Trace and scores are saved at once, so a stopped run can be resumed.
+8. After the last question the scores are averaged and compared with the parent, question by question.
+9. One row is added to the results.
+10. The report is written again from all rows.
 
 ---
 
-## 17. Limits
+## 10. Data design
+
+### 10.1 What is stored
+
+```text
+┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
+│  companies, tickers,   │── 1 ─►│       documents        │── 2 ─►│         facts          │
+│      name_aliases      │       │   one row per filing   │       │  exact tagged numbers  │
+└────────────────────────┘       └────────────────────────┘       └────────────────────────┘
+            │                                │
+            │ 3                              │ 4
+            ▼                                ▼
+┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
+│   fiscal_calendars,    │       │      chunk tables      │── 5 ─►│    parent_passages     │
+│    metric_mappings     │       │   one per chunk set    │       │   (set parent_child)   │
+└────────────────────────┘       └────────────────────────┘       └────────────────────────┘
+                                             ▲
+                                             │ 6
+                                             │
+┌────────────────────────┐       ┌────────────────────────┐
+│      graph_nodes,      │       │       chunk_sets       │
+│      graph_links       │       │      the register      │
+└────────────────────────┘       └────────────────────────┘
+
+┄┄ files, outside the database ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+┌─────────────────────────────────────┐              ┌─────────────────────────────────────┐
+│               traces/               │───── 7 ─────►│         evaluation_results/         │
+│    one line of JSON per question    │              │    runs, results.jsonl, report.md   │
+└─────────────────────────────────────┘              └─────────────────────────────────────┘
+```
+
+**How to read this diagram.** Boxes above the dashed line are database tables. An arrow means "one row here has many rows there", except where the list says otherwise.
+
+1. A company has many filings.
+2. A filing has many facts.
+3. A company has its fiscal calendar, and its own entries in the metric registry where it uses a different tag.
+4. A filing is cut into many chunks, once per chunk set.
+5. Many small chunks point to one parent passage, in the set `parent_child`.
+6. The register names every chunk set with its table, state and embedder.
+7. Scores are computed from traces. An evaluation run writes its own trace file, beside its scores.
+
+The two graph tables stand alone. Each link names its filing. Tables for share prices exist and are empty.
+
+### 10.2 Chunk sets
+
+Each set has its own table and its own vector index. A shared index would find neighbours from the wrong set and then discard them. The register stores the pair of set name and embedder identity, so the same set can exist for two embedders side by side.
+
+### 10.3 Answer keys never use chunk IDs
+
+An answer key names the filing, the section and a short quote, never a chunk. Chunk IDs change whenever text is cut differently. With quotes, one key can score every chunk set fairly.
+
+### 10.4 Two clocks: the as-of rule
+
+Every fact and every chunk carries two times: the period it describes, and the moment it became public. The technical word is **bitemporal**.
+
+```text
+ what the figure describes:   Johnson & Johnson's revenue, first half of 2023
+
+ when it became known
+ ──────●───────────────────────────────●──────────────────────────────────────► time
+   July 2023                       July 2024
+   $50,276 million                 $42,413 million, restated
+       │                               │
+       └────────── 1 ─────────────┐    └───────── 2 ─────────────┐
+                                  ▼                              ▼
+                       asked as of 1 Jan 2024         asked as of 1 Jan 2025
+                       answer: $50,276 million        answer: $42,413 million
+```
+
+**How to read this diagram.** The upper line says what the figure is about. The time line shows when each version became known.
+
+1. Asked as of 1 January 2024, only the first figure was public. That is the right answer for that date, although it was revised later.
+2. Asked as of 1 January 2025, the restated figure was public and replaces the first one.
+
+**The rule in one sentence:** a row is visible if it was public by the as-of date, and if nothing that replaces it was public by then.
+
+**How it is kept.** Facts are never changed. A correction is a new row, linked to the old one; the database itself refuses an update. A date counts from its first moment in universal time (UTC), so a filing published during that day is not yet visible.
+
+**Why it matters.** Using later information by mistake is called **look-ahead**. It makes a system look better in tests than it could ever have been, because it answers with hindsight. The evaluation counts such leaks, and the number must be 0.
+
+### 10.5 Where records are kept
+
+Traces and evaluation results are plain files. The answering side logs in to the database with a role that can only read, and writing traces into the database would break that.
+
+Raw filings stay on disk, so every table can be built again without the SEC. Details: [data_model](lld/data_model.md).
+
+---
+
+## 11. Technology choices
+
+For each main choice: what was chosen, why, what was turned down, and what would change the decision. Statements about products that are not used here come from their public pages, read on 23 December 2026. None of them was tested in this project, so the tables explain a decision and do not prove a winner.
+
+### 11.1 Database: PostgreSQL with pgvector
+
+| | |
+|---|---|
+| **Choice** | PostgreSQL 16 with the extension pgvector, as the only database |
+| **Why** | Facts, filing dates and vectors must agree with each other. In one database, one query combines closeness, date and company |
+| **Turned down** | Separate vector databases and search engines, see the table |
+| **What would change it** | Filtered search too slow with many companies, vectors that no longer fit in memory, or keyword search that stays too weak |
+
+| | pgvector | Qdrant | Milvus | Pinecone | OpenSearch |
+|---|---|---|---|---|---|
+| **A second system to run?** | No | Yes | Yes | Yes, run by the provider | Yes |
+| **Date and company filters** | In SQL. With an HNSW index they act after the index walk, which needs care (8.4.2) | During the walk | Yes | On stored details | During the search |
+| **Keyword search** | PostgreSQL text search, and sparse vectors | BM25 and sparse vectors | BM25 and sparse vectors | BM25 and sparse vectors | BM25 |
+| **Built for** | One server; millions of vectors by our estimate | Several servers | Billions of vectors, by its own claim | Scaling by the provider | Several servers |
+| **Cost** | None beyond the database | Free software, plus a server | Free software, plus a server | Free start, then a monthly minimum | Free software, plus a server |
+
+The others are stronger at keyword search and at very large scale. We would pay for that on every filing: each one would have to be written to two systems and kept equal, and one mistake there could break the as-of rule. With 7,037 chunks there is almost nothing to gain.
+
+**The index: HNSW or IVFFlat.** **IVFFlat** sorts vectors into groups and searches the nearest groups. **HNSW** links each vector to its neighbours. By pgvector's documentation, HNSW balances speed and accuracy better, and IVFFlat builds faster and needs less memory. Our data is small, so building time does not matter. HNSW it is.
+
+### 11.2 Embedder: bge-m3
+
+| | |
+|---|---|
+| **Choice** | `BAAI/bge-m3`, 1,024 numbers per vector |
+| **Why** | Open and free; runs on our own machine; reads long texts (its page states 8,192 tokens; we use at most 2,048); gives word weights as well as vectors |
+| **What would change it** | Evidence that searches fail because of the embedder itself, after chunk size, keywords and reranking have been dealt with |
+
+| Option | Strength | Why not |
+|---|---|---|
+| `Qwen/Qwen3-Embedding-0.6B` | Open; 32,000-token input | Its page describes no word weights, and it works best with an instruction before each question. The best candidate for a later comparison |
+| `intfloat/e5-large-v2` | Open; well known | Reads at most 512 tokens. A standard chunk has 710 on average, so much of it would be ignored |
+| OpenAI `text-embedding-3-large` | Nothing to run | Costs money per text, and every question would leave our machine |
+
+**Why the input limit is 2,048.** On the 8 GB laptop, very long inputs once used up the memory ([ADR-0011](adr/ADR-0011-embedding-memory-bounded.md)). The longest chunk has 1,632 tokens, so nothing is cut.
+
+### 11.3 Reranker: bge-reranker-v2-m3
+
+| | |
+|---|---|
+| **Choice** | `BAAI/bge-reranker-v2-m3`, off by default |
+| **Why** | Open and free, of medium size (about 0.6 billion parameters by its page), and from the same family as the embedder |
+| **What would change it** | A gain too small for the time it takes. Section 12.5 has the first measurement |
+
+| Option | Strength | Why not |
+|---|---|---|
+| `cross-encoder/ms-marco-MiniLM-L6-v2` | Very small, so very fast | English only, trained on web searches; its input limit may be too short for our chunks. A good second choice if speed decides |
+| `Qwen/Qwen3-Reranker-0.6B` | 32,000-token input | Works by generating a yes or no, so it is less simple to put in place |
+| Cohere Rerank | Nothing to run | An outside service, paid by use |
+| The LLM as ranker | No further model | Slower, and less repeatable |
+
+### 11.4 Working LLM: Gemma preferred, none hosted
+
+| | |
+|---|---|
+| **Choice** | Gemma, an open model, on the owner's own server. **The version and size are not decided, and nothing is hosted.** Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
+| **Why** | No daily limit and no price per call, which matters for an agent that calls the model several times per question. Filing texts stay on our machines |
+| **Tasks** | Writes answers, rewrites questions, runs the agent, can choose the lane, drafts test questions |
+| **What would change it** | A model that cannot keep to the JSON format, or whose drafts fail the check too often |
+
+| Option | Strength | Why not first |
+|---|---|---|
+| Qwen3, for example 8B | Its publisher stresses tool use | The first to try if Gemma struggles with the action format |
+| Mistral Small | Its publisher stresses function calling | Large: about 55 GB of graphics memory by its page |
+| Llama 3.1 8B | 128,000-token input | Its own licence, and no clear advantage on paper |
+| Gemini, free tier | Nothing to run | Its daily limit is small, and texts go to an outside service. Kept as the judge |
+
+This is a practical preference, not the result of a test.
+
+### 11.5 Judge: Gemini
+
+| | |
+|---|---|
+| **Choice** | Gemini's free tier, used to grade written answers |
+| **Why** | A model tends to be lenient with its own writing. The judge should therefore be a different model from the writer |
+| **Limitation** | Gemma and Gemini both come from Google, so they may share blind spots. If the settings select Gemini as the writer too, the judge grades its own family. The safeguard is a comparison with grades given by a person (12.4) |
+| **What would change it** | Poor agreement with those grades, or a daily limit that blocks the work |
+
+Turned down: the writer judging itself (no independence); a self-hosted Qwen or Mistral (good independence, needs more hardware, the best alternative); a paid model (costs); people only (best, but too slow for many configurations).
+
+### 11.6 Combining lists: reciprocal rank fusion
+
+| | |
+|---|---|
+| **Choice** | RRF with the constant 60 and the best 50 of each list |
+| **Why** | It uses positions only. Nothing has to be scaled or tuned, and it takes any number of lists |
+| **Turned down** | **Weighted score fusion**: bring both scores to one scale and add them with weights. It can do better, but the weights must be tuned. Tuning on 26 questions would fit those questions and nothing else |
+| **What would change it** | A question set large enough to tune on one half and test on the other |
+
+### 11.7 Keyword search
+
+| Option | Decision | Reason |
+|---|---|---|
+| All words required | Kept as the baseline | It is what M0 had, so every gain is visible |
+| Any of the words | Built | Small change, no new software |
+| Word weights from bge-m3 | Built, not measured | Gives important words more weight |
+| BM25 through a PostgreSQL extension | Turned down | **BM25** is the standard formula of search engines: rare words count more, long texts less. The extensions are expected not to be allowed on Amazon's managed PostgreSQL |
+| A separate search engine | Turned down | A second system to keep equal |
+
+PostgreSQL's own ranking does not weigh how rare a word is in the whole collection. That is its main weakness against BM25.
+
+### 11.8 Models behind an interface, here or over HTTP
+
+| | |
+|---|---|
+| **Choice** | Every model can run in our process or on a server. A setting decides |
+| **Why** | The laptop has too little memory for three models. A server can be shared, replaced and scaled by itself. Running in the process stays possible, so the project works without a server |
+| **Price** | Network delay, and more ways to fail (section 17) |
+| **State** | In-process use is proven. The HTTP side is tested only against stand-ins |
+
+### 11.9 Plain Python instead of a framework
+
+| | |
+|---|---|
+| **Choice** | Plain Python with small interfaces |
+| **Why** | Every line can be explained. The date filter and the checks stand exactly where they are needed |
+| **Turned down** | **LangChain** and **LlamaIndex**: many ready parts and fast prototypes, but they hide the steps this project exists to teach, and they change often |
+| **What would change it** | A need for many outside connections that a framework already has |
+
+### 11.10 API: FastAPI
+
+It checks incoming data by itself, writes its own documentation page, and is common in Python projects. **Flask** is simpler but checks less. **Django** brings far more than two endpoints need.
+
+### 11.11 Traces: lines of JSON in files
+
+No extra service, readable with any tool, and the evaluation reads the same record. **Langfuse** (screens for LLM traces) and **OpenTelemetry** (a standard for sending traces to monitoring systems) are useful when several people look at traces or a service runs all day. Both add a system to run.
+
+### 11.12 Agent: our own JSON format
+
+| | |
+|---|---|
+| **Choice** | The LLM replies with one JSON object per step, which our code reads |
+| **Why** | The tool-calling feature of a provider depends on the model and on the server. Our format works with any LLM that can write JSON, and it can be tested with scripted replies |
+| **Turned down** | **Built-in tool calling**: usually more reliable where it is well supported. **An agent framework**: hides the loop and the checks |
+| **What would change it** | A chosen model that breaks the format too often. A server that forces valid JSON would be a useful addition |
+
+### 11.13 MCP for sharing tools
+
+One connection serves many LLM applications. The alternatives are an API only, which needs new code for each client, or the plug-in format of one vendor. MCP is optional here: nothing depends on it.
+
+### 11.14 Chunk sizes
+
+| Option | Decision | Reason |
+|---|---|---|
+| Cut within sections, 800, 400 and 200 tokens | Built | Shows the trade-off between precision and context |
+| Fixed size, ignoring sections | Turned down | Mixes unrelated topics, and a citation could not name a section |
+| Semantic chunking: cut where the meaning changes | Turned down | More work, harder to repeat exactly |
+| Whole sections | Turned down | Far too long for a precise search |
+
+### 11.15 Software that serves the models
+
+A **model server** is a program that loads a model and answers requests over the network.
+
+| For | Option | Remark |
+|---|---|---|
+| Embedder and reranker | **Our own small server** (`make serve-models`) | Built. It uses the same code as in-process, so the vectors come from the same calculation, and it delivers word weights. It has not yet run on the GPU server |
+| | vLLM | Serves many models; our client's request format fits its description. Word weights would need extra code |
+| | Text Embeddings Inference | Made for this task. Its documentation shows word weights only for another kind of model, and it cuts long input silently unless told otherwise |
+| | Infinity | Not examined closely |
+| LLM | vLLM | Built for many requests at once; can force valid JSON |
+| | llama.cpp server | Runs compressed models on small machines |
+| | Ollama | Easy to install |
+
+For the LLM, no server is chosen. The requirements are an OpenAI-style interface and an error for input that is too long. Silent cutting would damage results without any sign.
+
+---
+
+## 12. Evaluation
+
+"It looks good" is not a measurement. This section explains how a change is judged, and what has been measured so far.
+
+```text
+┌──────────────────────────┐    ┌──────────────────────────┐    ┌──────────────────────────┐
+│      Question sets       │    │      Configuration       │    │ Hand grades by the owner │
+│     with answer keys     │    │  which version of each   │    │     about 20 answers     │
+│         (drafts)         │    │        stage runs        │    │        (none yet)        │
+└──────────────────────────┘    └──────────────────────────┘    └──────────────────────────┘
+             │ 1                             │ 2                             │
+             ▼                               ▼                               │
+┌──────────────────────────────────────────────────────────┐                 │
+│                    EVALUATION RUNNER                     │                 │ 5
+│asks every question through the real pipeline, strict mode│                 │
+└──────────────────────────────────────────────────────────┘                 │
+             │ 3                             │ 4                             │
+             ▼                               ▼                               ▼
+┌──────────────────────────┐    ┌──────────────────────────────────────────────────────────┐
+│      Scores by code      │    │                      Judge (Gemini)                      │
+│  search, exact numbers,  │    │      are the claims of a written answer supported?       │
+│  outcomes, leaks, times  │    │              built; has graded nothing yet               │
+└──────────────────────────┘    └──────────────────────────────────────────────────────────┘
+             │ 6                                             │ 7
+             ▼                                               ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│                     RESULTS TABLE: results.jsonl, shown as report.md                     │
+│         one row per configuration, compared with its parent question by question         │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**How to read this diagram**
+
+1. A question set goes to the runner: questions, as-of dates and answer keys.
+2. A configuration says which versions to run.
+3. Everything that can be scored exactly is scored by code.
+4. Written answers and their passages go to the judge.
+5. Grades given by a person show whether the judge can be trusted.
+6. The exact scores become part of the row.
+7. Grades of the judge join the row, marked as uncalibrated until the comparison with a person exists.
+
+### 12.1 Question sets
+
+| Set | Questions | What it tests | State of its answer key |
+|---|---|---|---|
+| `golden_text` | 40. For 26 of them search can be scored, with 38 quotes | Finding the right text; refusing; asking back | Draft |
+| `golden_numbers` | 20 | Exact figures | Draft |
+| `multi_step` | 14 | The agent | Draft |
+| `relationships` | 4 | The graph example | Draft |
+| Route labels | 74 | The router | Draft |
+| `execution_v0` | 25 lookups | The numbers engine, directly | Draft |
+| `generated` | None yet | Search, with more questions | Not made |
+
+**Draft means:** the keys were written by an AI, and the owner has not confirmed them. Every score is therefore **provisional**.
+
+**Bigger question set by machine.** The program for the set `generated` is built and has not been run, because it needs many LLM calls. It works in six steps:
+
+1. **Sample.** Code picks passages at random, spread over companies and kinds of filing.
+2. **Write.** An LLM writes one question for each passage and copies the sentence that answers it.
+3. **Date.** Code sets the as-of date to the day after the filing became public.
+4. **Filter.** Code rejects a question whose quote is not in the passage or has fewer than five words, which gives away its answer, or which repeats another. At most 12 questions per company are kept.
+5. **Spot check.** Three questions per company are marked for a person.
+6. **Freeze.** The set is saved and not changed again. Rejected questions are kept with their reason.
+
+Machine-written questions borrow words from the passage, so they are easier than real ones. They are reported separately and serve to compare versions, not to claim quality.
+
+### 12.2 Comparing question by question
+
+With 26 questions, one question moves a score by about 0.04. An average alone can therefore mislead. Every row is compared with its parent question by question: won, lost or tied.
+
+**The sign test.** Suppose a change did nothing. Then each question that differs would be won or lost like the toss of a coin. The test asks how likely such an uneven result would be by luck:
+
+| Won – lost | Chance of a split at least this uneven | Verdict |
+|---|---|---|
+| 5 – 0 | 6.25% | Within noise |
+| 6 – 0 | 3.1% | Counts as a difference |
+| 5 – 2 | 45% | Within noise |
+
+The limit is 5%. Ties say nothing and are left out. With many rows, about one in twenty passes by luck alone, so a winner has to be confirmed on another question set.
+
+### 12.3 Metrics
+
+| Metric | Question it answers | Scored by |
+|---|---|---|
+| **Recall@10** | What share of the right sections is among the ten best? | Code |
+| **MRR** (mean reciprocal rank) | How high does the first right section stand? | Code |
+| **nDCG@10** | Are the right sections near the top? | Code |
+| **Answer in top 5 / top 10** | Does one of the first 5 or 10 chunks contain the answering sentence? | Code |
+| **Answer in passages used** | Does the text handed to the writer contain it? | Code |
+| **Split answers** | How many answering sentences were cut apart? | Code |
+| **Look-ahead leaks** | Was anything newer than the as-of date used? Must be 0 | Code |
+| **Exact number** | Is the figure exactly right? | Code |
+| **Outcome** | Did it answer, refuse or ask back when it should? | Code |
+| **Right lane** | Did the router choose correctly? | Code |
+| **Faithfulness** | What share of the claims do the passages support? | Judge |
+| **Relevance** | Does the answer address the question? | Judge |
+| **Time, tokens, cost** | What did it take? | Trace |
+
+**p50** is the middle value of all times. **p95** is the value that 95% of the questions stay under; it shows the slow cases that an average hides.
+
+**Sections and sentences.** Scoring by section is coarse: a chunk from the right section counts, even without the answer in it. Scoring by quoted sentence is stricter. Only the second kind can compare chunk sizes fairly.
+
+**A worked example.** The figures here are made up to show the method. The key has two right sections, A and B, each with one quoted sentence. Search returns:
+
+| Position | Chunk | Right section? | Contains the sentence? |
+|---|---|---|---|
+| 1, 2 | Other sections | No | No |
+| 3 | From section A | **Yes** | No |
+| 4, 5 | Other sections | No | No |
+| 6 | From section A, another chunk | Counted already | **Yes** |
+| 7 to 10 | Other sections | No | No |
+
+| Score | Working | Value |
+|---|---|---|
+| Recall@10 | 1 of 2 right sections found | 0.50 |
+| Reciprocal rank | First right section at position 3 | 1/3 = 0.33 |
+| Answer in top 5 | Neither sentence | 0.00 |
+| Answer in top 10 | One of two sentences | 0.50 |
+
+Position 3 looks like a success, and the answer is not in it. A writer who saw only the first five chunks could not answer.
+
+### 12.4 The judge and its calibration
+
+An **LLM-as-judge** grades the answers of another model. It splits an answer into claims and decides for each whether a passage supports it. It never grades figures; code does that exactly.
+
+A judge can be wrong, so it must be tested first. This is **calibration**:
+
+1. The system writes about 20 answers.
+2. A person grades each, without seeing the judge's grades.
+3. The judge grades the same answers.
+4. The agreement is recorded. At least 10 graded answers are needed before the program reports one.
+
+**State:** the program is built. No answer has been graded, by the judge or by a person. There are therefore no scores for the quality of written answers.
+
+### 12.5 Results so far
+
+The full record is [`evaluation_results/report.md`](../../evaluation_results/report.md). All scores below are **provisional**.
+
+**Search only, 26 questions of `golden_text`.** Every row had 0 look-ahead leaks and 0 of 38 split answers.
+
+| Configuration | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages used | Time p50 | Recall@10 against parent |
+|---|---|---|---|---|---|---|---|---|
+| `today` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 | 0.14 s | Baseline |
+| `meaning_only` | 0.63 | 0.32 | 0.39 | 0.25 | 0.37 | 0.35 | 0.06 s | 0 won, 1 lost: within noise |
+| `keyword_any_words` | 0.67 | 0.45 | 0.48 | 0.38 | 0.46 | 0.46 | 0.09 s | No difference |
+| `with_rerank` | 0.73 | 0.39 | 0.46 | 0.31 | 0.40 | 0.33 | 96.61 s | 2 won, 0 lost: within noise |
+| `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.38 | 0.06 s | No difference |
+| `small_chunks` | 0.69 | 0.49 | 0.53 | 0.33 | 0.40 | 0.40 | 0.17 s | 3 won, 2 lost: within noise |
+| `child_chunks` | 0.62 | 0.38 | 0.42 | 0.23 | 0.27 | 0.27 | 0.38 s | 2 won, 4 lost: within noise |
+| `parent_child` | 0.62 | 0.38 | 0.42 | 0.23 | 0.27 | 0.40 | 0.14 s | No difference (parent: `child_chunks`) |
+| `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 | 0.07 s | No difference |
+
+**How to read it**
+
+- **One difference passes the sign test.** With `small_chunks`, the first right section stands higher: MRR 0.49 against 0.40, 11 questions won and 2 lost. With this many comparisons, one can pass by luck, so it needs a second question set.
+- **Everything else is within noise.** That does not mean "no effect". It means 26 questions cannot show one.
+- **The reranker** found the right section for two more questions and lost none, which could be luck. Its row was made with an older version of the code. Its times are no fair measure either: in that run the search alone took 48.84 s for the middle question, against 0.13 s in the later run of `today`.
+- **Parent-child** did what it should: with the same search, the answering sentence reached the writer more often than with the small chunks alone, 0.40 against 0.27 (4 won, 0 lost, still within noise).
+- **Comparisons between companies are the weakest kind** for `today`: recall 0.38, on 4 questions only.
+
+**Whole answers**
+
+| Question set | Configuration | Result |
+|---|---|---|
+| `golden_numbers`, 20 questions | `today` and `passages_only` | Exact number 0.94 of 18; asked back when it should in 2 of 2; right lane 20 of 20 |
+| `golden_text`, 40 questions | `passages_only` | Answered when it should 26 of 26; refused 10 of 10; asked back 4 of 4; right lane 40 of 40 |
+| `relationships`, 4 questions | `today`, with Gemini writing | Half of the expected companies named; 21,658 tokens read, 445 written; 1.94 s for the middle question |
+| `relationships`, 4 questions | `with_graph` | All expected companies named; no tokens; 0.01 s |
+
+- **"Answered" does not mean "right".** For text it says only that passages were shown.
+- **The one wrong number** out of 18 is a question whose key is a rounded figure from a press release ($16,200 million); the system calculated $16,215 million.
+- **The four relationship questions were chosen to fit the stored links,** so they show that the lane works, not that a graph is better.
+
+**Not measured:** six configurations have no row at all: `keyword_learned_sparse`, `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router` and `with_agent`. The first needs word weights in a chunk set. The others need an LLM with enough calls.
+
+**What we decided from this.** `today` stays the default. The evidence for `small_chunks` is interesting and too thin to act on.
+
+### 12.6 What runs where
+
+| Check | Where | Real models? |
+|---|---|---|
+| Unit and database tests | Laptop and CI | No |
+| Gate R1: every lane on stand-in models | Laptop; in CI without the checks that need the loaded data | No |
+| Results rows | Laptop | Yes |
+| Judge | Laptop | Gemini |
+
+**CI**, continuous integration, runs the checks automatically for each change that is pushed. More: [evaluation and testing](03_evaluation_and_testing.md) and [evaluation_harness](lld/evaluation_harness.md).
+
+---
+
+## 13. Observability
+
+**Observability** means: from the outside, one can see what happened inside. Here it rests on the trace (8.10).
+
+| Question | Where the trace answers it |
+|---|---|
+| Why did it take this lane? | Routing: the rule that decided |
+| Was the right passage found? | Search: the list with positions |
+| Was it found and then left out? | Context: what was kept |
+| Why did it abstain? | Check: each failure with its reason |
+| Why was it slow? | The time of each stage |
+| What did the LLM cost? | Tokens in the trace. The evaluation report turns them into money if prices are set |
+| Which version was this? | Configuration, models and code version |
+
+**Example.** A text question gets a poor answer. If the right chunk is missing from the 20 candidates, search is at fault. If it is among the 20 but not in the passages, look at the context stage. If it was in the passages, the writer missed it. Without a trace these three cases look the same.
+
+There is no dashboard, no alarm and no live monitoring.
+
+---
+
+## 14. Settings and environments
+
+| | Configuration | Settings |
+|---|---|---|
+| **Answers the question** | Which version of each stage runs? | Where are things, and how strong is this machine? |
+| **File** | `configurations.yaml`, kept with the code | `.env.dev` and `.env`, never committed. `.env.dev.example` lists the names |
+| **Same on every machine?** | Yes | No |
+| **Example** | `rerank: cross_encoder` | The address of a model server |
+
+**Order.** A real environment variable wins over `.env.dev`, which wins over `.env`. An empty value counts as not set.
+
+**What the settings decide:** the database address, where each model runs and its limits, the LLM and its key, whether the agent may run and for how many steps, the token budget, and time limits.
+
+**A URL is enough.** Giving the address of a model server selects it. Settings that contradict each other stop the program at the start with a clear message.
+
+---
+
+## 15. Deployment view
+
+### 15.1 On the laptop
+
+```text
+┌─ LAPTOP (Apple M2, 8 GB of memory) ──────────────────────┐
+│ ┌───────────────────────┐     ┌───────────────────────┐  │
+│ │  Browser, script, or  │     │   Folders: filings,   │  │
+│ │    MCP application    │     │    traces, results    │  │
+│ └───────────────────────┘     └───────────────────────┘  │
+│             ▲                             ▲              │
+│             │ 1                           │ 2            │        ┌──────────────────────┐
+│             ▼                             ▼              │        │      Gemini API      │
+│ ┌─────────────────────────────────────────────────────┐  │        │   (only if chosen)   │
+│ │                  OUR PYTHON PROCESS                 │──┼ 4 ───► └──────────────────────┘
+│ │  API on 127.0.0.1:8000, or evaluation, or indexing  │  │
+│ │        bge-m3 and the reranker run inside it        │  │        ┌──────────────────────┐
+│ └─────────────────────────────────────────────────────┘┄┄┼ 5 ┄┄┄► │    MODEL SERVERS     │
+│                            ▲                             │        │ embedder, reranker,  │
+│                            │ 3                           │        │ LLM (not connected)  │
+│                            ▼                             │        └──────────────────────┘
+│ ┌─────────────────────────────────────────────────────┐  │
+│ │           DOCKER: PostgreSQL 16 + pgvector          │  │
+│ │            listens on 127.0.0.1:5433 only           │  │
+│ └─────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────┘
+```
+
+**How to read this diagram.** Solid lines are in use. The dotted line is built and has never been connected.
+
+1. A browser, script or MCP application on the same machine talks to our process.
+2. The process reads filings when it builds an index, and writes traces and results.
+3. It talks to PostgreSQL, which runs in **Docker**, a tool that runs programs in closed packages. Its port is open to this machine only.
+4. Gemini is called if the settings select it as writer, or when the judge runs.
+5. Model servers would be reached through an **SSH tunnel**, an encrypted connection that makes a distant port look local. One address can offer both the embedder and the reranker.
+
+The API can also run as a container beside the database. That image holds no model (8.1).
+
+### 15.2 Cloud
+
+**There is no cloud deployment.** The shape of the program prepares for one: a small container, one ordinary PostgreSQL database that can be exported, and models behind addresses. Still open are where the models would run, what that would cost, and new passwords, since the present ones are written in the repository. The steps to take before the system leaves the laptop are in the [runbook](04_runbook.md#8-before-this-leaves-the-laptop).
+
+---
+
+## 16. Security, safety and time correctness
+
+A **guardrail** is a protection that holds even if another part goes wrong. The table names what enforces each one. "Code" and "database" are guarantees; "prompt" is only a request to a model.
+
+| Risk | Protection | Enforced by |
+|---|---|---|
+| Information from the future | The as-of date is required and is a condition of every query | Code, tests, gate |
+| The agent changes the date | Our code adds the date and refuses an action that names one | Code |
+| Invented or miscalculated figures | No arithmetic by an LLM; every figure is compared with a source | Code |
+| False citations | Citations must name a supplied passage; filing numbers are written by code | Code |
+| Data changed while answering | API, MCP server and evaluation log in with a role that can only read | Database |
+| Old facts changed | Updates to facts are refused | Database |
+| Harmful queries | An LLM never writes SQL | Code |
+| Instructions hidden in a filing | Passages are marked as data. The tools can only read | Prompt, code |
+| An agent that never stops | Limits on steps and time | Code |
+| Texts sent out unnoticed | A Gemini key alone does not select Gemini as writer | Code |
+| Leaked keys | Keys stay out of traces, errors and replies. CI scans for secrets | Code, CI |
+| SEC access rules | The client identifies itself and stays below the permitted rate | Code |
+
+**Prompt injection** is text that tries to give a model orders, such as "ignore your instructions". It is unlikely in official filings, but the design does not rely on that. The real protection is that the model has nothing harmful to call.
+
+**Not advice.** Written and exact answers end with a sentence saying that this is sourced information for decision support, not investment advice.
+
+**What is not protected.** The API has no login. The database passwords are defaults and stand in the repository. Both are acceptable only because everything listens on this machine alone.
+
+---
+
+## 17. When something fails
+
+The rule is: do less, say so, and never pretend. A **fallback** is a smaller answer that was planned for a failure. Each one is written to the trace.
+
+| What fails | Numbers lane | Text lane | Agent lane | What the user sees |
+|---|---|---|---|---|
+| No LLM, or it does not answer | Works | Shows the best passages | Its question goes to the text lane | Passages, reason `no_llm` or `agent_unavailable` |
+| Reranker | Works | Keeps the order of the search | Same | An answer; the fallback is in the trace |
+| Embedder | Works | Cannot search | Exact figures only | For text questions, an error naming the model |
+| Chunk set missing or unfinished | Works | Cannot search | Stops when it searches | An error naming the command that builds it |
+| Model router | – | – | – | The rules decide instead |
+| LLM check of claims | – | The code check stands | – | An answer, reason `groundedness_not_checked` |
+| A draft fails the check twice | – | Abstains | Abstains | The reason |
+| Agent out of steps | – | – | Abstains | What it had found, reason `step_budget` |
+| Database | Stops | Stops | Stops | A service error |
+
+**The system without an LLM.** This is a supported mode, not an emergency. Exact figures are complete, including calculated quarters and margins. Text questions get the three best passages with their sources. Growth and other calculations are declined with the reason `needs_calculation`. The graph lane works too, since it uses no LLM when answering.
+
+**Why not use keyword search alone when the embedder is down?** The default keyword search finds something for only 4 of the 26 test questions. The answers would look normal and be much worse. An honest error is safer.
+
+**Why not switch models automatically?** Two embedders give vectors that cannot be compared. Changing one is a decision, not an emergency measure.
+
+**In evaluation every fallback is an error** (9.6).
+
+---
+
+## 18. Scalability
+
+**Nothing in this section is built.** It is arithmetic from today's numbers, to show where the design would strain.
+
+### 18.1 Size
+
+| | Today | 500 companies over 10 years (estimate) |
+|---|---|---|
+| Annual and quarterly reports | 80 | About 20,000 |
+| Chunks | 7,037 | About 1.8 million |
+| Vectors | About 29 MB | About 7 GB |
+
+The estimate takes 88 chunks per report (7,037 divided by 80) and 4 KB per vector. One well-equipped PostgreSQL server can hold that.
+
+### 18.2 What would strain first, and what would change
+
+| # | Strain | What would change |
+|---|---|---|
+| 1 | Models on a laptop's processor | Model servers with graphics processors. The interface for this is built |
+| 2 | The LLM under many users | More LLM servers side by side |
+| 3 | Vector search with a filter over many companies | Split the index by company, so that a search never walks through others |
+| 4 | Rules for routing as questions become more varied | The model router, once it is measured |
+| 5 | Loading by hand, in one process | A queue and several workers, started by new filings |
+
+The API keeps nothing between two requests, so several copies could run side by side.
+
+---
+
+## 19. How the build differs from the original designs
+
+The project had two designs before this document. This table records where the build departs from them, because older notes still mention the earlier ideas.
+
+**From the R1 design of 23 December 2026**
+
+| Topic | Designed | Built | Reason |
+|---|---|---|---|
+| Later rows of the results table | Based on the reranker row | Based on `today` | The reranker is by far the slowest stage; every row would wait for it |
+| Parent-child | Compared with small chunks | A step in between, `child_chunks` | Otherwise two things change at once |
+| Models | On a GPU server | In our process so far; HTTP built | The server was not reachable |
+| Server software | A public program | Our own small server as well | Word weights are not offered by all programs |
+| Repeated chunks | Word overlap | Overlap **and** equal numbers | Two years of one table differ only in figures |
+| Number check | Digits | Digits, scale, currency, number words | "$416,161 billion" would have passed |
+| Numbers lane | Known metric and period | Every word accounted for | Unknown words can change the question |
+| Quarterly cash flow | Not mentioned | Calculated from two filed totals | [ADR-0026](adr/ADR-0026-quarterly-cash-flow-by-subtraction.md) |
+| Agent's figures | Match any result | Match a source in the same sentence, and fit its company, period and metric | A right figure beside the wrong name misleads |
+| Agent on product questions | Not mentioned | No metric tools | They return company totals |
+| Models tested | At the start | On `GET /health` and before each evaluation | Exact figures work without any model |
+| Trace of an exact figure | The SQL text | Name of the fixed lookup and its arguments | Enough to repeat it |
+| Graph questions F29 to F32 | Answerable | Not answerable | The filings do not name those companies |
+
+**From the first design (M0)**
+
+| Topic | Designed | Built | Decision |
+|---|---|---|---|
+| Router | LLM | Rules, with an LLM as an option | [ADR-0014](adr/ADR-0014-rule-based-router.md) |
+| Segment figures | From tagged data | From the text of the filings | [ADR-0013](adr/ADR-0013-segment-sql-deferred.md) |
+| Notes to the financial statements | Searchable | Left out | [ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md) |
+| Share prices | Loaded | Tables empty | No access key for the data source |
+| Figures from press releases | Loaded as preliminary | 63 rows wait for a check by a person | [ADR-0005](adr/ADR-0005-append-only-write-once-supersession.md) |
+
+**An older entry point.** The function `answer()` from M0 still exists, because gate 5 uses it. It writes no trace. If an LLM writes its text, the same code check applies as in the text lane, without a second try. New code uses `ask()`.
+
+---
+
+## 20. Build and test approach
+
+### 20.1 The parts of a test
+
+| Kind | What it proves |
+|---|---|
+| Unit tests | One function does what it should. They need no database and no model |
+| Database tests | The queries are right, above all the as-of rule |
+| Gates | A whole step still works. Gates 0 to 5 belong to M0, gate R1 to the answering side |
+| Evaluation | How *good* the answers are. A gate says "it works"; only evaluation says "it helps" |
+
+### 20.2 How quality is protected
+
+- **Test first.** A defect is first shown by a failing test, then fixed.
+- **Attacks are tests.** Gate R1 tries to break the promises: a document from the future, an invented figure, a figure in words, a false citation, an agent that never finishes, an unreadable reply, a model that does not answer in time.
+- **Stand-ins make failures repeatable.** A fake LLM can lie on command. A real one cannot be relied on to do so.
+- **Independent review.** Work written by one agent is checked by another.
+
+### 20.3 State of the gates
+
+The project's status page records these results for 24 December 2026, before the last changes of that day:
+
+| Gate | Result | Open |
+|---|---|---|
+| R1 | 38 of 38 | – |
+| 0, 1, 4, 5 | All green | – |
+| 2 | 6 of 10 | Four checks by a person, or a missing key |
+| 3 | 4 of 5 | A baseline that a person must confirm |
+
+Later results are on the [status page](../implementation/status.md).
+
+### 20.4 What may never be cut
+
+The as-of filter, the checks of figures and citations, the trace, the mode without an LLM, and the baseline row. Without them nothing else can be trusted or measured.
+
+---
+
+## 21. Future scope
+
+**None of this is built.** Each item has a condition that would make it worth building.
+
+| Topic | What it is | Worth building when |
+|---|---|---|
+| A web page | Ask questions in a browser, with sources beside the answer | Other people should use the system |
+| Hosted LLM | Written answers and the agent, without a daily limit | The GPU server is connected. This also unlocks five missing results rows |
+| Larger, confirmed question set | Differences that 26 questions cannot show | Before any change of the default |
+| Cloud deployment | The same parts on rented machines | Hosting of the models is decided |
+| Login and permissions | Who may ask what | Anyone else gets access |
+| Cache | Keep earlier answers. The key must include date, configuration and data version | Questions repeat, or waiting becomes a problem |
+| Automatic loading | Pick up new filings by itself | The data must stay current |
+| Follow-up questions | "And for Costco?" | The system is used in conversation |
+| Exact segment figures | Tagged figures of business units | Segment questions need exact values |
+| Tables read as tables | Keep rows and columns when cutting text | Table questions fail in the text lane |
+| Live monitoring | Dashboards, alarms, ratings by users | A service runs all day |
+| Training the embedder | Adjust it to filings | Search stops improving by other means |
+
+---
+
+## 22. Known limits, risks and open questions
+
+### 22.1 Limits of the content
 
 | Limit | Consequence |
 |---|---|
-| Two fiscal years, ten companies | Growth over several years cannot be answered |
-| Company totals only | Product and segment figures come from text, not from tagged facts |
-| Quarterly cash flow is not derived | Most such questions are declined |
-| Many chunks lack their table's "(in millions)" note | A correct "$416,161 million" can be rejected; the bare figure passes |
-| `all_words` keyword search is strict | It finds rows for 4 of the 26 text questions |
-| A question with a word that the numbers lane does not know gets no plain figure | Some fair questions get passages instead, or a refusal |
-| Net sales of Costco, Deere and Caterpillar are not held as facts | Declined; total revenue is not given in their place |
-| Hybrid questions, needing number and text | Only the text lane runs, unless the agent is on |
-| Financial-statement notes are not loaded | Questions about accounting details may find nothing |
-| No prices, no analyst estimates, no call transcripts | Refused |
-| One machine, no login, no cache, no queue | Not ready for many users |
+| Ten companies, two fiscal years | Everything else is refused; growth over many years cannot be answered |
+| Company totals only | Figures for products and segments come from text, not from facts |
+| Net sales of Costco, Deere and Caterpillar are not held as facts | Declined; revenue is not given in their place |
+| Notes to the financial statements are not searchable | Questions about accounting details may find nothing |
+| No share prices, analysts' estimates or calls | Refused |
+
+### 22.2 Limits of the behaviour
+
+| Limit | Consequence |
+|---|---|
+| The numbers lane declines when it meets an unknown word | Some fair questions get passages or a refusal |
+| The default keyword search demands every word | It contributes nothing to most questions |
+| The code check does not see what a figure refers to | A right figure with a wrong label can pass in the text lane |
+| The agent's check reads patterns of words | An unusual sentence can be refused wrongly, or pass wrongly |
+| A table's scale note can be out of reach | A correct "million" may be refused |
+| Questions that need a figure and an explanation | Without the agent, only the text lane runs |
+
+### 22.3 Limits of the evidence
+
+| Limit | Consequence |
+|---|---|
+| No answer key is confirmed by a person | All scores are provisional |
+| 26 questions for search | Most differences cannot be told from luck |
+| No answer has been graded | Nothing is known about the quality of written answers |
+| The agent met a real LLM on two questions | Its behaviour is hardly known |
+| No real model server or GPU was used | Times come from a laptop and say little about a server |
+
+### 22.4 Limits of operation
+
+One machine, no login, no cache, no queue, no web page, no cloud deployment.
+
+### 22.5 Open questions
+
+| Question | Who decides |
+|---|---|
+| Which LLM, in which size, on which server program? | The owner, given the GPU server |
+| Should `small_chunks` or `keyword_any_words` become the default? | A larger, confirmed question set |
+| Where do the models run in a cloud, and at what cost? | The cloud step |
+| Should fiscal 2023 be loaded, so that more growth questions work? | The owner |
 
 ---
 
-## 18. Differences from the original designs
+## 23. Decision summary
 
-The first design (`docs/implementation/archive/design_us.md`) and the R1 design are kept as records
-of intent.
+| # | Decision | Main reason |
+|---|---|---|
+| 1 | Figures from tagged facts, never from a model | A wrong figure looks like a right one |
+| 2 | An as-of date is always required | Prevents hindsight |
+| 3 | One database for facts, text and vectors | One query, one truth |
+| 4 | Six stages that can be exchanged | Each technique can be explained and measured |
+| 5 | One change per configuration | A difference has one cause |
+| 6 | Rules choose the lane by default | Free, fast, readable |
+| 7 | Every draft is checked by code; two failures mean no answer | Instructions to a model are only requests |
+| 8 | The agent uses tools, and never calculates | Several steps without invented figures |
+| 9 | The LLM is optional | Exact figures and passages always work |
+| 10 | All models behind one gateway | Replaceable by a setting |
+| 11 | Plain Python and an own action format | Every line can be explained |
+| 12 | Answer keys by quote | Fair to every chunk size |
+| 13 | One trace per question | Every failure can be explained |
+| 14 | A judge different from the writer, calibrated by a person | A model forgives its own mistakes |
 
-**From the R1 target design**
+The reasons in full are in section 11 and in [ADR-0025](adr/ADR-0025-staged-text-lane-and-agent-lane.md).
 
-| Area | Planned | Built | Why |
-|---|---|---|---|
-| Later rows of the results table | Built on the reranker row | All built on `today` | The reranker is the slowest step; every row would wait for it |
-| Parent-child comparison | Against small chunks | An extra row, `child_chunks` | Otherwise two things change at once |
-| Models | On a GPU server | In this process so far; HTTP clients ready | The server was not reachable |
-| Dropping repeated chunks | By word overlap | Overlap of at least 80% **and** every number also in the kept chunk | Two years of the same table look alike but hold different figures. Overlap alone would have dropped 20,539 pairs; the rule drops 4,545 |
-| Number check | The digits must match | Digits and scale word must match; a reply cut off by the length limit fails | "$416,161 billion" against a table in millions passed before |
-| Model servers checked | When the program starts | On `GET /health` and before each evaluation run | Exact numbers still work without any model |
-| Agent's figures | Match any result | Match a source cited in the same sentence | A right number beside the wrong source misleads |
-| Trace of an exact number | With the SQL query used | The result, and the name of the fixed lookup with its arguments | The SQL never depends on the question, so the name is enough to run it again |
-| Agent on product questions | Not foreseen | Metric tools withheld | They hold company totals only |
-| Graph questions F29 to F32 | Expected to be answerable | Not answerable from the filings | The filings do not name those companies |
-| Cost of LLM calls | In the trace | Tokens in the trace, cost in the report | Prices change |
+---
 
-**From the first design**
+## 24. Glossary
 
-| Area | Planned | Built | Decision |
-|---|---|---|---|
-| Router | LLM | Rules by default; LLM as an option | ADR-0014 |
-| Segment figures | From tagged data | From filing text | ADR-0013 |
-| Financial-statement notes | Indexed | Left out | ADR-0023 |
-| Prices | Loaded | Tables empty | No Tiingo key |
-| Press-release figures | Loaded as preliminary | 63 rows wait for a human check | ADR-0005 |
+A longer list is in the [project glossary](../learning_docs/glossary.md).
 
-An ADR (architecture decision record) is a short note with one decision and its reasons; see
-[adr/](adr/README.md).
+### Finance and data
+
+| Term | Meaning |
+|---|---|
+| **10-K, 10-Q, 8-K** | Annual report, quarterly report, announcement of an event |
+| **As-of date** | The date whose knowledge is used; nothing published later may appear |
+| **Bitemporal** | Storing two times: the period described, and the moment of becoming known |
+| **EDGAR, SEC** | The public archive of filings; the US stock-market regulator that runs it |
+| **Fact** | One tagged figure from a filing |
+| **Fiscal year** | A company's own accounting year, which may end in any month |
+| **Look-ahead** | The mistake of using information from after the as-of date |
+| **MD&A** | Management's discussion and analysis: where a company explains its results |
+| **Restatement** | An official revision of an earlier figure |
+| **Segment** | A part of a company that is reported separately, such as a product group |
+| **Year to date** | From the start of the fiscal year until a given day |
+| **XBRL** | The format in which figures are tagged for computers |
+
+### Search
+
+| Term | Meaning |
+|---|---|
+| **BM25** | The standard formula for ranking by words |
+| **Chunk, chunk set** | A piece of text used for search; all filings cut in one way |
+| **Cosine distance** | How far apart the directions of two vectors are |
+| **Cross-encoder, reranker** | A model that reads question and passage together and scores them |
+| **Embedder, embedding, vector** | The model that turns text into numbers; the numbers it produces |
+| **GraphRAG** | Answering from a map of things and their relationships |
+| **HNSW** | An index that finds similar vectors without comparing with all |
+| **Hybrid search** | Search by meaning and by words together |
+| **HyDE** | Searching with an imagined answer |
+| **Parent-child retrieval** | Searching small pieces and reading the larger passage around them |
+| **pgvector** | The PostgreSQL extension for vectors |
+| **RAG** | Retrieval-augmented generation: find the source, then answer from it |
+| **RRF** | Reciprocal rank fusion: combining lists by position |
+| **Sparse vector** | Weights for the words of a text; zero for all others |
+
+### Models and agents
+
+| Term | Meaning |
+|---|---|
+| **Agent** | An LLM that chooses the next step itself, using tools |
+| **Gateway** | The one place in the code that talks to models |
+| **Grounded** | Supported by the supplied sources |
+| **LLM** | Large language model |
+| **MCP** | Model Context Protocol: a standard for offering tools to LLM applications |
+| **Prompt** | The text sent to an LLM: instructions, question and sources |
+| **Prompt injection** | Text that tries to give a model unwanted orders |
+| **Stand-in** | A fake model with predictable replies, for tests |
+| **Token** | The unit a model reads, roughly three quarters of an English word |
+
+### Evaluation
+
+| Term | Meaning |
+|---|---|
+| **Baseline** | The plain version that others are compared with |
+| **Calibration** | Testing the judge against grades given by a person |
+| **Faithfulness** | The share of claims that the sources support |
+| **Golden set** | Questions with known answers |
+| **MRR, nDCG, Recall@10** | Scores for search, explained in 12.3 |
+| **p50, p95** | The middle value; the value that 95% of cases stay under |
+| **Provisional** | Measured with an answer key that no person has confirmed |
+| **Sign test** | How likely a won-lost split is by luck |
+
+### Project
+
+| Term | Meaning |
+|---|---|
+| **Abstain, refuse, clarify** | No support in the sources; out of scope; a detail is missing |
+| **ADR** | A short record of one decision |
+| **CI** | Checks that run automatically for each pushed change |
+| **Configuration** | A named choice of one version for each stage |
+| **Fallback** | A smaller answer, planned for a failure |
+| **Gate** | A script that proves that a step still works |
+| **HLD, LLD** | High-level design (this document); low-level design (one per part) |
+| **Lane** | One complete path from question to answer |
+| **M0, R1** | The first working version; the step that rebuilt the answering side |
+| **SSH tunnel** | An encrypted connection that makes a distant port look local |
+| **Strict mode** | Evaluation mode in which every fallback is an error |
+| **Trace** | The record of everything that happened for one question |
