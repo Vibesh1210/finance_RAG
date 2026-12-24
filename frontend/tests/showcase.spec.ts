@@ -132,7 +132,8 @@ test.describe('map', () => {
     await page.getByRole('button', { name: 'LLM', exact: true }).click();
     await expect(page.locator('.map-result')).toContainText('Exact figures still work. Text questions return the best passages, with sources.');
     await page.locator('.map-result a').click();
-    await expect(page.locator('#aapl-risks')).toBeInViewport();
+    await expect(page).toHaveURL(/\/ask\/aapl-risks\/$/);
+    await expect(page.locator('.reply-outcome')).toContainText('Answered');
   });
 });
 
@@ -177,7 +178,6 @@ for (const height of [844, 664]) {
 
 test.describe('recorded replies', () => {
   test('each outcome is shown as a result, with its lane, date and trace', async ({ page }) => {
-    await page.goto('ask/recorded/');
     const EXPECTED = [
       ['aapl-net-sales-fy2025', 'answered', 'Answered', 'Numbers lane'],
       ['aapl-risks', 'answered', 'Answered', 'Text lane'],
@@ -186,7 +186,8 @@ test.describe('recorded replies', () => {
       ['nvda-price', 'refused', 'Refused', 'Ended at the router'],
     ] as const;
     for (const [id, status, word, lane] of EXPECTED) {
-      const reply = page.locator(`.reply:has(#${id})`);
+      await page.goto(`ask/${id}/`);
+      const reply = page.locator('.reply');
       await expect(reply).toHaveAttribute('data-outcome', status);
       await expect(reply.locator('.reply-outcome strong')).toHaveText(word);
       await expect(reply.locator('.reply-facts')).toContainText(lane);
@@ -194,12 +195,14 @@ test.describe('recorded replies', () => {
       await expect(reply.locator('.reply-trace li').first()).toContainText('Router');
       await expect(reply.locator('[role="alert"]')).toHaveCount(0);
     }
-    const exact = page.locator('.reply:has(#aapl-net-sales-fy2025)');
+    await page.goto('ask/aapl-net-sales-fy2025/');
+    const exact = page.locator('.reply');
     await expect(exact.locator('.reply-text')).toContainText('$416,161 million');
     await expect(exact.locator('.reply-sources a')).toHaveAttribute('href', /^https:\/\/www\.sec\.gov\/Archives\//);
     await exact.locator('.reply-ref').click();
     await expect(exact.locator('.reply-sources li').first()).toBeInViewport();
-    const passages = page.locator('.reply:has(#aapl-risks)');
+    await page.goto('ask/aapl-risks/');
+    const passages = page.locator('.reply');
     await expect(passages.locator('.reply-result .reply-passage')).toHaveCount(3);
     await passages.locator('.reply-result summary').first().click();
     await expect(passages.locator('.reply-result details[open] blockquote')).toBeVisible();

@@ -1,0 +1,205 @@
+/** The Ask page in recorded mode: every recording, the filter, unknown questions, the trace, the map. */
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { filterQuestions, nearestQuestions, type Question } from '../src/lib/ask';
+import { OUTCOMES, readAnswer, readCitation, traceRows } from '../src/lib/recording';
+import { askReplay, replayScene } from '../src/scenes/ask';
+import { recorded } from './fake-api';
+import { DIST, filesIn, PAGES, read } from './pages';
+
+const index = JSON.parse(readFileSync('public/recordings/index.json', 'utf8')) as { groups: { id: string; title: string }[]; recordings: { id: string; group: string; question: string; teaches: string; recorded: boolean }[] };
+const ids = index.recordings.filter((entry) => entry.recorded).map((entry) => entry.id);
+const questions = index.recordings.map((entry): Question => ({ ...entry, as_of: '', status: 'answered', answer: '', href: '' }));
+
+const open = (page: Page, path = 'ask/') => page.goto(path, { waitUntil: 'networkidle' });
+const box = (page: Page) => page.getByRole('textbox', { name: 'Your question' });
+
+test('every recording has its own page, with outcome, date, code, sources and trace from its file', async ({ page }) => {
+  expect(ids.length).toBeGreaterThanOrEqual(22);
+  expect(PAGES.filter((path) => path.startsWith('ask/')).sort()).toEqual(['ask/', ...ids.map((id) => `ask/${id}/`)].sort());
+  for (const id of ids) {
+    const file = recorded(id);
+    await page.goto(`ask/${id}/`);
+    await expect(page.locator('h1')).toHaveText(file.request.question);
+    await expect(page.locator('.reply-mode')).toContainText('Recorded on');
+    await expect(page.locator('.reply-mode')).toContainText(`code ${file.code_version}`);
+    await expect(page.locator('.reply')).toHaveAttribute('data-outcome', file.response.status);
+    await expect(page.locator('.reply-outcome strong')).toHaveText(OUTCOMES[file.response.status].word);
+    await expect(page.locator('[role="alert"]')).toHaveCount(0);
+    if (file.label) await expect(page.locator('.reply-label')).toHaveText(file.label);
+    await expect(page.locator('.reply-sources > li')).toHaveCount(file.response.citations.length);
+    for (const [i, raw] of file.response.citations.entries()) {
+      const filing = file.filings![readCitation(raw).accession]!;
+      const source = page.locator('.reply-sources > li').nth(i);
+      await expect(source).toContainText(filing.company);
+      await expect(source.getByRole('link')).toHaveAttribute('href', filing.url);
+    }
+    await expect(page.locator('.trace-step')).toHaveCount(traceRows(file).rows.length);
+    const shown = await page.locator('.reply-text').textContent();
+    for (const piece of readAnswer(file.response).pieces) if ('text' in piece) expect(shown).toContain(piece.text);
+  }
+});
+
+test('the picker lists every recording in its group and leads to it', async ({ page }) => {
+  await open(page);
+  for (const group of index.groups) {
+    const section = page.locator('.ask-group', { has: page.getByRole('heading', { name: group.title, exact: true }) });
+    const members = index.recordings.filter((entry) => entry.group === group.id && entry.recorded);
+    await expect(section.locator('.ask-entry')).toHaveCount(members.length);
+    for (const entry of members) await expect(section.locator(`a[href$="/ask/${entry.id}/"]`)).toContainText(entry.teaches);
+  }
+});
+
+test('the box filters, and a question that is recorded opens', async ({ page }) => {
+  await open(page);
+  await box(page).fill('nvidia revenue');
+  await expect(page.locator('.ask-entry')).toHaveCount(2);
+  await expect(page.locator('.ask-unknown')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.locator('.ask-entry')).toHaveCount(ids.length);
+  await box(page).fill("what was apple's q3 2024 revenue");
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/ask\/aapl-q3\/$/);
+});
+
+test('an unknown question offers three recorded ones and no answer', async ({ page }) => {
+  const requests: string[] = [];
+  await open(page);
+  page.on('request', (request) => requests.push(request.url()));
+  for (const typed of ['How much did Apple spend on research in 2023?', 'zebra crossing']) {
+    await box(page).fill(typed);
+    await page.getByRole('button', { name: 'Find the answer' }).click();
+    const unknown = page.locator('.ask-unknown');
+    await expect(unknown).toContainText('This copy replays recorded questions. The nearest ones are:');
+    await expect(unknown.locator('.ask-entry')).toHaveCount(3);
+    await expect(page.locator('.ask-group')).toHaveCount(0);
+    await expect(page.locator('.reply')).toHaveCount(0);
+  }
+  await expect(page.locator('.ask-unknown')).toContainText('None of them shares a word');
+  // Also when some recordings hold the words but none is this question.
+  await box(page).fill('apple');
+  await expect(page.locator('.ask-unknown')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.ask-unknown .ask-entry')).toHaveCount(3);
+  expect(requests).toEqual([]);
+});
+
+test('nearest means the most shared words, each wording once', () => {
+  const near = (typed: string) => nearestQuestions(typed, questions).questions.map((entry) => entry.id);
+  expect(near('What is the net revenue of JPMorgan?')[0]).toBe('jpm-revenue');
+  expect(near('Which suppliers does NVIDIA have?')[0]).toBe('nvda-suppliers');
+  const risks = nearestQuestions('risks of the supply chain at Apple', questions).questions.map((entry) => entry.question);
+  expect(new Set(risks).size).toBe(3);
+  expect(nearestQuestions('zzz', questions)).toMatchObject({ shared: false });
+  expect(filterQuestions('', questions)).toHaveLength(questions.length);
+});
+
+test('the trace opens to its details and then to the JSON', async ({ page }) => {
+  await open(page, 'ask/aapl-risks/');
+  const search = page.locator('.trace-step', { has: page.locator('.trace-name', { hasText: /^Search$/ }) });
+  await expect(search.locator('.trace-more')).toBeHidden();
+  await search.locator('summary').first().click();
+  await expect(search.locator('.trace-half')).toHaveCount(2);
+  await expect(search.locator('.reply-raw')).toBeHidden();
+  await search.getByText('JSON of this step').click();
+  const shown = JSON.parse((await search.locator('.reply-raw').textContent())!);
+  expect(shown).toEqual((recorded('aapl-risks').response.trace!.stages as { stage: string }[]).find((stage) => stage.stage === 'search'));
+  await expect(page.getByRole('link', { name: 'Open the raw record' })).toHaveAttribute('href', /\/recordings\/aapl-risks\.json$/);
+});
+
+test('cited passages come first and are open, the others wait in a fold-out', async ({ page }) => {
+  await open(page, 'ask/aapl-risks-written/');
+  const passages = page.locator('.reply > section', { has: page.getByRole('heading', { name: 'Passages', exact: true }) });
+  await expect(passages.locator('> .reply-passage').first()).toContainText('cited');
+  await expect(passages.locator('details .reply-passage').first()).toBeHidden();
+});
+
+test('"Play this on the map" plays the lane of this reply to its end', async ({ page }) => {
+  await page.clock.install();
+  await open(page, 'ask/nvda-suppliers/');
+  await page.clock.runFor(1000);
+  await expect(page.locator('.player-step')).toContainText('Step 1 of');
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeAttached();
+  await page.getByRole('link', { name: 'Play this on the map' }).click();
+  await expect(async () => {
+    await page.clock.runFor(100);
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 200 });
+  }).toPass();
+  await expect(page.locator('.player-picture')).toBeInViewport();
+  for (let i = 0; i < 60; i += 1) await page.clock.runFor(1000);
+  await expect(page.locator('.player-title')).toHaveText('The answer goes back');
+  await expect(page.locator('.for-wide [data-node="graph"] .off')).toHaveCount(0);
+  await expect(page.locator('.for-wide [data-node="agent"] .off')).toHaveCount(1);
+});
+
+test('each replay lights the lane that the trace names, and ends as the reply ended', () => {
+  const LANE: Record<string, string> = { metric: 'numbers', narrative: 'text', hybrid: 'text', agent: 'agent', graph: 'graph' };
+  for (const id of ids) {
+    const reply = recorded(id);
+    const scene = replayScene(askReplay(reply)!);
+    const lit = new Set(scene.steps.flatMap((step) => step.active));
+    const lane = LANE[reply.response.route];
+    if (lane) expect(lit.has(lane), id).toBe(true);
+    else for (const other of Object.values(LANE)) expect(lit.has(other), `${id}: ${other}`).toBe(false);
+    const wroteWithLlm = Boolean((reply.response.trace!.llm_calls as unknown[]).length);
+    expect(scene.steps.some((step) => step.id === 'write'), id).toBe(wroteWithLlm);
+    expect(scene.steps.at(-1)!.active, id).toEqual(['ways-in', 'trace']);
+  }
+  expect(askReplay({ ...recorded('tsla'), response: { ...recorded('tsla').response, trace: null } })).toBeNull();
+});
+
+test('keyboard only: from the box to a reply, its trace and the map', async ({ page }) => {
+  await open(page);
+  const tabTo = async (target: ReturnType<Page['locator']>) => {
+    for (let i = 0; i < 60 && !(await target.evaluate((element) => element === document.activeElement)); i += 1) await page.keyboard.press('Tab');
+    await expect(target).toBeFocused();
+  };
+  await tabTo(box(page));
+  await page.keyboard.type('caterpillar fourth');
+  await expect(page.locator('.ask-entry')).toHaveCount(1);
+  await tabTo(page.locator('.ask-entry'));
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/ask\/cat-q4-2024\/$/);
+  await page.waitForLoadState('networkidle');
+  await tabTo(page.locator('.trace-step summary').first());
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.trace-step').first()).toHaveAttribute('open', '');
+  await tabTo(page.getByRole('button', { name: 'Next step' }));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.player-step')).toContainText('Step 2 of');
+});
+
+test('without JavaScript the questions and their answers can be read', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('ask/');
+  await expect(page.locator('.ask-form')).toBeHidden();
+  await expect(page.locator('.ask-entry')).toHaveCount(ids.length);
+  for (const answer of await page.locator('.ask-entry-answer').all()) await expect(answer).toBeVisible();
+  await expect(page.locator('a[href$="/ask/aapl-net-sales-fy2025/"]')).toContainText('$416,161 million');
+  await page.locator('a[href$="/ask/aapl-net-sales-fy2025/"]').click();
+  await expect(page.locator('.reply-text')).toContainText('$416,161 million');
+  await page.locator('.trace-step summary').first().click();
+  await expect(page.locator('.trace-more').first()).toBeVisible();
+  await page.locator('.player-words-only summary').click();
+  await expect(page.locator('.player-words-only li').last()).toContainText('The answer goes back');
+  await context.close();
+});
+
+test('the public build holds no live code, and its pages connect only to their own address', () => {
+  // Words that stand in the live part. Each must be in the source, or this check would prove nothing.
+  const LIVE = ['/api/', 'include_trace', 'is not running here', 'Ask the system', 'live-form', 'model that reads text is loading'];
+  const source = ['src/components/ask/live/LiveAsk.tsx', 'src/components/ask/live/api.ts', 'src/styles/live.css'].map(read).join('\n');
+  for (const word of LIVE) expect(source, word).toContain(word);
+  const built = filesIn(DIST).filter((path) => /\.(?:html|js|css|json|svg|txt|map)$/.test(path));
+  const found = built.flatMap((path) => [...LIVE, 'RAG_API_URL', 'PUBLIC_LIVE', '127.0.0.1'].filter((word) => read(path).includes(word)).map((word) => `${path}: ${word}`));
+  expect(found).toEqual([]);
+
+  for (const path of built.filter((name) => name.endsWith('.html'))) {
+    const policy = read(path).match(/Content-Security-Policy" content="([^"]*)"/)?.[1]?.replaceAll('&#39;', "'") ?? '';
+    expect(policy, path).toContain("default-src 'self'");
+    expect(policy, path).toContain("connect-src 'self';");
+    expect(policy, path).not.toMatch(/https?:|\*/);
+  }
+  expect(read('src/lib/data.ts') + read('site.config.ts')).not.toContain('RAG_API_URL');
+});

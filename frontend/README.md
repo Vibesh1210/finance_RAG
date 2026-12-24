@@ -9,10 +9,10 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 | Built | Not built yet |
 |---|---|
 | Design system, light and dark | Three of the nine flows: router, ingestion, chunking |
-| Home page, with a replay of one recorded question | The pages Results, Ask, Decisions, Future, Practice, Glossary, About |
-| The system map: all panels, four views, "break something" | Live mode |
+| Home page, with a replay of one recorded question | The pages Results, Decisions, Future, Practice, Glossary, About |
+| The system map: all panels, four views, "break something" | |
 | Six flows in `/flows/`: numbers, text, checking, as-of, agent, graph | The GitHub job that builds and publishes |
-| The display of a recorded reply, `/ask/recorded/` (five recordings; the Ask page will list all) | |
+| The Ask page: all recorded questions, each with its own address, and live mode on the laptop | |
 | Checks: `npm run verify` | |
 
 **The site is built from the real export** (`src/data/` and `public/recordings/`), which the backend writes. Never edit
@@ -26,6 +26,7 @@ You need Node 24 and Google Chrome, which runs the checks. Run everything from t
 ```bash
 npm install         # about 260 MB
 npm run dev         # http://127.0.0.1:4321/finance_RAG/
+npm run live        # the same, and the Ask page asks the running system
 npm run build       # writes dist/ and stops if a data file or a scene is wrong
 npm run preview     # serves dist/
 npm run check       # types
@@ -40,6 +41,12 @@ and controls together in every flow, accessibility, keyboard use, reduced motion
 
 The checks use port 4322. Set `SITE_PORT` to run them in two copies of the repository at the same time, and `SHOTS_DIR` to
 save the pictures elsewhere.
+
+## Live mode
+
+`npm run live` starts the development server with a question form on the Ask page. It passes questions on to the API at
+`RAG_API_URL` (default `http://127.0.0.1:8000`). Start the API first, with `make serve` in the folder above. If it does not run, the
+page says so and shows the recorded answers. The public build holds no live code.
 
 ## Documents
 

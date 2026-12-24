@@ -1,13 +1,14 @@
 /**
  * Shows one reply of the system: question, outcome, answer, sources, passages and trace.
- * Used for recordings now, and for live replies later: those have no `filings` and no `passages`,
- * and then the filing number and the text of the reply are all that is shown.
+ * Used for recordings and for live replies: those have no `filings` and no `passages`, so the
+ * filing number and the text of the reply are all that is shown, and a line says so.
  * It holds no state and uses <details>, so it works without JavaScript as well as in an island.
  */
+import type { ComponentChildren } from 'preact';
 import { longDate, shortDate } from '../lib/links';
 import {
-  formInWords, laneOf, OUTCOMES, passagesOf, readAnswer, readCitation, reasonInWords, timeInWords, traceRows,
-  type Answer, type Outcome, type Reply,
+  formInWords, halvesOf, laneOf, OUTCOMES, passagesHandedOn, passagesOf, readAnswer, readCitation, reasonInWords, timeInWords, traceRows,
+  type Answer, type Outcome, type Reply, type TraceRow, type UsedPassage,
 } from '../lib/recording';
 
 type Props = {
@@ -15,7 +16,9 @@ type Props = {
   /** Where the raw record is, for example page('/recordings/aapl-q3.json'). Without it the trace is shown in a fold-out. */
   raw?: string;
   /** The level of the question's heading. */
-  level?: 2 | 3;
+  level?: 1 | 2 | 3;
+  /** What can be done with this reply. Stands below the question. */
+  actions?: ComponentChildren;
 };
 
 const ICONS: Record<Outcome, string> = {
@@ -26,29 +29,44 @@ const ICONS: Record<Outcome, string> = {
 };
 const SHORT = 320;
 
-export function RecordingView({ reply, raw, level = 2 }: Props) {
+export function RecordingView({ reply, raw, level = 2, actions }: Props) {
   const { request, response, filings = {} } = reply;
-  const Question = `h${level}` as 'h2' | 'h3';
-  const Part = `h${level + 1}` as 'h3' | 'h4';
+  const Question = `h${level}` as 'h1' | 'h2' | 'h3';
+  const Part = `h${level + 1}` as 'h2' | 'h3' | 'h4';
   const anchor = reply.id ?? 'reply';
   const lane = laneOf(response.route);
   const outcome = OUTCOMES[response.status];
   const answer = readAnswer(response);
   const passages = passagesOf(reply);
   // Passages that the answer already quotes are not listed twice.
+  const codeVersion = reply.code_version ?? response.trace?.code_version;
   const others = passages.filter((passage) => !answer.quoted.some((quote) => quote.text.trim() === passage.text.trim()));
+  const cited = others.filter((passage) => passage.cited);
+  const uncited = others.filter((passage) => !passage.cited);
   const { rows, total } = traceRows(reply);
   const longest = Math.max(1, ...rows.map((row) => row.ms ?? 0));
+  const passageFigure = (passage: UsedPassage) => (
+    <figure key={passage.key} class="reply-passage">
+      <figcaption class="small"><strong>{passage.section}</strong>, {filings[passage.accession]?.form ?? 'filing'} {passage.accession}{passage.cited && ', cited'}</figcaption>
+      <Quote text={passage.text} />
+    </figure>
+  );
 
   return (
     <article class="reply" data-lane={lane?.lane} data-outcome={response.status} data-story>
       <header class="reply-head">
+        <p class="reply-mode small">
+          <strong>{reply.recorded_at ? `Recorded on ${longDate(reply.recorded_at)}` : 'Live'}</strong>
+          {codeVersion ? `, code ${String(codeVersion)}` : ''}
+        </p>
         <Question id={anchor} class="reply-question">{request.question}</Question>
         <p class="reply-facts">
           <span>Asked as of <span class="stamp">{shortDate(request.as_of)}</span></span>
           <span>{lane ? <><span class={`lane-letter ${lane.lane}`} aria-hidden="true">{lane.lane[0]!.toUpperCase()}</span> {lane.name}</> : 'Ended at the router'}</span>
           {total !== null && <span>{timeInWords(total)}</span>}
         </p>
+        {reply.label && <p class="reply-label">{reply.label}</p>}
+        {actions && <p class="reply-actions">{actions}</p>}
       </header>
 
       <div class="reply-result">
@@ -83,47 +101,64 @@ export function RecordingView({ reply, raw, level = 2 }: Props) {
       )}
 
       {others.length > 0 && (
-        <details>
-          <summary>{answer.quoted.length ? 'Passages that were found and not shown' : 'Passages the writer received, cited ones first'} ({others.length})</summary>
-          {others.map((passage) => (
-            <figure key={passage.key} class="reply-passage">
-              <figcaption class="small"><strong>{passage.section}</strong>, {filings[passage.accession]?.form ?? 'filing'} {passage.accession}{passage.cited && ', cited'}</figcaption>
-              <Quote text={passage.text} />
-            </figure>
-          ))}
-        </details>
+        <section>
+          <Part>Passages</Part>
+          <p class="quiet small">{answer.quoted.length ? 'The best passages stand in the answer. These were found too.' : 'The LLM received these pieces of the filings. The cited ones come first.'}</p>
+          {cited.map(passageFigure)}
+          {uncited.length > 0 && (
+            <details>
+              <summary>{answer.quoted.length ? 'Found, not shown in the answer' : 'Received, not cited'} ({uncited.length})</summary>
+              {uncited.map(passageFigure)}
+            </details>
+          )}
+        </section>
+      )}
+      {!reply.passages && passagesHandedOn(response).length > 0 && (
+        <p class="reply-missing">The texts of the passages are not included in a live reply. The sources above are shown as the system names them.</p>
       )}
 
       {rows.length > 0 && (
-        <details class="reply-trace" open>
-          <summary>What happened, step by step</summary>
-          <ol>
-            {rows.map((row, i) => (
-              <li key={i} class={row.skipped ? 'skipped' : undefined}>
-                <span class="trace-name">{row.name}</span>
-                <span class="trace-what">{row.what.map((line) => <span key={line}>{line}</span>)}</span>
-                <span class="trace-time mono">{row.ms === null ? <span class="visually-hidden">time not recorded by itself</span> : timeInWords(row.ms)}</span>
-                <span class="trace-bar" aria-hidden="true"><span style={{ width: `${((row.ms ?? 0) / longest) * 100}%` }} /></span>
-              </li>
-            ))}
-          </ol>
+        <section class="reply-trace">
+          <Part>What happened, step by step</Part>
+          <p class="quiet small">This is the trace, the record of every step. Open a step to see what went in and what came out.</p>
+          <ol>{rows.map((row, i) => <li key={i} class={row.skipped ? 'skipped' : undefined}><TraceStep row={row} longest={longest} /></li>)}</ol>
           {total !== null && <p class="trace-total"><strong>All together</strong> <span class="mono">{timeInWords(total)}</span></p>}
-        </details>
+        </section>
       )}
 
       <footer class="reply-foot quiet small">
-        {reply.label && <p class="reply-label">{reply.label}</p>}
         <p>
-          {reply.recorded_at ? `Recorded on ${longDate(reply.recorded_at)}` : 'Live reply'}
-          {`, configuration "${request.configuration}"`}
-          {reply.code_version && `, code ${reply.code_version}`}
+          {`Configuration "${request.configuration}"`}
           {reply.recorded_at && (reply.llm ? `, written by ${reply.llm}` : ', no LLM used')}.
           {raw && <> <a href={raw}>Open the raw record</a></>}
         </p>
         {reply.notes?.map((note) => <p key={note}>{note}</p>)}
       </footer>
-      {!raw && response.trace && <details><summary>The raw trace</summary><pre class="mono reply-raw" tabIndex={0}>{JSON.stringify(response.trace, null, 2)}</pre></details>}
+      {!raw && response.trace && <details><summary>The whole trace as JSON</summary><pre class="mono reply-raw" tabIndex={0}>{JSON.stringify(response.trace, null, 2)}</pre></details>}
     </article>
+  );
+}
+
+/** One line of the timeline. It opens to the fields of this step, and then to its JSON. */
+function TraceStep({ row, longest }: { row: TraceRow; longest: number }) {
+  return (
+    <details class="trace-step">
+      <summary>
+        <span class="trace-name">{row.name}</span>
+        <span class="trace-what">{row.what.map((line) => <span key={line}>{line} </span>)}</span>
+        <span class="trace-time mono">{row.ms === null ? <span class="visually-hidden">time not recorded by itself</span> : timeInWords(row.ms)}</span>
+        <span class="trace-bar" aria-hidden="true"><span style={{ width: `${((row.ms ?? 0) / longest) * 100}%` }} /></span>
+      </summary>
+      <div class="trace-more">
+        {halvesOf(row.raw).map(({ title, fields }) => (
+          <div key={title} class="trace-half">
+            <p class="small"><strong>{title}</strong></p>
+            <dl>{fields.map(({ name, value }) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          </div>
+        ))}
+        <details class="trace-json"><summary>JSON of this step</summary><pre class="mono reply-raw" tabIndex={0}>{JSON.stringify(row.raw, null, 2)}</pre></details>
+      </div>
+    </details>
   );
 }
 

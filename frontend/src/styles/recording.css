@@ -30,28 +30,42 @@
 .reply-passage blockquote { margin: var(--s1) 0 0; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .reply details summary { min-height: 44px; }
 
-.reply-trace ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.reply-trace li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 72px 4.5em; gap: 0 var(--s4); padding-block: var(--s2); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
-.trace-name { font-weight: 600; }
+.reply-mode { padding-bottom: var(--s2); }
+.reply-label { max-width: 62ch; margin-top: var(--s3); padding: var(--s2) var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius-box); font-size: 15px; line-height: 1.5; }
+.reply-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+.reply > section > .small { margin-block: var(--s1) var(--s3); }
+.reply-missing { padding-left: var(--s4); border-left: 3px solid var(--line-strong); }
+
+/* The trace: one line for each step, with a bar for its time. Each line opens. */
+.reply-trace ol { margin: var(--s3) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.reply-trace li { border-bottom: 1px solid var(--line); }
+.trace-step > summary { display: grid; grid-template-columns: 16px 9em minmax(0, 1fr) 72px 4.5em; gap: 0 var(--s3); padding-block: 10px; font-size: 15px; font-weight: 400; line-height: 1.5; list-style: none; }
+.trace-step > summary::-webkit-details-marker { display: none; }
+.trace-step > summary::before { content: ''; grid-row: 1; width: 7px; height: 7px; margin-top: 6px; border: solid var(--quiet); border-width: 0 2px 2px 0; rotate: -45deg; }
+.trace-step[open] > summary::before { rotate: 45deg; margin-top: 4px; }
+.trace-step > summary:hover { text-decoration: none; background: var(--surface); }
+.trace-name { grid-column: 2; font-weight: 600; }
 .trace-name::first-letter { text-transform: uppercase; }
+.trace-what { grid-column: 3; }
 .trace-what > span { display: block; overflow-wrap: anywhere; }
-.trace-time { grid-column: 4; text-align: right; }
-.reply-trace li.skipped { color: var(--quiet); }
-.trace-bar { grid-column: 3; grid-row: 1; height: 5px; margin-top: 9px; }
+.trace-bar { grid-column: 4; grid-row: 1; height: 5px; margin-top: 9px; }
 .trace-bar > span { display: block; height: 100%; min-width: 0; background: var(--lane); }
+.trace-time { grid-column: 5; grid-row: 1; text-align: right; }
+.reply-trace li.skipped summary { color: var(--quiet); }
 .trace-total { display: flex; justify-content: space-between; margin-top: var(--s2); font-size: 15px; }
-.reply-raw { max-height: 420px; overflow: auto; padding: var(--s3); border: 1px solid var(--line); }
+.trace-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s4) var(--s5); padding: var(--s1) 0 0 28px; }
+.trace-more > * { min-width: 0; }
+.trace-half dl { margin-top: var(--s1); border-top: 1px solid var(--line); }
+.trace-half dl > div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: var(--s3); padding-block: 5px; border-bottom: 1px solid var(--line); font-size: var(--size-small); line-height: 1.5; }
+.trace-half dt { color: var(--quiet); }
+.trace-half dt::first-letter { text-transform: uppercase; }
+.trace-half dd { overflow-wrap: anywhere; }
+.trace-json { grid-column: 1 / -1; font-size: var(--size-small); }
+.reply-raw { max-height: 420px; margin: 0; overflow: auto; padding: var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); font-size: 13px; line-height: 1.5; }
 .reply-foot > p { overflow-wrap: anywhere; }
 @media (max-width: 599px) {
-  .reply-trace li { grid-template-columns: minmax(0, 1fr) 56px 4.2em; }
-  .trace-bar { grid-column: 2; }
-  .trace-time { grid-column: 3; }
-  .trace-what { grid-column: 1 / -1; grid-row: 2; }
+  .trace-step > summary { grid-template-columns: 16px minmax(0, 1fr) 56px 4.2em; }
+  .trace-bar { grid-column: 3; }
+  .trace-time { grid-column: 4; }
+  .trace-what { grid-column: 2 / -1; grid-row: 2; }
 }
-
-/* The page with recorded replies: a short list of questions, then the replies below each other. */
-.reply-list { margin-top: var(--s2); padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.reply-list a { display: grid; gap: 0 var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); text-decoration: none; }
-.reply-list a:hover .reply-list-question { text-decoration: underline; text-underline-offset: 0.2em; }
-.reply-list-outcome { font-weight: 620; }
-@media (min-width: 760px) { .reply-list a { grid-template-columns: 8em minmax(0, 1fr) auto; } }

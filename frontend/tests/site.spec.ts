@@ -170,6 +170,16 @@ for (const width of WIDTHS) {
             problems.push(...(await lookFor(page)).map((problem) => `map, ${name}, ${colorScheme}: ${problem}`));
           }
         }
+        if (/^ask\/.+/.test(path)) {
+          // The replay on the map, up to its last step.
+          await page.waitForLoadState('networkidle');
+          const steps = await page.locator('.player-words-only li').count();
+          for (let step = 2; step <= steps; step += 1) {
+            await page.getByRole('button', { name: 'Next step' }).click();
+            await expect(page.locator('.player-step')).toContainText(`Step ${step} of ${steps}`);
+            problems.push(...(await lookFor(page)).map((problem) => `${path} step ${step}, ${colorScheme}: ${problem}`));
+          }
+        }
         if (path === '') {
           await page.locator('#watch').scrollIntoViewIfNeeded();
           const next = page.getByRole('button', { name: 'Next step' });
@@ -242,8 +252,6 @@ test('without JavaScript every flow shows a still picture and its steps, and the
   await expect(page.locator('.player-controls')).toBeHidden();
   await page.getByText('The steps in words').click();
   await expect(page.locator('.player-words-only li')).toHaveCount(5);
-  await page.goto('ask/recorded/');
-  await expect(page.locator('.reply-outcome')).toHaveCount(5);
   await page.goto('map/');
   await expect(page.locator('.map svg.scene[data-shape="wide"]')).toBeVisible();
   await expect(page.locator('.map-button').first()).toBeHidden();
