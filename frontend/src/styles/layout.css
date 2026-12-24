@@ -50,7 +50,8 @@
 .example dt { color: var(--quiet); }
 
 .watch-question { margin-block: var(--s2) var(--s5); font-size: var(--size-step); line-height: 1.6; }
-.after-replay { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); margin-top: var(--s4); }
+.after-replay { display: flex; flex-wrap: wrap; gap: 0 var(--s6); margin-top: var(--s3); }
+.after-replay a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .traps, .entries { display: grid; gap: var(--s5) var(--s6); margin-top: var(--s5); }
 .traps > div { padding-top: var(--s3); border-top: 2px solid var(--ink); }

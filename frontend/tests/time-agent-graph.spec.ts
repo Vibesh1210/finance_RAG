@@ -27,7 +27,13 @@ for (const { flow, remember } of PAGES) {
     await expect(page.locator('.player-list li')).toHaveCount(8);
     for (const text of await page.locator('.player-list li p').allInnerTexts()) expect(text.length, text).toBeLessThanOrEqual(160);
     await expect(page.locator('.remember')).toHaveText(remember);
-    await expect(page.locator('.player-recording')).toContainText(story(flow).label);
+    if (flow === 'as-of') {
+      // Exception: the exported label waits for the owner, and nothing does (25 December 2026). The page says instead who checked the figures.
+      await expect(page.locator('main')).not.toContainText('Awaiting');
+      await expect(page.getByText('A second agent has not checked them yet.')).toHaveCount(asOf.items.countersigned ? 0 : 1);
+    } else {
+      await expect(page.locator('.player-recording')).toContainText(story(flow).label);
+    }
     const questions = page.locator('section', { has: page.getByRole('heading', { name: 'Check yourself' }) }).locator('details');
     expect(await questions.count()).toBeGreaterThanOrEqual(3);
     for (const question of await questions.all()) await expect(question).not.toHaveAttribute('open');

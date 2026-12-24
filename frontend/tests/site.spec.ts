@@ -121,8 +121,11 @@ const lookFor = (page: Page) => page.evaluate(() => {
     if (!seen(svg)) continue;
     const texts = [...svg.querySelectorAll<SVGTextElement>('text')].filter(seen);
     for (const text of texts) {
-      const shown = parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM()!.a;
-      if (shown < 11.95) problems.push(`"${text.textContent}" is shown at ${shown.toFixed(1)} px`);
+      // A part of a label can have a size of its own.
+      for (const part of [text, ...text.querySelectorAll('tspan')]) {
+        const shown = parseFloat(getComputedStyle(part).fontSize) * text.getScreenCTM()!.a;
+        if (shown < 11.95) problems.push(`"${part.textContent}" is shown at ${shown.toFixed(1)} px`);
+      }
       const frame = text.closest('.node, .token')!.querySelector('.shape, .chip')!.getBoundingClientRect();
       if (!inside(text.getBoundingClientRect(), frame, 1)) problems.push(`"${text.textContent}" leaves its box`);
     }

@@ -15,7 +15,8 @@
 .reply-result > * { min-width: 0; }
 .reply-outcome svg { vertical-align: -4px; margin-right: var(--s1); }
 .reply-text { font-size: var(--size-step); font-weight: 450; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
-.reply-ref { display: inline-block; min-width: 24px; margin-inline: 2px; padding: 0 5px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); font-size: 14px; font-weight: 600; line-height: 21px; text-align: center; text-decoration: none; vertical-align: 1px; }
+.reply-ref { display: inline-block; min-width: 24px; margin-inline: 2px; padding: 0 5px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); font-size: 14px; font-weight: 600; line-height: 22px; text-align: center; text-decoration: none; vertical-align: 1px; position: relative; }
+.reply-ref::after { content: ''; position: absolute; inset: -10px -4px; } /* a larger place to press */
 .reply-ref:hover { border-color: var(--ink); }
 
 .reply-sources { margin-top: var(--s2); padding: 0; list-style: none; counter-reset: source; border-top: 1px solid var(--line); }
@@ -64,6 +65,7 @@
 .reply-raw { max-height: 420px; margin: 0; overflow: auto; padding: var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); font-size: 13px; line-height: 1.5; }
 .reply-foot > p { overflow-wrap: anywhere; }
 @media (max-width: 599px) {
+  .reply-source-line a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -7px; }
   .trace-step > summary { grid-template-columns: 16px minmax(0, 1fr) 56px 4.2em; }
   .trace-bar { grid-column: 3; }
   .trace-time { grid-column: 4; }

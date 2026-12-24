@@ -68,6 +68,7 @@
 .token .chip { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
 .token text { fill: var(--ink); font-size: 15px; font-weight: 550; text-anchor: middle; }
 .token text.mono { font-family: var(--mono); font-size: 14px; font-weight: 500; }
+.token tspan.mono { font-size: 13.5px; } /* 12 px on the smallest phone */
 .token.lane .chip { stroke: var(--lane); }
 .token.solid .chip { fill: var(--lane); stroke: var(--lane); }
 .token.solid text { fill: var(--on-lane); }
