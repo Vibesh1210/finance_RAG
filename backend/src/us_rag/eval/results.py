@@ -12,11 +12,12 @@ the table is read (the judge adds its scores to a finished run this way).
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from us_rag.eval.key_state import KeyState
 from us_rag.eval.scoring import SIGNIFICANT, Comparison
 
 SCORES = (
@@ -30,7 +31,7 @@ SCORES = (
     "answered_when_expected",  # a system that refuses everything scores 0 here
     "agent_steps_mean",
     "entities_found",       # share of the expected companies that the answer names
-    # answers, from the judge; only once it has been calibrated
+    # answers, from the judge; only once it has passed its test (eval/planted.py)
     "faithfulness", "relevance",
 )
 JUDGE_SCORES = ("faithfulness", "relevance")
@@ -61,26 +62,32 @@ class ResultRow:
     latency_ms: dict[str, dict[str, float]] = field(default_factory=dict)  # stage -> p50, p95
     tokens: dict[str, int] = field(default_factory=dict)  # prompt, completion
     cost_usd_estimate: float | None = None
-    judge_agreement: str | None = None  # "17 of 20"; None: judge scores must be absent
+    # "66 of 70": how many grades of the judge's test were right. None: judge scores must be absent
+    judge_agreement: str | None = None
     notes: str = ""
     status: str = "complete"      # complete | not_run
     reason: str = ""              # why it did not run
     finished_at: str = ""         # UTC, ISO format
     questions: int = 0            # questions asked
     errors: int = 0               # of these, how many failed; they count as 0 in the scores
-    answer_keys: str = "draft"    # draft | confirmed (by the owner)
+    answer_keys: str = "draft"    # draft | confirmed (all three checks of ADR-0032)
     compared_run_id: str | None = None
     # score -> {"better": [ids], "worse": [ids], "same": 21}; versus_parent is the main one
     comparisons: dict[str, dict] = field(default_factory=dict)
     by_group: dict[str, dict[str, Score]] = field(default_factory=dict)
-    uncalibrated_scores: dict[str, Score] = field(default_factory=dict)  # judge, not trusted yet
+    uncalibrated_scores: dict[str, Score] = field(default_factory=dict)  # of an untested judge
+    # The two states at the time of the run. A report asks again (`provisional`), because a set
+    # can pass its checks after the run, with its files unchanged.
+    key_state: str = "draft"      # draft | source_checked | agent_checked | confirmed
+    judge: str | None = None        # who graded: claude-code:<model id>, or the name of an LLM
+    judge_state: str | None = None  # tested | untested; None: not graded
 
     def __post_init__(self) -> None:
         named = set(self.scores) | {s for g in self.by_group.values() for s in g}
         if unknown := named - set(SCORES):
             raise ValueError(f"unknown score names: {sorted(unknown)}")
         if set(JUDGE_SCORES) & named and self.judge_agreement is None:
-            raise ValueError("judge scores need judge_agreement: calibrate the judge first")
+            raise ValueError("judge scores need judge_agreement: test the judge first")
         if self.status not in ("complete", "not_run"):
             raise ValueError(f"unknown row status {self.status!r}")
         if self.status == "not_run" and (self.scores or not self.reason):
@@ -113,6 +120,17 @@ def row_from_json(line: str) -> ResultRow:
     r["by_group"] = {g: {k: Score(**s) for k, s in scores.items()}
                      for g, scores in r.get("by_group", {}).items()}
     return ResultRow(**r)
+
+
+def provisional(row: ResultRow, states: Mapping[str, KeyState]) -> bool:
+    """A score is provisional exactly when its question set is not `confirmed`. What counts is the
+    recorded state of the very content that was asked, whenever the checks were done."""
+    return keys_now(row, states) != "confirmed"
+
+
+def keys_now(row: ResultRow, states: Mapping[str, KeyState]) -> str:
+    recorded = states.get(row.question_set)
+    return recorded.state if recorded and recorded.sha256 == row.question_set_sha256 else "draft"
 
 
 def newest_rows(rows: Sequence[ResultRow]) -> list[ResultRow]:
@@ -149,6 +167,8 @@ _NAMES = {
     "entities_found": "Expected companies named",
     "faithfulness": "Faithfulness", "relevance": "Relevance", "as_expected": "Outcome as expected",
 }
+_KEYS = {"draft": "a draft", "source_checked": "checked by code only",
+         "agent_checked": "checked by code and by a second agent, not yet spot-checked by a person"}
 _COUNTS = ("answers_in_no_chunk", "lookahead_leaks")
 _COLUMNS = {
     "search_only": ("recall_at_10", "mrr", "ndcg_at_10", "answer_hit_at_5", "answer_hit_at_10",
@@ -180,13 +200,20 @@ _HOW_TO_READ = f"""\
   expected**: answered, refused or asked back as it should, with the exact number if one is
   expected.
 - A question that failed with an error counts as 0. The number of failures is shown.
-- **PROVISIONAL**: the answer keys are a draft that the owner has not confirmed."""
+- **PROVISIONAL**: the answer keys have not passed all three checks. An answer key is written by an
+  AI agent. Code compares it with the filing, a second AI agent checks it, and a person spot-checks a
+  random sample of about 25. The state of each set stands above its tables.
+- **UNTESTED JUDGE**: an AI agent gave this grade, and it has not yet shown that it finds
+  mistakes that were planted on purpose. Do not quote such a score."""
 
 
 def render_report(rows: Sequence[ResultRow], *, now: datetime | None = None,
                   known_configurations: Sequence[str] = (),
-                  current_sha: dict[str, str] | None = None, trial: bool = False) -> str:
-    """The results as one Markdown page. Question sets are never merged into one table."""
+                  current_sha: dict[str, str] | None = None, trial: bool = False,
+                  key_states: Mapping[str, KeyState] | None = None) -> str:
+    """The results as one Markdown page. Question sets are never merged into one table.
+    `key_states`: golden/set_states.yaml; without it every score is provisional."""
+    states = key_states or {}
     now = now or datetime.now(timezone.utc)
     lines = ["# Evaluation results", "", f"Written on {now:%d %B %Y, %H:%M} UTC by `make eval-report`."
              " Do not edit: it is replaced by every run.", ""]
@@ -207,18 +234,22 @@ def render_report(rows: Sequence[ResultRow], *, now: datetime | None = None,
         for mode in ("search_only", "full"):
             group = [r for r in newest if (r.question_set, r.mode) == (question_set, mode)]
             if group:
-                lines += _table(group, rows, mode, known_configurations, current_sha or {})
+                lines += _table(group, rows, mode, known_configurations, current_sha or {},
+                                states)
     return "\n".join(lines).rstrip() + "\n"
 
 
 def _table(group: list[ResultRow], every: Sequence[ResultRow], mode: str,
-           known: Sequence[str], current_sha: dict[str, str]) -> list[str]:
+           known: Sequence[str], current_sha: dict[str, str], states: Mapping[str, KeyState]) -> list[str]:
     place = {name: i for i, name in enumerate(known)}
     group = sorted(group, key=lambda r: (place.get(r.configuration, len(place)), r.configuration))
     done = [r for r in group if r.status == "complete"]
     lines = [f"### {'Search only' if mode == 'search_only' else 'Whole answers'}", ""]
-    if any(r.answer_keys != "confirmed" for r in done):
-        lines += ["**PROVISIONAL: these scores use draft answer keys.**", ""]
+    if waiting := sorted({keys_now(r, states) for r in done if provisional(r, states)}):
+        lines += [f"**PROVISIONAL: the answer keys are {_KEYS[waiting[0]]}.**", ""]
+    elif done:
+        lines += ["The answer keys were written and checked by AI agents, compared with the filings by"
+                  " code, and spot-checked by a person.", ""]
     shown = [c for c in _COLUMNS[mode]
              if any(c in r.scores or c in r.uncalibrated_scores for r in done)]
     llm = any(sum(r.tokens.values()) for r in done)  # no LLM used in any row: two columns less
@@ -231,7 +262,7 @@ def _table(group: list[ResultRow], every: Sequence[ResultRow], mode: str,
             cells = [r.configuration, f"**not run**: {_cell(r.reason)}",
                      *[""] * (len(titles) - 4), _date(r), r.code_version]
         else:
-            cells = [r.configuration + (" (provisional)" if r.answer_keys != "confirmed" else ""),
+            cells = [r.configuration + (" (provisional)" if provisional(r, states) else ""),
                      f"{r.questions}" + (f" ({r.errors} failed)" if r.errors else ""),
                      *(_score(r, c) for c in shown), _time(r.latency_ms.get("total")),
                      *(_usage(r) if llm else []),
@@ -269,10 +300,11 @@ def _details(r: ResultRow, every: Sequence[ResultRow], current_sha: dict[str, st
             if parts:
                 lines.append(f"- {_NAMES[name]} by kind of question: " + "; ".join(parts))
     if set(JUDGE_SCORES) & set(r.scores):
-        lines.append(f"- The judge agreed with the owner's grades on {r.judge_agreement} answers.")
+        lines.append(f"- Judge {r.judge or ''}: tested. In a test with planted mistakes it gave the right grade to"
+                     f" {r.judge_agreement} answers.")
     if r.uncalibrated_scores:
-        lines.append("- Judge scores are **UNCALIBRATED**: the judge has not been compared with"
-                     " enough hand grades, so do not quote them.")
+        lines.append(f"- Judge {r.judge or ''}: **UNTESTED**. It has not passed a test with planted mistakes,"
+                     " so do not quote its scores.")
     if r.notes:
         lines.append(f"- Note: {r.notes}")
     if (sha := current_sha.get(r.question_set)) and sha != r.question_set_sha256:
@@ -289,7 +321,7 @@ def _details(r: ResultRow, every: Sequence[ResultRow], current_sha: dict[str, st
 def _score(r: ResultRow, name: str) -> str:
     if name in r.uncalibrated_scores:
         s = r.uncalibrated_scores[name]
-        return f"{s.value:.2f} (n={s.n}) UNCALIBRATED"
+        return f"{s.value:.2f} (n={s.n}) UNTESTED JUDGE"
     if name not in r.scores:
         return "–"
     s = r.scores[name]

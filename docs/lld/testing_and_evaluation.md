@@ -23,9 +23,15 @@ Code: `backend/tests/`, `backend/gates/`, `backend/src/us_rag/eval/`.
 | `runner.py` | Runs, saves, continues |
 | `scoring.py` | Scores and the comparison |
 | `results.py` | `results.jsonl` and `report.md` |
-| `judge.py` | The judge: tasks for the grader, its grades, the calibration |
+| `key_state.py` | How far the keys of each set have been checked: reads and writes `golden/set_states.yaml` |
+| `check_keys.py` | Checks 1 and 2 of the answer keys: by code, and by a second agent |
+| `spot_check.py` | Check 3: the owner's random sample, as a sheet, and its result |
+| `check_records.py` | The same check by a second agent for figures that a gate waits for |
+| `second_agent.py`, `filing_text.py` | Shared by the checks: tasks and verdicts; the right passage of a filing |
+| `judge.py` | The judge: tasks for the grader, and its grades |
+| `planted.py`, `judge_state.py` | The test of the judge with planted mistakes, and whether a judge has passed it |
 | `generate_questions.py` | A larger question set: tasks for the writer, the filters, the freezing |
-| `handover.py` | Hands both kinds of work to a Claude Code agent, and reads its replies |
+| `handover.py` | Hands all this work to a Claude Code agent by files, and reads its replies |
 | `golden.py`, `harness.py`, `metrics.py`, `lookahead.py` | The older evaluation, still used by gate 5 |
 
 ## 1. Tests
@@ -61,7 +67,11 @@ A **gate** is a script that proves a build step still works.
 
 `make gate PHASE=4` runs one gate, and `make gate PHASE=r1` the last. On a fresh copy of the code, run
 `make sync` first. `make gates` runs 0 to 5 and then R1, and **stops at the first red one**. That is gate 2 for as
-long as its red checks wait for the owner, so run the later ones by themselves.
+long as some of its figures have not been checked by a second agent and the key for share prices is missing, so run
+the later ones by themselves.
+
+Gate 2 reads the verdicts of the second agent in `golden/record_checks.yaml`; gate 3 freezes its search baseline only when
+`golden_text` is confirmed (section 4).
 
 **Gate R1** (`make gate-r1`) has two groups:
 
@@ -147,11 +157,56 @@ The keys are YAML files in `golden/`. One entry, to show the shape:
   route: agent
   numbers: [{value: "0.4691", unit: ratio}]
   quotes: [{accession: "0000320193-25-000079", section: "Item 1A", quote: "..."}]
-  status: draft             # until the owner has confirmed it
 ```
 
-**Every key is a draft** until the owner changes `status: draft` to `status: confirmed`. Each run
-records whether all its keys were confirmed; if not, its row says "provisional".
+Older entries also have a line `status: draft`. It has no meaning any more.
+
+**Three checks make a set confirmed** ([ADR-0032](../adr/ADR-0032-three-checks-no-manual-verification.md)). The state belongs to the whole set, not to one key:
+
+```text
+ draft ──1 code──► source_checked ──2 second agent──► agent_checked ──3 owner, about 25──► confirmed
+   ▲                                                                                          │
+   └────────────── a key is wrong, or a file of the set has changed ◄──────────────────────────┘
+```
+
+`golden/set_states.yaml` keeps for each set a fingerprint (SHA-256) of its files and, for each check: the date, who did it,
+how many keys were checked, which failed and why, and who wrote the keys. If the files no longer match the fingerprint,
+the set is a `draft`, whatever the file says. The checks must be passed in this order. Only the commands write this file.
+
+> **Good practice.** *Tie an approval to the content.* The record holds a fingerprint of exactly what was checked. Without it, someone
+> corrects one key after the check, and the word "confirmed" quietly covers a key that nobody has seen.
+>
+> In an interview: "A check in my project belongs to a hash. If one letter of the question set changes, the set is a draft again."
+
+**Check 1, by code** (`check_keys.py`). What code can decide depends on the kind of key:
+
+| Kind of key | Code checks | Left for check 2 |
+|---|---|---|
+| Quote | It stands word for word in the named section of the named filing, which was public on the question's date | Does it answer the question? |
+| Figure | It is a stored tagged fact of that company, tag and period, visible on that date | Is it the figure that the question asks for? |
+| Calculated figure | The calculation, done again by code; every input is a visible fact | Is it the right formula? |
+| Names of companies | A quote of the key names each company, or the quote comes from its own filing | Is the relationship the right one? |
+| Outcome and lane | Only that the label exists and fits the rest of the key | Everything else. Whether a question *should* be refused is a matter of meaning |
+
+**Check 2, by a second agent.** The tasks go out as files, as for the judge (section 7). Each holds the question, the date, the key, and the
+passages around it. The brief is `prompts/check_key_agent.txt`. The agent replies `agrees`, `disagrees` or `cannot tell`, the
+last two with a reason. All three are kept; only `agrees` passes.
+
+| Rule | Why |
+|---|---|
+| Writer and checker are recorded, and must not have the same name | Nobody checks their own work |
+| The agent judges from the passage only, not from what it knows | A key can be true in the world and still not stand in the filing |
+| A verdict belongs to a fingerprint of the task. Tasks go out only for keys without a verdict | After a repair only the repaired key is asked again. Nobody can ask until the answer pleases |
+| `cannot tell` counts as failed | A doubt is a reason to repair the key or drop it |
+
+**Check 3, by the owner** (`spot_check.py`). Code draws 25 keys at random; a set of 25 keys or fewer is read whole. The seed comes
+from the fingerprint of the set, so nobody can choose the sample, and a repaired set gets a new one. The sheet goes to
+`evaluation_results/spot_checks/` as Markdown and PDF. The result command says in words what the sample proves, using the
+hypergeometric distribution (drawing without putting back). One wrong key sends the set back. What 25 keys can prove is explained in
+[section 12.1 of the HLD](../hld.md#121-question-sets).
+
+**In the results.** Every new row stores the state of its set (`key_state`). The report and the website look at today's state of the same
+fingerprint, so a set confirmed later also frees the older rows that were measured with it.
 
 ## 5. The runner (`runner.py`)
 
@@ -271,7 +326,7 @@ back by files:
                      key file ───6───► take_judgements ◄───6── replies_1.jsonl, ...
                                              │ 7
                                              ▼
-                         judgements.jsonl ─8─► judge_run, calibration
+                         judgements.jsonl ─8─► judge_run
 ```
 
 Arrows: 1 question, passages and answer; 2 the brief, the rubric and shuffled tasks; 3 a person hands a file to a
@@ -298,17 +353,38 @@ Each line of `judgements.jsonl` records the grader (`claude-code:<model id>`, as
 taken in, and the versions of the rubric (`prompts/judge.txt`) and of the brief (`prompts/judge_agent.txt`). A new version of
 either means grading again.
 
-**A judge must be tested first.** A person grades about 20 answers without seeing the judge's grades;
-then the judge grades the same ones and the agreement is recorded. `cohens_kappa` adds **Cohen's kappa** on "is every
-claim supported?": the agreement after taking away what chance alone would give (1 is perfect, 0 is no better than
-chance; a worked example is in [the EV1 plan, step 3.1](../plans/EV1_evaluation_experiments.md#31-test-the-judge-first)).
-It is not defined if all grades are the same. With fewer than 10 graded answers the judge's
-scores are kept apart, as `uncalibrated_scores`, shown as `UNCALIBRATED`, and must not be quoted. The hand grades
-go into `golden/graded_answers_v0.yaml`, which is empty today. Agreement, kappa and self-agreement stand in the note
-of the run's row. The calibration belongs to one grader: another model ID needs its own.
+**A judge must be tested first** (`planted.py`). Code takes good answers and plants one mistake in a copy of each. So the right
+grade is known in advance:
+
+| Kind | The mistake | Counts as caught when the judge says |
+|---|---|---|
+| `figure` | One digit changed; no passage holds the new figure | A claim is not supported |
+| `claim` | A sentence is added that no passage states | A claim is not supported |
+| `company_period` | Another company or year, everywhere in the answer | A claim is not supported |
+| `citation` | A citation points to another passage of the task, which shares few words with the sentence | The citation is wrong, or the claim is not supported |
+| `question` | The answer stands under another question | Relevance is "no" |
+
+- There are 50 copies with a mistake and 20 good answers. Two copies of the same answer never stand in the same file, or the agent could compare them.
+- The brief and rubric are those of real grading. The files do not say that it is a test. Which task holds which mistake stands in
+  the key file, outside the agent's folder.
+- The good answers come from the keys of a set (`SET=`; needs the database) or from a finished run (`RUN=`).
+- The judge is `tested` when it reaches the limits in [ADR-0032](../adr/ADR-0032-three-checks-no-manual-verification.md#decision): 45 of 50 caught, 8 of 10 of each kind, at most
+  2 of 20 good answers failed. `judge_state.py` holds these numbers.
+- Every test adds a line to `evaluation_results/judge_tests.jsonl`, which is committed. The newest one for this judge and this version of
+  the rubric and brief decides.
+- `cohens_kappa` adds **Cohen's kappa** with the known grades: the agreement after taking away what chance alone would give. A worked
+  example is in [the EV1 plan, step 3.1](../plans/EV1_evaluation_experiments.md#31-test-the-judge-first).
+
+The scores of a judge that has not passed are kept apart, in `uncalibrated_scores`, shown as `UNTESTED JUDGE`, and must not be quoted.
+
+> **Good practice.** *Fault injection.* To test a checker, give it faults that you made yourself. If you wait for natural ones, you get
+> few and never learn which were missed. Count the good answers that it fails too.
+>
+> In an interview: "I know what my judge misses, because I planted the mistakes. I report caught by kind, and good answers failed."
 
 **The second way.** `JUDGE=gemini` sends the answers through the [model gateway](model_gateway.md). `CappedLLM` then stops at
-`MAX_CALLS` (20 by default), so a mistake cannot use up a quota.
+`MAX_CALLS` (20 by default), so a mistake cannot use up a quota. The test with planted mistakes works only for an agent, so a judge
+reached this way stays untested.
 
 ## 8. Generated questions (`generate_questions.py`)
 
@@ -325,8 +401,8 @@ again with the database, which adds other filings that hold the same sentence:
 - the question must not contain its own answer, nor repeat another question;
 - at most 12 per company, so that one long filing does not dominate.
 
-Refused questions stay in the frozen file, each with its reason. Three per company are marked for a person to look
-at. Every question is a draft until a person confirms it. A frozen file is never overwritten, and all its
+Refused questions stay in the frozen file, each with its reason. A frozen set is a draft and goes through the three checks of
+section 4; the file records its writer, who may not check it. A frozen file is never overwritten, and all its
 questions must come from one writer and one version of the brief. The second way is `LLM=1`, which asks the
 working LLM. A known bias:
 the questions come from single chunks and use their words, so they are easier than real ones and favour
@@ -335,7 +411,7 @@ the score alone.
 
 ## 9. Tests that pin this
 
-`test_question_sets.py`, `test_handover.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
+`test_question_sets.py`, `test_check_keys.py`, `test_spot_check.py`, `test_check_records.py`, `test_planted.py`, `test_handover.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
 `test_lookahead.py`, and gate R1. `test_handover.py` needs no database, and its agent is a function that writes replies.
 They use stand-in models and the small corpus.
 
@@ -347,12 +423,12 @@ shows the newest row for each configuration, set and mode, and explains its own 
 | `ResultRow` field | Holds |
 |---|---|
 | `run_id`, `configuration`, `compared_with`, `compared_run_id` | What ran, and its parent |
-| `question_set`, `question_set_sha256`, `mode`, `answer_keys` | On which questions; a fingerprint of the file; draft or confirmed keys |
+| `question_set`, `question_set_sha256`, `mode`, `answer_keys`, `key_state` | On which questions; a fingerprint of the files; draft or confirmed keys; which of the three checks the set had passed |
 | `code_version`, `models`, `embedder_identity` | With what |
 | `scores`, `by_group` | Each score with the number of questions behind it; the same by kind of question |
 | `versus_parent`, `comparisons` | Won, lost, tied, question by question |
 | `latency_ms`, `tokens`, `cost_usd_estimate` | Time per stage, use, cost |
-| `judge_agreement`, `uncalibrated_scores` | How far the judge can be trusted |
+| `judge`, `judge_state`, `judge_agreement`, `uncalibrated_scores` | Who graded; `tested` or `untested`; right grades in the test with planted mistakes, such as "66 of 70" (made up); the scores of an untested judge |
 | `questions`, `errors`, `status`, `reason`, `finished_at` | How it ended |
 
 **Reading the report,** in this order:
@@ -369,13 +445,17 @@ shows the newest row for each configuration, set and mode, and explains its own 
 
 How these will be worked on is planned, and not yet built, in step EV1:
 [the evaluation experiments](../plans/EV1_evaluation_experiments.md). The general limits of the evidence (few
-questions, draft keys, nothing graded) are in [section 22.3 of the HLD](../hld.md#223-limits-of-the-evidence).
+questions, unchecked keys, nothing graded) are in [section 22.3 of the HLD](../hld.md#223-limits-of-the-evidence).
 
 - The judge is an agent. It cannot be pinned like a call to a model, its rules are requests, and its name is what a person
   typed. The limits are listed in [ADR-0031](../adr/ADR-0031-claude-code-as-judge-and-question-writer.md#consequences).
 - The number keys come from the same database that is being tested. They find mistakes in the
   machinery, not wrong source data.
-- Route labels in gate 5 come from the gate itself, not from a person.
+- Route labels in gate 5 come from the gate itself. The labels of the question sets are judged by the second agent (check 2).
+- Writer, checker and judge can be models of one family and share a blind spot. Only code and the owner's sample are independent
+  of it.
+- Good answers built from answer keys are quotes, so they are simpler than real answers. Repeat the test of the judge with a real
+  run as soon as there is one.
 - Several narrative questions are open. Other sentences could answer them as well, but only the
   quoted one counts.
 - `with_agent` can only show an effect on questions that reach the agent. All 14 multi-step questions do.

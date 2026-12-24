@@ -58,11 +58,11 @@ def test_results_table_round_trip(tmp_path):
     assert read_rows(tmp_path) == [_row(), _row(run_id="r2")]
 
 
-def test_judge_scores_need_a_calibrated_judge():
+def test_judge_scores_need_a_tested_judge():
     scores = {"faithfulness": Score(0.9, 20)}
-    with pytest.raises(ValueError, match="calibrate"):
+    with pytest.raises(ValueError, match="test the judge"):
         _row(scores=scores)
-    assert _row(scores=scores, judge_agreement="17 of 20")
+    assert _row(scores=scores, judge_agreement="66 of 70")
     with pytest.raises(ValueError, match="unknown"):
         _row(scores={"recal": Score(1, 1)})
 
@@ -75,7 +75,8 @@ def test_the_api_request_requires_a_date_and_refuses_unknown_fields():
         QueryRequest(question="q", as_of="2026-03-01", config="today")
 
 
-MODULES = ("agent.loop", "agent.tools", "eval.generate_questions", "eval.handover", "eval.judge", "eval.runner",
+MODULES = ("agent.loop", "agent.tools", "eval.generate_questions", "eval.handover", "eval.check_keys", "eval.check_records",
+           "eval.planted", "eval.spot_check", "eval.judge", "eval.runner",
            "eval.scoring", "graph.answer", "graph.extract", "ingest.chunksets", "models.factory",
            "query.ask", "serve.api", "serve.mcp_server")
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted as a plan; its experiments are not built. Four points wait for the owner |
+| **Status** | Accepted as a plan; its experiments are not built. Four points wait for the owner. **Amended by [ADR-0032](ADR-0032-three-checks-no-manual-verification.md):** no hand grading, no hand-checked sets |
 | **Date** | 2026-12-24 |
 | **Type** | Process and scope |
 
@@ -48,10 +48,12 @@ The work is one step, called **EV1** (evaluation, step 1). The full plan is
 
 ## Consequences
 
-- Nothing is measured by this decision. The scores of today stay provisional until the owner confirms the keys.
+- Nothing is measured by this decision. The scores of today stay provisional until the keys have passed the
+  three checks of ADR-0032.
 - The hard rules do not change.
 - The sweeps, new scores, stress sets, load test, CI check and chart export have to be built.
-- The owner's own time is needed, roughly five hours: keys, spot checks, grades, causes of failures.
+- Of the owner's time it needs a spot check of about 25 keys for each set, and reading the cards. At first about five
+  hours were planned, most of them for checks by hand.
 - When one of the open questions is answered, this record is updated in the same change.
 - When EV1 is built, its content moves into the high-level and low-level design, and the plan is deleted
   (ADR-0030).

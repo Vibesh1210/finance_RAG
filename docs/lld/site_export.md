@@ -93,8 +93,19 @@ share per question. The two differ when the questions expect different numbers o
 
 **Results.** The rows are chosen by the report's own functions, `read_rows` and `newest_rows`, and `display`
 is the report's own text. So the site and `evaluation_results/report.md` cannot show different rows. The
-mark `draft` is carried on every row and on the file: until the owner confirms the answer keys, every score
-is provisional.
+mark `draft` is carried on every row and on the file, until the answer keys have passed the three checks
+([Testing and evaluation, section 4](testing_and_evaluation.md#4-question-sets-question_setspy)). It is looked up at export time from
+`golden/set_states.yaml`.
+
+Four more fields say who checked what. Each is written only once `results.schema.json` names it, so the website and the export can
+change one after the other:
+
+| Field | Holds |
+|---|---|
+| `rows[].key_state` | State of the row's question set: `draft`, `source_checked`, `agent_checked` or `confirmed` |
+| `rows[].judge` | Who graded the row; empty if nobody did |
+| `rows[].judge_state` | `tested` or `untested`; empty if nobody graded |
+| `question_sets[].key_checks` | The state of the set, and for each check the date, who did it, how many keys were checked and failed, who wrote them, and the size of the set the sample was drawn from |
 
 **Question by question.** The records of a run (`questions.jsonl`) are read with the runner's own reader. They
 are used only if their averages are the scores of the row, and compared with the evaluation's own `compare`.

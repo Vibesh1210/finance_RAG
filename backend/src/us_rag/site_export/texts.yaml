@@ -274,7 +274,7 @@ decisions:
     adr: ADR-0025
     turned_down: The writer judging itself, a self-hosted second model, a paid model, and people only.
     turned_down_source: docs/hld.md#115-judge-a-claude-code-agent
-    would_change: Poor agreement with the grades given by a person, or a daily limit that blocks the work.
+    would_change: A judge that misses mistakes planted on purpose, or a daily limit that blocks the work.
     would_change_source: docs/hld.md#115-judge-a-claude-code-agent
 
 future:
@@ -319,10 +319,10 @@ future:
       group: next
       title: A larger, confirmed question set
       part: null
-      one_breath: ["More questions, checked by a person, so that differences become visible that 26 questions cannot show.", docs/hld.md#211-gaps-in-what-is-built]
-      today: ["Search is scored on 26 questions, and the owner has not confirmed the answer keys.", docs/hld.md#121-question-sets]
-      next: ["A program writes more questions from the filings, and a person checks a sample of them.", docs/hld.md#121-question-sets]
-      why_not_yet: ["It needs the owner's time and many LLM calls.", docs/hld.md#211-gaps-in-what-is-built]
+      one_breath: ["More questions, written and checked by AI agents and spot-checked by a person, so that differences become visible that 26 questions cannot show.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["Search is scored on 26 questions, and their answer keys have not passed all three checks yet.", docs/hld.md#121-question-sets]
+      next: ["An AI agent writes more questions from the filings. Code and a second AI agent check every answer key, and a person reads a random sample of about 25.", docs/hld.md#121-question-sets]
+      why_not_yet: ["The checks are built and have not been run on a set yet. The larger set has not been written.", docs/hld.md#211-gaps-in-what-is-built]
       brings_it_in: ["It is planned as the first step of EV1, the evaluation experiments, before any change of the default configuration.", docs/hld.md#211-gaps-in-what-is-built]
       room_left: ["The generator is built. Answer keys are quotes, so they fit every way of cutting the text.", docs/hld.md#103-answer-keys-never-use-chunk-ids]
     - id: cloud
@@ -422,8 +422,8 @@ future:
       title: Press-release figures
       part: NUMBERS LANE
       one_breath: ["Figures are known from the day of the announcement, before the full report.", docs/hld.md#211-gaps-in-what-is-built]
-      today: ["63 figures from three companies wait for a check by a person. None is loaded.", docs/hld.md#32-what-is-loaded]
-      next: ["Press-release figures of all ten companies, each checked by a person.", docs/hld.md#211-gaps-in-what-is-built]
+      today: ["63 rows from three companies wait for a check by code and a second AI agent. None is loaded.", docs/hld.md#32-what-is-loaded]
+      next: ["Press-release figures of all ten companies, each checked by code and by a second AI agent.", docs/hld.md#211-gaps-in-what-is-built]
       why_not_yet: ["Gemini's free quota ran out.", docs/hld.md#211-gaps-in-what-is-built]
       brings_it_in: ["Questions about first-announced figures matter.", docs/hld.md#211-gaps-in-what-is-built]
       room_left: ["The steps that read out and load such figures exist.", docs/lld/ingestion.md]

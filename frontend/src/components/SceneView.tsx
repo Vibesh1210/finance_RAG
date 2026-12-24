@@ -23,15 +23,19 @@ type Props = {
   shape: Shape;
   /** Shapes only, for "you are here". */
   mini?: boolean;
+  /** A picture that never changes: what cannot be seen is left out. That halves its weight. */
+  still?: boolean;
 };
 
 export const viewOf = (layout: Layout): Rect => layout.view ?? { x: 0, y: 0, w: layout.width, h: layout.height };
 
-export function SceneView({ scene, picture, shape, mini = false }: Props) {
+export function SceneView({ scene, picture, shape, mini = false, still = false }: Props) {
   const layout = scene[shape];
   const view = viewOf(layout);
   const away = (act?: string | string[], id?: string) =>
     ((act && ![act].flat().includes(picture.act ?? '')) || (id && picture.absent?.includes(id)) ? ' away' : '');
+  const unseen = (line: SceneLine, layer: 'rest' | 'drawn') => still
+    && (mini || Boolean(away(line.act)) || (layer === 'drawn' ? !picture.lines.includes(line.id) : Boolean(line.onlyActive)));
   const boxes = Object.values(layout.boxes);
   const isInside = (line: SceneLine) => Boolean(line.over) && runsInside(layout.lines[line.id]!, boxes);
   /** The lines that a line lies over: those before it in the list, if they can be seen together with it. */
@@ -39,7 +43,7 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
     .filter((other) => !other.onlyActive && (!other.act || !line.act || other.act === line.act))
     .map((other) => layout.lines[other.id]!);
   // Two layers, so that a resting line never covers the lit part of a shared way.
-  const linesOf = (inside: boolean) => (['rest', 'drawn'] as const).map((layer) => scene.lines.map((line, i) => isInside(line) === inside && (
+  const linesOf = (inside: boolean) => (['rest', 'drawn'] as const).map((layer) => scene.lines.map((line, i) => isInside(line) === inside && !unseen(line, layer) && (
     <g key={`${layer} ${line.id}`} class={`act${away(line.act)}`}>
       <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} layer={layer} inside={inside} under={line.over ? under(line, i) : undefined} />
     </g>
@@ -49,13 +53,13 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
       {linesOf(false)}
       {scene.nodes.map((node) => (
         <>
-          <g key={node.id} class={`act${away(node.act, node.id)}${picture.muted?.includes(node.id) ? ' muted' : ''}`}>
+          {!(still && away(node.act, node.id)) && <g key={node.id} class={`act${away(node.act, node.id)}${picture.muted?.includes(node.id) ? ' muted' : ''}`}>
             {node.look === 'axis'
               ? <TimeAxis node={node} rect={layout.boxes[node.id]!} />
-              : <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} says={picture.says?.[node.id]} stopped={picture.stopped?.includes(node.id)} stoppedParts={picture.stoppedParts?.[node.id]} shape={shape} mini={mini} />}
+              : <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} says={picture.says?.[node.id]} stopped={picture.stopped?.includes(node.id)} stoppedParts={picture.stoppedParts?.[node.id]} shape={shape} mini={mini} still={still} />}
             {layout.webs?.[node.id] && <CompanyWeb web={layout.webs[node.id]!} active={picture.active.includes(node.id)} />}
             {layout.tiles?.[node.id] && <Tiles tiles={layout.tiles[node.id]!} />}
-          </g>
+          </g>}
           {layout.sweep?.above === node.id && picture.asOf && (
             <AsOfLine id={`${scene.id}-${shape}`} frame={layout.sweep} x={layout.spots![picture.asOf]![0]} />
           )}
@@ -104,20 +108,22 @@ function LaneMark({ node, rect: { x, y, w, h } }: { node: SceneNode; rect: Rect 
   return <path class="mark" d={rules.map((at) => `M${x} ${at}h7`).join('')} />;
 }
 
-type BoxProps = { node: SceneNode; rect: Rect; active: boolean; notes?: string[]; says?: string; stopped?: boolean; stoppedParts?: string[]; shape: Shape; mini: boolean };
+type BoxProps = { node: SceneNode; rect: Rect; active: boolean; notes?: string[]; says?: string; stopped?: boolean; stoppedParts?: string[]; shape: Shape; mini: boolean; still: boolean };
 
-function Box({ node, rect, active, notes, says, stopped, stoppedParts, shape, mini }: BoxProps) {
+function Box({ node, rect, active, notes, says, stopped, stoppedParts, shape, mini, still }: BoxProps) {
   const { x, y, w, h } = rect;
   const outline = { x, y, width: w, height: h, rx: node.lane ? CORNERS[node.lane] : 4 };
   return (
     <g class={`node ${node.look ?? 'box'}${active ? ' active' : ''}${stopped ? ' stopped' : ''}`} data-lane={node.lane} data-node={node.id}>
       <rect class="shape" {...outline} />
       <LaneMark node={node} rect={rect} />
-      <g class="lit">
-        <rect class="wash" {...outline} />
-        <rect class="outline" {...outline} />
-        <LaneMark node={node} rect={rect} />
-      </g>
+      {(active || !still) && (
+        <g class="lit">
+          <rect class="wash" {...outline} />
+          <rect class="outline" {...outline} />
+          <LaneMark node={node} rect={rect} />
+        </g>
+      )}
       {mini
         ? node.lane && <text class="letter" x={x + w / 2} y={y + h / 2 + 25}>{node.lane[0]!.toUpperCase()}</text>
         : (

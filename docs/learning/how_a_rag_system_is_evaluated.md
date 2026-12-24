@@ -55,7 +55,7 @@ Every score starts from questions with confirmed answers: the **golden set**.
 > ```text
 > ┌──────────────── one card ─────────────────┐
 > │ question    When did the bridge open?     │
-> │ answer      1934, confirmed by a person   │
+> │ answer      1934, checked by someone else │
 > │ evidence    town history, page 12         │
 > └─────────────────────┬─────────────────────┘
 >            ┌──────────┴──────────┐
@@ -378,6 +378,38 @@ alone also gives 45, so kappa is **0**.
 
 By a common habit, above 0.6 is substantial and above 0.8 very strong. If it is low, make the marking guide
 clearer and test on new answers.
+
+**Without a person: planted mistakes.** Grading by hand takes time. There is a second way to know the right grade in
+advance: take good answers and put one mistake into a copy of each. Change a figure, add a claim that no source states,
+swap the company. Then let the judge grade the copies and the originals, mixed, without telling it. Count two things: how
+many mistakes it caught, and how many good answers it failed.
+
+> **Good practice.** *Plant the mistakes yourself.* This is called **fault injection**. If you wait for natural mistakes, you
+> get few and never learn which ones were missed. But it only shows the kinds of mistake that you thought of. And count the good
+> answers that are failed, or a judge that rejects everything looks perfect.
+>
+> In an interview: "I test my judge like a smoke detector: with smoke that I made. I also check that it stays silent without smoke."
+
+---
+
+## Can the answer cards be trusted?
+
+If a card is wrong, a right answer is marked as a mistake. Reading every card again takes long, so a person reads a random
+part of them. This is **acceptance sampling**.
+
+> **Worked example.** Among 100 cards, 10 are wrong. Somebody reads 25 cards, drawn by chance.
+>
+> - Each card read is right in about 9 of 10 cases.
+> - All 25 are right with a chance of about 0.9 × 0.9 × … (25 times) = **7%**; exactly, without putting cards back, **5%**.
+> - So a clean sample of 25 makes "10 or more are wrong" unlikely. It does not show that none is wrong.
+
+A short rule for a large pile is the **rule of three**: if none of *n* cards is wrong, up to about 3 ÷ *n* of the pile may
+still be wrong. For 25 cards that is 12%, for 300 cards 1%.
+
+> **Good practice.** *Draw the sample by chance, and say what it proves.* Cards picked by the person who wrote them look better
+> than the rest. And "I found nothing" is only worth as much as the number of cards that were read.
+>
+> In an interview: "0 wrong of 25 does not mean 0 wrong. It means that more than about one in ten would have been noticed."
 
 ---
 

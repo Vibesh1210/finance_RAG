@@ -30,9 +30,10 @@ and is not built) · Process (how we work) · Operations (running it).
 | [ADR-0026](ADR-0026-quarterly-cash-flow-by-subtraction.md) | One quarter of a cash-flow figure is calculated from two filed totals | Data |
 | [ADR-0027](ADR-0027-document-clean-up.md) | Documents of the old plan are removed; git keeps them | Process |
 | [ADR-0028](ADR-0028-evaluation-experiments.md) | EV1: the evaluation experiments, each with a prediction, a card and a chart. Planned, not built | Process and scope |
-| [ADR-0029](ADR-0029-showcase-site.md) | UI1: the showcase is a static website with recorded answers. Planned, not built | Architecture and scope |
+| [ADR-0029](ADR-0029-showcase-site.md) | UI1: the showcase is a static website with recorded answers. Being built | Architecture and scope |
 | [ADR-0030](ADR-0030-documents-layout.md) | A document needs a reader; one place for each fact; PDFs for people, Markdown as the source | Process |
 | [ADR-0031](ADR-0031-claude-code-as-judge-and-question-writer.md) | A Claude Code agent grades the answers and writes the question sets | Architecture and process |
+| [ADR-0032](ADR-0032-three-checks-no-manual-verification.md) | No step waits for a manual check: three checks for answer keys, planted mistakes for the judge | Process |
 
 ## Removed
 

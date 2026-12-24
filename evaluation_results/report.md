@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 24 December 2026, 12:44 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 24 December 2026, 19:43 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -24,13 +24,17 @@ Written on 24 December 2026, 12:44 UTC by `make eval-report`. Do not edit: it is
   expected**: answered, refused or asked back as it should, with the exact number if one is
   expected.
 - A question that failed with an error counts as 0. The number of failures is shown.
-- **PROVISIONAL**: the answer keys are a draft that the owner has not confirmed.
+- **PROVISIONAL**: the answer keys have not passed all three checks. An answer key is written by an
+  AI agent. Code compares it with the filing, a second AI agent checks it, and a person spot-checks a
+  random sample of about 25. The state of each set stands above its tables.
+- **UNTESTED JUDGE**: an AI agent gave this grade, and it has not yet shown that it finds
+  mistakes that were planted on purpose. Do not quote such a score.
 
 ## Hand-written questions about filing text (golden_text)
 
 ### Search only
 
-**PROVISIONAL: these scores use draft answer keys.**
+**PROVISIONAL: the answer keys are a draft.**
 
 | Configuration | Questions | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages used | Split answers | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -142,7 +146,7 @@ Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, 
 
 ### Whole answers
 
-**PROVISIONAL: these scores use draft answer keys.**
+**PROVISIONAL: the answer keys are a draft.**
 
 | Configuration | Questions | Answered when it should | Refused when it should | Asked when it should | Right lane | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -159,7 +163,7 @@ Not tried yet on this set: today, meaning_only, keyword_any_words, keyword_learn
 
 ### Whole answers
 
-**PROVISIONAL: these scores use draft answer keys.**
+**PROVISIONAL: the answer keys are a draft.**
 
 | Configuration | Questions | Exact number | Answered when it should | Asked when it should | Right lane | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -182,7 +186,7 @@ Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_spar
 
 ### Whole answers
 
-**PROVISIONAL: these scores use draft answer keys.**
+**PROVISIONAL: the answer keys are a draft.**
 
 | Configuration | Questions | Answered when it should | Right lane | Drafts rejected | Expected companies named | Look-ahead leaks | Time per question | Tokens in / out | Cost (USD) | Compared with its parent | Date (UTC) | Code |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

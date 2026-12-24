@@ -268,16 +268,8 @@ A Claude Code agent grades the written answers
 files, agents reply in files, the program checks the replies. You need a finished `full` run and a Claude Code session in
 this repository.
 
-**First test the judge,** once for each grading model. You grade before the agent does:
-
-```bash
-make judge SHEET=<run id>            # 1. about 20 answers go into golden/graded_answers_v0.yaml
-                                     # 2. you fill in the grades in that file
-make judge-tasks CALIBRATE=1         # 3. the same answers as tasks; prints the files and the next command
-                                     # 4. agents grade them (below)
-make judge-take HANDOVER=<id> JUDGE=claude-code:<model id>    # 5. check and save the replies
-make judge CALIBRATE=1               # 6. agreement with you, and Cohen's kappa
-```
+**First test the judge** ([below](#test-the-judge-with-planted-mistakes)), once for each grading model and each version of its
+instructions. Without a passed test the scores of the run are shown as those of an untested judge.
 
 **Then grade the run:**
 
@@ -300,7 +292,7 @@ session, ask for **one fresh subagent for each file** and give it only this sent
   itself.
 - `JUDGE` is `claude-code:` and the ID of the model that graded, for example `claude-code:claude-opus-5-6`. Ask the
   session which model its subagents used. Code cannot check this, and it is stored with every grade. Use the same model
-  for the calibration and for the runs.
+  for the test of the judge and for the runs.
 
 **What `make judge-take` tells you.** How many grades it took in, how often the grader agreed with itself on the
 repeated tasks, and each reply that is missing or unusable, with its file. In that case let an agent write the missing
@@ -327,10 +319,82 @@ make check-quotes SET=generated      # 5. every quote again, against the stored 
 - Step 3 names each unusable reply, and shows how many questions the filters refuse so far. The most important filter: the
   quote must stand word for word in the passage. Refused questions are kept with their reason.
 - `make questions` again writes tasks only for passages that have no question yet.
-- Then read the questions listed under `spot_check` in the frozen file. If more than 3 of 30 are bad, the set is made
-  again. Every key stays a draft until you write `status: confirmed`.
+- The frozen set is a draft. Put it through the three checks, below. Its writer is stored in the file, so `WRITER` is not needed.
 - A frozen file is never overwritten.
 - `make questions LLM=1 MAX_CALLS=30` asks the working LLM instead. This is not the plan.
+
+### Check the answer keys of a set
+
+A set is confirmed after three checks: by code, by a second agent, and by the owner on a random sample
+([why](adr/ADR-0032-three-checks-no-manual-verification.md)). The steps for `golden_text`; for another set write its name. They need `make up`.
+
+```bash
+make keys-states                                   # how far each set has got
+make keys-source SET=golden_text                   # check 1, by code
+make keys-tasks SET=golden_text                    # check 2: writes the tasks; prints the files and the next command
+                                                   # agents check them: one fresh subagent for each file, as for grading
+make keys-take HANDOVER=<id> CHECKER=claude-code:<model id> WRITER=claude-code:unknown
+make spot-sheet SET=golden_text                    # check 3: writes the sheet and its PDF
+make spot-result SET=golden_text RIGHT=25          # what the owner found: all 25 right
+```
+
+1. **Check 1** lists each key that does not agree with the source. Repair the key in its file in `golden/`, or drop it, and
+   run the command again. The set stays a draft until none is left.
+2. **Check 2.** Use a new agent that has not written the keys. `CHECKER` and `WRITER` must differ. Who wrote the
+   hand-made sets was not recorded, so write `WRITER=claude-code:unknown` for them.
+   If the agent disagrees or cannot tell, the command names the key and the reason. Repair it and start again at check 1. Only
+   keys that have changed are asked again.
+3. **Check 3.** The owner reads the PDF in `evaluation_results/spot_checks/`, in 10 to 15 minutes, and says for example
+   "24 right, F12 is wrong". Then: `make spot-result SET=golden_text RIGHT=24 WRONG=F12 NOTE="wrong year"`. A wrong key
+   sends the set back: repair it, look for the same mistake in the other keys, and start again at check 1. The next sheet
+   holds a new sample.
+4. Commit `golden/set_states.yaml`. Then `make eval-report` shows the scores of this set without "provisional".
+
+`DRY_RUN=1` on `keys-source`, `keys-tasks`, `spot-sheet` and `spot-result` writes nothing. Exit code 1 means that a key failed, 3 that
+replies are missing.
+
+> **Good practice.** *A failed sample condemns the set, not only the key.* If one of 25 random keys is wrong, others that nobody read are
+> probably wrong too. Whoever repairs only the key that was found and calls the set good has used the sample as a list of errors.
+>
+> In an interview: "One wrong key in the sample sends the whole set back, and the next sample is a new one."
+
+### Check figures that a gate waits for
+
+The same way of working for figures that a person used to check. `KIND` is one of three:
+
+| `KIND` | Holds | Used by |
+|---|---|---|
+| `releases` | Figures that Gemini copied out of press releases | `python -m us_rag.ingest.headline insert`, and gate 2 |
+| `facts` | 20 stored facts, two for each company | Gate 2 |
+| `restatement` | The restated revenue of Johnson & Johnson | Gate 2, and a flow of the website |
+
+```bash
+make records-tasks KIND=facts                      # code checks first, then writes the tasks
+make records-take HANDOVER=<id> CHECKER=claude-code:<model id>
+make gate PHASE=2
+```
+
+`releases` needs no database. The verdicts go to `golden/record_checks.yaml`; commit it. A figure that code refuses gets no
+task: correct it in the staged file or remove it.
+
+### Test the judge with planted mistakes
+
+Code puts known mistakes into good answers, and the judge has to find them.
+
+```bash
+make judge-test SET=golden_text                    # 1. good answers from the answer keys; needs `make up`
+                                                   # 2. agents grade them, exactly as for a run
+make judge-test-take HANDOVER=<id> JUDGE=claude-code:<model id>    # 3. caught, by kind, and good answers failed
+```
+
+- **Do not tell the agents that it is a test.** The files look like normal grading. An agent that knows looks harder than it
+  would on real answers.
+- With a finished run, use its answers: `make judge-test RUN=<run id>`. They are closer to real work.
+- `SEED=2` plants other mistakes. `DRY_RUN=1` only counts.
+- The result goes to `evaluation_results/judge_tests.jsonl`; commit it. The limits for a pass are in
+  [ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md#decision).
+- If the judge fails, read the mistakes it missed; the command lists them. Improve the rubric (`prompts/judge.txt`) or use another model,
+  then test again. New instructions need a new version number, and old grades do not count for them.
 
 ## 7. Graph extraction
 
@@ -418,6 +482,9 @@ only on a machine with enough memory. Models on a server do not need it.
 | `serve-models` | Start our own model server: embedder and reranker over HTTP (section 2) |
 | `eval`, `check-quotes`, `eval-report` | Evaluation (section 6) |
 | `judge`, `judge-tasks`, `judge-take`, `questions`, `questions-take` | Grading, and writing questions, with Claude Code agents (section 6) |
+| `keys-states`, `keys-source`, `keys-tasks`, `keys-take`, `spot-sheet`, `spot-result` | The three checks of the answer keys (section 6) |
+| `records-tasks`, `records-take` | Checking figures that a gate waits for (section 6) |
+| `judge-test`, `judge-test-take` | Testing the judge with planted mistakes (section 6) |
 | `graph-extract` | Fill the graph (section 7) |
 | `serve`, `mcp` | Start the API; start the MCP server |
 | `docs-pdf` | Build every PDF from its Markdown page (list below). Downloads its own tools the first time |
@@ -471,7 +538,7 @@ top of `docs/tools/build_pdf.py`.
 | Gemini: quota used up (HTTP 429) | Free daily limit; reached on 24 December 2026 after about 21 calls | Repeat the same command the next day; it continues |
 | A long job stops without an error of ours | Too little memory: a background evaluation was stopped once for this reason on the 8 GB Mac | Close other programs, run it in the foreground, one model job at a time, and continue with `RESUME=<run id>` |
 | Writing fails, or the database stops: no space | The disk was 98% full on 24 December 2026 (4.9 GB free) | Check with `df -h`. Free space before building another chunk set |
-| `make gates` stops at gate 2 | Four checks wait for the owner | Run later gates by themselves: `make gate PHASE=5` |
+| `make gates` stops at gate 2 | Three checks wait for a second agent ([how](#check-figures-that-a-gate-waits-for)), one for the Tiingo key | Run later gates by themselves: `make gate PHASE=5` |
 | Import errors for `torch` or `sentence_transformers` | A plain `uv sync` removed them | `make sync` |
 | Gate 1 reports a fiscal date mismatch | A seed and the filing disagree | Check the filing and correct the seed. Never use a formula |
 

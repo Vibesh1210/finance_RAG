@@ -73,8 +73,7 @@ def main() -> None:
                     "_provenance": "gate 9's frozen case. Confirmed 2026-07-17 against the "
                     "filings: JNJ H1-2023 revenue as reported in the Q2-2023 10-Q vs the "
                     "Kenvue-recast comparative in the Q2-2024 10-Q (consumer health moved "
-                    "to discontinued operations). [HUMAN]: countersign during spot-checks.",
-                    "human_countersigned": False,
+                    "to discontinued operations). Checked by code and a second agent: golden/record_checks.yaml.",
                     "ticker": case[0],
                     "concept": case[1],
                     "period_start": str(case[2]),

@@ -11,8 +11,9 @@ import yaml
 from us_rag.configurations import Configuration, load_configurations
 from us_rag.env import repo_root
 from us_rag.eval import results as report
-from us_rag.eval.question_sets import QUESTION_SETS, load_question_set
-from us_rag.eval.results import ResultRow, Score, newest_rows, read_rows
+from us_rag.eval.key_state import CHECKS, STATE_FILE, KeyState, read_states
+from us_rag.eval.question_sets import QUESTION_SETS, golden_folder, load_question_set, set_state
+from us_rag.eval.results import ResultRow, Score, keys_now, newest_rows, provisional, read_rows
 from us_rag.eval.runner import _averages, _read_records
 from us_rag.eval.scoring import Comparison, compare
 from us_rag.site_export import markdown
@@ -25,6 +26,7 @@ from us_rag.site_export.common import (
     read,
     section_source,
 )
+from us_rag.site_export.schema_check import names_field
 
 FOLDER = "evaluation_results"
 TEXTS = "backend/src/us_rag/site_export/texts.yaml"
@@ -149,13 +151,14 @@ def results() -> Exported:
                              known.index(r.configuration)))
     done = [row for row in rows if row.status == "complete"]
     body = {
-        "answer_keys": "confirmed" if done and all(r.answer_keys == "confirmed" for r in done)
-        else "draft",
+        "answer_keys": answer_keys(done),
         "rows": [_row(row) for row in rows],
         "coverage": [_coverage(name, done) for name in known],
         "question_sets": [_question_set(name) for name in sets],
     }
     golden = {file for name in sets for file in _files(name)}
+    if read_states(golden_folder()):  # nothing recorded: nothing read
+        golden.add(STATE_FILE)
     return Exported(DATA / "results.json", "results", body, [
         file_source(f"{FOLDER}/results.jsonl"), file_source("configurations.yaml"),
         *(file_source(f"golden/{file}") for file in golden),
@@ -167,12 +170,33 @@ def _files(name: str) -> list[str]:
     return [main, *(file for file in side if (repo_root() / "golden" / file).exists())]
 
 
+def answer_keys(rows: Sequence[ResultRow]) -> str:
+    """`confirmed` when every row was measured on a set that has passed all three checks."""
+    states = read_states(golden_folder())
+    return "draft" if not rows or any(provisional(r, states) for r in rows) else "confirmed"
+
+
+def _new_fields(where: str, fields: dict) -> dict:
+    """The fields of ADR-0032, as far as the site's schema names them already."""
+    return {name: value for name, value in fields.items() if names_field("results", where, name)}
+
+
+def key_checks(state: KeyState) -> dict:
+    """The state of a set and its checks, for people: who checked how many, and what failed."""
+    return {"state": state.state, "checks": [
+        {"check": name, "on": c.on, "by": c.by, "checked": c.checked, "failed": len(c.failed_keys),
+         "written_by": c.writer or None, "sample_of": c.sample_of or None}
+        for name in CHECKS if (c := state.checks.get(name))]}
+
+
 def _row(r: ResultRow) -> dict:
-    return {
+    return _new_fields("rows", {
+        "key_state": keys_now(r, read_states(golden_folder())), "judge": r.judge,
+        "judge_state": r.judge_state}) | {
         "configuration": r.configuration, "question_set": r.question_set, "mode": r.mode,
         "run_id": r.run_id, "code_version": r.code_version, "finished_at": r.finished_at,
         "questions": r.questions, "errors": r.errors,
-        "answer_keys": r.answer_keys, "status": r.status, "reason": r.reason,
+        "answer_keys": answer_keys([r]), "status": r.status, "reason": r.reason,
         "compared_with": r.compared_with, "compared_run_id": r.compared_run_id,
         "scores": _scores(r, r.scores),
         "comparisons": comparisons(r),
@@ -231,6 +255,6 @@ def _coverage(name: str, done: Sequence[ResultRow]) -> dict:
 
 def _question_set(name: str) -> dict:
     questions = load_question_set(name)
-    return {"name": name, "questions": [
+    return {"name": name, **_new_fields("question_sets", {"key_checks": key_checks(set_state(name))}), "questions": [
         {"id": q.id, "question": q.question, "group": q.group, "as_of": q.as_of.isoformat(),
          "search_is_scored": bool(q.sections or q.quotes)} for q in questions]}

@@ -11,6 +11,8 @@ import yaml
 
 from us_rag.eval import judge as judging
 from us_rag.eval import runner
+from us_rag.eval.judge_state import JudgeTest, add_test
+from us_rag.eval.key_state import Check, read_states, record
 from us_rag.eval.results import ResultRow, read_rows, render_report
 from us_rag.models.base import ModelError, ModelQuotaExceeded, ModelSet, ModelUnavailable
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM
@@ -256,37 +258,52 @@ def test_expected_companies_are_scored(setup):
     assert "Expected companies named" in render_report([row])
 
 
-def test_judge_scores_stay_uncalibrated_until_the_owner_has_graded(setup, monkeypatch):
+def test_judge_scores_are_kept_apart_until_the_judge_has_passed_its_test(setup):
     row = _full(setup)
     llm = StandInLLM([VERDICT, VERDICT, "broken"])
     with pytest.raises(ModelQuotaExceeded):
-        judging.judge_run(judging.CappedLLM(llm, 2), setup.results, setup.golden, row.run_id)
-    judged = judging.judge_run(llm, setup.results, setup.golden, row.run_id)
+        judging.judge_run(judging.CappedLLM(llm, 2), setup.results, row.run_id)
+    judged = judging.judge_run(llm, setup.results, row.run_id)
     assert len(llm.prompts) == 3  # it continued: two were already judged
     assert judged.uncalibrated_scores["faithfulness"].value == 0.5
     assert judged.uncalibrated_scores["relevance"].n == 2  # the broken reply is not a score
     assert "faithfulness" not in judged.scores and judged.judge_agreement is None
+    assert (judged.judge, judged.judge_state) == ("stand-in-llm", "untested")
     report = render_report(read_rows(setup.results))
-    assert "0.50 (n=2) UNCALIBRATED" in report
+    assert "0.50 (n=2) UNTESTED JUDGE" in report
 
-    # the owner grades; the judge grades the same answers; only then is the score final
-    monkeypatch.setattr(judging, "MIN_GRADED", 3)
-    path = judging.write_sheet(setup.results, setup.golden, row.run_id)
-    entries = yaml.safe_load(path.read_text())
-    assert len(entries) == 3 and entries[0]["all_claims_supported"] is None
-    with pytest.raises(ValueError, match="not overwritten"):
-        judging.write_sheet(setup.results, setup.golden, row.run_id)
-    for entry, supported in zip(entries, (False, False, True)):
-        entry |= {"all_claims_supported": supported, "relevance": "partly"}
-    path.write_text(yaml.safe_dump(entries))
-    llm = StandInLLM([VERDICT] * 4)
-    state = judging.calibrate(llm, setup.results, setup.golden)
-    assert state.agreement == "2 of 3" and "failed 1" in state.explanation
-    final = judging.judge_run(llm, setup.results, setup.golden, row.run_id)
-    assert (final.judge_agreement, final.scores["faithfulness"].n) == ("2 of 3", 3)
-    assert final.uncalibrated_scores == {}
+    kinds = ("figure", "claim")
+    add_test(setup.results, JudgeTest("stand-in-llm", judging.rubric_version("stand-in-llm"), "2026-12-25",
+                                      "abcd1234", "keys", 1, kinds, dict.fromkeys(kinds, 10),
+                                      {"figure": 10, "claim": 9}, 20, 1))
+    final = judging.judge_run(StandInLLM([VERDICT]), setup.results, row.run_id)
+    assert (final.judge_agreement, final.judge_state, final.scores["faithfulness"].n) == ("38 of 40", "tested", 3)
+    assert final.uncalibrated_scores == {} and "claim 9 of 10" in final.notes
     report = render_report(read_rows(setup.results))
-    assert "UNCALIBRATED" not in report and "2 of 3 answers" in report
+    assert "UNTESTED JUDGE\n" not in report and "right grade to 38 of 40" in report
+
+
+def test_the_sources_travel_with_the_passages(setup):
+    first = judging.to_judge(setup.results, _full(setup).run_id)[0]
+    assert len(first["sources"]) == len(first["passages"]) and "A1 · Item 1A" in first["sources"]
+
+
+def test_a_score_is_provisional_until_its_set_is_confirmed(setup):
+    before = setup(["today"])[0]
+    assert (before.answer_keys, before.key_state) == ("draft", "draft")
+    assert "PROVISIONAL: the answer keys are a draft" in render_report([before])
+    record(setup.golden, "golden_text", before.question_set_sha256, "source", Check("d", "code", 4))
+    states = read_states(setup.golden)
+    assert "are checked by code only" in render_report([before], key_states=states)
+    for check, by in (("agent", "claude-code:b"), ("owner", "the owner")):
+        record(setup.golden, "golden_text", before.question_set_sha256, check, Check("d", by, 4))
+    states = read_states(setup.golden)
+    report = render_report([before], key_states=states)  # the checks came after the run
+    assert "(provisional)" not in report and "spot-checked by a person" in report
+    after = setup(["today"])[0]
+    assert (after.answer_keys, after.key_state) == ("confirmed", "confirmed")
+    other = replace(before, question_set_sha256="another content")
+    assert "(provisional)" in render_report([other], key_states=states)
 
 
 # ---------- cost and report ----------

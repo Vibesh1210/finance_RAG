@@ -12,18 +12,19 @@ from collections import Counter
 from datetime import date
 
 import pytest
-import yaml
 
 from us_rag.eval import generate_questions as gen
 from us_rag.eval import handover
 from us_rag.eval import judge as judging
+from us_rag.eval.judge_state import cohens_kappa
 from us_rag.eval.question_sets import load_question_set
 from us_rag.eval.results import ResultRow, append_row, read_rows, row_to_json
-from us_rag.models.base import ModelUnavailable
+from us_rag.models.base import ModelBadReply, ModelUnavailable
 
 RUN = "20261224T093000.000001Z-3f9a_with_rerank_golden_text"
 ME = "claude-code:claude-opus-5-6"
-GOOD = {"claims": [{"claim": "c", "supported": True}, {"claim": "d", "supported": False}],
+GOOD = {"claims": [{"claim": "c", "supported": True, "citation": "right"},
+                   {"claim": "d", "supported": False, "citation": None}],
         "relevance": "partly", "comment": ""}
 
 
@@ -58,7 +59,7 @@ def _answer(work, reply=lambda task: GOOD, skip=()):
 
 
 def _tasks(run, run_id=RUN, **options):
-    return judging.prepare_tasks(*run, run_id, dice=random.Random(1), **options).save(run[0] / "runs")
+    return judging.prepare_tasks(run[0], run_id, dice=random.Random(1), **options).save(run[0] / "runs")
 
 
 # ---------- the judge's tasks ----------
@@ -101,15 +102,13 @@ def test_long_tasks_are_spread_over_more_parts(run, monkeypatch):
 def test_only_a_finished_run_with_written_answers_is_handed_over(run):
     with pytest.raises(ValueError, match="not finished"):
         _tasks(run, run_id="nothing")
-    with pytest.raises(ValueError, match="graded by hand"):
-        _tasks(run, run_id=None)
 
 
 # ---------- taking the grades in ----------
 
 
 def _take(run, work, judge=ME):
-    return judging.take_judgements(*run, work.id, judge)
+    return judging.take_judgements(run[0], work.id, judge)
 
 
 def test_grades_are_taken_in_once_and_the_row_needs_no_call(run):
@@ -122,7 +121,7 @@ def test_grades_are_taken_in_once_and_the_row_needs_no_call(run):
     again = _take(run, work)
     assert (again.new, again.already) == (0, 22) and path.read_bytes() == before
 
-    row = judging.judge_run(judging.SavedGrades(ME), *run, RUN)
+    row = judging.judge_run(judging.SavedGrades(ME), run[0], RUN)
     assert row.uncalibrated_scores["faithfulness"].value == 0.5
     assert row.uncalibrated_scores["relevance"].n == 20  # the repeats are not counted twice
     assert f"judge {ME}" in row.notes and "agreed with itself on 2 of 2" in row.notes
@@ -149,13 +148,13 @@ def test_bad_and_missing_replies_are_listed_and_the_work_continues(run):
     assert "not the id of a task" in taken.problems["T-unknown"]
     assert any("not JSON" in p for p in taken.problems.values())
     with pytest.raises(ModelUnavailable):  # no row from a part of the answers
-        judging.judge_run(judging.SavedGrades(ME), *run, RUN)
+        judging.judge_run(judging.SavedGrades(ME), run[0], RUN)
 
     with replies.open("a") as out:  # the corrected lines come after the bad ones
         out.writelines(json.dumps({"id": task} | GOOD) + "\n" for task in (first, second, third))
     taken = _take(run, work)
     assert (taken.new, taken.already) == (3, 17) and first not in taken.problems
-    assert judging.judge_run(judging.SavedGrades(ME), *run, RUN).uncalibrated_scores["relevance"].n == 20
+    assert judging.judge_run(judging.SavedGrades(ME), run[0], RUN).uncalibrated_scores["relevance"].n == 20
 
 
 def test_two_different_replies_to_one_task_are_refused(run):
@@ -192,7 +191,7 @@ def test_the_grader_is_named_and_the_answers_must_be_the_same(run):
         with pytest.raises(ValueError, match="claude-code:<model id>"):
             _take(run, work, name)
     with pytest.raises(ValueError, match="no handover"):
-        judging.take_judgements(*run, "../../x", ME)
+        judging.take_judgements(run[0], "../../x", ME)
     path = run[0] / "runs" / RUN / "questions.jsonl"
     path.write_text(path.read_text().replace("Topic 7 grew [p1]", "Topic 7 fell [p1]"))
     problems = _take(run, work).problems
@@ -209,42 +208,31 @@ def test_tasks_written_with_an_older_rubric_are_refused(run, monkeypatch):
         _take(run, work)
 
 
-# ---------- calibration ----------
+# ---------- citations, and kappa ----------
 
 
-def test_calibration_on_taken_in_grades(run):
-    results, golden = run
-    path = judging.write_sheet(results, golden, RUN)
-    entries = yaml.safe_load(path.read_text())
-    for i, entry in enumerate(entries):
-        entry |= {"all_claims_supported": i < 14, "relevance": "partly"}
-    path.write_text(yaml.safe_dump(entries))
-    work = _tasks(run, run_id=None)
-    assert "all_claims_supported" not in "".join(p.read_text() for p in work.files)
+def test_a_wrong_citation_is_counted_apart_from_an_unsupported_claim():
+    def grade(citation):
+        return judging.parse_judgement({"claims": [{"supported": True, "citation": citation}],
+                                        "relevance": "yes"}, ME, "v", ME)
 
-    # the worked example of the EV1 plan: 13 yes/yes, 1 yes/no, 3 no/yes, 3 no/no
-    supported = {e["question"]: i < 13 or i in (14, 15, 16) for i, e in enumerate(entries)}
-    question = {i: q for p in work.files for i, q in re.findall(
-        r"^===== TASK (\S+) =====\nQuestion: (.+)$", p.read_text(), re.MULTILINE)}
-    _answer(work, lambda task: GOOD | {
-        "claims": [{"claim": "c", "supported": supported[question[task]]}]})
-    _take(run, work)
-    state = judging.calibrate(judging.SavedGrades(ME), results, golden)
-    assert state.agreement == "16 of 20" and round(state.kappa, 2) == 0.47
-    assert "0.47" in state.explanation
+    assert (grade("wrong").citations_wrong, grade("wrong").all_supported) == (1, True)
+    assert grade("right").citations_wrong == grade(None).citations_wrong == 0
+    with pytest.raises(ModelBadReply, match="citation"):
+        grade("maybe")
 
-    work = _tasks(run)
-    _answer(work)
-    _take(run, work)
-    row = judging.judge_run(judging.SavedGrades(ME), results, golden, RUN)
-    assert row.judge_agreement == "16 of 20" and row.scores["relevance"].value == 0.5
-    assert "0.47" in row.notes
+
+def test_the_tasks_name_the_source_of_each_passage():
+    text = judging.task_text({"question": "q", "passages": ["one", "two"], "answer": "a",
+                              "sources": ["A-1 · Item 7", "B-1 · Item 7"]})
+    assert "[1] A-1 · Item 7\none" in text and "[2] B-1 · Item 7\ntwo" in text
+    assert "[1]\none" in judging.task_text({"question": "q", "passages": ["one"], "answer": "a"})  # older runs
 
 
 def test_kappa_needs_some_difference():
-    assert judging.cohens_kappa([True, False], [True, False]) == 1.0
-    assert judging.cohens_kappa([True, False], [False, True]) == -1.0
-    assert judging.cohens_kappa([True, True], [True, True]) is None
+    assert cohens_kappa([True, False], [True, False]) == 1.0
+    assert cohens_kappa([True, False], [False, True]) == -1.0
+    assert cohens_kappa([True, True], [True, True]) is None
 
 
 # ---------- the commands ----------
@@ -261,7 +249,6 @@ def commands(run, monkeypatch):
 
     monkeypatch.setattr(factory, "build_models", no_model)
     monkeypatch.setattr(settings, "load_settings", lambda: settings.Settings(eval_dir=run[0]))
-    monkeypatch.setattr(judging, "golden_folder", lambda: run[1])
     monkeypatch.setattr(gen, "golden_folder", lambda: run[1])
     return run
 
@@ -284,7 +271,7 @@ def test_the_judge_command_from_tasks_to_row_builds_no_model(commands, capsys):
     assert judging.main(take) == 0
     assert "agreed with itself on 2 of 2" in capsys.readouterr().out
     assert judging.main(["--run", RUN]) == 0  # the one saved grader is found by itself
-    assert "UNCALIBRATED" in capsys.readouterr().out
+    assert "judge untested" in capsys.readouterr().out
 
 
 # ---------- question writing ----------

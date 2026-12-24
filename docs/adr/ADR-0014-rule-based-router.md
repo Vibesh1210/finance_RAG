@@ -26,5 +26,6 @@ exact number to text search.
 
 - The default needs no model, gives the same result every time and can be tested.
 - Gate 5 gives 60 of 60, but the expected lanes come from a helper in the gate itself, not from a
-  person. The route labels in `golden/routes_v0.yaml` are drafts for the owner to confirm.
+  person. The route labels in `golden/routes_v0.yaml` are drafts. They are checked with
+  their question set ([ADR-0032](ADR-0032-three-checks-no-manual-verification.md)).
 - `with_model_router` has not been measured yet.

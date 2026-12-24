@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **State** | Approved by the owner on 24 December 2026. **Nothing is built.** The questions in [section 8](#8-decisions-for-the-owner) still wait for an answer |
+| **State** | Approved by the owner on 24 December 2026. Being built on the branch `ui1/showcase-site`. The questions of [section 8](#8-decisions) are settled |
 | **Decision record** | [ADR-0029](../../docs/adr/ADR-0029-showcase-site.md). It replaces an earlier proposal for a small local page built with Streamlit |
 | **Place in the order** | [Status](../../docs/status.md#the-steps) |
 | **The measuring side** | The step EV1, [evaluation experiments](../../docs/plans/EV1_evaluation_experiments.md), produces the charts of the Results page |
@@ -31,7 +31,7 @@
 | Gate | A script that proves a build step still keeps its promises |
 | LLM | Large language model: a model that reads and writes text |
 | R1 | The step that built the present answering system |
-| Provisional | Scored with an answer key that nobody has confirmed yet |
+| Provisional | Scored with a question set whose answer keys have not passed the three checks: by code, by a second agent, and by the owner on a random sample |
 
 ---
 
@@ -229,7 +229,7 @@ At the top, the system map shows today's parts solid and future parts as outline
 | Models on a GPU server | Embedder and reranker run inside the laptop process | Our model server on a GPU machine | The machine has not been connected | The connection | Every model is reached through one gateway, in-process or over HTTP |
 | A hosted LLM | Passages by default; a few answers written by Gemini | Written answers and agent runs without a daily limit | No model or server chosen | The GPU server | The gateway already speaks the OpenAI-style format |
 | The six missing rows | 11 of 17 measured | All 17 | One needs word weights, five need an LLM with enough calls | The two cards above | Runner, table and configurations exist |
-| A larger, confirmed question set | 26 text questions, draft keys | More questions, checked by a person | Needs the owner's time, and LLM calls | Before any default changes | The generator is built; keys use quotes, so they fit any chunk size |
+| A larger, confirmed question set | 26 text questions, draft keys | More questions, written and checked by agents, with a random sample read by the owner | Not written yet; it needs the database | Before any default changes | The generator is built; keys use quotes, so they fit any chunk size |
 | Cloud deployment | Laptop only | Build, measure and remove a stack on AWS | Where the models run, and the cost, are open | Its own ADR | Small container without a model; one ordinary PostgreSQL; works without an LLM |
 
 **Group 2: when other people depend on it** (HLD §21.2)
@@ -273,7 +273,7 @@ A slider with two stops: today, and 500 companies over ten years. Chunks go from
 | Pitch rehearsal | A timer for 30 seconds, 2 minutes, and the future. Shows key words first and the full text on request |
 | Memory wall | All "pictures to remember" on one printable page |
 
-Progress is kept in the browser's local storage only. The pitch text is written from the HLD, and the owner approves the words. An older pitch can serve as a start (`git show b3de050:docs/learning_docs/project_story.md`), but parts of it describe the older plan: it says trends are not wired up and that a demo is planned.
+Progress is kept in the browser's local storage only. The pitch text is written from the HLD, and it does not wait for an approval. An older pitch can serve as a start (`git show b3de050:docs/learning_docs/project_story.md`), but parts of it describe the older plan: it says trends are not wired up and that a demo is planned.
 
 ### 2.9 Glossary, `/glossary`, and About, `/about`
 
@@ -520,7 +520,7 @@ Test 5 (suppliers and competitors) is lit in passing with the note "graph, if on
 **Notes**
 
 - This Johnson & Johnson figure **cannot be asked** on the Ask page: fiscal 2023 is not in the loaded calendar, and the numbers lane declines totals over two quarters. The page shows stored rows, and must say so.
-- The owner has not countersigned this case (`human_countersigned: false`). Show "awaiting the owner's check".
+- No second agent has checked this case yet (`make records-tasks KIND=restatement`). Until then the export says so, and the page shows its sentence.
 - Step 7 is recorded: question F01, as of 28 April 2024. Its passages come from the press release `0000018230-24-000016` and an earlier one.
 
 ---
@@ -760,7 +760,8 @@ Folder `frontend/src/data/` is read at build time. Folder `frontend/public/recor
 
 | Field | Content |
 |---|---|
-| `answer_keys` | `"draft"` or `"confirmed"`; decides the banner |
+| `answer_keys` | `"draft"` or `"confirmed"`; decides the banner. `confirmed` means: passed all three checks |
+| `key_state`, `judge`, `judge_state`; for each question set `key_checks` | Who checked the keys and how far; who graded, and whether that judge is tested. Exported as soon as `results.schema.json` names them ([Site export](../../docs/lld/site_export.md#3-how-it-works)) |
 | `rows[]` | `configuration`, `question_set`, `mode`, `run_id`, `code_version`, `finished_at`, `questions`, `errors` |
 | `rows[].scores` | name → `{value, n, display}` |
 | `rows[].comparisons` | score → `{better: ["F13"], worse: ["F08"], same: 21, verdict}` |
@@ -905,7 +906,7 @@ Facts from `backend/src/us_rag/serve/api.py` and `trace.py`:
 | 1 | Export commands and data files | 45 to 75 min | 0 | 2 |
 | 2 | Site skeleton, design tokens, map, player | 45 to 60 min | 0 | 1 |
 | 3 | First slice: home, map, numbers flow, one recording | 30 to 45 min | 1, 2 | – |
-| 4 | The other eight flows | 75 to 120 min | 3 approved | 5, 6 |
+| 4 | The other eight flows | 75 to 120 min | 3 | 5, 6 |
 | 5 | Results, decisions, glossary | 30 to 45 min | 3 | 4, 6 |
 | 6 | Ask page, live mode | 30 to 45 min | 3 | 4, 5 |
 | 7 | Future and practice | 45 to 60 min | 4 | – |
@@ -916,7 +917,7 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 ### Phase 0: agree
 
 - **Done on 24 December 2026:** the step has its name (UI1), a place in the [order of steps](../../docs/status.md#the-steps) and a decision record, [ADR-0029](../../docs/adr/ADR-0029-showcase-site.md), which says that the site replaces the older Streamlit proposal. This file is the plan.
-- **Still open:** the owner answers section 8, and the work gets its branch, `ui1/<topic>`.
+- **Settled:** section 8, and the branch, `ui1/showcase-site`.
 - **Done when:** both open points are closed.
 
 ### Phase 1: data
@@ -930,10 +931,10 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 - Layout, both themes, map (wide and phone), player with all controls, glossary term, reduced motion.
 - **Done when:** a test scene can be stepped, played, replayed, linked and used by keyboard; with JavaScript off, the step list and a still are visible; axe finds no serious problem.
 
-### Phase 3: first slice, then stop for the owner
+### Phase 3: first slice
 
 - Home, map with panels and "break something", numbers flow, one recorded question.
-- **Done when:** the owner has looked at it on a laptop and a phone and says yes to look, tone and pace. **Do not start phase 4 before that.**
+- **Done when:** it works on a laptop and a phone, and a second agent has compared look, tone and pace with this plan. Phase 4 does not wait for the owner, who can ask for a change at any time.
 
 ### Phase 4: flows
 
@@ -951,7 +952,7 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 
 ### Phase 7: future and practice
 
-- **Done when:** each future card has six filled fields and a source; "not built" is visible on the page; redraw mode works on every flow by touch and by keyboard; the owner has approved the pitch words.
+- **Done when:** each future card has six filled fields and a source; "not built" is visible on the page; redraw mode works on every flow by touch and by keyboard; a second agent has checked the pitch words against the HLD.
 
 ### Phase 8: publish
 
@@ -976,22 +977,33 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 
 ---
 
-## 8. Decisions for the owner
+## 8. Decisions
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Is this the replacement for the Streamlit demo page, and where in the order does it stand? | Yes, replace it. Do phases 0 to 3 before or beside the cloud step; the cloud step needs the owner's evenings, this mostly does not |
-| 2 | Where is it hosted? | **Decided on 24 December 2026: GitHub Pages.** The repository is public |
-| 3 | When is the R1 branch pushed? | Before phase 8. Nothing can be published until then |
-| 4 | Do name, GitHub link, LinkedIn and e-mail appear? | Name, GitHub and LinkedIn, on About and in the footer. No e-mail address or phone number in the page |
-| 5 | Is the live question box ever public? | No. Live mode only on the owner's screen |
-| 6 | Light or dark by default? | Follow the visitor's system; light is the reference |
-| 7 | May provisional scores be shown in public? `status.md` says "do not quote" | **Decided on 24 December 2026: yes.** Only with the label and the number of questions beside each score, and none on the first screen except "11 of 17 measured". If not, the results page shows method and coverage without scores |
-| 8 | May about 5 to 10 Gemini calls be used for recordings? | Yes: one written answer first, then the agent with today's rules |
-| 9 | Site name | "Filings Q&A" as a working title |
-| 10 | Is the refused draft shown in the checking flow? | Yes. It is the best story in the project: the check was too strict, and it was corrected |
-| 11 | Will the owner countersign the Johnson & Johnson case first? | Yes, about five minutes with the checklist, part 4. It is a main example |
-| 12 | Are practice and pitch rehearsal public? | Practice yes; pitch rehearsal only in the local build |
+**Settled on 25 December 2026.** Since that day no step waits for the owner's approval ([ADR-0032](../../docs/adr/ADR-0032-three-checks-no-manual-verification.md)). An open question follows its
+recommendation. The owner sees the site as it grows and can change any of these at any time.
+
+| # | Question | Decision | How it was settled |
+|---|---|---|---|
+| 1 | Is this the replacement for the Streamlit demo page, and where in the order does it stand? | Yes. It is built beside the cloud step | Recommendation |
+| 2 | Where is it hosted? | GitHub Pages. The repository is public | The owner, 24 December 2026 |
+| 3 | When is the branch pushed? | Before phase 8. Nothing can be published until then. **Only the owner can push** | Stays with the owner |
+| 4 | Do name, GitHub link, LinkedIn and e-mail appear? | Name, GitHub and LinkedIn, on About and in the footer. No e-mail address or phone number in the page | Recommendation |
+| 5 | Is the live question box ever public? | No. Live mode only on the owner's screen | Recommendation |
+| 6 | Light or dark by default? | Follow the visitor's system; light is the reference | Recommendation |
+| 7 | May provisional scores be shown in public? | Yes. Only with the label and the number of questions beside each score, and none on the first screen except "11 of 17 measured" | The owner, 24 December 2026 |
+| 8 | May about 5 to 10 Gemini calls be used for recordings? | Yes: one written answer first, then the agent with today's rules | Recommendation |
+| 9 | Site name | "Filings Q&A" | Recommendation |
+| 10 | Is the refused draft shown in the checking flow? | Yes. It is the best story in the project: the check was too strict, and it was corrected | Recommendation |
+| 11 | Who checks the Johnson & Johnson case, a main example? | Code and a second agent, not the owner ([steps](../../docs/runbook.md#check-figures-that-a-gate-waits-for)). Until then the page says that no second agent has checked it | ADR-0032 |
+| 12 | Are practice and pitch rehearsal public? | Practice yes; pitch rehearsal only in the local build | Recommendation |
+
+**What the site says about the answer keys.** "Written and checked by AI agents, spot-checked by a person", once a set has passed the
+three checks. It never says "confirmed by a person", because no person reads every key.
+
+> **Good practice.** *Say who checked, and how much.* A bare "verified" lets the reader assume more than was done, and the claim falls
+> apart at the first question. The exact sentence is shorter to defend.
+>
+> In an interview: "My page says that a person read 25 random keys, not that a person confirmed the set."
 
 ---
 
@@ -1004,7 +1016,7 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 | The site says something the system no longer does | Hashes of HLD sections, exported values, code version on each recording |
 | Recordings of different ages contradict each other | One recording session; older ones only for LLM questions, labelled |
 | A visitor takes provisional scores as results | Label beside every score, notes beside the plot, no headline score |
-| Animations take over the project | Phase 3 stops for approval; one player for all flows; no new effects per flow |
+| Animations take over the project | One player for all flows; no new effects per flow |
 | Too much for a recruiter | Home works alone. Everything else is one click deeper |
 | Disk runs full | Reuse installed tools; check free space before each phase; no second browser download |
 | Memory: 8 GB | Export, model and browser tests run one after the other |
@@ -1016,7 +1028,7 @@ Total: about 6 to 9 hours of agent time, less if phases 4 to 6 run side by side.
 ### Left out on purpose
 
 - A public live question box, accounts, and any storage outside the visitor's browser.
-- Scores or claims about answer quality, until EV1 has tested the judge (its step 3.1): nobody has graded an answer yet.
+- Scores or claims about answer quality, until EV1 has tested the judge (its step 3.1): no judge has been tested and no answer graded yet.
 - Cloud speed and cost, until measured.
 - A browser for all filings, facts or chunks.
 - An editor for diagrams, or automatic layout.

@@ -1,4 +1,4 @@
-.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report judge judge-tasks judge-take questions questions-take serve mcp site-data site-record site-results site-check
+.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report keys-states keys-source keys-tasks keys-take spot-sheet spot-result records-tasks records-take judge judge-tasks judge-take judge-test judge-test-take questions questions-take serve mcp site-data site-record site-results site-check
 
 PHASE ?= 0
 # PHASE=3 -> phase_03.py, PHASE=r1 -> r1.py
@@ -84,6 +84,44 @@ graph-extract:
 eval:
 	uv run --no-sync python -m us_rag.eval.runner --set $(SET) --config $(CONFIG) --mode $(MODE) $(if $(LIMIT),--limit $(LIMIT)) $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(RESUME),--resume $(RESUME))
 
+# The three checks of an answer key (docs/runbook.md, section 6). No target here calls a model.
+# How far has each question set been checked?
+keys-states:
+	uv run --no-sync python -m us_rag.eval.check_keys --states
+
+# Check 1: code compares every key with the filings and facts in the database.
+# make keys-source SET=golden_text [DRY_RUN=1]
+keys-source:
+	uv run --no-sync python -m us_rag.eval.check_keys --source $(SET) $(if $(DRY_RUN),--dry-run)
+
+# Check 2: tasks for a second agent, then its verdicts. The checker must not be the writer.
+# WRITER is needed where the set does not say who wrote it: WRITER=claude-code:unknown
+# make keys-tasks SET=golden_text [DRY_RUN=1]
+keys-tasks:
+	uv run --no-sync python -m us_rag.eval.check_keys --tasks $(SET) $(if $(DRY_RUN),--dry-run)
+
+# make keys-take HANDOVER=<id> CHECKER=claude-code:<model id> WRITER=claude-code:<model id>
+keys-take:
+	uv run --no-sync python -m us_rag.eval.check_keys --take $(HANDOVER) --checker "$(CHECKER)" $(if $(WRITER),--writer "$(WRITER)")
+
+# Check 3: a random sample of about 25 keys as a PDF for the owner, then what the owner found.
+# make spot-sheet SET=golden_text [DRY_RUN=1]
+spot-sheet:
+	uv run --no-sync python -m us_rag.eval.spot_check --sheet $(SET) $(if $(DRY_RUN),--dry-run)
+
+# make spot-result SET=golden_text RIGHT=24 [WRONG=F12,F20] [NOTE="what is wrong"] [DRY_RUN=1]
+spot-result:
+	uv run --no-sync python -m us_rag.eval.spot_check --result $(SET) --right $(RIGHT) $(if $(WRONG),--wrong "$(WRONG)") $(if $(NOTE),--note "$(NOTE)") $(if $(DRY_RUN),--dry-run)
+
+# The same check by a second agent for figures that a gate waits for.
+# make records-tasks KIND=releases|facts|restatement [DRY_RUN=1]
+records-tasks:
+	uv run --no-sync python -m us_rag.eval.check_records --tasks $(KIND) $(if $(DRY_RUN),--dry-run)
+
+# make records-take HANDOVER=<id> CHECKER=claude-code:<model id>
+records-take:
+	uv run --no-sync python -m us_rag.eval.check_records --take $(HANDOVER) --checker "$(CHECKER)"
+
 # Is every answer key in the stored filing text, word for word? Runs no model.
 # make check-quotes SET=golden_text
 check-quotes:
@@ -95,20 +133,29 @@ eval-report:
 # The judge is a Claude Code agent, so grading is a handover by files (docs/runbook.md, section 6).
 # No target here calls a model, unless you write JUDGE=gemini.
 # 1. Blind tasks for the agent. DRY_RUN=1 only counts them.
-# make judge-tasks RUN=<run id> | CALIBRATE=1  [REPEAT=0.1] [DRY_RUN=1]
+# make judge-tasks RUN=<run id> [REPEAT=0.1] [DRY_RUN=1]
 judge-tasks:
-	uv run --no-sync python -m us_rag.eval.judge --write-tasks $(if $(RUN),--run $(RUN)) $(if $(CALIBRATE),--calibrate) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(DRY_RUN),--dry-run)
+	uv run --no-sync python -m us_rag.eval.judge --write-tasks $(if $(RUN),--run $(RUN)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(DRY_RUN),--dry-run)
 
 # 2. Check the agent's replies and save them. Repeat it after a correction.
 # make judge-take HANDOVER=<id> JUDGE=claude-code:<model id>
 judge-take:
 	uv run --no-sync python -m us_rag.eval.judge --take $(HANDOVER) --judge "$(JUDGE)"
 
-# 3. The run's row, or the agreement with the owner, from the saved grades. SHEET writes the
-# answers that the owner grades by hand.
-# make judge RUN=<run id> | SHEET=<run id> | CALIBRATE=1  [JUDGE=<name>] [MAX_CALLS=20] [DRY_RUN=1]
+# 3. The run's row, from the saved grades.
+# make judge RUN=<run id> [JUDGE=<name>] [MAX_CALLS=20] [DRY_RUN=1]
 judge:
-	uv run --no-sync python -m us_rag.eval.judge $(if $(RUN),--run $(RUN)) $(if $(SHEET),--make-sheet $(SHEET)) $(if $(CALIBRATE),--calibrate) $(if $(JUDGE),--judge "$(JUDGE)") $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(DRY_RUN),--dry-run)
+	uv run --no-sync python -m us_rag.eval.judge $(if $(RUN),--run $(RUN)) $(if $(JUDGE),--judge "$(JUDGE)") $(if $(MAX_CALLS),--max-calls $(MAX_CALLS)) $(if $(DRY_RUN),--dry-run)
+
+# Can the judge be trusted? Good answers and copies with one planted mistake, as blind tasks; then
+# how many it caught. The good answers come from the answer keys of a set, or from a run.
+# make judge-test SET=golden_text | RUN=<run id>  [SEED=1] [DRY_RUN=1]
+judge-test:
+	uv run --no-sync python -m us_rag.eval.planted $(if $(RUN),--run $(RUN),--keys $(SET)) $(if $(SEED),--seed $(SEED)) $(if $(DRY_RUN),--dry-run)
+
+# make judge-test-take HANDOVER=<id> JUDGE=claude-code:<model id>
+judge-test-take:
+	uv run --no-sync python -m us_rag.eval.planted --take $(HANDOVER) --judge "$(JUDGE)"
 
 # A Claude Code agent writes the questions. `make questions` writes its tasks, `questions-take`
 # checks and saves what it wrote, FREEZE=1 filters and freezes the set. None of them calls a

@@ -97,7 +97,7 @@ The code and these pages use short labels from the project's plans.
 | **I1** | The step after it that corrected where the sections of a filing begin and end |
 | **R1** | The step that built the staged text lane, the agent lane, the API, traces and the evaluation |
 | **ADR** | Architecture decision record: a short note on one decision and its reasons ([list](../adr/README.md)) |
-| **[human]** | A task that only the owner may do, such as comparing a figure with the printed filing |
+| **[human]** | An older mark for a check that only the owner could do. Code and a second agent do these now ([ADR-0032](../adr/ADR-0032-three-checks-no-manual-verification.md)) |
 | **design §N** | Section N of the original design, `docs/archive/design_us.md`. History: why something was planned |
 | **HLD §N** | In the code: section N of [the HLD](../hld.md). Its section numbers are kept, so that these comments stay right |
 | **R1_lld.md §N** | In the code: section N of the contracts written before R1 was built, kept as `docs/archive/R1_lld.md` |
@@ -110,4 +110,4 @@ These four of the thirteen appear in this book:
 | **U7** | A company is identified by its CIK, the SEC's company number. Tickers are names that can change |
 | **U8** | Fiscal periods are looked up in a table filled from the filings, never calculated by a formula |
 | **U11** | Facts are only added, never changed. A corrected figure is a new row, so the past can still be read as it was known |
-| **U13** | Three headline figures may be read from press releases, and a person checks every one before it is used |
+| **U13** | Three headline figures may be read from press releases, and code and a second agent check every one before it is used |

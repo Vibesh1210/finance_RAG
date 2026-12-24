@@ -3,9 +3,10 @@
 The existing files factual_v0.yaml and quant_v0.yaml stay as they are. New facts about the
 same questions (quotes, routes) live in new files that refer to the question's id.
 
-Everything is a DRAFT until its entry says `status: confirmed`, which only the owner writes.
-An entry without a status counts as a draft too: the first question bank was written by an AI
-and has not been checked yet (docs/lld/testing_and_evaluation.md, section 4).
+Whether the keys of a set can be trusted is a property of the whole set, kept in
+golden/set_states.yaml and worked out by eval/key_state.py: code checks every key, a second agent
+checks every key, the owner looks at a random sample (ADR-0032). The `status:` lines in the
+question files are older than that and mean nothing.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import psycopg
 import yaml
 
 from us_rag.env import repo_root
+from us_rag.eval.key_state import KeyState, state_of
 
 QUESTION_SETS = {  # name -> files in golden/ that make it up
     "golden_text": ("factual_v0.yaml", "quotes_v0.yaml", "routes_v0.yaml"),
@@ -62,7 +64,7 @@ class EvalQuestion:
     entities: tuple[str, ...] = ()             # companies the answer must name
     route: str | None = None                   # None: not labelled, so not scored
     route_without_agent: str | None = None     # the right lane when the agent is switched off
-    confirmed: bool = False                    # True only if the owner confirmed every key
+    confirmed: bool = False                    # the whole set has passed the three checks
 
 
 def golden_folder() -> Path:
@@ -78,7 +80,9 @@ def load_question_set(name: str, folder: Path | None = None) -> list[EvalQuestio
     entries = _read(folder / main)
     quotes = _side_entries(folder, "quotes_v0.yaml") if "quotes_v0.yaml" in side else {}
     routes = _side_entries(folder, "routes_v0.yaml") if "routes_v0.yaml" in side else {}
-    questions = [_question(name, e, quotes.get(e["id"]), routes.get(e["id"])) for e in entries]
+    confirmed = set_state(name, folder).state == "confirmed"
+    questions = [_question(name, e, quotes.get(e["id"]), routes.get(e["id"]), confirmed)
+                 for e in entries]
     ids = [q.id for q in questions]
     if repeated := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"{main}: question ids used twice: {repeated}")
@@ -95,6 +99,26 @@ def question_set_sha256(name: str, folder: Path | None = None) -> str:
         digest.update(f"{file}\n".encode())
         digest.update(path.read_bytes() if path.exists() else b"(missing)")
     return digest.hexdigest()
+
+
+def set_state(name: str, folder: Path | None = None) -> KeyState:
+    """How far the keys of the set, as its files are now, have been checked."""
+    folder = folder or golden_folder()
+    return state_of(folder, name, question_set_sha256(name, folder))
+
+
+def main_entries(name: str, folder: Path | None = None) -> dict[str, dict]:
+    """id -> the entry of the main file as it was written, with what only a checker needs:
+    `company`, `provenance` and `from` say where a figure comes from."""
+    folder = folder or golden_folder()
+    return {e["id"]: e for e in _read(folder / _files(name)[0])}
+
+
+def written_by(name: str, folder: Path | None = None) -> str | None:
+    """The model that wrote the set, if the file says so. Only the generated set does."""
+    path = (folder or golden_folder()) / _files(name)[0]
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
+    return data.get("model") if isinstance(data, dict) else None
 
 
 def _files(name: str) -> tuple[str, tuple[str, ...]]:
@@ -133,7 +157,8 @@ def _side_entries(folder: Path, file: str) -> dict[str, dict]:
     return entries
 
 
-def _question(set_name: str, entry: dict, quotes: dict | None, routes: dict | None) -> EvalQuestion:
+def _question(set_name: str, entry: dict, quotes: dict | None, routes: dict | None,
+              confirmed: bool) -> EvalQuestion:
     qid = entry["id"]
     default = "retrieve" if set_name in ("golden_text", "generated") else "answer"
     expected = entry.get("expected", default)
@@ -155,7 +180,6 @@ def _question(set_name: str, entry: dict, quotes: dict | None, routes: dict | No
     if entry.get("gold_value") is not None:
         numbers.append(ExpectedNumber(str(entry["gold_value"]), entry["unit"]))
     labels = routes or entry
-    used = [e for e in (entry, quotes, routes) if e is not None]
     return EvalQuestion(
         id=qid, question=entry["question"], as_of=as_of,
         group=entry.get("group") or entry.get("category") or "all",
@@ -163,7 +187,7 @@ def _question(set_name: str, entry: dict, quotes: dict | None, routes: dict | No
         quotes=keys, numbers=tuple(numbers),
         entities=tuple(entry.get("entities", [])), route=labels.get("route"),
         route_without_agent=labels.get("route_without_agent"),
-        confirmed=all(e.get("status") == "confirmed" for e in used))
+        confirmed=confirmed)
 
 
 @dataclass(frozen=True)

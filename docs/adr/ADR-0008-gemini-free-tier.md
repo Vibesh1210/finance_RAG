@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (the writing model was changed by ADR-0025, the judge by ADR-0031) |
+| **Status** | Accepted (the writing model was changed by ADR-0025, the judge by ADR-0031). **Amended by [ADR-0032](ADR-0032-three-checks-no-manual-verification.md):** who checks press-release figures |
 | **Date** | 2026-07-19 (rewritten 2026-12-24) |
 | **Type** | Architecture |
 
@@ -28,4 +28,4 @@ The first design used a paid LLM (large language model). The owner asked for zer
 - The free quota is small. On 24 December 2026 it was used up after about 21 calls. Jobs that call
   Gemini take a limit on the number of calls or can be continued.
 - Press-release figures do not depend on the model's quality: code rejects a figure without a clear
-  scale, and a person checks every row before it is stored.
+  scale, and a second agent checks every row against the release before it is stored (ADR-0032).

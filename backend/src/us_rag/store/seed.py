@@ -1,5 +1,5 @@
 """Idempotent seeds: security master from universe.json; fiscal calendars from
-fixtures/fiscal_seeds.json (hand-entered from filings, [HUMAN]-verified; Phase 2
+fixtures/fiscal_seeds.json (entered from filings; Phase 2
 re-derives every row from XBRL contexts — a mismatch there is a gate failure)."""
 
 from __future__ import annotations

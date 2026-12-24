@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; built 2026-12-24 |
+| **Status** | Accepted; built 2026-12-24. **Amended by [ADR-0032](ADR-0032-three-checks-no-manual-verification.md):** decision 13, how the judge is tested |
 | **Date** | 2026-12-23 (rewritten 2026-12-24 to match what was built) |
 | **Type** | Architecture and scope |
 
@@ -48,7 +48,7 @@ The rebuild is one step, called **R1**.
 | 10 | Check every number and citation in a written answer. If the check fails, try once more, then abstain | An invented number looks like a right one |
 | 11 | Keep several chunk sets side by side: `standard`, `small` and `parent_child`. Answer keys name the filing, the section and a quote, never a chunk number | One key can score every way of cutting the text |
 | 12 | Record every question as one line of JSON, called a trace | A failure can be explained from its record |
-| 13 | The judge (the model that grades answers) never grades numbers, which code checks. It runs as a separate command. Its scores do not count until it has been compared with answers the owner has graded, about 20 | A grader has to be tested before it is trusted |
+| 13 | The judge (the model that grades answers) never grades numbers, which code checks. It runs as a separate command. Its scores do not count until it has found enough planted mistakes (ADR-0032; at first: until compared with about 20 answers graded by the owner) | A grader has to be tested before it is trusted |
 
 **Scope**
 

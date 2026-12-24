@@ -137,7 +137,7 @@ They ask for things that the filings do not state by name.
 
 **A set of its own.** `relationships` holds four questions that the stored links can answer: NVIDIA's
 suppliers, NVIDIA's competitors, Costco's named competitors, and who names Costco. The score is the share
-of expected companies that the answer names. Result, provisional because the keys are drafts, measured
+of expected companies that the answer names. Result, provisional because the keys have not been checked yet, measured
 again after the correction of 24 December 2026:
 
 | Configuration | Right lane | Expected companies named | Typical time |

@@ -65,8 +65,8 @@ tag means "this company has no such figure: decline".
 | `cash_and_equivalents` | `CashAndCashEquivalentsAtCarryingValue` | Mapped, but no wording in a question reaches it yet |
 
 There are 29 rows. R1, the step that rebuilt the answering side, added eleven of them: Caterpillar's net
-income, the three `CostOfRevenue` rows, and the seven for `net_sales` and `sales`. **All rows still wait
-for the owner's review.** A wrong tag gives a correct number for a different thing, and no test can notice
+income, the three `CostOfRevenue` rows, and the seven for `net_sales` and `sales`. **No row has been
+checked by a second agent yet;** the [status page](../status.md#checks-that-agents-do-next) has the proposal for it. A wrong tag gives a correct number for a different thing, and no test can notice
 that.
 
 `gross_margin` is not in the registry. It is calculated as gross profit / revenue.

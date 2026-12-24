@@ -18,8 +18,10 @@ import psycopg
 
 from us_rag.agent.actions import _TOOL_HELP
 from us_rag.env import repo_root
-from us_rag.eval.question_sets import load_question_set
-from us_rag.eval.results import ResultRow
+from us_rag.eval import check_records
+from us_rag.eval.key_state import read_states
+from us_rag.eval.question_sets import golden_folder, load_question_set
+from us_rag.eval.results import ResultRow, provisional
 from us_rag.eval.scoring import contains_quote
 from us_rag.graph.names import our_companies
 from us_rag.ingest import chunksets, edgar, narrative
@@ -708,6 +710,7 @@ def as_of(conn: psycopg.Connection) -> Exported:
             if f["period_start"].isoformat() == case["period_start"]]
         return max(rows, key=lambda f: f["knowledge_time"]) if rows else None
 
+    checked = check_records.problem(golden_folder(), "restatement", *check_records.restatement_claim(case)) is None
     figures = []
     for key in ("original", "superseding"):
         public = datetime.fromisoformat(case[key]["knowledge_time"])
@@ -745,7 +748,7 @@ def as_of(conn: psycopg.Connection) -> Exported:
               *(p["accession"] for p in passages)],
         sources=[file_source(fixture), file_source(path), file_source(_REASON_FILE), file_source(TEXTS),
                  database_source("facts, documents, tickers")],
-        label="Awaiting the owner's check" if not case["human_countersigned"] else None,
+        label=None if checked else "No second agent has checked this example yet",
         gaps=[missing("A recorded question for the Johnson & Johnson figure",
                       "It cannot be asked: fiscal 2023 is not in the loaded calendar, and the numbers"
                       " lane declines totals over two quarters. These are stored rows"),
@@ -755,7 +758,7 @@ def as_of(conn: psycopg.Connection) -> Exported:
             "period": {"ticker": case["ticker"], "start": period[0], "end": period[1]},
             "figures": figures, "stops": stops,
             "changes": [{"from": f["public_at"], "shows": f["id"]} for f in figures],
-            "countersigned": case["human_countersigned"], "reason": reason,
+            "countersigned": checked, "reason": reason,
             **({"askable": askable} if askable else {}),
             "text": {"question": april["question"], "recording": "cat-april", "as_of": limit,
                      "documents": [{"kind": kind, "accession": a, "form": known[a]["form"],
@@ -874,8 +877,8 @@ def evaluation_run(conn: psycopg.Connection) -> Exported:
     counted = [c for r in results.results().body["rows"] for c in r["comparisons"]]
     return _story(
         conn, "evaluation-run", run=row.run_id, used=[],
-        label=None if row.answer_keys == "confirmed" else
-        "Provisional: the owner has not confirmed the answer keys",
+        label="Provisional: the answer keys have not passed all three checks"
+        if provisional(row, read_states(golden_folder())) else None,
         sources=[*(file_source(f) for f in files), file_source("evaluation_results/results.jsonl"),
                  file_source("golden/factual_v0.yaml"), database_source("chunk_sets")],
         gaps=[missing("trace_id", "A run holds one trace per question")],

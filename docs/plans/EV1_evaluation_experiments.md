@@ -7,7 +7,7 @@ chart with a plain explanation.
 
 | | |
 |---|---|
-| **State** | Plan approved by the owner on 24 December 2026. **Nothing marked "new" is built, and no experiment of this plan has been run** |
+| **State** | Plan approved by the owner on 24 December 2026. **No experiment of this plan has been run.** Built so far: the three checks of the answer keys (1.1), the program for the larger question set (1.2) and the test of the judge (3.1). Nothing marked "new" is built |
 | **Decision record** | [ADR-0028](../adr/ADR-0028-evaluation-experiments.md). An ADR is a short record of one decision |
 | **Place in the order** | [Status](../status.md#the-steps) |
 | **Where the charts appear** | The Results page of the website, step UI1: [showcase_site_plan.md](../../frontend/docs/showcase_site_plan.md) |
@@ -150,13 +150,13 @@ commands used below:
 ```bash
 make eval SET=golden_text CONFIG="today with_rerank"   # search only; writes rows and the report
 make eval SET=golden_text CONFIG=today MODE=full MAX_CALLS=100   # whole answers
-make judge SHEET=<run id>        # about 20 answers for the owner to grade
+make judge-test SET=golden_text  # test the judge with planted mistakes (3.1)
 make judge-tasks RUN=<run id>    # blind tasks for the grading agents
 make judge-take HANDOVER=<id> JUDGE=claude-code:<model id>       # check and save their grades
 make judge RUN=<run id>          # add the grades to the run's row
 ```
 
-The full order, with the calibration and the question sets, is in the [runbook](../runbook.md#grade-a-run).
+The full order, with the test of the judge, the checks of the keys and the question sets, is in the [runbook](../runbook.md#grade-a-run).
 
 ---
 
@@ -192,13 +192,26 @@ model).
 
 | # | Check | Who | Today |
 |---|---|---|---|
-| 1 | The key is a word-for-word quote from the filing | Code | `make check-quotes SET=golden_text` *(exists)* |
-| 2 | The quote answers the question, read against the filing | A second agent, which did not write the key | *To be built:* a brief for this agent, and a record of its verdicts |
-| 3 | A random sample of about 25 keys of the set is right | The owner. This is the only part done by hand | *To be built:* the sheet with the random sample |
+| 1 | The key agrees with the source: a quote stands word for word in the filing; a figure is a stored fact that was public on the question's date | Code | `make keys-source SET=golden_text` *(exists)* |
+| 2 | The quote answers the question, read against the filing | A second agent, which did not write the key | `make keys-tasks SET=golden_text`, then `make keys-take` *(exists)* |
+| 3 | A random sample of about 25 keys of the set is right | The owner. This is the only part done by hand | `make spot-sheet SET=golden_text`, then `make spot-result` *(exists)* |
 
-The website then says exactly who checked what. The run record knows only `draft` and `confirmed` today, so a record of
-the three checks is *to be built* too. Number keys and route labels hold no quote, so check 1 does not fit them as it
-stands; how they are covered is settled when the checks are built.
+**Built on 25 December 2026, not used yet.** The state of each set, with who checked what, is kept in `golden/set_states.yaml`, and each
+new result row carries it. What code can check for each kind of key, and what only the second agent can, is in
+[Testing and evaluation, section 4](../lld/testing_and_evaluation.md#4-question-sets-question_setspy). The steps are in the
+[runbook](../runbook.md#check-the-answer-keys-of-a-set).
+
+**One repair is known already.** F07 names a right section for which it has no quote, so check 1 will send `golden_text` back until an
+agent adds the quote or drops the section.
+
+**What the sample proves.** `golden_text` has 40 questions. 0 wrong of 25 read means: at most 2 of the 40 keys are wrong, with 95%
+confidence. The larger set of up to 120 questions: at most 12. `golden_numbers` (20), `multi_step` (14) and `relationships` (4) are
+read whole.
+
+> **Good practice.** *Say what a sample proves before you draw it.* The size of the sample fixes the claim. If you look first and
+> decide afterwards what it means, every result looks good enough.
+>
+> In an interview: "Before the check I knew that 25 clean keys of 40 would allow me to say at most 2 are wrong, and nothing better."
 
 ### 1.2 Generate the larger set
 
@@ -207,7 +220,7 @@ stands; how they are covered is settled when the checks are built.
 | **Question** | Do the results hold on many more questions? |
 | **Industry name** | Synthetic test set |
 | **Today** *(exists, never run)* | `make questions` writes one task for each sampled passage, 168 in the saved sample. Claude Code agents write a question for each, `make questions-take` checks them, and code filters them. At most 12 are kept per company, so up to 120 |
-| **To do** | Run it ([steps](../runbook.md#write-a-question-set)), freeze it with `make questions FREEZE=1`, then put it through the [three checks](#11-confirm-the-hand-written-keys). Code already checks the quotes *(exists)*. The program marks 30 questions for a person, three per company; the random sample of about 25 takes their place *(to be built)*. The frozen set is never changed again; if too many keys are bad, a new set is made |
+| **To do** | Run it ([steps](../runbook.md#write-a-question-set)), freeze it with `make questions FREEZE=1`, then put it through the [three checks](#11-confirm-the-hand-written-keys). Code already checks the quotes *(exists)*. The owner reads a random sample of about 25. The frozen set is never changed again; if too many keys are bad, a new set is made |
 | **Kinds** | The agent names the kind of each question: a reason, a risk, a segment, an event or a figure. Chart 1.6 can count them |
 | **Needs** | A Claude Code session, and the database for freezing. No LLM server |
 | **Watch out** | These questions borrow words from their passage, so they are easier than real ones. They compare configurations and are always reported apart from the hand-written set |
@@ -444,32 +457,33 @@ passage stage. Show that configuration by itself.
 | | |
 |---|---|
 | **Question** | Can the grader be trusted? |
-| **Industry name** | LLM-as-judge calibration, inter-rater agreement |
-| **Today** *(exists)* | The judge is a Claude Code agent. `make judge SHEET=<run id>` writes about 20 answers for the owner to grade, without seeing its grades. The agent grades the same ones **blind**: nothing tells it which version wrote an answer. `make judge CALIBRATE=1` then gives the agreement and **Cohen's kappa**: agreement after removing what chance alone would give. No answer has been graded yet |
-| **Also measured** *(exists)* | **Self-agreement:** one task in ten is graded twice without the grader being told. An agent is less repeatable than a pinned model, and this number shows by how much |
-| **New** | Nothing to build. The steps are in the [runbook](../runbook.md#grade-a-run) |
-| **Open** | The owner no longer grades by hand; a test of the judge with planted mistakes (card 3.3) is proposed in its place. To be decided in a follow-up |
-| **Runs on** | About 20 written answers from one full run |
-| **Chart** | None of its own. The agreement stands beside the chart of 3.2 |
-| **Done when** | About 20 answers have both grades, and agreement, kappa and self-agreement are recorded. With fewer than 10, the program keeps the judge's scores marked as uncalibrated |
-| **What this teaches** | **Test the instrument first.** An untested judge gives precise numbers of unknown worth, and the plain percentage of agreement flatters it. Blind tasks keep it from favouring a version. Say: "My judge does not know whose answer it reads, and I quote kappa, not only agreement" |
+| **Industry name** | LLM-as-judge calibration, fault injection |
+| **Today** *(exists, never run)* | `make judge-test SET=golden_text` takes good answers, plants one mistake in a copy of each, and writes them as normal **blind** tasks: 50 copies with a mistake, 10 of each of five kinds, among 20 good answers. `make judge-test-take` then counts the mistakes caught and the good answers failed. The owner grades nothing ([ADR-0032](../adr/ADR-0032-three-checks-no-manual-verification.md)) |
+| **The five kinds** | A changed figure; a claim that no passage states; another company or year; a citation to the wrong passage; the answer to another question |
+| **Also measured** *(exists)* | **Self-agreement:** one task in ten of a real run is graded twice without the grader being told. An agent is less repeatable than a pinned model, and this number shows by how much |
+| **New** | Nothing to build. The steps are in the [runbook](../runbook.md#test-the-judge-with-planted-mistakes). The first test can use the answer keys and needs no LLM of our own; repeat it with the answers of the first full run |
+| **Runs on** | Good answers built from the quotes of `golden_text`, later the answers of a full run |
+| **Chart** | Mistakes caught, by kind, beside the good answers failed |
+| **Done when** | The judge has passed: at least 45 of 50 caught, at least 8 of 10 of each kind, at most 2 of 20 good answers failed. Until then the program shows its scores as those of an untested judge |
+| **What this teaches** | **Test the instrument first.** An untested judge gives precise numbers of unknown worth. With planted mistakes the truth is known, and nobody has to grade by hand. The test shows only the kinds of mistake we thought of. Say: "I planted 50 mistakes and my judge had to find 45. I know which kinds it misses" |
 
 **Cohen's kappa** = (observed agreement − agreement by chance) / (1 − agreement by chance). 1 is perfect, 0 is
 no better than chance.
 
-*Made-up example.* Both graders say for 20 answers whether every claim is supported:
+*Made-up example.* The judge grades the 70 answers of a test. The truth is known, because code planted the mistakes:
 
-| | Judge: yes | Judge: no | Sum |
+| | Judge: good | Judge: bad | Sum |
 |---|---|---|---|
-| **Owner: yes** | 13 | 1 | 14 |
-| **Owner: no** | 3 | 3 | 6 |
-| **Sum** | 16 | 4 | 20 |
+| **Truth: good answer** | 18 | 2 | 20 |
+| **Truth: planted mistake** | 5 | 45 | 50 |
+| **Sum** | 23 | 47 | 70 |
 
-1. Observed: they agree on 13 + 3 = 16 of 20, which is 0.80.
-2. By chance: both yes 0.70 × 0.80 = 0.56, both no 0.30 × 0.20 = 0.06, together 0.62.
-3. Kappa: (0.80 − 0.62) / (1 − 0.62) = **0.47**.
+1. Observed: the judge is right for 18 + 45 = 63 of 70, which is 0.90.
+2. By chance: both "good" 20/70 × 23/70 = 0.09, both "bad" 50/70 × 47/70 = 0.48, together 0.57.
+3. Kappa: (0.90 − 0.57) / (1 − 0.57) = **0.77**.
 
-"80% agreement" sounds good. Kappa shows that much of it comes for free, because both say yes most of the time.
+Compare a judge that says "bad" to everything. It is right for 50 of 70, or 71%, which sounds acceptable. Its kappa is 0, because it
+tells nothing apart. That is why the test also counts the good answers that the judge fails.
 
 ### 3.2 Answer quality per configuration
 
@@ -481,7 +495,7 @@ no better than chance.
 | **New** | Three scores, below |
 | **Runs on** | The text questions, mode `full`, per configuration, then [graded](../runbook.md#grade-a-run) |
 | **Chart** | One bar group per configuration, with the judge's agreement shown beside it |
-| **Done when** | Each configuration that writes answers has these scores, with a calibrated judge |
+| **Done when** | Each configuration that writes answers has these scores, with a tested judge |
 | **What this teaches** | **Several scores, because answers fail in several ways.** An answer can be faithful to its passages and still miss the question, or cite the wrong passage for a true sentence. One overall mark hides which. Say: "I separate faithful, relevant and correctly cited, because each has its own repair" |
 
 | New score | Computed as | Made-up example |
@@ -496,7 +510,7 @@ no better than chance.
 |---|---|
 | **Question** | How many wrong answers does our check stop, and how many right ones does it refuse? |
 | **Industry name** | Fault injection, guardrail evaluation (false accepts and false rejects) |
-| **Today** *(exists)* | The code check (`check: standard`), and a second check by an LLM (`with_groundedness`), built and not measured |
+| **Today** *(exists)* | The code check (`check: standard`), and a second check by an LLM (`with_groundedness`), built and not measured. The planting code of 3.1 (`eval/planted.py`) can be reused |
 | **New** | Code that takes right answers and changes one thing: a digit, million to billion, the company, the year, or an added unsupported sentence |
 | **Runs on** | Confirmed right answers and their changed copies; the code check alone, then with the LLM check added |
 | **Chart** | A two-by-two grid: caught, missed, passed, wrongly refused |
@@ -872,8 +886,7 @@ These are rough estimates, not measurements.
 | Export and charts | About 1 day, inside the frontend work |
 
 - With agents working side by side this is two to three days, plus machine time on the GPU.
-- Card 3.9 was added later and is not in these estimates. Neither are the parts of the three checks that have to be
-  built (1.1).
+- Card 3.9 was added later and is not in these estimates. The three checks (1.1) and the test of the judge (3.1) are built.
 - The owner's time: a spot check of about 25 keys of a set, the decisions below, and reading each card. The approved plan
   counted about 5 hours, most of it for checks by hand that the owner has since dropped.
 
@@ -891,13 +904,15 @@ step 8.1 counts as this gate is to be settled when building starts.
 
 ## Decisions waiting for the owner
 
+None of these holds up another step. Until the owner decides, the default on the
+[status page](../status.md#choices-with-a-default) holds.
+
 | Decision | It affects |
 |---|---|
 | The Gemma model and its size | Blocks step 3 |
 | Allow the plain-RAG baseline, where an LLM does arithmetic for measurement only? | 3.5 and the first piece of step 9 |
 | Try a second embedding model? | 2.6 |
 | Attempt the public question set? | Step 9 |
-| How is the judge tested, now that the owner no longer grades by hand? Proposed: planted mistakes (3.3) | 3.1, and every score that a judge gives |
 
 **Decided**
 
@@ -905,6 +920,7 @@ step 8.1 counts as this gate is to be settled when building starts.
 |---|---|---|
 | 25 December 2026 | A Claude Code agent grades the answers, and such agents write the question sets ([ADR-0031](../adr/ADR-0031-claude-code-as-judge-and-question-writer.md)) | Steps 1 and 3 |
 | 25 December 2026 | **What "confirmed" means for an answer key.** Three checks: (1) code has checked that the key is a word-for-word quote from the filing; (2) a second agent that did not write it has checked it against the filing; (3) the owner has spot-checked a random sample of about 25 keys of the set. A set that passed all three loses the word "provisional", and the website says exactly who checked what. The owner checks no whole set by hand | Step 1, and the label on every score |
+| 25 December 2026 | The judge is tested with planted mistakes, not with answers graded by the owner ([ADR-0032](../adr/ADR-0032-three-checks-no-manual-verification.md)) | 3.1, and every score that a judge gives |
 
 ## Template for the experiment card
 

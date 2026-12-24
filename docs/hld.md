@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Purpose** | Explain the whole system: its parts, how a question travels through them, why each choice was made, how it is measured, and what it cannot do |
-| **Describes** | The code as it stands on 24 December 2026, on the branch `r1/target-design` |
+| **Describes** | The code as it stands on 25 December 2026, on the branch `ui1/showcase-site` |
 | **Readers** | Anyone who wants to understand the project. No knowledge of finance or of language models is assumed |
 | **Rule** | If this document and the code disagree, the code is right and this document has to be corrected |
 | **More detail** | One low-level design (LLD) per component, in [`lld/`](lld/README.md): exact rules, function names and tables |
@@ -81,7 +81,7 @@ A **lane** is one complete path from question to answer:
 4. **"I don't know" is a real answer.** The system can abstain, refuse or ask back.
 5. **Every step can be swapped and measured.** Each stage has several versions, and one table shows what each version gained.
 
-**State in one paragraph.** All four lanes, the API, the evaluation and the traces are built. So far the embedder and the reranker have run inside our own process on a laptop. No LLM has been hosted for the project, so by default text questions are answered with passages. Only a handful of answers have been written by an LLM (Gemini), and their quality has not been graded. All scores are provisional, because a person has not yet confirmed the answer keys. There is no web page and no cloud deployment.
+**State in one paragraph.** All four lanes, the API, the evaluation and the traces are built. So far the embedder and the reranker have run inside our own process on a laptop. No LLM has been hosted for the project, so by default text questions are answered with passages. Only a handful of answers have been written by an LLM (Gemini), and their quality has not been graded. All scores are provisional, because the answer keys have not yet passed the three checks that confirm them (12.1). A website that shows recorded answers is being built; there is no cloud deployment.
 
 ---
 
@@ -111,7 +111,7 @@ A general RAG tutorial splits documents, searches them and lets an LLM answer. F
 | Reviewed metrics | 14 metrics in 29 rows |
 | Text chunks (standard size) | 7,037 |
 | Stock prices | None |
-| Press-release figures | 63 read from three companies, none loaded: they wait for a check by a person |
+| Press-release figures | 63 read from three companies, none loaded: they wait for a check by a second agent |
 | Graph | 106 companies and 129 links, from 7 filings |
 
 Two more chunk sets exist for comparison: `small` with 11,932 chunks, and `parent_child` with 24,674 small chunks inside 4,226 larger passages. All sets have their vectors. Word weights exist for 303 chunks of `standard` only.
@@ -569,7 +569,7 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 1. The question arrives with the as-of date and the companies the router found.
 2. Every word is sorted: company, metric, period, or a word known to be harmless. The periods go on to the calendar.
 3. The calendar table returns the first and last day of each period. The metrics go on to the registry.
-4. The **metric registry** is a list, reviewed by hand, that says which SEC tag means "revenue" for which company. The tag, the dates and the as-of date go to the facts table.
+4. The **metric registry** is a list, written by an AI agent from the loaded facts and not yet checked by a second one, that says which SEC tag means "revenue" for which company. The tag, the dates and the as-of date go to the facts table.
 5. The matching fact comes back with its filing: the newest version that was public on the as-of date.
 6. If no fact fits exactly, the lane declines and says why.
 7. If a word is left over that the lane does not know, or the question needs a calculation, the lane declines as well, or hands the question to the agent.
@@ -1786,8 +1786,8 @@ This is a practical preference, not the result of a test.
 |---|---|
 | **Choice** | An agent in Claude Code, Anthropic's coding assistant. It grades written answers from files, with a fixed brief. Such agents also write the test questions |
 | **Why** | A model tends to be lenient with its own writing, so the judge should be a different model from the writer. Gemma comes from Google and Claude from Anthropic, so they do not share a publisher. There is no price per call and no limit of about 20 calls a day |
-| **Limitation** | An agent cannot be pinned like a call to a fixed model, so it is less repeatable. A person has to start it. The same family writes the questions and grades the answers. The safeguards: tasks that do not say which version wrote an answer, a measured agreement of the grader with itself, and a comparison with grades given by a person (12.4) |
-| **What would change it** | Poor agreement with those grades or with itself, a writer from Anthropic, or the need to grade without a person |
+| **Limitation** | An agent cannot be pinned like a call to a fixed model, so it is less repeatable. A person has to start it. The same family writes the questions and grades the answers. The safeguards: tasks that do not say which version wrote an answer, a measured agreement of the grader with itself, and a test with planted mistakes (12.4) |
+| **What would change it** | A failed test, poor agreement with itself, a writer from Anthropic, or the need to grade without a person who starts it |
 
 Turned down: Gemini, the first choice (same publisher as Gemma, and its free quota ended after about 21 calls); the writer judging itself (no independence); a self-hosted Qwen or Mistral (good independence, needs more hardware, the best alternative); a paid model (costs); people only (best, but too slow for many configurations). The full record: [ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md).
 
@@ -1900,9 +1900,9 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 
 ```text
 ┌──────────────────────────┐    ┌──────────────────────────┐    ┌──────────────────────────┐
-│      Question sets       │    │      Configuration       │    │ Hand grades by the owner │
-│     with answer keys     │    │  which version of each   │    │     about 20 answers     │
-│         (drafts)         │    │        stage runs        │    │        (none yet)        │
+│      Question sets       │    │      Configuration       │    │     Planted mistakes     │
+│     with answer keys     │    │  which version of each   │    │ answers with known grade │
+│         (drafts)         │    │        stage runs        │    │      (not used yet)      │
 └──────────────────────────┘    └──────────────────────────┘    └──────────────────────────┘
              │ 1                             │ 2                             │
              ▼                               ▼                               │
@@ -1931,9 +1931,9 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 2. A configuration says which versions to run.
 3. Everything that can be scored exactly is scored by code.
 4. Written answers and their passages go to the judge, in files that do not name the configuration.
-5. Grades given by a person show whether the judge can be trusted.
+5. Answers in which code has planted a mistake show whether the judge can be trusted.
 6. The exact scores become part of the row.
-7. Grades of the judge join the row, marked as uncalibrated until the comparison with a person exists.
+7. Grades of the judge join the row, marked as those of an untested judge until it has passed that test.
 
 ### 12.1 Question sets
 
@@ -1947,7 +1947,25 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 | `execution_v0` | 25 lookups | The numbers engine, directly | Draft |
 | `generated` | None yet | Search, with more questions | Not made |
 
-**Draft means:** the keys were written by an AI, and the owner has not confirmed them. Every score is therefore **provisional**.
+**Draft means:** the keys were written by an AI and have not been checked yet. A key counts as confirmed after **three checks**:
+
+| # | Check | Who does it | State of the set afterwards |
+|---|---|---|---|
+| 1 | The key agrees with the source. A quote stands word for word in the filing; a figure is a stored fact that was public on the question's date | Code | `source_checked` |
+| 2 | The key answers the question, read beside the passage | A second agent, which did not write the key | `agent_checked` |
+| 3 | A random sample of about 25 keys looks right | The owner | `confirmed` |
+
+One wrong key sends the set back, and a set that is changed becomes a draft again. A score is **provisional** exactly as long as its set is not confirmed. A confirmed set is "written and checked by AI agents, spot-checked by a person". It is not "confirmed by a person", because no person reads every key. The rule is [ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md); the commands are in the [runbook](runbook.md#check-the-answer-keys-of-a-set).
+
+> **Good practice.** *Let someone else check.* Whoever writes a key does not check it. An author reads what they meant and not what stands there, so checking one's own work finds little. Code first removes what can be decided exactly, and the second reader spends its attention on meaning.
+>
+> In an interview: "Code checks every quote, a second agent checks every key, and a person checks a random sample. My program refuses the check if writer and checker are the same agent."
+
+**What does a sample of 25 prove?** Suppose the owner reads 25 keys and finds none wrong. That does not show that all keys are right. If 3 of 40 keys were wrong, a sample of 25 would miss all three in about 5 of 100 draws. So one can say with 95% confidence: at most 2 of 40 keys are wrong. For a set of 120 the same sample allows "at most 12", and for a very large set "at most about 11 in 100".
+
+> **Good practice.** *Acceptance sampling.* A person reads a random part and the size of the sample says how much that proves. Without it, either nobody checks, or somebody has to read everything and never finishes. The sample must be drawn by chance: keys chosen by the person who wrote them look better than the rest.
+>
+> In an interview: "I found 0 wrong in 25 random keys of 40. That does not mean 0 wrong; it means at most 2 wrong keys, with 95% confidence."
 
 **Bigger question set by machine.** The program for the set `generated` is built and has not been run. Claude Code agents write the questions; the program hands them the work in files and checks what comes back. It works in six steps:
 
@@ -1955,8 +1973,8 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 2. **Write.** An agent writes one question for each passage and copies the sentence that answers it.
 3. **Date.** Code sets the as-of date to the day after the filing became public.
 4. **Filter.** Code rejects a question whose quote is not in the passage or has fewer than five words, which gives away its answer, or which repeats another. At most 12 questions per company are kept.
-5. **Spot check.** Three questions per company are marked for a person.
-6. **Freeze.** The set is saved and not changed again. Rejected questions are kept with their reason.
+5. **Freeze.** The set is saved and not changed again. Rejected questions are kept with their reason.
+6. **Check.** The frozen set goes through the three checks above, like every other set.
 
 Machine-written questions borrow words from the passage, so they are easier than real ones. They are reported separately and serve to compare versions, not to claim quality.
 
@@ -2036,18 +2054,30 @@ An **LLM-as-judge** grades the answers of another model. Here it is a Claude Cod
 - **Blind grading.** A task holds a question, its passages and the answer. It never says which configuration or model wrote the answer, so the grader cannot favour one.
 - **Self-agreement.** One task in ten is given twice, without telling the grader. How often both grades are the same shows how far the judge can be repeated.
 
-A judge can be wrong, so it must be tested first. This is **calibration**:
+A judge can be wrong, so it must be tested first. This is **calibration**: comparing the judge with grades that are known to be right. Nobody grades by hand for it. Code makes answers whose right grade is known in advance:
 
-1. The system writes about 20 answers.
-2. A person grades each, without seeing the judge's grades.
-3. The judge grades the same answers.
-4. The agreement is recorded, and with it **Cohen's kappa**: the agreement after taking away what chance alone would give. 1 is perfect, 0 is no better than chance. At least 10 graded answers are needed before the program reports them.
+```text
+ good answers ─1─┬──────────────────────────────────┐
+                 │                                  ▼ 3
+                 └─2─► copies with one mistake ─► shuffled, blind ─4─► JUDGE ─5─► how many mistakes caught?
+                                                                                  how many good answers failed?
+```
 
-> **Good practice.** *Test the judge before you trust it.* A judge that nobody has tested gives precise numbers of unknown worth. A plain percentage of agreement flatters it: if nearly all answers are good, a judge that always says "good" agrees nearly always. Kappa takes that luck away.
+1. Good answers are built from the quotes of the answer keys, or taken from a finished run.
+2. Code puts one mistake into a copy: a changed figure, a claim that no passage states, another company or year, a citation to the wrong passage, or the answer to another question. There are 10 of each kind.
+3. The 50 copies are mixed with 20 good answers. Two copies of the same answer are never in one file.
+4. The judge grades them as normal tasks. Nothing says that it is a test.
+5. Code compares the grades with the truth.
+
+The judge counts as **tested** if it catches at least 45 of the 50 mistakes, at least 8 of 10 of each kind, and fails at most 2 of the 20 good answers. The reasons for these limits are in [ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md). The result also gives **Cohen's kappa**: the agreement with the known grades after taking away what chance alone would give. 1 is perfect, 0 is no better than chance.
+
+The test has a limit of its own. It proves that the judge catches the mistakes we thought of. It says nothing about those we did not.
+
+> **Good practice.** *Test the judge before you trust it.* A judge that nobody has tested gives precise numbers of unknown worth. Plant mistakes, so that the truth is known, and always count both errors: mistakes that slip through and good answers that are failed. A judge that fails everything catches every mistake and is useless.
 >
-> In an interview: "My judge grades blind, and its scores do not count until the judge itself has been tested."
+> In an interview: "I planted 50 mistakes of five kinds among 20 good answers. My judge's scores count only if it finds 45 of them and fails at most 2 of the good ones."
 
-**State:** the program is built. No answer has been graded, by the judge or by a person. There are therefore no scores for the quality of written answers.
+**State:** the program is built. No judge has been tested and no answer has been graded. There are therefore no scores for the quality of written answers.
 
 ### 12.5 Results so far
 
@@ -2096,7 +2126,7 @@ The full record is [`evaluation_results/report.md`](../evaluation_results/report
 
 **What we decided from this.** `today` stays the default. The evidence for `small_chunks` is interesting and too thin to act on.
 
-> **Good practice.** *Say how sure you are.* Put the number of questions beside each score, and call it provisional while the keys are unconfirmed. A bare score invites a decision that 26 questions cannot carry. "Within noise" means "not shown"; it does not mean "no effect".
+> **Good practice.** *Say how sure you are.* Put the number of questions beside each score, and call it provisional until the keys have passed their checks. A bare score invites a decision that 26 questions cannot carry. "Within noise" means "not shown"; it does not mean "no effect".
 >
 > In an interview: "One configuration looked better on 26 questions. I kept the baseline and planned a larger set, because one question moves the score by 0.04."
 
@@ -2317,7 +2347,7 @@ The project had two designs before this document. This table records where the b
 | Segment figures | From tagged data | From the text of the filings | [ADR-0013](adr/ADR-0013-segment-sql-deferred.md) |
 | Notes to the financial statements | Searchable | Left out | [ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md) |
 | Share prices | Loaded | Tables empty | No access key for the data source |
-| Figures from press releases | Loaded as preliminary | 63 rows wait for a check by a person | [ADR-0005](adr/ADR-0005-append-only-write-once-supersession.md) |
+| Figures from press releases | Loaded as preliminary | 63 rows wait for a check by a second agent | [ADR-0005](adr/ADR-0005-append-only-write-once-supersession.md) |
 
 **An older entry point.** The function `answer()` from M0 still exists, because gate 5 uses it. It writes no trace. If an LLM writes its text, the same code check applies as in the text lane, without a second try. New code uses `ask()`.
 
@@ -2347,7 +2377,7 @@ The project had two designs before this document. This table records where the b
 
 ### 20.3 State of the gates
 
-Gates 0, 1, 4, 5 and R1 are fully green. Gates 2 and 3 are red only on checks that wait for the owner: in gate 2, checks by a person and a missing key for share prices; in gate 3, a baseline that a person must confirm. The counts of the last run are on the [status page](status.md#what-is-built-and-what-shows-that-it-works).
+Gates 0, 1, 4, 5 and R1 are fully green. Gates 2 and 3 are red only on open items: in gate 2, figures that a second agent has not checked yet and a missing key for share prices; in gate 3, a search baseline that is frozen once `golden_text` is confirmed (12.1). The counts of the last run are on the [status page](status.md#what-is-built-and-what-shows-that-it-works).
 
 ### 20.4 What may never be cut
 
@@ -2366,10 +2396,10 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 | Topic | What it is | Why not now | What would bring it in |
 |---|---|---|---|
 | Hosted LLM | Written answers and the agent, without a daily limit | No model and no server has been chosen | The GPU server is connected. This also unlocks five missing results rows |
-| Larger, confirmed question set | Differences that 26 questions cannot show | It needs the owner's time. Claude Code agents write it | **Planned: [EV1](plans/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
-| Exact segment figures | Tagged figures of business units, from the tags inside each filing (design §3.2) | A new, error-prone loading step and checks by hand ([ADR-0013](adr/ADR-0013-segment-sql-deferred.md)) | Segment questions need exact values, not passages |
+| Larger, confirmed question set | Differences that 26 questions cannot show | It has not been written yet. Claude Code agents write and check it; the owner spot-checks about 25 keys | **Planned: [EV1](plans/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
+| Exact segment figures | Tagged figures of business units, from the tags inside each filing (design §3.2) | A new, error-prone loading step, whose results need checks of their own ([ADR-0013](adr/ADR-0013-segment-sql-deferred.md)) | Segment questions need exact values, not passages |
 | Share prices | Answers from daily prices, corrected for splits (design §3.5). The tables and the loader exist | No key for Tiingo, a free price service | The key is there |
-| Press-release figures for all ten companies | Today 63 figures from three companies wait for the owner's check | Gemini's free quota ran out | Questions about first-announced figures matter |
+| Press-release figures for all ten companies | Today 63 figures from three companies wait for a second agent's check | Gemini's free quota ran out | Questions about first-announced figures matter |
 | "Reported then" beside "reported now" | One answer that shows the first and the restated value (design §4.2) | The database holds both, but no answer shows them together | A test question asks for it |
 | Notes to the financial statements | Accounting policies, lawsuits, debt terms | About 2,500 more chunks, fragile extraction, and no test question needs them ([ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md)) | Such questions are added |
 | Tables read as tables | Keep rows and columns when cutting text. Today a table is stored as plain text | Tagged numbers cover the main figures | Table questions fail in the text lane, or need details that are not tagged |
@@ -2379,7 +2409,7 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 
 | Topic | What it is | Why not now | What would bring it in |
 |---|---|---|---|
-| A web page | A site with recorded answers; live questions on the owner's laptop only | Not started | **Planned: [UI1](../frontend/docs/showcase_site_plan.md).** A public page for live questions: when other people should use the system |
+| A web page | A site with recorded answers; live questions on the owner's laptop only | Being built | **Planned: [UI1](../frontend/docs/showcase_site_plan.md).** A public page for live questions: when other people should use the system |
 | Cloud deployment | The same parts on rented machines | Where the models run, and at what cost, is open | The cloud step, from 26 December 2026, with its own ADR |
 | Login and permissions | Who may ask what | It runs on one laptop for one person | Before anyone else can reach it |
 | Answer cache | Keep earlier answers. The key must hold the question, the as-of date, the configuration and the version of the data | Nothing is slow or repeated enough | Questions repeat, or waiting becomes a problem |
@@ -2437,17 +2467,19 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 
 | Limit | Consequence |
 |---|---|
-| No answer key is confirmed by a person | All scores are provisional |
+| No question set has passed the three checks (12.1) | All scores are provisional |
+| Keys are written and checked by AI agents; a person reads only a sample | A mistake that writer and checker both tend to make can remain. 0 wrong of 25 still allows about 2 wrong keys of 40 |
 | 26 questions for search | Most differences cannot be told from luck |
 | No answer has been graded | Nothing is known about the quality of written answers |
-| The judge is an agent, not a pinned model | Two gradings of one answer can differ. Self-agreement and calibration measure it (12.4) |
-| One model family writes the questions and grades the answers | Its habits can shape both. Answer keys are quotes that code checks and a person confirms |
+| The judge is an agent, not a pinned model | Two gradings of one answer can differ. Self-agreement and the test with planted mistakes measure it (12.4) |
+| One model family writes the questions and grades the answers | Its habits can shape both. Answer keys are quotes that code checks and of which a person reads a sample |
+| The judge is tested only with mistakes that we thought of | It may miss a kind that nobody planted |
 | The agent met a real LLM in a few trials only | One question answered; its behaviour is hardly known |
 | No real model server or GPU was used | Times come from a laptop and say little about a server |
 
 ### 22.4 Limits of operation
 
-One machine, no login, no cache, no queue, no web page, no cloud deployment. The database passwords are defaults written in the repository (section 16).
+One machine, no login, no cache, no queue, no public website yet, no cloud deployment. The database passwords are defaults written in the repository (section 16).
 
 Defects that somebody has to correct, and things that wait for somebody, are on the [status page](status.md#open-defects).
 
@@ -2480,9 +2512,9 @@ Which LLM is used, where the models run in a cloud, and whether fiscal 2023 is l
 | 11 | Plain Python and an own action format | Every line can be explained |
 | 12 | Answer keys by quote | Fair to every chunk size |
 | 13 | One trace per question | Every failure can be explained |
-| 14 | A judge different from the writer, calibrated by a person | A model forgives its own mistakes |
+| 14 | A judge different from the writer, tested with planted mistakes | A model forgives its own mistakes, and an untested judge proves nothing |
 
-The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-lane-and-agent-lane.md) and, for the judge, in [ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md).
+The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-lane-and-agent-lane.md) and, for the judge, in [ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md) and [ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md).
 
 ---
 
@@ -2549,17 +2581,19 @@ The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-la
 
 | Term | Meaning |
 |---|---|
+| **Acceptance sampling** | Reading a random part, and saying how much that proves about the whole |
 | **Baseline** | The plain version that others are compared with |
 | **Blind grading** | Grading without knowing which version wrote the answer |
-| **Calibration** | Testing the judge against grades given by a person |
+| **Calibration** | Testing the judge against grades that are known to be right |
 | **Cohen's kappa** | Agreement of two graders after taking away what chance alone would give |
 | **Faithfulness** | The share of claims that the sources support |
-| **Frozen** | Confirmed and not changed any more, said of a question set or a baseline |
+| **Frozen** | Not changed any more, said of a question set or a baseline |
 | **Golden set** | Questions with known answers |
 | **Judge, LLM-as-judge** | An LLM that grades the answers of another one |
 | **MRR, nDCG, Recall@10** | Scores for search, explained in 12.3 |
 | **p50, p95** | The middle value; the value that 95% of cases stay under |
-| **Provisional** | Measured with an answer key that no person has confirmed |
+| **Planted mistake** | A mistake that code puts into a good answer, to see whether the judge finds it |
+| **Provisional** | Measured with a question set whose answer keys have not passed all three checks (12.1) |
 | **Self-agreement** | How often a grader gives the same answer the same grade twice |
 | **Sign test** | How likely a won-lost split is by luck |
 
@@ -2574,7 +2608,7 @@ The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-la
 | **EV1, UI1** | Two planned steps: the evaluation experiments, and the showcase website |
 | **Fallback** | A smaller answer, planned for a failure |
 | **Gate** | A script that proves that a step still works |
-| **[human]** | A task that only the owner may do |
+| **[human]** | An older mark for a task that only the owner could do. Code and a second agent do these checks now (ADR-0032) |
 | **HLD, LLD** | High-level design (this document); low-level design (one per part) |
 | **L1 to L5** | Learning steps of an older plan; most of them were built inside R1 |
 | **Lane** | One complete path from question to answer |

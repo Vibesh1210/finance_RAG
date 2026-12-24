@@ -1,0 +1,5 @@
+# How far the answer keys of each question set have been checked (ADR-0032).
+# Written by `make keys-source`, `make keys-take` and `make spot-result`. Do not edit it: the state is
+# worked out from the checks, and only for the content with this sha256. A set that is not listed, or
+# whose files have changed since, is a draft. The `status:` lines in the question files mean nothing.
+{}

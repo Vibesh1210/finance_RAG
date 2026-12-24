@@ -52,7 +52,7 @@ measured by itself.
 
 ## Results so far: PROVISIONAL
 
-**The answer keys are drafts that nobody has confirmed against the filings yet. Do not quote any score.**
+**The answer keys are drafts. They have not passed the three checks yet: by code, by a second AI agent, and by the owner on a random sample ([why](docs/adr/ADR-0032-three-checks-no-manual-verification.md)). Do not quote any score.**
 
 - 11 of the 17 configurations have been measured, search on 26 questions about filing text.
 - One difference passes the significance test: with smaller pieces of text, the first right section stands higher in
@@ -103,7 +103,7 @@ read.
 | See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
 | Run it, load data, repair it | [Runbook, PDF](docs/runbook.pdf). [Markdown](docs/runbook.md) |
 | Read the plans of work not built yet | [Evaluation experiments, PDF](docs/plans/EV1_evaluation_experiments.pdf) ([Markdown](docs/plans/EV1_evaluation_experiments.md)); [showcase website, PDF](frontend/docs/showcase_site_plan.pdf) ([Markdown](frontend/docs/showcase_site_plan.md)) |
-| Do the owner's sign-off checks | [Checklist](docs/plans/m0_signoff_checklist.md) |
+| Check answer keys, or read the random sample | [Runbook, section 6](docs/runbook.md#check-the-answer-keys-of-a-set) |
 | See ideas for later | [Section 21 of the HLD](docs/hld.md#21-future-scope) |
 | Look up a term | [Glossary](docs/hld.md#24-glossary) |
 | Find the backend code and commands | [backend/README.md](backend/README.md) |

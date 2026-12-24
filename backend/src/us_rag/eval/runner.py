@@ -29,13 +29,16 @@ from us_rag.configurations import (
     load_configurations,
 )
 from us_rag.eval.judge import CappedLLM
+from us_rag.eval.key_state import read_states
 from us_rag.eval.lookahead import to_cutoff
 from us_rag.eval.question_sets import (
     QUESTION_SETS,
     EvalQuestion,
     check_quotes,
     load_question_set,
+    golden_folder,
     question_set_sha256,
+    set_state,
 )
 from us_rag.eval.results import (
     SCORES,
@@ -99,6 +102,7 @@ class _Job:
     settings: Settings
     models: ModelSet
     stages: StageSet | None
+    key_state: str = "draft"
 
     @property
     def folder(self) -> Path:
@@ -142,7 +146,8 @@ def run(conn: psycopg.Connection, configurations: Sequence[str], question_set: s
     rows: list[ResultRow] = []
     for configuration in chosen:
         job = _Job(conn, f"{stamp}_{configuration.name}_{question_set}", configuration, question_set,
-                   sha256, mode, questions, settings, models, stages)
+                   sha256, mode, questions, settings, models, stages,
+                   set_state(question_set, golden).state)
         finished = {r.run_id: r for r in read_rows(settings.eval_dir) if r.status == "complete"}
         if job.run_id in finished:
             print(f"{configuration.name}: already finished", flush=True)
@@ -434,18 +439,21 @@ def _judge_input(job: _Job, question: EvalQuestion, result) -> dict | None:
     if result.status != "answered" or result.route == "metric" or (result.reason or "").endswith(
             ("no_llm", "passages_only")):
         return None
-    passages = _passage_texts(job, question, result.trace)
+    found = _passage_texts(job, question, result.trace)
+    passages, sources = list(found), list(found.values())
     passages += [f"Looked-up figure: {getattr(n, 'label', None) or getattr(n, 'metric_key', '')}"
                  f" = {getattr(n, 'value', n)} {getattr(n, 'unit', '')}" for n in result.numbers]
-    return {"question": question.question, "passages": passages,
+    sources += ["looked-up figure"] * len(result.numbers)
+    return {"question": question.question, "passages": passages, "sources": sources,
             "answer": result.text.replace(POSTURE, "").strip()}
 
 
-def _passage_texts(job: _Job, question: EvalQuestion, trace: Trace) -> list[str]:
-    """The passages the writer was given, read back by the IDs in the trace."""
+def _passage_texts(job: _Job, question: EvalQuestion, trace: Trace) -> dict[str, str]:
+    """The passages the writer was given, read back by the IDs in the trace, each with its source
+    as a citation names it."""
     used = [p for s in trace.stages if s.stage == "context" for p in s.output.get("passages", [])]
     if not used or not trace.chunk_set:
-        return []
+        return {}
     parents = job.configuration.context == "parent_expansion"
 
     def texts(table: str, column: str, ids: set[int]) -> dict[int, str]:
@@ -458,9 +466,11 @@ def _passage_texts(job: _Job, question: EvalQuestion, trace: Trace) -> list[str]
     chunk = texts(trace.chunk_set["table_name"], "chunk_id", {i for p in used for i in p["chunk_ids"]})
     parent = (texts("parent_passages", "parent_id", {p["parent_id"] for p in used if p["parent_id"]})
               if parents else {})
-    found = [parent.get(p["parent_id"]) or "\n".join(chunk[i] for i in p["chunk_ids"] if i in chunk)
-             for p in used]
-    return list(dict.fromkeys(found))
+    found: dict[str, str] = {}
+    for p in used:
+        text = parent.get(p["parent_id"]) or "\n".join(chunk[i] for i in p["chunk_ids"] if i in chunk)
+        found.setdefault(text, f"{p['accession']} · {p['section']}")
+    return found
 
 
 # ---- the row ----
@@ -486,7 +496,8 @@ def _base_row(job: _Job) -> ResultRow:
         models=job.models.names(),
         embedder_identity=job.models.embedder.identity if job.models.embedder else "",
         finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        answer_keys="confirmed" if all(q.confirmed for q in job.questions) else "draft")
+        answer_keys="confirmed" if all(q.confirmed for q in job.questions) else "draft",
+        key_state=job.key_state)
 
 
 def _not_run(job: _Job, reason: str) -> ResultRow:
@@ -579,7 +590,7 @@ def _against_parent(job: _Job, records: list[dict]) -> tuple[str | None, dict[st
 
 def write_report(folder: Path) -> str:
     text = render_report(read_rows(folder), known_configurations=list(load_configurations()),
-                         current_sha=_current_shas())
+                         current_sha=_current_shas(), key_states=read_states(golden_folder()))
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "report.md").write_text(text, encoding="utf-8")
     return text
@@ -661,7 +672,7 @@ def _run_and_report(conn: psycopg.Connection, args: argparse.Namespace, settings
         print(f"\nSTOPPED: {stopped}\nEverything so far is saved. Continue with the same command"
               f" plus RESUME={stopped.run_id}")
     if args.limit is not None:
-        print("\n" + render_report(rows, trial=True))
+        print("\n" + render_report(rows, trial=True, key_states=read_states(golden_folder())))
     else:
         write_report(settings.eval_dir)
         print(f"\nReport: {settings.eval_dir / 'report.md'}   Table: "

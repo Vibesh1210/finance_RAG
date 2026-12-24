@@ -66,6 +66,7 @@ VALUES = {
                    "feedback", "steps_left"},
     "judge": {"question", "passages", "answer"},
     "write_question": {"company", "accession", "section", "period", "passage"},
+    "check_key_agent": {"instructions", "count", "replies", "tasks"},
     "judge_agent": {"instructions", "count", "replies", "tasks"},
     "write_question_agent": {"instructions", "count", "replies", "tasks"},
     "extract_links": {"company", "passage"},

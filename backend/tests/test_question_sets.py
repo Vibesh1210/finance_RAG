@@ -8,15 +8,15 @@ from collections import Counter
 from datetime import date
 
 import pytest
-import yaml
 
 from us_rag.eval import generate_questions as gen
 from us_rag.eval.question_sets import (
     Quote,
     check_quotes,
-    golden_folder,
     load_question_set,
     question_set_sha256,
+    set_state,
+    written_by,
 )
 from us_rag.models.base import ModelQuotaExceeded
 from us_rag.models.stand_in import StandInLLM
@@ -41,18 +41,11 @@ def test_the_hand_written_sets_load_with_their_keys():
     assert 10 <= len(steps) <= 15 and {q.route for q in steps} == {"agent"}
 
 
-def test_every_question_has_a_route_label_and_nothing_is_confirmed_yet():
+def test_every_question_has_a_route_label_and_the_recorded_state_decides():
     for name in ("golden_text", "golden_numbers", "multi_step", "relationships"):
         for q in load_question_set(name):
             assert q.route in ROUTES - {"hybrid"}, q.id
-            assert not q.confirmed, f"{q.id}: only the owner may confirm a key"
-
-
-def test_every_new_entry_says_draft():
-    for file in ("quotes_v0.yaml", "routes_v0.yaml", "multi_step_v0.yaml",
-                 "relationships_v0.yaml"):
-        entries = yaml.safe_load((golden_folder() / file).read_text())
-        assert {e["status"] for e in entries} <= {"draft", "confirmed"}
+            assert q.confirmed == (set_state(name).state == "confirmed"), q.id
 
 
 # ---------- loading ----------
@@ -72,7 +65,8 @@ def folder(tmp_path):
 def test_side_files_are_optional_and_merged_by_id(folder):
     first, second = load_question_set("golden_text", folder)
     assert (first.quotes, first.route, first.confirmed) == ((), None, False)
-    assert second.expected_status == "abstained" and second.confirmed
+    assert second.expected_status == "abstained"
+    assert not second.confirmed  # a `status: confirmed` typed into the file means nothing
     before = question_set_sha256("golden_text", folder)
     (folder / "quotes_v0.yaml").write_text("- {id: F1, quotes: [{accession: A, section: S, quote: yes it is}]}")
     (folder / "routes_v0.yaml").write_text("- {id: F1, route: agent, route_without_agent: narrative}")
@@ -177,7 +171,8 @@ def test_writing_stops_at_the_limit_continues_and_is_frozen_once(conn, company_i
     assert gen.write_all(llm, passages, tmp_path / "work") == 1 and len(llm.prompts) == 4
     data = gen.freeze(conn, tmp_path / "work", tmp_path)
     assert (len(data["questions"]), data["rejected_counts"], data["status"]) == (4, {}, "draft")
-    assert len(data["spot_check"]) == 3
+    assert "spot_check" not in data  # the owner's sample is drawn later, from the whole set
+    assert written_by("generated", tmp_path) == data["model"]
     loaded = load_question_set("generated", tmp_path)
     assert [q.id for q in loaded] == ["G001", "G002", "G003", "G004"]
     assert loaded[0].sections == (("ACC-1", "Item 7"),) and not loaded[0].confirmed

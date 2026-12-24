@@ -377,3 +377,31 @@ def test_a_question_goes_through_the_api_into_a_clean_file(conn, tmp_path, monke
 def test_an_unknown_filing_stops_the_export(conn):
     with pytest.raises(ExportError, match="not in the database"):
         filings(conn, ["1111111111-11-111111"])
+
+
+# ---- the checks of the answer keys (ADR-0032) ----
+
+
+def test_a_new_field_waits_until_the_schema_of_the_site_names_it(monkeypatch):
+    from us_rag.site_export import schema_check
+
+    assert schema_check.names_field("results", "rows", "answer_keys")
+    assert not schema_check.names_field("results", "rows", "no_such_field")
+    monkeypatch.setattr(results, "names_field", lambda *path: True)
+    entry = results._question_set("golden_text")
+    assert set(entry["key_checks"]) == {"state", "checks"}
+    row = results._row(results.shown_rows()[0])
+    assert {"key_state", "judge", "judge_state", "answer_keys"} <= set(row)
+    monkeypatch.setattr(results, "names_field", lambda *path: False)
+    assert "key_checks" not in results._question_set("golden_text")
+
+
+def test_the_checks_are_exported_with_who_did_them():
+    from us_rag.eval.key_state import Check, KeyState
+
+    state = KeyState("s", {"source": Check("2026-12-25", "code", 40),
+                           "agent": Check("2026-12-26", "claude-code:b", 40, writer="claude-code:a")})
+    shown = results.key_checks(state)
+    assert shown["state"] == "agent_checked" and len(shown["checks"]) == 2
+    assert shown["checks"][1] == {"check": "agent", "on": "2026-12-26", "by": "claude-code:b", "checked": 40,
+                                  "failed": 0, "written_by": "claude-code:a", "sample_of": None}

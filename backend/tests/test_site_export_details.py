@@ -136,7 +136,12 @@ def test_without_the_run_files_the_exported_values_are_kept(monkeypatch):
     monkeypatch.setattr(results, "_on_this_machine", lambda _: False)
     for build, path in ((results.results, "results.json"), (details.scores, "details/scores.json")):
         kept, now = on_disk(DATA / path), json.loads(json.dumps(build().document()))
-        assert now["rows"] == kept["rows"] and now["sources"] == kept["sources"]
+        assert now["rows"] == kept["rows"]
+        assert [s["path"] for s in now["sources"]] == [s["path"] for s in kept["sources"]]
+        # the fingerprints of run files cannot be computed here, so they are the exported ones; whether
+        # a file of the repository has changed since the export is the business of `make site-check`
+        runs = [[s for s in d["sources"] if s["path"].startswith("evaluation_results/runs/")] for d in (now, kept)]
+        assert runs[0] == runs[1]
 
 
 # ---- the glossary for the site ----

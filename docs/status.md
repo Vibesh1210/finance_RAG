@@ -13,17 +13,21 @@ record of one decision). Last updated: **2026-12-25**.
   [low-level design](lld/README.md).
 - **It runs without any LLM.** Exact numbers work, and a text question returns the best passages with their
   sources. The LLM that will do the writing has not been chosen yet.
-- **Eleven of the seventeen configurations have a result.** All scores are provisional, because nobody has
-  confirmed the answer keys.
+- **Eleven of the seventeen configurations have a result.** All scores are provisional, because no question set has passed
+  the three checks yet.
+- **No step waits for a manual check by the owner any more** ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md), 25 December 2026). Answer keys are checked by
+  code, by a second agent, and by the owner on a random sample of about 25. The judge, the agent that grades written answers, is
+  tested with planted mistakes. The commands are built; none has been used on real keys yet.
 - **The agent has answered one question with a real LLM,** in a trial. It has no results row. Nobody should
   rely on it yet.
 - **Nothing has run on a machine with a graphics processor (GPU),** and nothing is hosted.
-- **Nothing is pushed.** All R1 work is local, on the branch `r1/target-design`.
-- **Two plans were approved on 24 December 2026, and nothing of either is built:**
+- **The work is on the branch `ui1/showcase-site`,** which contains R1. It was pushed on 24 December 2026; later commits are
+  local. The automatic checks (CI) run on pull requests.
+- **Two plans were approved on 24 December 2026:**
   - **EV1** (evaluation, step 1): [every evaluation experiment](plans/EV1_evaluation_experiments.md), step by
-    step, each ending in a chart ([ADR-0028](adr/ADR-0028-evaluation-experiments.md));
+    step, each ending in a chart ([ADR-0028](adr/ADR-0028-evaluation-experiments.md)). No experiment has been run;
   - **UI1** (user interface, step 1): [a showcase website](../frontend/docs/showcase_site_plan.md) with animated
-    flows and the results as a dashboard ([ADR-0029](adr/ADR-0029-showcase-site.md)).
+    flows and the results as a dashboard ([ADR-0029](adr/ADR-0029-showcase-site.md)). It is being built.
 - **Next, to get EV1 going:**
   1. Start our model server on the GPU machine and connect to it
      ([commands](runbook.md#with-a-gpu-machine)). EV1 starts then; its question sets and new
@@ -35,7 +39,7 @@ record of one decision). Last updated: **2026-12-25**.
   The larger question set does not wait for any of this: Claude Code agents write it
   ([how](runbook.md#write-a-question-set)).
 
-  Your items below come alongside. The order of all steps is in [The steps](#the-steps).
+  The checks that agents do next, and the few items that are yours, are listed below. The order of all steps is in [The steps](#the-steps).
 
 ## What is built, and what shows that it works
 
@@ -57,6 +61,7 @@ promises. A **stand-in** is a small fake model with prepared replies.
 | API, container, MCP server (tools for other LLM applications) | Built | Tests; gate R1; image built, 247 MB |
 | Evaluation runner, scoring, report | Built; run for real | [`report.md`](../evaluation_results/report.md) |
 | Judge and question generator | Built, as a handover by files to Claude Code agents ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)); **no agent has graded or written anything yet** | Tests, without a database |
+| Checks of answer keys and of staged figures; test of the judge with planted mistakes | Built ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md)); **not used on real keys yet** | Tests, with made-up examples |
 | Graph example | Built and filled | 129 links, 106 companies; its four questions measured |
 
 **Last full checks,** all run on 24 December 2026 by the orchestrator, the agent that coordinates the others:
@@ -67,13 +72,14 @@ promises. A **stand-in** is a small fake model with prepared replies.
 | Gate R1 | 47 of 47: 38 checks without loaded data, 9 with it |
 | Gate 0 | 5 of 5 |
 | Gate 1 | 8 of 8 |
-| Gate 2 | 6 of 10. The four red checks are yours: spot checks, Tiingo key, press-release rows, Johnson & Johnson countersignature |
-| Gate 3 | 4 of 5. The red check is yours: the frozen baseline |
+| Gate 2 | 6 of 10. Three red checks wait for a second agent: 20 stored facts, press-release rows, the Johnson & Johnson restatement. One waits for the Tiingo key |
+| Gate 3 | 4 of 5. The red check is the frozen baseline. It waits until `golden_text` is confirmed |
 | Gate 4 | 6 of 6 |
 | Gate 5 | 7 of 7; the router chose the expected lane for 60 of 60 questions |
 
 The whole suite, gate R1 and gate 5 were run again after the day's last code change; the other gates on the
-commit before it.
+commit before it. **On 25 December 2026** the test suite was run again after the change to the checks: 2,605 tests pass,
+on a temporary, empty database. The gates were not run, because the project's database was off.
 
 ## The steps
 
@@ -84,13 +90,12 @@ This table is the order of the work. What a step must deliver stands in its plan
 | | **M0** | The first working version: data, search, numbers, answering | Built | |
 | | **E1** | Branches, pull requests and four automatic checks (CI) | Merged (PR #1, #2) | |
 | | **I1** | Better section boundaries in the filings | Merged (PR #3) | |
-| 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built; not pushed** | The owner's push (item 7 below) |
-| 2 | **UI1**, phases 1 to 3 | The [showcase website](../frontend/docs/showcase_site_plan.md): data export, skeleton and map, home and one flow. Before or beside the cloud step | Plan approved; not started | The owner's answers to section 8 of its plan. After phase 3 it stops until the owner approves the look |
+| 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built** | A pull request into `main`, together with UI1 |
+| 2 | **UI1**, phases 1 to 3 | The [showcase website](../frontend/docs/showcase_site_plan.md): data export, skeleton and map, home and one flow. Before or beside the cloud step | Being built on `ui1/showcase-site` | Nothing. The points of section 8 of its plan are settled |
 | 3 | **Cloud step** | Move the system to the cloud gradually | From the night of 26 December 2026 | Its own ADR, and the [open points](#open-points-of-the-cloud-step) below |
-| 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Plan approved; not started. 11 of 17 configurations have a row from before | The model server on the GPU machine; for answers, the LLM. Question sets and new scores can be prepared before |
-| 5 | **UI1**, phases 4 to 8 | The other flows, results, recorded answers, future and practice, publishing | Not started | The approved look; for publishing, the pushed branch |
-| | **M0 sign-off** (yours, any time) | Check the answer key against the filings ([checklist](plans/m0_signoff_checklist.md)). Until it is done, scores stay provisional | 0 of 159 items ticked | The owner |
-| | **E3** | A version tag produces a container image ([ADR-0021](adr/ADR-0021-engineering-track-and-ci.md)) | No place in the order yet | The owner's decision |
+| 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Started: the checks of the keys and the test of the judge are built. 11 of 17 configurations have a row from before | The model server on the GPU machine; for answers, the LLM. Question sets and new scores can be prepared before |
+| 5 | **UI1**, phases 4 to 8 | The other flows, results, recorded answers, future and practice, publishing | Being built on the same branch | For publishing: the merge into `main`, and the setting on GitHub |
+| | **E3** | A version tag produces a container image ([ADR-0021](adr/ADR-0021-engineering-track-and-ci.md)) | After EV1, unless the owner says otherwise | |
 
 ### Open points of the cloud step
 
@@ -102,7 +107,7 @@ a load balancer, a managed PostgreSQL database, and secrets kept in a vault. It 
 - the application container no longer holds a model, so the model servers need a home;
 - the cost estimate and the expected bottleneck change with them;
 - the default database passwords must be replaced ([runbook](runbook.md#8-before-this-leaves-the-laptop));
-- it uses an ADR number that is taken (item 6 below).
+- it calls itself ADR-0024, a number that is taken. The next free number is 0033.
 
 **To be decided:**
 
@@ -116,7 +121,7 @@ own ADR, because ADR-0021 put hosting out of scope.
 ## What is loaded
 
 The amounts are in [section 3.2 of the HLD](hld.md#32-what-is-loaded), the high-level design. Two things are missing:
-market prices (no Tiingo key), and 63 press-release figures that are staged and wait for your check.
+market prices (no Tiingo key), and 63 press-release figures that are staged and wait for the check by a second agent.
 
 ## Scores (provisional: do not quote)
 
@@ -130,7 +135,7 @@ record is [`report.md`](../evaluation_results/report.md).
 | `keyword_learned_sparse` | Word weights for a whole set. This 8 GB laptop made about 0.37 chunks per second and ran out of memory twice |
 | `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router`, `with_agent` | An LLM with enough calls |
 | `with_rerank`, again | A machine with room for two models. Its row was made with estimated token counts |
-| The quality of written answers | An LLM, and about 20 answers graded by you |
+| The quality of written answers | An LLM, and a judge that has passed the test with planted mistakes |
 
 ## Closed on 24 December 2026
 
@@ -163,57 +168,50 @@ table holds what somebody has to correct or try out.
 | `cash_and_equivalents` is in the registry, but no question can reach it | Answered as not available |
 | The container cannot answer text questions yet | It needs a chunk set built through the HTTP embedder |
 
+## Checks that agents do next
+
+These once waited for the owner. An agent starts them; the commands are in the [runbook](runbook.md#check-the-answer-keys-of-a-set).
+All but the press-release check need the database.
+
+| Check | What is known already |
+|---|---|
+| Three checks for `golden_text`, `golden_numbers`, `multi_step`, `relationships` | All four are drafts. **F07 fails check 1:** one of its right sections has no quote. F08, F09 and F18 look wrong to the engineer, and Q19 has a rounded key |
+| The gate's figures: 20 stored facts, the Johnson & Johnson restatement, the press-release rows | Of 38 press-release figures code refuses 3 (earnings per share, two of Apple and one of Costco), because the quote is not in the release word for word. They must be repaired or removed |
+| Test of the judge with planted mistakes | Can start with the keys of `golden_text`, after check 1 and 2 |
+| The 29 rows of the metric registry, marked "[HUMAN] pending" | *Proposal, not built:* a further kind of `make records-tasks`. Code finds the fact behind each row in a filing; a second agent reads whether the printed line is the metric. Whether Microsoft's sales and revenue are one line is part of it |
+| `execution_v0`, 25 lookups of gate 4 | *Proposal, not built:* the same way as the 20 facts |
+
+## Choices with a default
+
+Nothing waits for these. The default holds until the owner says otherwise.
+
+| Choice | Default |
+|---|---|
+| Load fiscal 2023, for growth over several years, and net sales for Costco, Deere and Caterpillar | No |
+| "Walmart's Sam's Club" as a competitor of Costco of its own | Yes, as today |
+| Graph questions F29 to F32: the system abstains, the question bank expects a refusal | Both count as the same outcome, as today |
+| Should a changed LLM request stop strict mode? If a server refuses a separate system message or JSON mode, our client changes the request and sends it again | No; the trace records it |
+| A plain-RAG baseline where an LLM does arithmetic, for measurement only | No. The rule "no model does arithmetic" stands, and only the owner can lift it |
+| A second embedding model; a public question set (FinanceBench) | Not now |
+| A place in the order for E3 | After EV1 |
+
 ## Waiting for the owner
 
-1. **Choose the Gemma model and its size.** Without an LLM of our own, neither the agent nor written answers
-   can be measured. It blocks step 3 of EV1.
-2. **Review the draft answer keys:** quotes for the 26 text questions, 20 number keys, 74 route labels, 14
-   multi-step and 4 relationship questions. F07, F08, F09 and F18 look wrong to the engineer, and Q19 has a rounded
-   key. This is step 1.1 of EV1; the text and number keys take about 2 hours, a rough estimate.
-3. **Review the 11 registry rows added in R1** (marked `r1-auto` in `fixtures/metric_mappings.yaml`):
-   - cost of revenue and net income for Caterpillar, cost of revenue for Walmart and for NVIDIA;
-   - `net_sales` and `sales`: a default for each that declines, Apple and Walmart for both, and Johnson &
-     Johnson for `sales`.
+Only what an agent cannot do:
 
-   Also decide **whether Microsoft's sales and revenue are one line**; it has no row for them, so "sales" is
-   declined. The other 18 rows wait for your first review too.
-   [Which figures are missing](lld/numbers_engine.md#2-the-metric-registry).
-4. **Decide whether to load fiscal 2023,** so that growth over several years can be answered, and net sales for
-   Costco, Deere and Caterpillar.
-5. **Approve the new text for `CLAUDE.md`,** the rules for AI agents. It still names the folders of the old layout
-   ([ADR-0030](adr/ADR-0030-documents-layout.md)). The text is drafted.
-6. **Give the cloud plan a new number.** `cloud_migration/` calls itself ADR-0024, which is taken. The next free
-   number is 0032.
-7. **Push the branch and open a pull request.** CI has not run on R1, and UI1 cannot be published before.
-8. **Decide whether "Walmart's Sam's Club"** stays a competitor of Costco of its own, or counts as Walmart.
-9. **The older gate items,** all in [m0_signoff_checklist.md](plans/m0_signoff_checklist.md): 20 spot checks, the Tiingo
-   key, the staged press-release rows, the countersignature on the Johnson & Johnson restatement (a main example of UI1, so it is needed first), and the
-   frozen search baseline.
-10. **Grade about 20 written answers** once they exist, so that the judge (the model that grades answers) can be
-    trusted. Who grades is decided: a Claude Code agent. You start it in a session
-    ([how](runbook.md#grade-a-run)).
-11. **Graph questions F29 to F32:** the filings do not name those suppliers and customers. With the graph on, the
-    system abstains, while the question bank expects a refusal. Which is right?
-12. **Should a changed LLM request stop strict mode?** If a server refuses a separate system message or JSON mode,
-    our client changes the request and sends it again. The trace records it; an evaluation lets it pass.
-13. **Three more decisions for EV1:**
-    - May a plain-RAG baseline, where an LLM does arithmetic, be built for measurement only? Until you say yes, the
-      rule "no model does arithmetic" stands and it is not built.
-    - Try a second embedding model?
-    - Attempt a public question set (FinanceBench)?
-14. **Decisions for UI1,** each with a recommendation in
-    [section 8 of its plan](../frontend/docs/showcase_site_plan.md#8-decisions-for-the-owner). The main ones:
-    - **decided on 24 December 2026:** it is hosted on GitHub Pages (the repository is public), and the
-      measurements are shown in public, each score with the label "provisional" and its number of questions
-      until you have confirmed the answer keys;
-    - which contact links appear;
-    - about 5 to 10 free Gemini calls for missing recordings;
-    - no public box for live questions; the refused draft is shown; the theme follows the visitor's system.
-
-Also yours: the `protect-main` rule on GitHub, and a place in the order for E3.
+1. **The GPU server:** access to it, and which Gemma model it can carry. Without an LLM of our own, neither the agent nor written
+   answers can be measured. It blocks step 3 of EV1.
+2. **Keys and accounts:** a Tiingo key for share prices. Gemini's free quota is used up quickly; a larger one needs your account.
+3. **Push the branch and open the pull request.** CI has not run on R1, and UI1 cannot be published before.
+4. **Settings on GitHub:** GitHub Pages for the website, and the `protect-main` rule.
+5. **The spot check:** about 25 keys of a set, 10 to 15 minutes with the sheet, once a set has passed the checks by code and by
+   a second agent. No set is that far yet.
 
 ## Recent changes
 
+- **2026-12-25**: no step waits for a manual check by the owner ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md)). Answer keys pass three checks, the judge is
+  tested with planted mistakes, and a second agent checks the figures that gate 2 left to a person. The checklist of 159 items is
+  removed.
 - **2026-12-25**: a Claude Code agent grades the written answers and writes the question sets, instead of Gemini and
   the working LLM ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)). The commands are built and tested. Nothing is graded yet.
 - **2026-12-24**: documents restructured: a smaller layout, one place for each fact, PDFs for people

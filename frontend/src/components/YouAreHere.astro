@@ -10,5 +10,5 @@ const { active, lane } = Astro.props;
 const names = systemMap.nodes.filter((node) => active.includes(node.id)).map((node) => node.name);
 ---
 <a class="here" href={page('/map/')} data-lane={lane} aria-label={`You are here: ${names.join(', ')}. Open the map`}>
-  <SceneView scene={systemMap} picture={{ active, lines: [], tokens: [] }} shape="wide" mini />
+  <SceneView scene={systemMap} picture={{ active, lines: [], tokens: [] }} shape="wide" mini still />
 </a>

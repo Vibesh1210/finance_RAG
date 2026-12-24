@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted. **Amended by [ADR-0032](ADR-0032-three-checks-no-manual-verification.md):** notes do not wait for a review |
 | **Date** | 2026-07-12 (rewritten 2026-12-24) |
 | **Type** | Process |
 
@@ -17,7 +17,8 @@ being generated taught the owner nothing.
 - **Learning notes** in [`docs/learning/`](../learning/README.md) explain ideas of the field, such as how a
   search is scored, in the owner's words. They hold no figures or facts of this project, and link to the
   design or the results for those (ADR-0030).
-- They are written one at a time, and each is reviewed with the owner before the next.
+- They do not wait for a review. The owner reads them when they like, and asks (ADR-0032; at first, each was
+  reviewed with the owner before the next).
 - Each has one picture to remember and check-yourself questions with hidden answers. A small exercise is
   optional.
 - A lesson from one experiment goes on that experiment's card (ADR-0028), not into a note.
@@ -25,6 +26,6 @@ being generated taught the owner nothing.
 
 ## Consequences
 
-- No learning note exists yet. The earlier learning documents described an older plan and were removed
+- The first note is [how a RAG system is evaluated](../learning/how_a_rag_system_is_evaluated.md). The earlier learning documents described an older plan and were removed
   (ADR-0030).
 - The owner reads PDFs, so a note is also built as a PDF.

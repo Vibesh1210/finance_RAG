@@ -87,7 +87,7 @@ Numbers with two times (design §4.2, rule U11).
 | `knowledge_time` | **Knowledge time**: when the filing was accepted. Never the filing date alone |
 | `accession` | The filing it comes from |
 | `source` | `10-K`, `10-Q`, `8K-EX99` or `derived`. A 10-K/A is stored as `10-K` |
-| `preliminary`, `human_verified` | True for press-release rows, which a person must confirm before they are loaded |
+| `preliminary`, `human_verified` | `preliminary` is true for press-release rows. `human_verified` is false for them: code and a second agent check them before they are loaded, no person |
 | `superseded_by` | A link to the row that replaced this one. It can be set once |
 
 Indexes: `facts_asof_idx (company_id, concept, period_end, knowledge_time)`,

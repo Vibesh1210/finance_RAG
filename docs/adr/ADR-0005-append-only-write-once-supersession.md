@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted. **Amended by [ADR-0032](ADR-0032-three-checks-no-manual-verification.md):** who checks press-release figures |
 | **Date** | 2026-07-11 |
 | **Type** | Architecture |
 
@@ -27,4 +27,5 @@ for it, and for deletes and updates on `facts`.
 
 - Even faulty code cannot rewrite history.
 - A mark such as `human_verified` cannot be changed after a row is stored. Figures from press releases
-  must therefore be checked by a person **before** they are inserted. 63 of them are waiting.
+  must therefore be checked **before** they are inserted: by code and by a second agent (ADR-0032; at first, by a
+  person). They are stored with `human_verified = false`, because no person has read them. 63 are waiting.

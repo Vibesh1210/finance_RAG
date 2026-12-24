@@ -21,6 +21,17 @@ def _validator(kind: str) -> Draft202012Validator:
     return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
+def names_field(kind: str, *path: str) -> bool:
+    """Does the site's list of fields name this one? "rows", "judge" means a field of each row. The
+    site is closed on purpose, so a new field is left out of the export until both sides know it."""
+    part = _validator(kind).schema
+    for name in path:
+        part = part.get("items", part).get("properties", {}).get(name)
+        if part is None:
+            return False
+    return True
+
+
 def schema_problems(document: dict, kind: str) -> list[str]:
     errors = sorted(_validator(kind).iter_errors(document), key=lambda e: list(map(str, e.path)))
     return [f"{'/'.join(map(str, e.absolute_path)) or 'file'}: {e.message[:200]}" for e in errors]

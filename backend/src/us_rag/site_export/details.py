@@ -20,6 +20,7 @@ from us_rag.site_export.results import (
 )
 from us_rag.site_export.results import (
     TEXTS,
+    answer_keys,
     kept_row,
     records_of,
     run_records,
@@ -43,7 +44,7 @@ def scores() -> Exported:
     if strangers := {name for r in rows for name in r.scores} - set(said):
         raise ExportError(f"{TEXTS} does not say what these scores count: {sorted(strangers)}")
     return Exported(SCORES, "scores-details", {
-        "answer_keys": "confirmed" if all(r.answer_keys == "confirmed" for r in rows) else "draft",
+        "answer_keys": answer_keys(rows),
         "scores": [{"id": name, **entry} for name, entry in said.items()],
         "rows": [_row(r) for r in rows]}, [
             file_source(f"{RESULTS_FOLDER}/results.jsonl"), file_source(TEXTS),

@@ -1,4 +1,4 @@
-"""[HUMAN] one-time check: committed CIK snapshot vs live SEC data.
+"""One-time check, run by an agent or a person: committed CIK snapshot vs live SEC data.
 
 Makes ONE network call to https://www.sec.gov/files/company_tickers.json using the
 fair-access User-Agent from .env, re-derives the universe from the LIVE data through

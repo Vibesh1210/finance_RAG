@@ -6,9 +6,9 @@ data-API calls (the live limiter behaviour is re-exercised deterministically in
 check 6, not by hitting EDGAR). Maps 1:1 to the nine gate points in
 docs/archive/execution_plan_us.md, Phase 2.
 
-Checks that depend on [HUMAN] verification or a market-data API key fail with a
-clear, actionable message until that input arrives — that is the gate doing its
-job, not a defect. See docs/status.md for the live blocker list.
+Checks that depend on the check by a second agent (ADR-0032) or on a market-data API
+key fail with a clear, actionable message until that has happened — that is the gate
+doing its job, not a defect. See docs/status.md for the live blocker list.
 """
 
 from __future__ import annotations
@@ -21,8 +21,10 @@ from decimal import Decimal
 from common import ROOT, run_gate
 
 from us_rag.db import connect
+from us_rag.eval import check_records
 
 FIXTURES = ROOT / "fixtures"
+GOLDEN = ROOT / "golden"
 
 # The 10-company universe (U1). Ordered for stable gate output.
 UNIVERSE = ["AAPL", "CAT", "COST", "DE", "JNJ", "JPM", "MSFT", "NVDA", "WMT", "XOM"]
@@ -65,47 +67,24 @@ def check_registry_counts() -> None:
             raise AssertionError(f"{ticker}: expected >=8 8-K, got {eightk}")
 
 
-# ---------- check 2: spot-check facts match exactly [HUMAN] ----------
-
-SPOT_SCHEMA = (
-    'each entry: {"ticker","concept","unit","period_end", optional "period_start", '
-    '"value"} — the value read straight from the filing by hand; the gate asserts a '
-    "loaded fact with that identity holds exactly that number."
-)
+# ---------- check 2: 20 facts, checked against the filing by code and a second agent ----------
 
 
 def check_spot_checks() -> None:
-    path = FIXTURES / "spot_checks.json"
-    if not path.exists():
-        raise AssertionError(
-            "[HUMAN] fixtures/spot_checks.json missing — verify 20 facts (2/company) "
-            f"against the actual filings, then commit them. Schema: {SPOT_SCHEMA} "
-            "A pre-slotted template is at fixtures/spot_checks.template.json."
-        )
-    data = json.loads(path.read_text())
-    entries = data["facts"] if isinstance(data, dict) else data
-    if len(entries) < 20:
-        raise AssertionError(f"spot_checks.json must hold >=20 facts (2/company), has {len(entries)}")
+    """Two facts for each company. Code has found the stored figure in the stored filing, and a
+    second agent has read it there (eval/check_records.py). A value that changed since is unchecked."""
+    slots = _load_fixture("spot_checks.template.json")["facts"]
+    if len(slots) < 20:
+        raise AssertionError(f"spot_checks.template.json must name >=20 facts (2/company), has {len(slots)}")
     with connect() as conn:
-        misses = []
-        for e in entries:
-            row = conn.execute(
-                "SELECT f.value FROM facts f JOIN tickers t USING (company_id)"
-                " WHERE t.ticker = %s AND f.concept = %s AND f.unit = %s"
-                "   AND f.period_end = %s"
-                "   AND (%s::date IS NULL OR f.period_start = %s)",
-                (e["ticker"], e["concept"], e["unit"], e["period_end"],
-                 e.get("period_start"), e.get("period_start")),
-            ).fetchone()
-            if row is None:
-                misses.append(f"{e['ticker']} {e['concept']} {e['period_end']}: no matching fact")
-            elif Decimal(str(row[0])) != Decimal(str(e["value"])):
-                misses.append(
-                    f"{e['ticker']} {e['concept']} {e['period_end']}: "
-                    f"loaded {row[0]} != filing {e['value']}"
-                )
-        if misses:
-            raise AssertionError("spot-check mismatches (mapping/context bug): " + "; ".join(misses))
+        misses = [
+            f"{check_records.fact_id(slot)}: {why}" for slot in slots
+            if (why := check_records.problem(GOLDEN, "facts", check_records.fact_id(slot),
+                                             check_records.fact_claim(conn, slot)))
+        ]
+    if misses:
+        raise AssertionError(f"{len(misses)} of {len(slots)} facts have not passed both checks"
+                             f" (make records-tasks KIND=facts): " + "; ".join(misses[:5]))
 
 
 # ---------- check 3: fiscal calendars coverage + 53-week audit ----------
@@ -276,27 +255,30 @@ def check_fair_access() -> None:
         pass
 
 
-# ---------- check 7: U13 preliminary rows [HUMAN + 2e] ----------
+# ---------- check 7: U13 preliminary rows, checked by code and a second agent ----------
 
 
 def check_u13() -> None:
     with connect() as conn:
         rows = conn.execute(
             "SELECT f.fact_id, f.company_id, f.concept, f.period_end, f.knowledge_time,"
-            "       f.preliminary, f.human_verified"
+            "       f.preliminary, f.accession, f.value"
             " FROM facts f WHERE f.source = '8K-EX99'"
         ).fetchall()
         if not rows:
             raise AssertionError(
-                "[HUMAN+2e] no U13 preliminary rows loaded — verify every row in "
-                "fixtures/u13_staged.json against its 8-K Ex-99, then load them "
-                "(rows insert with human_verified=true; ADR-0005)"
+                "no U13 preliminary rows loaded — have code and a second agent check "
+                "fixtures/u13_staged.json (make records-tasks KIND=releases), then "
+                "python -m us_rag.ingest.headline insert (ADR-0032)"
             )
-        for fid, cid, concept, period_end, ktime, prelim, verified in rows:
+        checked = check_records.read_checks(GOLDEN).get("releases", {})
+        for fid, cid, concept, period_end, ktime, prelim, accession, value in rows:
             if not prelim:
                 raise AssertionError(f"U13 fact {fid}: preliminary must be true")
-            if not verified:
-                raise AssertionError(f"U13 fact {fid}: human_verified must be true (each row, U13)")
+            entry = checked.get(f"{accession}/{concept}")
+            if not entry or entry["verdict"] != "agrees" or Decimal(entry["claim"]["value"]) != value:
+                raise AssertionError(f"U13 fact {fid}: no record that a second agent agreed with {value}"
+                                     " (golden/record_checks.yaml; each row, U13)")
             later = conn.execute(
                 "SELECT min(knowledge_time) FROM facts WHERE company_id = %s AND concept = %s"
                 " AND period_end = %s AND source IN ('10-K', '10-Q')",
@@ -322,7 +304,7 @@ def check_fyfp_independence() -> None:
         raise AssertionError(f"fy/fp-independence test failed:\n{tail}")
 
 
-# ---------- check 9: supersession detected + hand-confirmed ----------
+# ---------- check 9: supersession detected + checked by a second agent ----------
 
 
 def check_supersession() -> None:
@@ -346,26 +328,23 @@ def check_supersession() -> None:
         raise AssertionError(
             f"supersession target value {found[0]} != frozen {case['superseding']['value']}"
         )
-    if not case.get("human_countersigned"):
-        raise AssertionError(
-            "[HUMAN] JNJ/Kenvue supersession detected but not countersigned — set "
-            "human_countersigned=true in fixtures/supersession_confirmed.json after "
-            "confirming it against the two filings"
-        )
+    if why := check_records.problem(GOLDEN, "restatement", *check_records.restatement_claim(case)):
+        raise AssertionError(f"JNJ/Kenvue supersession detected, but {why}"
+                             " (make records-tasks KIND=restatement)")
 
 
 run_gate(
     "phase_02",
     [
         ("1. corpus registry matches frozen snapshot (2/10-K, 6-8/10-Q, >=8/8-K)", check_registry_counts),
-        ("2. 20 spot-check facts match loaded facts exactly [HUMAN]", check_spot_checks),
+        ("2. 20 spot-check facts found in the filings by code and a second agent", check_spot_checks),
         ("3. fiscal calendars: full FY+Q coverage; DE FY2025 53-week resolved", check_fiscal_calendars),
         ("4. narrative: Items 1A/7 boundaries on 3 filings; Ex-99 chunked", check_narrative),
         ("4b. section audit: all 10-K/10-Q sections structurally sound (I1)", check_section_audit),
         ("5. prices: no >3-day gaps; NVDA split present [KEY: TIINGO]", check_prices),
         ("6. zero fair-access violations; UA-without-email fatal", check_fair_access),
-        ("7. U13: every row preliminary + human_verified; knowledge_time precedes periodic [HUMAN+2e]", check_u13),
+        ("7. U13: every row preliminary + checked twice; knowledge_time precedes periodic", check_u13),
         ("8. fy/fp-independence hard rule (dates win over fy/fp)", check_fyfp_independence),
-        ("9. supersession detected + hand-countersigned (JNJ/Kenvue) [HUMAN]", check_supersession),
+        ("9. supersession detected + read in the filing by a second agent (JNJ/Kenvue)", check_supersession),
     ],
 )

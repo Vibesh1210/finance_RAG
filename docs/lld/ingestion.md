@@ -4,8 +4,7 @@ Ingestion moves data from the SEC (and later share prices from Tiingo) into the 
 design (LLD) describes each step. Ingestion is run by hand, before any question is asked. No gate (a
 script that proves a build step still works) downloads anything. The order of the steps matters.
 
-XBRL is the format in which companies tag each number they file. Labels: `[human]` marks a task only a
-person may do; an ADR is a short record of one decision ([list of decision records](../adr/README.md));
+XBRL is the format in which companies tag each number they file. An ADR is a short record of one decision ([list of decision records](../adr/README.md));
 "U13", "I1" and "design §" point to the original design and an earlier step
 ([explained here](README.md)).
 
@@ -18,13 +17,13 @@ person may do; an ADR is a short record of one decision ([list of decision recor
   ▼                             ▼
  facts, fiscal_calendars       chunks + vectors
   ▲                             │ 6 chunksets
-  │ 4 headline, after [human]   ▼
+  │ 4 headline, after checks    ▼
   │ 5 prices (own tables)      more chunk sets
 ```
 
 Arrows: 1 filings are downloaded and registered; 2 tagged numbers become facts, and the periods they name
 become the calendar; 3 the text is cut and turned into vectors; 4 figures from press releases, loaded only
-after a person has checked them; 5 daily prices; 6 the same text cut in other sizes. Steps 1, 2 and 3 must
+after code and a second agent have checked them; 5 daily prices; 6 the same text cut in other sizes. Steps 1, 2 and 3 must
 run in this order. Steps 4 and 5 have not been completed.
 
 | File | Does |
@@ -163,15 +162,18 @@ only be read from the text (U13). The work is divided:
 |---|---|
 | Gemini | Copies revenue, net income and diluted earnings per share **letter for letter**, with the sentence |
 | Code | Turns the copied text into an exact number. A number without a stated scale is refused |
-| A person `[human]` | Checks each row against the release and writes `"verified": true` |
-| Code | Loads the rows only if **every** one is verified, marked as preliminary |
+| Code | Compares each row with the release: the quote stands there word for word and gives the same amount |
+| A second agent | Reads each row beside the release: right company, right quarter, and not an adjusted figure ([ADR-0032](../adr/ADR-0032-three-checks-no-manual-verification.md)) |
+| Code | Loads the rows only if **every** row with a value has passed both, marked as preliminary, with `human_verified = false` |
 
 ```bash
 uv run --no-sync python -m us_rag.ingest.headline {extract|normalize|insert|list}
 ```
 
 **State:** 63 rows are waiting in `fixtures/u13_staged.json`: Apple 24, Caterpillar 27, Costco 12. 25 of
-them hold an extraction error. The other seven companies were not read, because Gemini's free quota ended.
+them hold an extraction error, and rows without a value are left out. Of the 38 with a value, code refuses three figures of earnings per
+share (two of Apple, one of Costco), because their quote does not stand in the release word for word. They have to be repaired or removed
+before anything is loaded. Check the rest: [runbook](../runbook.md#check-figures-that-a-gate-waits-for). The other seven companies were not read, because Gemini's free quota ended.
 Nothing has been loaded.
 
 ## 6. Prices (`ingest/prices.py`): not yet run

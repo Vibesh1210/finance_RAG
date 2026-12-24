@@ -1,8 +1,8 @@
 """Make the generated question set (HLD §12.1, ADR-0031).
 
 A Claude Code agent writes the questions, so the work goes to it and comes back by files
-(eval/handover.py). The result is frozen as golden/generated_v1.yaml and spot-checked by a
-person. Rejected questions are kept, each with its reason.
+(eval/handover.py). The result is frozen as golden/generated_v1.yaml. It starts as a draft
+and goes through the three checks of every set (eval/check_keys.py, ADR-0032). Rejected questions are kept, each with its reason.
 
     python -m us_rag.eval.generate_questions --dry-run     how many tasks it would write
     python -m us_rag.eval.generate_questions               write the tasks for the agent
@@ -45,7 +45,6 @@ from us_rag.prompts import load_prompt
 
 OUTPUT_FILE = "generated_v1.yaml"
 KEPT_PER_COMPANY = 12
-SPOT_CHECKS_PER_COMPANY = 3
 PASSAGE_CHARS = (1200, 2800)  # about 300 to 700 tokens; larger than a small chunk on purpose
 MIN_QUOTE_WORDS = 5
 COPIED_RUN = 8                # this many words in a row, shared with the passage: copied wording
@@ -420,18 +419,16 @@ def freeze(conn: psycopg.Connection, folder: Path, golden: Path, *, seed: int = 
     questions, passages = _questions(lines)
     results = filter_questions(conn, questions, passages)
     kept = [q for q in results if q.rejected is None]
-    ticker = {q.id: p.ticker for q, p in zip(results, passages)}
     data = {
         "status": "draft", "model": lines[0]["model"], "prompt_version": lines[0]["prompt_version"],
         "seed": seed, "passages_used": len(lines),
         "rejected_counts": dict(Counter(q.rejected for q in results if q.rejected)),
-        "spot_check": _spot_checks(kept, ticker, seed),
         "questions": [_entry(q) for q in kept],
         "rejected": [_entry(q) | {"reason": q.rejected} for q in results if q.rejected],
     }
-    header = ("# Generated questions (HLD §12.1). Written by a model, filtered by code. OWNER: read the\n"
-              "# questions listed under spot_check: is the question clear, does the quote answer it,\n"
-              "# would a real person ask it? If more than 3 of 30 are bad, the set is made again.\n"
+    header = ("# Generated questions (HLD §12.1). Written by a model, filtered by code. Whether the set\n"
+              "# can be trusted stands in set_states.yaml: code, a second agent and a random sample read\n"
+              "# by the owner check it (ADR-0032).\n"
               "# Always reported apart from the hand-written questions.\n")
     path.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100),
                     encoding="utf-8")
@@ -442,15 +439,6 @@ def _entry(q: GeneratedQuestion) -> dict:
     return {"id": q.id, "question": q.question, "as_of": q.as_of, "group": q.group,
             "status": "draft", "quotes": [asdict(quote) for quote in q.quotes]} | (
                 {"kind": q.kind} if q.kind else {})
-
-
-def _spot_checks(kept: Sequence[GeneratedQuestion], ticker: dict[str, str], seed: int) -> list[str]:
-    dice = random.Random(seed)
-    by_company: dict[str, list[str]] = {}
-    for q in kept:
-        by_company.setdefault(ticker[q.id], []).append(q.id)
-    return sorted(i for ids in by_company.values()
-                  for i in dice.sample(ids, min(SPOT_CHECKS_PER_COMPANY, len(ids))))
 
 
 def _main_take(runs: Path, handover_id: str, writer: str | None) -> int:

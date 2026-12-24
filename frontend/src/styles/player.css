@@ -88,7 +88,8 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid
   .player-words { display: contents; }
   .player-more { order: 1; padding-block: var(--s2) var(--s5); }
   .player-step { order: 2; min-height: 0; margin-inline: calc(-1 * var(--edge)); padding: var(--s3) var(--edge) var(--s1); background: var(--page); border-top: 1px solid var(--line-strong); }
-  .player-controls { order: 3; border-top: 0; padding-block: var(--s1) var(--s2); }
+  /* The shadow closes a gap of a few pixels, through which the panel showed: Chrome can paint the pinned step text too short. */
+  .player-controls { order: 3; border-top: 0; padding-block: var(--s1) var(--s2); box-shadow: 0 -4px 0 var(--page); }
   .player-step > p:first-child { float: right; margin-left: var(--s3); }
   .player-title { margin-top: 0; font-size: 18px; }
   .player-text { margin-top: 2px; font-size: 16px; line-height: 1.4; }
