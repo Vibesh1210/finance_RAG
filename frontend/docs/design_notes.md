@@ -14,6 +14,7 @@ this file holds only the choices the plan left open, and how to add things.
 | `src/lib/schemas.ts` | One Zod schema per data file |
 | `src/lib/data.ts` | Reads the data at build time, also `src/data/details/`, which says more about entries of the older files under the same ids. Never import it from a `.tsx` island |
 | `src/scenes/` | One file per picture. `system-map.ts` is the map; do not move its boxes |
+| `src/lib/key-state.ts` | Which answer keys are confirmed, and the words for it. Every "provisional" on the site asks here |
 | `src/lib/recording.ts` | Reads a recorded or live reply: answer, citations, passages, trace |
 | `src/lib/ask.ts`, `src/lib/ask-data.ts` | The recorded questions: filter and nearest ones (browser), and the list itself (build time) |
 | `src/scenes/ask.ts` | "Play this on the map": the steps of any reply, written from its trace |
@@ -61,7 +62,8 @@ this file holds only the choices the plan left open, and how to add things.
 - **The home replay** uses the player with `arrange="stacked"`, `wideFrom={960}`, `autoplay` and `main={false}`. It is the
   only one that starts by itself, once, and never with reduced motion.
 - **A drawing that never changes gets `still`** (`SceneView`), as in the list of flows. It leaves out what cannot be seen, and
-  the site stays under its limit of 5 MB.
+  the site stays under its limit of 5 MB. The players and the maps are also sent as stills (`still={!ready}`) and draw the rest once
+  the browser has started them. A new player or map needs the same, or each of its pages grows by the hidden parts.
 - **A row of a data panel can be a link:** give it `href`. The router flow leads from each step to the recorded reply.
 - **A sentence of a story that is longer than a step may be** is not cut and not retyped: in the checking flow its opening
   is the title of the step and the rest its text.
@@ -99,6 +101,11 @@ this file holds only the choices the plan left open, and how to add things.
   first reply that used the search. The date field starts empty, because the API has no default date either.
 - **Tests of live mode** start a fake API (`tests/fake-api.ts`) and a second server. Ports: `LIVE_PORT` and `FAKE_API_PORT`,
   by default 100 and 200 above `SITE_PORT`.
+
+## Places to press, and small text
+
+- A link that stands alone is at least 44 px high, or gets a larger invisible area with `::before`. Links inside a sentence stay as they are.
+- No text is shown below 12 px at 360 px width. The check also reads the parts of a label (`tspan`), which can have their own size.
 
 ## Add a flow
 
@@ -153,6 +160,11 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 - **A new row, a first row, a new score or question set, and confirmed keys need no code.** `src/lib/results.ts` arranges
   whatever `results.json` holds. `tests/growth.spec.ts` builds the site from a copy with a made-up row and proves it.
 - **Every score stands beside `beside(provisional, n)`**, the label with the number of questions. Never show one without it.
+- **"Provisional" belongs to a question set.** A row is provisional until its `key_state` is `confirmed`; a row without that field
+  uses `answer_keys`. So one set can lose the label while the others keep it. The banner and the sentences on Home, About, the
+  text flow and in the pitches follow from the same rows (`src/lib/key-state.ts`). Never type the state of the keys into a page.
+- **Who wrote and checked what:** AI agents write the questions, the keys and the grades. A key set is confirmed after a check by code,
+  a check by a second agent and a sample read by a person. Never write that a person confirmed something before the data says so.
 - **What a score is called and what it counts** comes from `details/scores.json`, one sentence for each score. Never type such a
   sentence into a page. `data.ts` hands the texts over (`scoreTexts`), and an island gets them as a prop. A score without a
   sentence appears under its own key.
@@ -178,9 +190,10 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 - **Right and wrong** are shown by a tick, and by a cross with a struck label. They have no colour of their own.
 - **The questions** of all flows stand in `src/lib/questions.ts`. A flow page shows its group with `<Questions of="numbers" />`.
   Do not change the `id` of a question: the browser remembers it.
-- **The pitch texts** stand in `src/practice/pitches.json`. While `approved` is false, the page shows them as a draft. The
-  build stops if a text is too long for its time or holds a typed digit.
+- **The pitch texts** stand in `src/practice/pitches.json`. An AI agent wrote them, and the page says so. `{keys}`
+  becomes the sentence about the state of the answer keys. The build stops if a text is too long for its time or holds a typed digit.
 - **The wall** prints two pictures on each A4 sheet. `KEY_STEP` in `src/lib/practice.ts` picks the still of a flow.
+- **On a phone the page scrolls** so that neither the list of labels nor a bar with `data-top-bar` covers the box in question.
 - **Progress** is one entry, `practice`, in the local storage (`src/lib/progress.ts`).
 
 ## Show a reply of the system

@@ -2,21 +2,22 @@
 
 A static website that explains the system with stepped pictures, for recruiters and for the owner's own learning.
 The step is called **UI1** (user interface, step 1). It is meant for GitHub Pages under `/finance_RAG/`.
-**It is not published yet.**
+**All pages are built. It is not published yet**; see "Publish it".
 
-## What is built, and what is not
+## What is built
 
-| Built | Not built yet |
+| Page | What it shows |
 |---|---|
-| Design system, light and dark | |
-| Home page, with a replay of one recorded question | The first publication: the job is written and runs once the site is on `main` |
-| The system map: all panels, four views, "break something" | The charts of step EV1, listed on Results as "not measured yet" |
-| All nine flows in `/flows/`: ingestion, chunking, router, numbers, text, checking, as-of, agent, graph | |
-| Results, the measuring dashboard, `/results/`, with a tenth player, "one evaluation run" | |
-| The Ask page, `/ask/`: all recorded questions, each with its own address, and live mode on the laptop | |
-| Decisions, Glossary, About, Future | |
-| Practice, `/practice/`: redraw a picture, next step, check yourself, pitch rehearsal, memory wall | |
-| Checks: `npm run verify`, also run by the GitHub job [`site.yml`](../.github/workflows/site.yml) for each pull request | |
+| Home, `/` | What the system does, and the replay of one recorded question |
+| Map, `/map/` | The whole system: a panel for each part, four views, "break something" |
+| Flows, `/flows/` | Nine flows, step by step: ingestion, chunking, router, numbers, text, checking, as-of, agent, graph |
+| Results, `/results/` | Every measurement with its number of questions, and a tenth player, "one evaluation run" |
+| Ask, `/ask/` | All recorded questions, each with its own address. Live mode on the laptop |
+| Decisions, Future | Why it is built this way, and what could come next |
+| Practice, `/practice/` | Redraw a picture, next step, check yourself, pitch rehearsal, memory wall |
+| Glossary, About | Every term, and what is real, what is recorded and who did what |
+
+Results lists the charts of step EV1 (the evaluation experiments) as "not measured yet". Each needs its results and a small chart component (design notes, "The Results page").
 
 **The site is built from the real export** (`src/data/` and `public/recordings/`), which the backend writes. Never edit
 those two folders. `src/fixtures/` holds older test data; [`site.config.ts`](site.config.ts) can switch to it, and the
@@ -44,6 +45,16 @@ and controls together in every flow, accessibility, keyboard use, reduced motion
 
 The checks use port 4322, and for live mode the ports 100 and 200 above it. Set `SITE_PORT` to run them in two copies of the
 repository at the same time, and `SHOTS_DIR` to save the pictures elsewhere.
+
+## Publish it
+
+1. Once, on GitHub: under Settings, Pages, choose "GitHub Actions" as the source.
+2. Run `npm run check`, `npm run verify` and `npm run numbers`. Merge the branch into `main` with a pull request.
+3. The job [`site.yml`](../.github/workflows/site.yml) runs the same checks for the pull request. After the merge it runs them
+   again and publishes `dist/` at <https://vibesh1210.github.io/finance_RAG/>.
+
+New data is published the same way: export it in the backend, commit `src/data/` and `public/recordings/`, and merge. The links
+to documents point at `main`, so they work once the branch is merged.
 
 ## Live mode
 
