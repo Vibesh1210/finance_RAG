@@ -75,8 +75,14 @@ test('nothing plays by itself, and with motion allowed a step does move', async 
   await page.waitForTimeout(1500);
   await at(page, 1);
   expect(await moving(page)).toBe(0);
+  // Listens for the start: on a busy machine the movement can be over before a look at it.
+  const started = page.evaluate(() => new Promise<boolean>((done) => {
+    document.addEventListener('transitionrun', (event) => { if ((event.target as Element).closest('.scene')) done(true); });
+    document.documentElement.dataset.listening = '';
+  }));
+  await expect(page.locator('html')).toHaveAttribute('data-listening');
   await page.getByRole('button', { name: 'Next step' }).click();
-  expect(await moving(page)).toBeGreaterThan(0);
+  expect(await started).toBe(true);
 });
 
 test('a token that already stands in its place does not travel again', async ({ page }) => {
