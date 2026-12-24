@@ -1,4 +1,4 @@
-# ADR-0003: `universe.json` is derived, never hand-edited
+# ADR-0003: `universe.json` is generated, never edited by hand
 
 | | |
 |---|---|
@@ -8,12 +8,22 @@
 
 ## Context
 
-The 10-company list needs CIKs (SEC company IDs). Typing them by hand invites silent mistakes.
+The list of ten companies needs each company's CIK, its permanent ID number at the SEC. A mistyped
+number would load the wrong company without any error.
 
 ## Decision
 
-`universe.json` is generated from `fixtures/company_tickers.json` (a frozen snapshot of the SEC's ticker file) plus the pinned constants in `src/us_rag/universe.py`, by `scripts/build_universe.py`. The Phase 0 gate re-derives it and compares byte-for-byte. The design table's CIK column is a hint only; the SEC snapshot wins, except where `CIK_OVERRIDES` pins a filing entity on purpose (ADR-0004).
+`backend/scripts/build_universe.py` generates `universe.json` from two inputs:
+
+- `fixtures/company_tickers.json`, a saved copy of the SEC's own ticker list;
+- the fixed constants in `backend/src/us_rag/universe.py`.
+
+The SEC's list decides the CIK. The one exception is an entry in `CIK_OVERRIDES`, which names another
+company record on purpose and says why (ADR-0004). Gate 0, the first of the scripts that prove the
+system keeps its promises, generates the file again and compares it byte for byte.
 
 ## Consequences
 
-A hand edit fails CI by construction. Changing the universe means changing the inputs and regenerating.
+- An edit by hand fails gate 0.
+- To change the companies, change the inputs and generate the file again.
+- `make verify-live` compares the saved copy with the SEC's current list.

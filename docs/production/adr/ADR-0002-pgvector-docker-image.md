@@ -1,4 +1,4 @@
-# ADR-0002: Use the `pgvector/pgvector:pg16` image for Postgres
+# ADR-0002: Use the `pgvector/pgvector:pg16` image for PostgreSQL
 
 | | |
 |---|---|
@@ -8,12 +8,19 @@
 
 ## Context
 
-Pin U12 says "postgres:16 + pgvector". The stock `postgres:16` image does not ship the pgvector extension.
+The system keeps numbers, text and vectors in one PostgreSQL 16 database. Searching by meaning needs
+the extension `pgvector`, which the standard `postgres:16` image does not contain.
 
 ## Decision
 
-Use the official `pgvector/pgvector:pg16` image (postgres 16 with the extension compiled in) instead of building a custom image. The extension is enabled at first start by `db/init/01_extensions.sql`; CI enables it with an explicit `psql` step because CI service containers cannot mount the repo.
+Use the official `pgvector/pgvector:pg16` image, which is PostgreSQL 16 with the extension compiled
+in, instead of building our own. `backend/db/init/01_extensions.sql` switches the extension on when
+the database is first created. CI (the automatic checks on GitHub) switches it on with one `psql`
+command, because its database service cannot read files from the repository.
 
 ## Consequences
 
-No custom image to maintain. Local and CI databases are identical apart from how the extension is switched on.
+- There is no custom database image to maintain.
+- The local database and the one in CI are the same image; only the way the extension is switched on
+  differs.
+- The tag `pg16` does not fix the version of pgvector. A new pull of the image can bring a newer one.

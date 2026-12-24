@@ -1,19 +1,23 @@
-# ADR-0007: A maintained status file as the entry point for state
+# ADR-0007: One status file says where the project stands
 
 | | |
 |---|---|
-| **Status** | Amended by ADR-0018 and ADR-0019 |
-| **Date** | 2026-07-17 |
+| **Status** | Accepted |
+| **Date** | 2026-07-17 (rewritten 2026-12-24) |
 | **Type** | Process |
 
 ## Context
 
-Any human or AI picking up the repo needed one place to learn the current state.
+Any person or AI that opens the repository needs one place that says what is done, what is running and
+what is blocked.
 
 ## Decision
 
-A status file is maintained and updated at every step change and whenever blockers change. (The original decision also created `CURRENT_PHASE.md`; ADR-0018 removed it.)
+[`docs/implementation/status.md`](../../implementation/status.md) is that place. It is updated
+whenever a step changes, a blocker appears or goes, or progress is worth knowing.
 
 ## Consequences
 
-Since ADR-0019 the status file is `docs/implementation/status.md`. It reports state only and is never a design authority.
+- It reports state only. It never decides a design or a plan: those are in `docs/production/` and
+  `docs/implementation/roadmap.md`.
+- Older history is in `git log`, not in this file.

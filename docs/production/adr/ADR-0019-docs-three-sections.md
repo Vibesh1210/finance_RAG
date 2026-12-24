@@ -1,19 +1,34 @@
-# ADR-0019: Docs restructured into production, learning and implementation sections
+# ADR-0019: Documents live in three sections
 
 | | |
 |---|---|
-| **Status** | Accepted |
-| **Date** | 2026-09-26 |
+| **Status** | Accepted (tidied by ADR-0027) |
+| **Date** | 2026-09-26 (rewritten 2026-12-24) |
 | **Type** | Process |
 
 ## Context
 
-Docs mixed built and planned work: the execution plan still described 14 phases (several cut), the design doc described things that were built differently or not at all, STATUS.md carried a long build diary, and learning walkthroughs contained claims that no longer matched the code.
+Documents mixed what was built with what was planned, and some no longer matched the code.
 
 ## Decision
 
-All docs live under `docs/` in three sections. `docs/production/`: the system as built (overview, HLD, one LLD per component, evaluation and testing, runbook, and these ADRs, which replace `DECISIONS.md` with numbers preserved). `docs/learning_docs/`: plain-language teaching, organised by system part, written one section at a time. `docs/implementation/`: status, roadmap, completed and current step plans, future scope, the M0 sign-off checklist, and an archive holding the original design and execution plan unchanged. The root keeps `README.md`, `CLAUDE.md` and a short `START_HERE.md`. The Phase 0 gate's required-files list is updated to the new paths.
+All shared documents live under `docs/`, in three sections:
+
+| Section | Holds |
+|---|---|
+| `docs/production/` | The system as built: overview, high-level design, one page per component in `lld/`, evaluation, runbook, and these decision records in `adr/` |
+| `docs/learning_docs/` | The same system in plain words, for the owner's learning |
+| `docs/implementation/` | Status, roadmap, future ideas, the owner's sign-off checklist, finished plans in `completed/`, and the original design in `archive/` |
+
+The root keeps `README.md`, `CLAUDE.md` and `START_HERE.md`. Documents about the user interface live in
+`frontend/docs/` (ADR-0022).
 
 ## Consequences
 
-Code comments citing "design §N" still resolve (to `docs/implementation/archive/design_us.md`). Code comments citing "DECISIONS #N" were rewritten to "ADR-00NN". New decisions are new ADR files. When code changes, the matching LLD changes in the same step.
+- If a production document and the code disagree, the code is right and the document is corrected. A
+  change to the code changes the matching page in the same step.
+- The two files in `archive/` stay unchanged, because comments in the code cite them as "design §N" and
+  "execution plan Phase N".
+- A step that is being built has its plan in `docs/implementation/current/`. The folder exists only
+  while there is such a step.
+- Gate 0 checks that the main documents exist at these paths.

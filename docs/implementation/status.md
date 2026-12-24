@@ -264,12 +264,13 @@ needs the next free one.
 
 ## Recent changes
 
+- **2026-12-24**: documents tidied: those of the old plan removed, decision records rewritten (ADR-0027).
 - **2026-12-24**: R1 built by agents on `r1/target-design`; first results for eleven
   configurations; production documents rewritten to match. Two reviews and the fixes after them; first
   trial of the agent with a real LLM.
 - **2026-12-23**: new approach decided (ADR-0025): design, build, then the cloud step. Monitoring
   dropped.
-- **2026-10-24**: order changed (ADR-0024, since superseded). A frontend learning site, Project
+- **2026-10-24**: order of the steps changed (replaced since by ADR-0025). A frontend learning site, Project
   Explorer, was committed unfinished on its own branch `px1/sources-preview` and parked.
 - **2026-10-23**: I1 finished. Financial-statement notes measured (about 2,500 more chunks) and
   left out (ADR-0023).

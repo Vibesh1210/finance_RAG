@@ -2,18 +2,28 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (layout amended by ADR-0018, ADR-0019; timing for R1 amended by ADR-0025) |
-| **Date** | 2026-07-12 |
+| **Status** | Accepted |
+| **Date** | 2026-07-12 (rewritten 2026-12-24) |
 | **Type** | Process |
 
 ## Context
 
-The project has two equal goals: a working system and the human learning the domain. Watching generated code taught the human nothing.
+The project has two equal goals: a working system, and an owner who understands it. Watching code
+being generated taught the owner nothing.
 
 ## Decision
 
-Every step gets a plain-language explanation before it is built, and a plain walkthrough plus a small self-checking exercise after its gate is green. A glossary defines every term; no unexplained jargon in learning material.
+- The AI builds. The owner learns from plain-language documents in `docs/learning_docs/`, one for each
+  part of the system.
+- They are written one at a time, and each is reviewed with the owner before the next.
+- Each has the same shape: the problem with a real example, one flow diagram to remember, a walk
+  through the flow, the rules, and questions with hidden answers. A small exercise is optional.
+- Every term is explained, in the text or in the glossary.
+- For R1, the step that rebuilt the text lane and added the agent, the documents are written after the
+  build (ADR-0025).
 
 ## Consequences
 
-Learning material is part of the definition of done. Since ADR-0019 it lives in `docs/learning_docs/`, organised by system part.
+- A learning document is part of the definition of done in
+  [`roadmap.md`](../../implementation/roadmap.md#definition-of-done--every-step).
+- The documents for the parts that R1 built do not exist yet.

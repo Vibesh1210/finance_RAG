@@ -307,8 +307,7 @@ understand; open the production doc when you want the exact detail.
 | — | **Project story** (`project_story.md`) | how to explain and defend the project; answers to the hard questions | `production/01_overview.md` | — |
 
 Status: **00 written.** 01–07 are written one at a time, each reviewed with you before the
-next. The old phase walkthroughs in `old_walkthroughs/` are raw material for them and get
-deleted as each new doc replaces them.
+next.
 
 ---
 
@@ -401,8 +400,7 @@ docs/
 ├── learning_docs/    this folder: the same system in plain words, one part at a time
 │   ├── project_story.md  how to explain and defend the project (for interviews)
 │   ├── glossary.md       every term, in plain words
-│   ├── exercises/        optional hands-on files that check themselves
-│   └── old_walkthroughs/ earlier per-phase notes, being replaced
+│   └── exercises/        optional hands-on files that check themselves
 └── implementation/   the plan: status, roadmap (what's next), future ideas, your sign-off checklist
 ```
 

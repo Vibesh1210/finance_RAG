@@ -1,4 +1,4 @@
-"""Phase 4 exercise — the metric registry resolver.
+"""Exercise — the metric registry resolver.
 
 Implement resolve(): given the registry rows for one metric and a company id, return the
 tag to read — following the rules:
@@ -6,8 +6,8 @@ tag to read — following the rules:
   * a row whose tag is None means ABSTAIN (return the string "ABSTAIN"),
   * if nothing applies at all, return None.
 
-Run:  uv run python docs/learning_docs/exercises/phase04_resolve_exercise.py
-Goal: every check prints PASS. Peek at src/us_rag/query/metrics.py (pick_mapping) if stuck.
+Run:  uv run python docs/learning_docs/exercises/resolve_exercise.py
+Goal: every check prints PASS. Peek at backend/src/us_rag/query/metrics.py (pick_mapping) if stuck.
 """
 
 

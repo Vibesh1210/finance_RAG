@@ -1,19 +1,32 @@
-# ADR-0011: Embedding backfill memory-bounded for an 8 GB laptop
+# ADR-0011: The embedder's default settings fit an 8 GB laptop
 
 | | |
 |---|---|
 | **Status** | Accepted |
-| **Date** | 2026-07-31 |
+| **Date** | 2026-07-31 (rewritten 2026-12-24) |
 | **Type** | Operations |
 
 ## Context
 
-Embedding 7,033 chunks crashed after ~320 on an Apple M2 with 8 GB. sentence-transformers defaulted to the GPU, whose memory is the same 8 GB the display uses.
+The embedder is the model that turns text into vectors, here `bge-m3`. The first full run crashed
+after about 320 chunks (pieces of filing text): it used the Mac's graphics chip, which shares the 8 GB
+of memory with the display.
 
 ## Decision
 
-Default to `device="cpu"`, `batch_size=8`, `max_seq_length=2048`. The cap was chosen from data: all chunks were tokenised; the longest is 1,634 tokens (p99 1,307), so 2,048 truncates none (1,024 would have truncated 503). Overridable via `US_RAG_EMBED_DEVICE` / `US_RAG_EMBED_BATCH` / `US_RAG_EMBED_MAXLEN`.
+When the embedder runs inside our own process, the defaults are:
+
+| Setting | Default | Reason |
+|---|---|---|
+| `US_RAG_EMBED_DEVICE` | `cpu` | Slower, but does not run out of memory |
+| `US_RAG_EMBED_BATCH` | 8 | Small batches need less memory |
+| `US_RAG_EMBED_MAXLEN` | 2,048 tokens | The longest chunk was 1,634 tokens, so none is cut. A limit of 1,024 would have cut 503 |
+
+Questions and filings use the same settings, so their vectors can be compared.
 
 ## Consequences
 
-Slower but predictable. Query-time embedding (`query/retrieve.py`) uses the same settings so query and corpus vectors come from one configuration.
+- Building an index on `cpu` takes hours. `US_RAG_EMBED_DEVICE=mps` (the graphics chip) is faster and
+  gave the same vectors when measured in R1. If it runs out of memory, go back to `cpu`.
+- Only one process at a time may hold a real model; see section 9 of the
+  [runbook](../04_runbook.md).

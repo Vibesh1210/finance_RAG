@@ -39,9 +39,9 @@ in the same change.
 
 ## Related sections
 
-- `docs/learning_docs/` — the same system explained in plain words, for learning.
-- `docs/implementation/` — status, the roadmap (what's built next), future scope, and the
-  archived original design (`archive/design_us.md`), whose `§` section numbers are
+- `docs/learning_docs/`: the same system explained in plain words, for learning.
+- `docs/implementation/` — status, the roadmap (what comes next), ideas for later, finished step
+  plans, and the archived original design (`archive/design_us.md`), whose `§` section numbers are
   cited throughout the code.
 
 ## Conventions

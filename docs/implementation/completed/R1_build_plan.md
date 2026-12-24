@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Date** | 24 December 2026 |
-| **Design** | [`R1_lld.md`](R1_lld.md); reasons in [`R1_target_hld.md`](R1_target_hld.md) |
-| **State** | Skeleton finished. Tasks A to I can start at the same time, then J, then integration |
+| **Design** | The low-level design of R1, called "LLD" below, and its high-level design. The system as it was built: [`02_hld.md`](../../production/02_hld.md) and the pages in `docs/production/lld/` |
+| **State** | **Finished on 24 December 2026.** Kept as a record of how the work was divided and checked. What is still open: [`status.md`](../status.md) |
 
 Read this first section, your own task, and the LLD sections it names. The docstring of each stub is its exact specification.
 

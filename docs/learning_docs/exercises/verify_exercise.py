@@ -1,4 +1,4 @@
-"""Phase 5 exercise — the verifier's core.
+"""Exercise — the verifier's core.
 
 Implement verify(): decide whether an answer's claimed number may be emitted.
 Rules:
@@ -8,8 +8,8 @@ Rules:
     to the claim's own number of decimal places (narrated rounding — "0.47" for 0.4690…).
 Return (ok: bool, reason: str).
 
-Run:  uv run python docs/learning_docs/exercises/phase05_verify_exercise.py
-Goal: every check prints PASS. Peek at src/us_rag/query/verify.py when stuck.
+Run:  uv run python docs/learning_docs/exercises/verify_exercise.py
+Goal: every check prints PASS. Peek at backend/src/us_rag/query/verify.py when stuck.
 """
 
 from decimal import Decimal

@@ -1,4 +1,4 @@
-# ADR-0004: XOM pinned to the predecessor CIK after the 2026-07-01 reorganization
+# ADR-0004: ExxonMobil is pinned to its earlier SEC identity
 
 | | |
 |---|---|
@@ -8,12 +8,18 @@
 
 ## Context
 
-The live SEC ticker file maps XOM to CIK 0002115436 ("ExxonMobil Holdings Corp"), a successor registrant whose first filing is an 8-K12B dated 2026-07-01 and which has no 10-K/10-Q filings. All FY2024/FY2025 filings live under the predecessor, Exxon Mobil Corp, CIK 0000034088 (checked against both entities' submissions JSON on 2026-07-10).
+On 1 July 2026 a new holding company, ExxonMobil Holdings Corp (CIK 0002115436), took over the ticker
+XOM. When this was checked on 10 July 2026, it had filed no annual or quarterly report. Every filing
+for fiscal 2024 and 2025 belongs to the earlier company, Exxon Mobil Corp (CIK 0000034088). A CIK is
+a company's permanent ID number at the SEC.
 
 ## Decision
 
-`CIK_OVERRIDES` in `src/us_rag/universe.py` pins XOM to the predecessor CIK, with a `cik_note` in `universe.json`. Ticker → CIK is treated as point-in-time (design §4.3).
+`CIK_OVERRIDES` in `backend/src/us_rag/universe.py` pins XOM to 0000034088, and `universe.json`
+carries a note with the reason. Which company a ticker means is treated as something that changes
+over time.
 
 ## Consequences
 
-The corpus loads correctly. This case is the in-corpus proof that even "which company is this ticker" changes over time. Revisit if anything the successor files is ever ingested.
+- The right filings are loaded. Gate 1 checks that XOM resolves to 0000034088.
+- Look at this again if a filing of the new holding company is ever to be loaded.

@@ -1,11 +1,11 @@
-"""Phase 3 exercise — Reciprocal Rank Fusion.
+"""Exercise — Reciprocal Rank Fusion.
 
 Implement rrf(): given several ranked lists of item ids (best first), score each item as
 the SUM over lists of 1 / (k + rank), where rank is 1-based, and return the items ordered
 best-first. Break ties by smaller id (so the result is deterministic).
 
-Run:  uv run python docs/learning_docs/exercises/phase03_rrf_exercise.py
-Goal: every check prints PASS. Peek at src/us_rag/query/retrieve.py (rrf_fuse) when stuck.
+Run:  uv run python docs/learning_docs/exercises/rrf_exercise.py
+Goal: every check prints PASS. Peek at backend/src/us_rag/query/retrieve.py (rrf_fuse) when stuck.
 """
 
 

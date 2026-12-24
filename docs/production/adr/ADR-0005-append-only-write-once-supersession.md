@@ -1,4 +1,4 @@
-# ADR-0005: "Append-only" means a write-once `superseded_by` link, enforced by a trigger
+# ADR-0005: Facts are append-only, with one link that is written once
 
 | | |
 |---|---|
@@ -8,12 +8,23 @@
 
 ## Context
 
-Pin U11 says facts are append-only, but the design puts the supersession link (`superseded_by`) on the OLD row, and setting it is technically an UPDATE.
+A company can restate a figure later. The old figure must stay, because a question about an earlier
+date must still get it. So rows in the table `facts` are only added, never changed (rule U11). But the
+old row has to point to its replacement, in the column `superseded_by`, and setting that is an update.
 
 ## Decision
 
-The `facts_append_only` trigger forbids DELETE always and allows exactly one change per row: setting `superseded_by` from NULL once, with every other column unchanged. TRUNCATE bypasses row triggers, so the Phase 1 gate lints it out of `src/` instead (tests may use it on their throwaway database).
+A database trigger, `facts_append_only`, enforces the rule:
+
+- a delete is always refused;
+- the only update allowed is to set `superseded_by` once, from empty, with every other column
+  unchanged.
+
+A `TRUNCATE` does not fire this trigger. Gate 1 therefore searches the source code under `backend/src`
+for it, and for deletes and updates on `facts`.
 
 ## Consequences
 
-History cannot be rewritten, even by buggy code. Rows that need human sign-off (U13 press-release figures) must be verified BEFORE insert with `human_verified=true`; there is no way to flip that flag afterwards.
+- Even faulty code cannot rewrite history.
+- A mark such as `human_verified` cannot be changed after a row is stored. Figures from press releases
+  must therefore be checked by a person **before** they are inserted. 63 of them are waiting.

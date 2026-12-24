@@ -1,4 +1,4 @@
-# ADR-0010: Phase 1 quarter-length check widened from 85-98 to 83-111 days
+# ADR-0010: A stored quarter may last 83 to 111 days
 
 | | |
 |---|---|
@@ -8,12 +8,16 @@
 
 ## Context
 
-The "plausible durations" check assumed every quarter is 13-14 weeks. Costco's real calendar is 12-week quarters with a 16-week Q4 (83 and 111 days), so correct data failed the check.
+Gate 1 checks that stored fiscal periods have a believable length. At first it expected every quarter
+to last 13 or 14 weeks. Costco's calendar has three quarters of 12 weeks and one of 16 (83 and 111
+days between first and last day), so correct data failed.
 
 ## Decision
 
-Band widened to 83-111 days; the full-year band (360-372) is unchanged. An exact-membership check (83/90/97/111) was rejected because calendar-quarter companies legitimately measure 89-91 days.
+A quarter may last 83 to 111 days, and a full year 360 to 372 days. A list of exact lengths was
+rejected, because calendar quarters vary by a day or two.
 
 ## Consequences
 
-Costco's verified quarters pass; implausible durations are still caught.
+- Costco's real quarters pass, and an impossible length is still caught.
+- The check only tests stored dates. Dates are still looked up, never calculated (rule U8).

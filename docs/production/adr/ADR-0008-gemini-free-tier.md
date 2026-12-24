@@ -1,19 +1,30 @@
-# ADR-0008: Zero-cost LLM policy: Gemini free tier replaces the Anthropic API
+# ADR-0008: Model calls must cost nothing; Gemini's free tier where a hosted LLM is needed
 
 | | |
 |---|---|
-| **Status** | Accepted (amended same day, and by ADR-0025) |
-| **Date** | 2026-07-19 |
+| **Status** | Accepted (the writing model was changed by ADR-0025) |
+| **Date** | 2026-07-19 (rewritten 2026-12-24) |
 | **Type** | Architecture |
 
 ## Context
 
-The design names the Anthropic API for model calls (press-release extraction now, answer writing from Phase 5). The user asked for zero API cost.
+The first design used a paid LLM (large language model). The owner asked for zero cost.
 
 ## Decision
 
-Model calls use the Gemini API (`google-genai`, `GEMINI_API_KEY`, free tier). Amended the same day: the free tier allowed only 20 requests/day for `gemini-2.5-flash`, so `GEMINI_MODEL` was switched to `gemini-2.5-flash-lite`, which has a larger daily quota.
+- **Gemini's free tier** is used where a hosted LLM is needed: to read figures out of press releases
+  (`ingest/headline.py`) and to grade written answers (`eval/judge.py`).
+- **Written answers** are planned to come from Gemma on the owner's own server (ADR-0025). Gemini can
+  be chosen for them with `LLM_PROVIDER=gemini`.
+- **No LLM is the default.** A Gemini key alone never switches one on.
+- The default model is `gemini-2.5-flash-lite`, because the free tier allowed only 20 requests a day
+  for `gemini-2.5-flash` when this was decided.
 
 ## Consequences
 
-Safe for extraction because its quality is not load-bearing: a fail-closed normaliser and 100% human verification catch any model's mistakes. Inputs are public SEC filings, so the free tier's data terms are a non-issue. Future model call sites default to the free tier; revisit if a gate shows quality is insufficient. Extraction is resumable if a daily quota runs out.
+- With `LLM_PROVIDER=gemini`, filing text goes to Google. The filings are public, so this is
+  acceptable.
+- The free quota is small. On 24 December 2026 it was used up after about 21 calls. Jobs that call
+  Gemini take a limit on the number of calls or can be continued.
+- Press-release figures do not depend on the model's quality: code rejects a figure without a clear
+  scale, and a person checks every row before it is stored.

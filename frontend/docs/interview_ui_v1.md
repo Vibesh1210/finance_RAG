@@ -1,91 +1,59 @@
-# Interview UI v1 — reduced proposal after review
+# Interview page, first version: a proposal
 
-**Date:** 2026-09-27. **State:** Recommended scope for review; no UI implementation.
+**Date:** 27 September 2026; brought up to date with the code on 24 December 2026. **State:** a proposal.
+Nothing is built, and the owner has not given it a place in the
+[roadmap](../../docs/implementation/roadmap.md).
 
-Keep the interview story and evidence quality. Reduce the frontend to three pages,
-four presets, and one fixed historical comparison. The [larger design](interview_ui_design.md)
-is a reference for possible later work, not a checklist for this version.
+The page lets someone watch the system work on the presenter's laptop: three pages, four prepared
+questions and one fixed comparison over time.
 
-## What we would build
+## What it shows
 
-| Page | First-version content | Keep simple |
+| Page | Content | Kept simple |
 |---|---|---|
-| Query & Evidence | Question and explicit cutoff; answer beside actual chunks or facts; source links; expandable L1 trace; exact excerpts sent to Gemini when used | Two columns and expanders; no interactive pipeline canvas |
-| Metrics & Evaluations | Read an L1 report; explain Recall@10, MRR, nDCG, exact match, refusals, latency and usage; show failed cases and provisional labels | One selected report, a comparison chart, a case table, short definitions |
-| Architecture | Existing HLD, focused retrieval/numbers LLD, simplified schema, key trade-offs and doc links | Static diagrams/images and tabs; no graph editor or node inspector |
+| **Query and evidence** | A question and its as-of date; the answer beside the real passages or facts; links to the filings; the trace (the record of each step), folded away | Two columns; no interactive picture of the pipeline |
+| **Metrics and evaluation** | The results report, with each score explained, the failed questions, and the label "provisional" | One report, one chart, one table |
+| **Architecture** | The high-level design, one lane in detail, the main choices | Still pictures and links |
 
-The Query page also has a **J&J before/after** tab. Select two curated knowledge cutoffs
-for the same fact identity and show the values, source filings, and visibility rule.
-This calls a small backend helper around the existing as-of store. It is not a general
-time-travel browser and does not depend on parsing that historical period from a question.
-Show the fixture's human-review status. Keep later revision information separate from
-the evidence eligible for the earlier historical answer.
+The query page has a second tab, **before and after**: Johnson & Johnson's revenue for the first half of
+2023, as first reported and as restated. It shows both values, both filings, the rule that decides which
+one is visible, and whether a person has confirmed the case.
 
-Four question presets: Apple annual revenue; Apple supply-chain risks; NVIDIA derived
-Q4 revenue; JPM gross margin refusal/clarification. The J&J tab is a separate fifth
-demonstration. A short written walkthrough replaces a guided-tour engine.
+**Prepared questions:** Apple's annual revenue; Apple's supply-chain risks; NVIDIA's fourth quarter, which
+code calculates; JPMorgan's gross margin, where the system asks back.
 
-## What we would defer
+## What it leaves out
 
-- React/FastAPI architecture, server endpoint suite, and a separate JavaScript toolchain.
-- Data Explorer, arbitrary revision timelines, and a standalone financial dictionary.
-- Recorded-run replay engine, custom artifact-version infrastructure, presentation mode,
-  elaborate animations, and interactive architecture canvases.
-- General growth/series controls, public hosting, authentication, and other product features.
+- a separate JavaScript application;
+- a browser for all data, or for any restatement;
+- replaying old questions, animations, a presentation mode;
+- hosting and logins.
 
-Use a short recorded video as the offline backup. A report read from disk must still
-display its capture date and review status; this does not require a query replay system.
+A recorded video of about two minutes is the fallback if the live system fails.
 
-## Technology recommendation
+## How it would be built
 
-Prefer **Streamlit** at the demo step, unless a concrete requirement cannot be met with
-its normal layouts. Keep the final framework choice open until that step; do not build
-both frameworks. Streamlit supports columns and page navigation and can call the installed
-`us_rag` Python package directly. It runs a local server of its own, so the benefit is
-avoiding a separate FastAPI service, not eliminating a server entirely.
-References: [architecture](https://docs.streamlit.io/develop/concepts/architecture/architecture),
-[columns](https://docs.streamlit.io/develop/api-reference/layout/st.columns),
-[navigation](https://docs.streamlit.io/develop/api-reference/navigation/st.navigation).
+**Streamlit** (a Python tool for simple pages) is preferred, unless something it cannot do is needed. The
+choice stays open until building starts.
 
-UI code belongs in `frontend/`, even if written in Python. Financial calculations,
-data access, source selection, tracing, and model calls remain in `backend/`. The UI
-imports public backend functions and opens a read-only connection through backend helpers.
-Keep Streamlit dependencies out of backend modules. Preserve the directory separation
-requested by the user and recorded in ADR-0022.
+What the backend already offers:
 
-Use readable typography, a restrained teal accent, aligned financial figures, generous
-spacing, and consistent source cards. Prioritize a polished query/evidence layout over
-custom widgets. Check it at normal zoom on the presenter's laptop.
+| The page needs | It exists as |
+|---|---|
+| The answer, its sources and its status | `POST /query`, or `ask()` in Python |
+| What happened on the way | The trace, with `include_trace` |
+| Scores | `evaluation_results/report.md` and `results.jsonl` |
+| Both values of the restatement | The database; a small helper is still needed |
 
-## Work before the demo
+The code lives in `frontend/` (ADR-0022). Calculations, database access and model calls stay in
+`backend/`.
 
-1. **Correctness fixes, independently of UI:** repair ratio display and derived citations;
-   prevent growth questions receiving plain revenue; reject or deliberately resolve
-   mismatched quarter/YTD durations. Add answer-path regression tests, including rendered
-   units and citations. Inspect comparison behavior and Q4 input provenance with the DB.
-2. **Engineering foundation (E1):** follow the separate CI plan. Fixes can be developed
-   alongside E1; GitHub setup should not delay local correctness work.
-3. **Observability (L1):** retain actual result evidence, retrieved chunks, submitted
-   excerpts, route reason, check outcomes, timings, and available model usage. Export the
-   evaluation report. Keep these backend outputs reusable by any future UI.
-4. **Demo:** query/evidence first, then evaluations and static architecture, then the
-   bounded J&J tab. Capture the video after rehearsing the real scenarios.
+## Done when
 
-Human sign-off runs alongside this work. A provisional report can be displayed as
-provisional; it must not be quoted as a validated benchmark. A complete prose judge is
-not required to demonstrate existing retrieval/numeric checks; missing metrics stay absent.
-No trace/report work is duplicated in the frontend.
-
-## Small release checklist
-
-- [ ] All three pages work; each preset shows real output and actual source evidence.
-- [ ] Financial values have correct units and citations; unsupported requests fail clearly.
-- [ ] Chunks show filing/section/acceptance time; model excerpts match what was submitted.
-- [ ] The evaluation page explains metrics, denominators, failures, and provisional status.
-- [ ] HLD/LLD describe the implemented engine and identify limitations.
-- [ ] J&J comparison uses one real fact identity and explicit cutoffs with review status.
-- [ ] Routine navigation does not rerun models; explicit query submission does. Failures are visible.
-- [ ] The laptop walkthrough is rehearsed and a clearly labeled video backup exists.
-
-The next implementation task is backend correctness. This document narrows the UI
-proposal; it does not start a frontend build or supersede the shared roadmap.
+- [ ] All three pages work, and each prepared question shows real output with its real sources.
+- [ ] Figures have the right unit and source; a question that cannot be answered says so clearly.
+- [ ] Passages show the filing, the section and the time they became public.
+- [ ] The evaluation page explains each score, the number of questions, and the word "provisional".
+- [ ] The comparison over time uses one real fact, with both dates and its review status.
+- [ ] Moving between pages does not run a model again. Failures are visible.
+- [ ] The walkthrough has been rehearsed on the laptop, and the video exists and is labelled as such.

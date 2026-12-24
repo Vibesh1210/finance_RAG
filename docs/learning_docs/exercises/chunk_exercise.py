@@ -1,11 +1,11 @@
-"""Phase 2 exercise — the heading-aware packer.
+"""Exercise — the heading-aware packer.
 
 Implement pack(): greedily group paragraphs into chunks so each chunk stays within a
 token budget (never exceeding it once it holds at least one paragraph). Approximate a
 paragraph's token count as len(text) // 4 (the same rough budget the real chunker uses).
 
-Run:  uv run python docs/learning_docs/exercises/phase02_chunk_exercise.py
-Goal: every check prints PASS. Peek at src/us_rag/ingest/narrative.py only when stuck.
+Run:  uv run python docs/learning_docs/exercises/chunk_exercise.py
+Goal: every check prints PASS. Peek at backend/src/us_rag/ingest/narrative.py only when stuck.
 """
 
 

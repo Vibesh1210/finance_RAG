@@ -1,4 +1,4 @@
-"""Exercise 1: implement the as-of rule — the heart of Phase 1 — in pure Python.
+"""Exercise: implement the as-of rule in pure Python.
 
 The story (same as our real system, simplified):
 Each record is something we learned, with:
@@ -18,7 +18,7 @@ Implement what_was_known(). Run this file; the checks tell you if you're right:
 
     uv run python docs/learning_docs/exercises/asof_exercise.py
 
-Stuck? Read the SQL in src/us_rag/store/asof.py and translate it. Don't copy —
+Stuck? Read the SQL in backend/src/us_rag/store/asof.py and translate it. Don't copy —
 the point is writing the rule yourself once.
 """
 
@@ -75,4 +75,4 @@ if __name__ == "__main__":
         print(f"\n{failures} check(s) failing — keep going, re-read THE RULE.")
     else:
         print("\nAll checks pass. You just implemented a bitemporal as-of query.")
-        print("Compare your rule with the SQL in src/us_rag/store/asof.py — same shape?")
+        print("Compare your rule with the SQL in backend/src/us_rag/store/asof.py — same shape?")
