@@ -4,8 +4,8 @@
  * To switch from the test data to the real export, change DATA_FOLDER to 'src/data'
  * and RECORDINGS_FOLDER to 'public/recordings'. Nothing else has to change.
  */
-export const DATA_FOLDER: string = 'src/fixtures';
-export const RECORDINGS_FOLDER: string = 'src/fixtures/recordings';
+export const DATA_FOLDER: string = 'src/data';
+export const RECORDINGS_FOLDER: string = 'public/recordings';
 
 /** GitHub Pages serves the site below the name of the repository. */
 export const BASE = '/finance_RAG/';
