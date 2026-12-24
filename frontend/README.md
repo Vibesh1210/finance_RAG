@@ -9,13 +9,13 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 | Built | Not built yet |
 |---|---|
 | Design system, light and dark | The page Practice (being built) |
-| Home page, with a replay of one recorded question | The GitHub job that builds and publishes |
+| Home page, with a replay of one recorded question | The first publication: the job is written and runs once the site is on `main` |
 | The system map: all panels, four views, "break something" | The charts of step EV1, listed on Results as "not measured yet" |
 | All nine flows in `/flows/`: ingestion, chunking, router, numbers, text, checking, as-of, agent, graph | |
 | Results, the measuring dashboard, `/results/`, with a tenth player, "one evaluation run" | |
 | The Ask page, `/ask/`: all recorded questions, each with its own address, and live mode on the laptop | |
 | Decisions, Glossary, About, Future | |
-| Checks: `npm run verify` | |
+| Checks: `npm run verify`, also run by the GitHub job [`site.yml`](../.github/workflows/site.yml) for each pull request | |
 
 **The site is built from the real export** (`src/data/` and `public/recordings/`), which the backend writes. Never edit
 those two folders. `src/fixtures/` holds older test data; [`site.config.ts`](site.config.ts) can switch to it, and the
@@ -41,8 +41,8 @@ npm run shots       # pictures of the pages, into artifacts/shots
 weight, four screen widths in light and dark, labels, lines and overlaps on every step, that a phone shows picture, words
 and controls together in every flow, accessibility, keyboard use, reduced motion, and the pages without JavaScript.
 
-The checks use port 4322. Set `SITE_PORT` to run them in two copies of the repository at the same time, and `SHOTS_DIR` to
-save the pictures elsewhere.
+The checks use port 4322, and for live mode the ports 100 and 200 above it. Set `SITE_PORT` to run them in two copies of the
+repository at the same time, and `SHOTS_DIR` to save the pictures elsewhere.
 
 ## Live mode
 

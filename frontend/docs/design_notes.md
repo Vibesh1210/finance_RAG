@@ -12,7 +12,7 @@ this file holds only the choices the plan left open, and how to add things.
 | `src/styles/scene.css` | The look of boxes, lines and tokens in every picture |
 | `src/lib/scene.ts` | Types of a scene, and `checkScene()`, which stops the build on a mistake |
 | `src/lib/schemas.ts` | One Zod schema per data file |
-| `src/lib/data.ts` | Reads the data at build time. Never import it from a `.tsx` island |
+| `src/lib/data.ts` | Reads the data at build time, also `src/data/details/`, which says more about entries of the older files under the same ids. Never import it from a `.tsx` island |
 | `src/scenes/` | One file per picture. `system-map.ts` is the map; do not move its boxes |
 | `src/lib/recording.ts` | Reads a recorded or live reply: answer, citations, passages, trace |
 | `src/lib/ask.ts`, `src/lib/ask-data.ts` | The recorded questions: filter and nearest ones (browser), and the list itself (build time) |
@@ -60,6 +60,11 @@ this file holds only the choices the plan left open, and how to add things.
   tests, box by box. The chip travels along a line of its own that is never drawn, because it would cross the labels.
 - **The home replay** uses the player with `arrange="stacked"`, `wideFrom={960}`, `autoplay` and `main={false}`. It is the
   only one that starts by itself, once, and never with reduced motion.
+- **A drawing that never changes gets `still`** (`SceneView`), as in the list of flows. It leaves out what cannot be seen, and
+  the site stays under its limit of 5 MB.
+- **A row of a data panel can be a link:** give it `href`. The router flow leads from each step to the recorded reply.
+- **A sentence of a story that is longer than a step may be** is not cut and not retyped: in the checking flow its opening
+  is the title of the step and the rest its text.
 - **A step can name its own recording.** `recording` on a step replaces the line under the picture. It is written with
   `{values.x}`, like every text of a step.
 - **A flow with its own player** (a switch, a slider) puts it into the slot `player` of the layout `Flow`. It wraps
@@ -71,7 +76,6 @@ this file holds only the choices the plan left open, and how to add things.
   so the consequence stands where the part is. A stopped box has a dashed outline and says "Stopped".
 - **A reply** has the same frame for all four outcomes: a line on the left, an icon, a word and its meaning. A refusal
   never looks like an error. Long passages show their start and open on request.
-
 - **Future.** A dashed outline means "not built": on the map, as the tag on each card, and in the pitch. The outlines are a
   layer of their own (`src/components/future/`) over the map of `src/scenes/future-map.ts`. On the wide drawing no box moves.
   On the phone drawing the rows move apart to make room. A new card in `future.json` needs a place there in both drawings, or
@@ -107,6 +111,7 @@ this file holds only the choices the plan left open, and how to add things.
 5. Add an entry to `src/lib/flows.ts` and a page in `src/pages/flows/` that uses the layout `Flow`. The home page, the list
    of flows and the map panels then link to it by themselves. `still` in the entry picks the step for the list.
 6. If the page has other parts too, as Results has, add it to `PLAYERS_INSIDE` in `tests/pages.ts`, so that the picture checks reach it.
+   The pages of the recordings are in that list by themselves.
 7. Run `npm run verify`. It steps through every flow at four widths and fails if a label leaves its box or two chips
    overlap, and on a phone if the lit box is hidden. Then run `npm run shots` and look at the pictures.
 
@@ -148,7 +153,13 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 - **A new row, a first row, a new score or question set, and confirmed keys need no code.** `src/lib/results.ts` arranges
   whatever `results.json` holds. `tests/growth.spec.ts` builds the site from a copy with a made-up row and proves it.
 - **Every score stands beside `beside(provisional, n)`**, the label with the number of questions. Never show one without it.
-- **A score has a name and one sentence** in `src/lib/scores.ts`. An unknown one appears under its own key until it gets them.
+- **What a score is called and what it counts** comes from `details/scores.json`, one sentence for each score. Never type such a
+  sentence into a page. `data.ts` hands the texts over (`scoreTexts`), and an island gets them as a prop. A score without a
+  sentence appears under its own key.
+- **A place counts filing sections, not chunks.** A pressed square says where the first right section stood, here and for the
+  parent (`placeInWords`). The parent's place belongs to the run that the row was compared with, which can be an older one.
+- **A count stands beside its share,** as in "17 of 18". The two can have different units: companies are counted over all
+  questions, and their share is an average of one share per question. "Outcome as expected" exists only as a count.
 - **Won is blue with a plus, lost is amber with a minus.** The plan says green and red, but those two tokens are hard to tell
   apart with colour blindness. In the plot the shape says it too.
 - **Charts** place marks by percent, so one drawing fits every width and all words stay HTML text (`results/marks.tsx`).
