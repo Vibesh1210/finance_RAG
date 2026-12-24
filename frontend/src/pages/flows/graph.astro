@@ -1,5 +1,5 @@
 ---
-import Fact from '../../components/Fact.astro';
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
@@ -29,24 +29,7 @@ if (!gap) throw new Error('stories/graph now holds a refused link: show it in th
     <p data-story>{gap.why}. So the step about the checks says "not recorded yet".</p>
   </details>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why must every link carry its sentence?</summary>
-      <p>A model proposed the link, and a model can invent one. The sentence lets code check it and lets a reader see it.</p>
-    </details>
-    <details>
-      <summary>Where does a model work here, and where not?</summary>
-      <p>Only while building, once. A question is answered by following stored links, so the same question always gives the same answer.</p>
-    </details>
-    <details>
-      <summary><Fact id="stories/graph.values.names_costco" /> names Costco. Does Costco name it too?</summary>
-      <p>In this case yes, but in another filing and with another sentence. One link never proves the other.</p>
-    </details>
-    <details>
-      <summary>Why two ordinary tables and not a graph database?</summary>
-      <p>With <Fact id="corpus.counts.graph_links" /> links a second system would add work and no benefit.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="graph" />
 
   <ul slot="sources">
     <li><a href={repositoryFile('docs/hld.md#87-graphrag-example')}>High-level design: GraphRAG example</a></li>

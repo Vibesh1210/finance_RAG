@@ -4,6 +4,7 @@
  * work as on any page.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { usePractice } from '../lib/practice-mode';
 import type { Picture, Scene } from '../lib/scene';
 import type { MapPanel } from '../scenes/map-panels';
 import type { MapState } from '../scenes/map-views';
@@ -16,6 +17,10 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
   const [open, setOpen] = useState<string | null>(null);
   const [state, setState] = useState<MapState | null>(null);
   const [ready, setReady] = useState(false);
+  /** Redraw mode, opened by "Hide labels" or by ?practice=redraw. */
+  const practice = usePractice(['redraw']);
+  const Redraw = practice.mode ? practice.loaded?.Redraw : undefined;
+  const toggle = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -52,17 +57,21 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
     <div class="map" onKeyDown={(event) => { if (event.key === 'Escape' && open) close(); }}>
       {(views.length > 0 || failures.length > 0) && (
         <div class="map-choices js-only">
-          <div role="group" aria-labelledby="map-look"><span id="map-look" class="choice-label">Look at</span>{choose(views)}</div>
-          <div role="group" aria-labelledby="map-break"><span id="map-break" class="choice-label">Break something</span>{choose(failures)}</div>
-          <p class="map-result" aria-live="polite" data-broken={broken || undefined}>
+          {!practice.mode && <div role="group" aria-labelledby="map-look"><span id="map-look" class="choice-label">Look at</span>{choose(views)}</div>}
+          {!practice.mode && <div role="group" aria-labelledby="map-break"><span id="map-break" class="choice-label">Break something</span>{choose(failures)}</div>}
+          <div role="group" aria-labelledby="map-practise"><span id="map-practise" class="choice-label">Practise</span>
+            <button type="button" class="practice-toggle" ref={toggle} aria-pressed={practice.mode === 'redraw'} onClick={() => { setOpen(null); setState(null); if (practice.mode) practice.stop(); else practice.open('redraw'); }}>Hide labels</button>
+          </div>
+          {!practice.mode && <p class="map-result" aria-live="polite" data-broken={broken || undefined}>
             {state
               ? <><strong>{broken ? `Without the ${state.label === 'LLM' ? 'LLM' : state.label.toLowerCase()}.` : `${state.label}.`}</strong> {state.result} {state.link && <a href={state.link.href}>{state.link.label}</a>}</>
               : 'Press a box to see what it does. Or switch a part off, and see what still works.'}
-          </p>
+          </p>}
         </div>
       )}
 
-      <div class="map-picture">
+      {Redraw && <div class="map-redraw"><Redraw scene={scene} start={practice.linked ? 'place' : 'reveal'} wideFrom={960} onClose={() => { practice.stop(); toggle.current?.focus({ preventScroll: true }); }} /></div>}
+      {!Redraw && <div class={`map-picture${practice.mode ? ' labels-off' : ''}`}>
         <div class={`drawing${ready ? ' moves' : ''}`} data-wide-from="960" data-lane={open ? node?.lane : undefined}>
           {(['wide', 'phone'] as const).map((shape) => {
             const layout = scene[shape];
@@ -111,7 +120,7 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
             </p>
           </section>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

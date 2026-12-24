@@ -1,4 +1,5 @@
 ---
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
@@ -28,24 +29,7 @@ if (!wording) throw new Error('stories/router no longer says why the iPhone ques
     <p data-story>The question about the iPhone names a year. {wording.why}.</p>
   </details>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why does the iPhone question not go to the numbers lane?</summary>
-      <p>The facts hold totals of whole companies. The lane would return the total of Apple, with a correct source, for a question about one product. That is the most dangerous kind of wrong answer.</p>
-    </details>
-    <details>
-      <summary>Why does the test for several steps come before the test for two readings?</summary>
-      <p>"Why did the margin fall?" names no period. Tested for two readings first, it would only earn a question back. The agent can work with it, and it states the periods it used.</p>
-    </details>
-    <details>
-      <summary>Why are companies found before any test?</summary>
-      <p>Several tests need them, and every later search is limited to the companies named.</p>
-    </details>
-    <details>
-      <summary>Is a refusal a failure?</summary>
-      <p>No. If a thing is not stored, saying so is the correct result. A guess would be the failure.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="router" />
 
   <ul slot="sources">
     <li><a href={repositoryFile('docs/hld.md#82-router')}>High-level design: router</a></li>

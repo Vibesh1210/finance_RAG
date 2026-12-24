@@ -1,0 +1,211 @@
+/* The practice tools: redraw mode, "What happens next?", the Practice page and the memory wall. */
+
+/* Redraw mode. Real buttons lie over the boxes, as on the map. */
+.redraw-box {
+  position: absolute; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; overflow: hidden;
+}
+/* A narrow box, such as a stage on a phone. */
+.redraw-box { container-type: size; }
+/* In a tall box the label stands where the drawing has it: at the top, on the left. */
+.redraw-box.tall { align-items: flex-start; justify-content: flex-start; padding: 8px 6px; }
+.redraw-box:hover { box-shadow: inset 0 0 0 2px var(--quiet); }
+.redraw-box[data-state='open'] { cursor: default; box-shadow: none; }
+.redraw-box:focus-visible { z-index: 2; outline-offset: 1px; }
+.redraw-box.chosen, .redraw-box.over { box-shadow: inset 0 0 0 3px var(--ink); }
+.redraw-box.over { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.redraw-number { min-width: 22px; padding: 0 5px; border-radius: 11px; background: var(--page); color: var(--quiet); font-size: 14px; font-weight: 600; line-height: 22px; }
+.redraw-box[data-state='open'] .redraw-number { background: none; }
+.redraw-box:not(.tall) { padding-inline: 1px; }
+.redraw-put { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 5px; border-radius: 3px; background: var(--ink); color: var(--page); font-size: 14px; font-weight: 600; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
+@container (max-width: 72px) { .redraw-put { gap: 1px; padding: 1px 0; border-radius: 2px; font-size: 12px; letter-spacing: -0.02em; } }
+.redraw-box[data-state='wrong'] .redraw-put { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.redraw-box[data-state='wrong'] .redraw-put > span { text-decoration: line-through; }
+.redraw-tick, .redraw-cross { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Right: the drawing shows the label itself, and a tick stands in the corner of its box. */
+.redraw-box[data-state='open'] { align-items: flex-start; justify-content: flex-end; padding: 0; overflow: visible; }
+.redraw-box[data-state='open'] .redraw-number { translate: 7px -7px; }
+.redraw-tick circle { fill: var(--ink); stroke: none; }
+.redraw-tick path { stroke: var(--page); }
+.redraw-box[data-state='open'] .redraw-number { min-width: 0; padding: 0; line-height: 0; }
+
+.redraw-top { position: relative; }
+.redraw-top .player-title:focus { outline: none; }
+.redraw-about { margin-top: 2px; }
+.redraw-ways { display: flex; margin-top: var(--s3); }
+.redraw-ways button { flex: 1; min-height: 44px; padding: var(--s1) var(--s2); border: 1.5px solid var(--quiet); background: var(--surface); font-size: 15px; font-weight: 550; cursor: pointer; }
+.redraw-ways button:first-child { border-radius: var(--radius-box) 0 0 var(--radius-box); }
+.redraw-ways button + button { border-left: 0; border-radius: 0 var(--radius-box) var(--radius-box) 0; }
+.redraw-ways button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.redraw-ways button:focus-visible { position: relative; z-index: 1; }
+.redraw-help { margin-top: var(--s3); font-size: 16px; line-height: 1.45; }
+.redraw-line { margin-top: var(--s2); font-size: var(--size-step); font-weight: 620; line-height: 1.35; text-wrap: balance; }
+.redraw-said { min-height: 1.5em; margin-top: var(--s2); }
+.redraw-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.redraw-actions .button { font-size: 15px; padding-inline: var(--s3); }
+.redraw-actions .button[aria-disabled='true'], .forget .button[aria-disabled='true'] { background: none; border-color: var(--line-strong); color: var(--quiet); cursor: default; }
+
+.redraw-labels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s3); padding: 0; list-style: none; }
+.redraw-label { min-height: 44px; padding: 4px var(--s3); border: 1.5px solid var(--quiet); border-radius: 6px; background: var(--surface); font-size: 15px; font-weight: 550; line-height: 1.25; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.redraw-label:hover { border-color: var(--ink); }
+.redraw-label[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+/* Already in a box. It can still be moved to another one. */
+.redraw-label.used { border-style: dashed; border-color: var(--line-strong); color: var(--quiet); font-weight: 400; }
+.redraw-label.dragged { opacity: 0.45; }
+.redraw-ghost { position: fixed; z-index: 40; translate: -50% -50%; padding: 6px var(--s3); border-radius: 6px; background: var(--ink); color: var(--page); font-size: 15px; font-weight: 600; pointer-events: none; }
+
+.when-narrow { display: none; }
+@media (min-width: 760px) {
+  /* Here a finger may drag a label too: the labels do not need to scroll. */
+  .redraw-label { touch-action: none; cursor: grab; }
+}
+.practising .player-keys { display: none; }
+@media (min-width: 1140px) {
+  .player.beside .redraw-panel { position: sticky; top: var(--s4); }
+}
+/* A picture over the full width: the panel is the bar at the lower edge. */
+.stacked .redraw-panel, .map-redraw .redraw-panel { min-width: 0; }
+.map-redraw .redraw-panel {
+  position: sticky; bottom: 0; z-index: 5; margin-top: var(--s4); padding-block: var(--s3); min-height: 0;
+  background: var(--page); border-top: 1px solid var(--line-strong);
+}
+.map-redraw .player-words { display: contents; }
+@media (min-width: 760px) {
+  .map-redraw .redraw-panel { display: grid; grid-template-columns: 250px minmax(0, 1fr) auto; column-gap: var(--s6); align-content: start; }
+  .map-redraw .redraw-top { grid-row: 1 / span 5; }
+  .map-redraw .redraw-top .player-title { margin: 0; font-size: 20px; }
+  .map-redraw .redraw-help, .map-redraw .redraw-line, .map-redraw .redraw-labels { grid-column: 2 / -1; }
+  .map-redraw .redraw-actions { grid-column: 3; }
+  .map-redraw .redraw-said { grid-column: 2; align-self: center; }
+  .map-redraw .redraw-help { margin-top: 0; }
+  .map-redraw .redraw-labels { margin-top: var(--s2); }
+  .map-redraw .redraw-label { min-height: 40px; }
+}
+@media (max-width: 759px) {
+  .when-wide { display: none; }
+  .when-narrow { display: inline; }
+  .redraw-panel .player-title { font-size: 17px; }
+  .redraw-about { display: none; }
+  .redraw-ways { margin-top: var(--s2); }
+  .redraw-help { margin-top: var(--s2); font-size: 15px; }
+  .done .redraw-ways { display: none; }
+  .redraw-said:empty { display: none; }
+  .redraw-said { min-height: 0; margin-top: var(--s1); }
+  /* The list is there while it is asked for. Then it takes the place of everything else. */
+  .redraw-labels { display: none; }
+  .choosing .redraw-top, .choosing .redraw-said { display: none; }
+  .choosing .redraw-help { margin-top: 0; }
+  .choosing .redraw-labels { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--s2); max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin-inline: -3px; }
+  .redraw-label { width: 100%; height: 100%; padding-inline: var(--s2); font-size: 14px; }
+  .map-redraw .redraw-panel { margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
+}
+
+/* "What happens next?" */
+.next-step { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line-strong); }
+.next-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.next-stop { min-height: 44px; padding: 0; border: 0; background: none; color: var(--quiet); font-size: var(--size-small); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.next-stop:hover { color: var(--ink); }
+.next-ask { font-size: 17px; font-weight: 620; }
+.next-ask:focus { outline: none; }
+.next-choices { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.next-choices button { min-height: 44px; padding: var(--s2) var(--s3); border: 1.5px solid var(--quiet); border-radius: var(--radius-box); background: var(--surface); font-weight: 550; line-height: 1.3; text-align: left; cursor: pointer; }
+.next-choices button:hover { border-color: var(--ink); }
+.next-said { margin-bottom: var(--s2); }
+@media (max-width: 759px) {
+  .next-step { margin-top: var(--s2); padding-top: var(--s2); }
+  .next-ask { font-size: 15px; }
+  .player.next .player-step { bottom: 0; padding-bottom: var(--s3); }
+  .next-choices { gap: 6px; margin-top: 0; }
+  .next-choices button { padding-block: var(--s1); font-size: 15px; }
+  .player.next .player-text { font-size: 15px; }
+}
+@media (min-width: 760px) and (max-width: 1139px) { .next-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.practise-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); margin-top: var(--s4); }
+.practise-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The Practice page */
+.practice h2 + *, .practice h2 + .prose { margin-top: var(--s2); }
+.practice .on-this-page ul { display: flex; flex-wrap: wrap; gap: 0 var(--s5); padding: 0; list-style: none; }
+.practice .on-this-page a { display: inline-flex; align-items: center; min-height: 44px; }
+.practice-list { margin-top: var(--s5); padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.practice-list li { display: grid; gap: var(--s2) var(--s5); align-items: center; padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.practice-doors { display: flex; flex-wrap: wrap; gap: var(--s2); }
+@media (min-width: 760px) {
+  .practice-list li { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+
+.check-filter { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.check-group { margin-top: var(--s6); }
+.check-filter + .check-group { margin-top: var(--s5); }
+.check-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); padding-bottom: var(--s1); border-bottom: 1px solid var(--line-strong); }
+.check-head h3 { font-size: 19px; }
+.check-head p:last-child { margin-left: auto; }
+.check-head a { display: inline-flex; align-items: center; min-height: 32px; }
+.check-group details { border-bottom: 1px solid var(--line); }
+.check-group details > p { max-width: var(--reading); padding-left: 1.1em; }
+.check-mark { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border: 1px solid var(--line-strong); border-radius: 3px; color: var(--quiet); font-size: var(--size-small); font-weight: 450; }
+.check-say { display: flex; gap: var(--s2); }
+
+.draft-mark { max-width: var(--reading); margin-block: var(--s3); padding: var(--s2) var(--s3); border: 1.5px dashed var(--quiet); border-radius: var(--radius-box); }
+.pitch { display: grid; gap: var(--s4) var(--s7); padding-block: var(--s5); border-bottom: 1px solid var(--line); }
+.pitch:first-child { margin-top: var(--s5); border-top: 1px solid var(--line); }
+.pitch h3 { font-size: 19px; }
+.pitch-clock { min-height: 1.3em; margin-top: var(--s3); font-size: 34px; font-weight: 620; line-height: 1.3; }
+.pitch-bar { height: 4px; margin-block: var(--s1) var(--s3); background: var(--line); overflow: hidden; }
+.pitch-bar span { display: block; height: 100%; background: var(--ink); transform-origin: left; }
+.pitch-timer [role='status'] { min-height: 1.5em; margin-top: var(--s2); }
+.pitch-parts { padding: 0; list-style: none; }
+.pitch-parts li { padding: var(--s2) 0 var(--s2) var(--s4); border-left: 3px solid var(--line); }
+.pitch-parts li[aria-current] { border-left-color: var(--ink); }
+.pitch-words { font-weight: 620; }
+.pitch-text { max-width: var(--reading); }
+.pitch-text.closed { display: none; }
+.no-js .pitch-text.closed { display: block; }
+.pitch-body .button { margin-top: var(--s4); }
+@media (min-width: 900px) { .pitch { grid-template-columns: 300px minmax(0, 1fr); } }
+
+.wall-lines { margin-top: var(--s5); border-top: 1px solid var(--line); }
+.wall-lines > div { display: grid; gap: 0 var(--s5); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.wall-lines dt { color: var(--quiet); }
+.wall-lines dd { font-weight: 620; }
+@media (min-width: 760px) { .wall-lines > div { grid-template-columns: 340px minmax(0, 1fr); } }
+.forget { margin-top: var(--s4); }
+.forget [role='status'] { margin-top: var(--s2); }
+
+/* The memory wall, on the screen and on paper. */
+.wall-doors { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); margin-top: var(--s4); }
+.wall { padding: 0; list-style: none; }
+.wall li { padding-block: var(--s6); border-top: 1px solid var(--line); }
+.wall h2 { max-width: 34em; text-wrap: balance; }
+.wall .drawing { margin-top: var(--s4); }
+.wall li:not([data-wall='system-map']) .drawing { max-width: 760px; }
+
+@page wall { size: A4 portrait; margin: 12mm; }
+@media print {
+  html:has(.memory-wall) {
+    color-scheme: light;
+    .site-header, .site-footer, .skip, .wall-doors, .page-head p { display: none !important; }
+    body, .wrap { background: #fff; }
+    main, body { display: block; }
+    .memory-wall { page: wall; }
+    .wrap { max-width: none; padding: 0; }
+    .page-head { display: block; padding: 0 0 4mm; }
+    h1 { font-size: 24px; }
+    .wall li { height: 128mm; padding: 0; border: 0; break-inside: avoid; }
+    .wall li:nth-child(even) { break-after: page; }
+    .wall h2 { font-size: 20px; }
+    .wall a { text-decoration: none; }
+    .wall h2, .wall p { max-width: none; text-align: center; }
+    .wall .drawing { max-width: none !important; margin-top: 3mm; container-type: normal; }
+    /* The wide drawing always, however wide the paper is. */
+    .wall .for-wide { display: block !important; }
+    .wall .for-phone { display: none !important; }
+    .wall .scene { width: 100%; max-height: 108mm; }
+  }
+}
+
+/* "Hide labels" on the map. It looks like the choices beside it, but it does not change the picture's state. */
+.practice-toggle { min-height: 44px; padding: var(--s1) var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); cursor: pointer; }
+.practice-toggle:hover { border-color: var(--ink); }
+.practice-toggle[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 550; }

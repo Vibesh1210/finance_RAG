@@ -8,13 +8,14 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 
 | Built | Not built yet |
 |---|---|
-| Design system, light and dark | The page Practice (being built) |
+| Design system, light and dark | |
 | Home page, with a replay of one recorded question | The first publication: the job is written and runs once the site is on `main` |
 | The system map: all panels, four views, "break something" | The charts of step EV1, listed on Results as "not measured yet" |
 | All nine flows in `/flows/`: ingestion, chunking, router, numbers, text, checking, as-of, agent, graph | |
 | Results, the measuring dashboard, `/results/`, with a tenth player, "one evaluation run" | |
 | The Ask page, `/ask/`: all recorded questions, each with its own address, and live mode on the laptop | |
 | Decisions, Glossary, About, Future | |
+| Practice, `/practice/`: redraw a picture, next step, check yourself, pitch rehearsal, memory wall | |
 | Checks: `npm run verify`, also run by the GitHub job [`site.yml`](../.github/workflows/site.yml) for each pull request | |
 
 **The site is built from the real export** (`src/data/` and `public/recordings/`), which the backend writes. Never edit

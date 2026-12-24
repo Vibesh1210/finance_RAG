@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, TargetedKeyboardEvent } from 'preact';
 import { alongLine } from '../lib/geometry';
+import { usePractice } from '../lib/practice-mode';
 import type { Layout, Panel, Picture, Point, Rect, Scene, Step } from '../lib/scene';
 import { Icon } from './Icon';
 import { PanelView } from './PanelView';
@@ -46,7 +47,10 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [labelsOff, setLabelsOff] = useState(false);
+  /** Redraw mode and "What happens next?" (components/practice). "Hide labels" opens the first. */
+  const practice = usePractice(['redraw', 'next']);
+  const labelsOff = practice.mode === 'redraw';
+  const asking = practice.mode === 'next';
   const [ready, setReady] = useState(false);
   const root = useRef<HTMLElement>(null);
   /** True while the reader steers. Then the page follows the active part, if it is hidden. */
@@ -75,14 +79,16 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
   const goTo = useCallback((next: number) => {
     setPlaying(false);
     follow.current = true;
+    if (labelsOff) practice.stop(); // a step is shown with its labels
     show(Math.max(0, Math.min(last, next)));
-  }, [show, last]);
+  }, [show, last, labelsOff]);
 
   const playFromStart = useCallback(() => {
+    if (labelsOff) practice.stop();
     show(0);
     if (scene.opening && !movesLess()) setOpening(true);
     setPlaying(true);
-  }, [show, scene]);
+  }, [show, scene, labelsOff]);
 
   const togglePlay = useCallback(() => {
     follow.current = true;
@@ -119,17 +125,23 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
     return () => watcher.disconnect();
   }, []);
 
+  // A link from the Practice page leads straight to the tool.
+  useEffect(() => { if (practice.linked && main) root.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); }, [practice.linked]);
+  /** The button that ends a tool disappears with it, so the player takes the focus. */
+  const leave = () => { practice.stop(); root.current?.focus({ preventScroll: true }); };
+  const toggleLabels = () => { setPlaying(false); if (labelsOff) practice.stop(); else practice.open('redraw'); };
+
   const replay = () => { follow.current = true; playFromStart(); };
 
   // Keys work while the focus is inside the player, so they never take a key from the page.
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || asking) return;
     const onControl = (event.target as HTMLElement).closest('button, a') !== null;
     const actions: Record<string, () => void> = {
       ArrowRight: () => goTo(index + 1),
       ArrowLeft: () => goTo(index - 1),
       r: replay,
-      l: () => setLabelsOff((off) => !off),
+      l: toggleLabels,
     };
     if (!onControl) actions[' '] = togglePlay; // on a button, space presses the button
     const action = actions[event.key.length === 1 ? event.key.toLowerCase() : event.key];
@@ -143,31 +155,35 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
   const Title = main ? 'h2' : 'h3';
   const playLabel = playing ? 'Pause' : atEnd ? 'Play again' : 'Play';
 
+  const { Redraw, NextStep } = practice.loaded ?? {};
+
   return (
-    <section class={`player ${arrange}`} data-lane={scene.lane} data-story ref={root} tabIndex={-1} onKeyDown={onKeyDown} aria-label="Step-by-step picture">
+    <section class={`player ${arrange}${practice.mode ? ` practising ${practice.mode}` : ''}`} data-lane={scene.lane} data-story ref={root} tabIndex={-1} onKeyDown={onKeyDown} aria-label="Step-by-step picture">
       <div class="player-main">
-        <div class="player-picture">
+        {labelsOff && Redraw && <Redraw key={scene.id} scene={scene} index={index} start={practice.linked ? 'place' : 'reveal'} wideFrom={wideFrom} main={main} onClose={leave} />}
+        {!(labelsOff && Redraw) && <div class="player-picture">
           <div class={`drawing${ready ? ' moves' : ''}${labelsOff ? ' labels-off' : ''}`} data-wide-from={wideFrom}>
             <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
             <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
           </div>
           {extra && <div class="player-extra">{extra(step)}</div>}
           <p class="player-recording quiet small">{step.recording ?? recording}</p>
-        </div>
+        </div>}
 
-        <div class="player-words">
+        {!(labelsOff && Redraw) && <div class="player-words">
           <div class="player-step" aria-live={playing ? 'off' : 'polite'}>
             <p class="quiet small">Step {index + 1} of {last + 1}</p>
             <Title class="player-title">{step.title}</Title>
             <p class="player-text">{step.text}</p>
+            {asking && NextStep && <NextStep scene={scene} index={index} onShow={goTo} onStop={leave} />}
           </div>
           <div class="player-more">
             {step.panel && <PanelView panel={panels[step.panel.ref]!} />}
             {term && <p class="player-term small"><strong>{term.term}.</strong> {term.meaning}</p>}
           </div>
-        </div>
+        </div>}
 
-        <div class="player-controls js-only" role="group" aria-label="Controls">
+        {!(asking && NextStep) && <div class="player-controls js-only" role="group" aria-label="Controls">
           <button type="button" class="control" onClick={() => goTo(index - 1)} aria-disabled={index === 0} aria-label="Previous step"><Icon name="back" /></button>
           <button type="button" class="control play" onClick={togglePlay} aria-label={playLabel}><Icon name={playing ? 'pause' : 'play'} /></button>
           <button type="button" class="control" onClick={() => goTo(index + 1)} aria-disabled={index === last} aria-label="Next step"><Icon name="next" /></button>
@@ -177,8 +193,8 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
               <button type="button" key={entry.id} class={`dot${i <= index ? ' done' : ''}`} onClick={() => goTo(i)} aria-label={`Step ${i + 1}: ${entry.title}`} aria-current={i === index ? 'step' : undefined} />
             ))}
           </div>
-          <button type="button" class="control wide-text" onClick={() => setLabelsOff(!labelsOff)} aria-pressed={labelsOff}>Hide labels</button>
-        </div>
+          <button type="button" class="control wide-text" onClick={toggleLabels} aria-pressed={labelsOff}>Hide labels</button>
+        </div>}
       </div>
 
       <p class="player-keys quiet small js-only">
@@ -235,7 +251,7 @@ function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture:
   useEffect(() => {
     const words = root.current?.querySelector<HTMLElement>('.player-step');
     const controls = root.current?.querySelector<HTMLElement>('.player-controls');
-    if (!ready || !follow.current || !words || !controls || getComputedStyle(words).position !== 'sticky') return;
+    if (!ready || !follow.current || !words || getComputedStyle(words).position !== 'sticky') return;
     const shape = (['wide', 'phone'] as const).find((name) => root.current!.querySelector(`svg[data-shape="${name}"]`)!.getClientRects().length);
     if (!shape) return;
     const drawn = root.current!.querySelector(`svg[data-shape="${shape}"]`)!.getBoundingClientRect();
@@ -249,7 +265,7 @@ function useFollow(root: { current: HTMLElement | null }, scene: Scene, picture:
     const lies = (bar: HTMLElement) => window.innerHeight - parseFloat(getComputedStyle(bar).bottom) - bar.offsetHeight;
     // A bar that a page keeps at the upper edge, such as the banner of Results, covers the top.
     const covered = document.querySelector<HTMLElement>('[data-top-bar]')?.offsetHeight ?? 0;
-    const free = { top: covered + 12, bottom: Math.min(lies(words), lies(controls)) - 12 };
+    const free = { top: covered + 12, bottom: Math.min(lies(words), controls ? lies(controls) : Infinity) - 12 };
     const fits = ({ top, bottom }: { top: number; bottom: number }) => bottom - top <= free.bottom - free.top;
     let part = { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
     // Too tall for the free space: show the box where the step ends.

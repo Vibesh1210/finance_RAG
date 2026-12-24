@@ -1,0 +1,106 @@
+{
+  "state": "draft, awaiting the owner's approval",
+  "approved": false,
+  "note": "The owner reads these texts, changes them, and sets \"approved\" to true. The mark on the page then goes. Figures are never typed: {fact:...} reads them from src/data. Every sentence must agree with the section of docs/hld.md named in \"source\".",
+  "pitches": [
+    {
+      "id": "short",
+      "title": "The thirty-second pitch",
+      "when": "For the question: what did you build?",
+      "seconds": 30,
+      "parts": [
+        {
+          "words": "{fact:corpus.counts.companies} companies, their official filings",
+          "text": "I built a system that answers questions about {fact:corpus.counts.companies} large US companies from their official filings.",
+          "source": "docs/hld.md#2-summary"
+        },
+        {
+          "words": "Numbers: looked up by code",
+          "text": "A wrong number looks exactly like a right one. So code looks up every reported figure, and no model produces it.",
+          "source": "docs/hld.md#3-background-what-makes-financial-questions-hard"
+        },
+        {
+          "words": "Words: searched, then checked",
+          "text": "For questions about words, it searches the filings. If a model writes an answer, code checks it first.",
+          "source": "docs/hld.md#2-summary"
+        },
+        {
+          "words": "Nothing from the future, and an honest no",
+          "text": "It uses only what was public on the date you ask for. Without support in the sources, it says no.",
+          "source": "docs/hld.md#2-summary"
+        }
+      ]
+    },
+    {
+      "id": "long",
+      "title": "The two-minute pitch",
+      "when": "For the question: tell me more about it.",
+      "seconds": 120,
+      "parts": [
+        {
+          "words": "The problem: a model answers from memory",
+          "text": "Companies file their reports with the SEC, the US stock market regulator. People ask two kinds of questions about them: what was this number, and what did the company say. A language model alone answers from memory. It cannot name its source, and it can invent a figure that looks real.",
+          "source": "docs/hld.md#2-summary"
+        },
+        {
+          "words": "Find first, then answer. Difficult companies on purpose",
+          "text": "So I built a RAG system. RAG means retrieval-augmented generation: first find the source, then answer only from it. It uses {fact:corpus.counts.filings_used} filings of {fact:corpus.counts.companies} companies. I chose the companies to be difficult. One is a bank, one split its stock, one restated its figures.",
+          "source": "docs/hld.md#32-what-is-loaded"
+        },
+        {
+          "words": "One router, four lanes",
+          "text": "A router reads each question and picks one path. I call the paths lanes. The numbers lane looks up exact figures, without any model. The text lane searches the filings by meaning and by words. Two more lanes are switched off by default: an agent that plans several steps, and a small graph of links between companies.",
+          "source": "docs/hld.md#7-architecture-overview"
+        },
+        {
+          "words": "Two times: what it is about, when it became public",
+          "text": "Every fact and every passage carries two times: what it is about, and when it became public. So I can ask what was known on a past date, and nothing from the future gets in. That matters, because companies revise figures later.",
+          "source": "docs/hld.md#33-five-difficulties"
+        },
+        {
+          "words": "A draft is not an answer",
+          "text": "What a model writes is only a draft. Code compares its figures and citations with the sources. A draft that fails twice is thrown away. The system can also refuse, or ask back.",
+          "source": "docs/hld.md#846-stage-6-check"
+        },
+        {
+          "words": "Measured, and still provisional",
+          "text": "Every step has several versions, and I compare them question by question. The scores are provisional, because no person has confirmed the answer keys yet. I also have no hosted language model yet, so by default a text question returns passages. I say that before anybody asks.",
+          "source": "docs/hld.md#125-results-so-far"
+        }
+      ]
+    },
+    {
+      "id": "future",
+      "title": "The future-scope pitch, one minute",
+      "when": "For the question: what would you do next?",
+      "seconds": 60,
+      "parts": [
+        {
+          "words": "None of this is built yet",
+          "text": "This is what I would add next, and why each part has to wait. None of it is built yet.",
+          "source": "docs/hld.md#21-future-scope"
+        },
+        {
+          "words": "First: a hosted model and confirmed questions",
+          "text": "First come a hosted language model and a larger set of questions with confirmed answer keys. Without them I cannot say how good written answers are, or tell most improvements from luck.",
+          "source": "docs/hld.md#211-gaps-in-what-is-built"
+        },
+        {
+          "words": "When other people depend on it: login, loading, monitoring",
+          "text": "When other people depend on it, it needs a login, automatic loading of new filings, and monitoring. Today it runs on one laptop for one person, so these can wait.",
+          "source": "docs/hld.md#212-larger-additions"
+        },
+        {
+          "words": "Richer data: prices, business units, tables",
+          "text": "Then comes richer data: share prices, exact figures of business units, and tables read as tables. Each one waits for a clear reason, such as questions that need it.",
+          "source": "docs/hld.md#211-gaps-in-what-is-built"
+        },
+        {
+          "words": "Hundreds of companies: split the index",
+          "text": "With hundreds of companies, the search index would have to be split and tuned. Today's size does not need that.",
+          "source": "docs/hld.md#212-larger-additions"
+        }
+      ]
+    }
+  ]
+}

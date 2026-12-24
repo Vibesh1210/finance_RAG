@@ -152,7 +152,7 @@ function BoxText({ node, rect: { x, y, w, h }, notes, stoppedParts, shape }: { n
   const offFits = nameX + nameWidth + 12 + 24 < x + w - pad;
   return (
     <>
-      {node.lane && (
+      {node.lane && node.name && (
         <g>
           <rect class="letter-box" x={left} y={nameY - 17} width={22} height={22} rx={Math.min(CORNERS[node.lane]!, 11)} />
           <text class="letter label" x={left + 11} y={nameY - 1}>{node.lane[0]!.toUpperCase()}</text>

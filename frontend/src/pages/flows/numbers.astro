@@ -1,5 +1,6 @@
 ---
 import Fact from '../../components/Fact.astro';
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
@@ -14,20 +15,7 @@ import { page, repositoryFile } from '../../lib/links';
     <p>The evaluation compares each figure with an answer key, and no person has confirmed these keys yet. So the count is <Term id="provisional">provisional</Term>. The draft answer key says <Fact id="stories/numbers.values.miss_key" />, a rounded figure from the press release. The system calculated <Fact id="stories/numbers.values.q4_answer_value" /> from four filings. <a href={`${page('/results/')}#whole-answers`}>See how whole answers were scored</a></p>
   </details>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why does one unknown word hold back the figure?</summary>
-      <p>The word may change what is asked, as "adjusted" does. With a list of harmless words, a gap costs an answer. With a list of dangerous words, a gap would produce a wrong one.</p>
-    </details>
-    <details>
-      <summary>Why is a period found by its dates and not by its label?</summary>
-      <p>A quarter and the year to date can end on the same day. Only the first day tells them apart.</p>
-    </details>
-    <details>
-      <summary>Why must the fourth quarter be calculated?</summary>
-      <p>Companies file three quarterly reports and one annual report. The last quarter is the year minus the other three.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="numbers" />
 
   <ul slot="sources">
     <li><a href={page('/ask/')}>Recorded replies, with their traces</a></li>

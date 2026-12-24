@@ -1,6 +1,6 @@
 ---
 import AsOfPlayer from '../../components/flows/as-of/AsOfPlayer';
-import Fact from '../../components/Fact.astro';
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug, termsOf } from '../../lib/flows';
@@ -39,24 +39,7 @@ if (!notAsked) throw new Error('stories/as-of no longer says why its first examp
   <p data-story>The report of the revision says so itself, under “{reason.heading}”. The sales taken out of the earlier period were {reason.separated_sales.display}.</p>
   <blockquote data-story>{reason.quote}</blockquote>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why are both answers right?</summary>
-      <p>Each one is what the world could know on its date. Asked as of <Fact id="stories/as-of.values.first_day" /> plus a few days, nobody could give the revised figure.</p>
-    </details>
-    <details>
-      <summary>Why is the old row not corrected?</summary>
-      <p>A corrected row would answer an old question with new knowledge. So rows are only added, and the old one gets a link to the one that replaces it.</p>
-    </details>
-    <details>
-      <summary>Which of the two dates does the red line cut?</summary>
-      <p>The second: when it became public. The period a figure is about never decides whether it may be seen.</p>
-    </details>
-    <details>
-      <summary>Why is the filter in the database query and not in the code after it?</summary>
-      <p>A search that returns too much and is cleaned up later can be forgotten in one place. A row that the database never returns cannot leak.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="as-of" />
 
   <ul slot="sources">
     <li><a href={repositoryFile('docs/hld.md#104-two-clocks-the-as-of-rule')}>High-level design: two clocks</a></li>

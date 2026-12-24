@@ -1,4 +1,5 @@
 ---
+import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
@@ -16,20 +17,7 @@ const flow = flowBySlug('checking');
     {flow.story.missing.map((gap) => <li><strong>{gap.what}.</strong> {gap.why}.</li>)}
   </ul>
 
-  <Fragment slot="questions">
-    <details>
-      <summary>Why does a correctly rounded figure fail?</summary>
-      <p>Rounding is arithmetic, and the model is not trusted with arithmetic. In the text lane a figure must stand in the source with the same digits.</p>
-    </details>
-    <details>
-      <summary>Why is there only one more try?</summary>
-      <p>The reasons tell the model exactly what was wrong. If that does not help, the sources probably do not support the answer, and saying so is more honest.</p>
-    </details>
-    <details>
-      <summary>Which wrong sentence can still pass?</summary>
-      <p>One with the right figure for the wrong thing, such as revenue called net income. The check sees that a number is in the source, not what it means.</p>
-    </details>
-  </Fragment>
+  <Questions slot="questions" of="checking" />
 
   <ul slot="sources">
     <li><a href={repositoryFile('docs/hld.md#846-stage-6-check')}>High-level design: the check</a></li>
