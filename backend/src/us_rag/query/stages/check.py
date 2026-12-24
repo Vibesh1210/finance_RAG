@@ -12,14 +12,19 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
+from psycopg import sql
+
 from us_rag.models.base import ModelBadReply
 from us_rag.prompts import run_prompt
 from us_rag.query.numbers_in_text import (
     ABSENT,
+    NO_SCALE,
+    NumberMention,
     contains_joined,
     extract_numbers,
     is_non_claim,
     joined_numbers,
+    scale_stated_above,
     stated_scales,
     text_mismatch,
 )
@@ -41,6 +46,8 @@ _BRACKETS = re.compile(r"\[[^\[\]]*\]")
 _LABEL_CITATION = re.compile(r"\[\s*p\d+(?:\s*,\s*p\d+)*\s*\]")  # what the pipeline can render
 _FILING_ID = re.compile(r"(?<!\d)\d{10}-\d{2}-\d{6}(?!\d)")
 
+_REPEAT_KEY = 12  # characters: a shorter repeat is not looked for, and does no harm
+
 _FENCE = re.compile(r"```(?:json)?\s*\n(.*)\n\s*```", re.DOTALL)
 
 
@@ -53,6 +60,8 @@ def standard(ctx: QuestionContext, draft: Draft, passages: Sequence[Passage]) ->
     Numbers: each must be in a CITED passage, which must also state its scale (million, %). A
     year from the question or the as-of date is excused; any other year may be in ANY supplied
     passage. The rules for reading and comparing are in query/numbers_in_text.py.
+    A cited passage often lacks the scale note of its table, because the note was cut into the
+    chunk before. Then the text above it in the same section of the same filing is read too.
     """
     cited = tuple(dict.fromkeys((*draft.cited, *cited_labels(draft.text))))
     failures = _citation_failures(draft.text, cited, passages)
@@ -94,12 +103,28 @@ def _check_numbers(ctx: QuestionContext, text: str, cited: Sequence[str],
     failures: list[str] = []
     excused: list[str] = []
     checked = 0
+    above: dict[str, str] = {}      # passage label -> the section's text before it, once read
+    noted_above: set[str] = set()   # scales found there for a figure of this answer
+
+    def has_note_above(mention: NumberMention, p: Passage) -> bool:
+        if p.passage_id not in above:
+            above[p.passage_id] = _text_above(ctx, p)
+        if not scale_stated_above(mention, p.text, above[p.passage_id]):
+            return False
+        noted_above.add(mention.scale)
+        return True
 
     def require(written: str, mismatch: Callable[[str], str | None], *,
-                is_year: bool = False) -> None:
+                is_year: bool = False, mention: NumberMention | None = None) -> None:
         nonlocal checked
         checked += 1
         problems = {p.passage_id: mismatch(p.text) for p in passages}
+        if mention is not None and not any(problems[label] is None for label in cited
+                                           if label in problems):
+            for p in passages:
+                if (p.passage_id in cited and problems[p.passage_id] == NO_SCALE
+                        and has_note_above(mention, p)):
+                    return
         found = [label for label, problem in problems.items() if problem is None]
         if any(is_year or label in cited for label in found):
             return
@@ -125,14 +150,49 @@ def _check_numbers(ctx: QuestionContext, text: str, cited: Sequence[str],
             excused.append(mention.raw)
         else:
             require(mention.raw, lambda source, m=mention: text_mismatch(m, source),
-                    is_year=mention.is_year)
+                    is_year=mention.is_year, mention=mention)
     for word in joined_numbers(answer):
         require(word, lambda source, w=word: None if contains_joined(w, source) else ABSENT)
-    known = {scale for p in passages if p.passage_id in cited for scale in stated_scales(p.text)}
+    known = noted_above | {scale for p in passages if p.passage_id in cited
+                           for scale in stated_scales(p.text)}
     failures += [f'The answer says its figures are "in {scale}s", but no passage you cited says so. '
                  "Remove that." for scale in sorted(stated_scales(answer) - known)]
     return ([CheckFailure("number", detail) for detail in failures], checked,
             tuple(dict.fromkeys(excused)))
+
+
+def _text_above(ctx: QuestionContext, passage: Passage) -> str:
+    """The text of the passage's section before the passage, from the same filing and the table
+    the passage came from; "" if there is none. IDs of one section ascend in reading order."""
+    table = (ctx.trace.chunk_set or {}).get("table_name")
+    if ctx.conn is None or table is None:
+        return ""
+    if ctx.configuration.context == "parent_expansion" and passage.parent_id is not None:
+        source, key, first = "parent_passages", "parent_id", passage.parent_id
+        only = sql.SQL(" AND chunk_table = %(table)s")
+    else:
+        source, key, first, only = table, "chunk_id", min(passage.chunk_ids), sql.SQL("")
+    rows = ctx.conn.execute(sql.SQL(
+        "SELECT text FROM {source} WHERE knowledge_time <= %(as_of)s AND accession = %(accession)s"
+        " AND section = %(section)s AND {key} < %(first)s{only} ORDER BY {key}"
+    ).format(source=sql.Identifier(source), key=sql.Identifier(key), only=only),
+        {"as_of": ctx.as_of, "accession": passage.accession, "section": passage.section,
+         "first": first, "table": table}).fetchall()
+    text = ""
+    for (part,) in rows:
+        text = f"{_without_repeat(text, part)}\n{part}" if text else part
+    return _without_repeat(text, passage.text)
+
+
+def _without_repeat(text: str, following: str) -> str:
+    """`text` without the end that `following` repeats: neighbouring chunks overlap."""
+    start = max(0, len(text) - len(following))
+    key = following[:_REPEAT_KEY]
+    while key and (start := text.find(key, start)) >= 0:
+        if following.startswith(text[start:]):
+            return text[:start]
+        start += 1
+    return text
 
 
 def with_groundedness(ctx: QuestionContext, draft: Draft,

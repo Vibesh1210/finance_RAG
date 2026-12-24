@@ -195,14 +195,14 @@ def test_balance_sheet_values_have_no_start_date(add, conn):
         == 331233000000
 
 
-def test_q4_and_trailing_year_are_not_computed_from_year_to_date_values(add, conn):
+def test_year_to_date_values_are_never_taken_for_quarters_in_q4_or_the_trailing_year(add, conn):
     first = CALENDAR["FY"][0]
     for period, value in (("FY", "111482000000"), ("Q1", "29935000000"),
                           ("Q2", "53887000000"), ("Q3", "81754000000")):
         add(CASH_FLOW, period, value, f"A-{period}", start=first)
     q4 = q4_value(conn, "AAPL", "operating_cash_flow", 2025, as_of=AS_OF)
-    assert isinstance(q4, Abstention)  # was -54,094 million
-    assert isinstance(derived_ttm(conn, "AAPL", "operating_cash_flow", as_of=AS_OF), Abstention)
+    assert q4.value == 29_728_000_000  # year - nine months (ADR-0026); was once -54,094 million
+    assert derived_ttm(conn, "AAPL", "operating_cash_flow", as_of=AS_OF).value == 111_482_000_000
 
 
 # ---- 4. a comparison without any data said "answered" ----

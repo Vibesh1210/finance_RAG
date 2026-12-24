@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -245,6 +245,7 @@ _BASIS_POINT_TITLE = re.compile(r"\bbasis points?\b|\bbps\b", re.IGNORECASE)
 _SHORT_LINE = 80  # a table's title, row name or cell; a longer line is prose
 
 ABSENT = "does not contain it"
+NO_SCALE = "states no scale for it"
 
 
 @dataclass(frozen=True)
@@ -414,7 +415,7 @@ def text_mismatch(mention: NumberMention, source: str) -> str | None:
             stated = scales[0]
     if not seen:
         return ABSENT
-    return f"states it in {stated.replace('_', ' ')}" if stated else "states no scale for it"
+    return f"states it in {stated.replace('_', ' ')}" if stated else NO_SCALE
 
 
 @lru_cache(maxsize=256)
@@ -456,6 +457,141 @@ def _governing_scales(source: str, reading: _Reading, position: int) -> tuple[st
     if above:
         return ()
     return next((note.scales for note in notes if not note.one_row), ())
+
+
+# ---- a scale note above the passage, in the text of the same section ----
+
+_TABLE_NOTE_END = re.compile(r"[:)]\s*$")
+_LONG_LINE = 160         # no row name or table title is longer
+_SENTENCE_END = re.compile(r"[.!?][\"'”’)]*$")
+_INTRODUCES = re.compile(r"\b(?:was|were|is|are|follows?|following|below)\b.*:$", re.IGNORECASE)
+_MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?"
+          r"|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?")
+_PERIOD_LINE = re.compile(rf"(?:{_MONTH} \d{{1,2}}, ?|(?:Q[1-4] )?(?:FY|Fiscal )?)?(?:19|20)\d\d",
+                          re.IGNORECASE)
+_VALUE_LINE = re.compile(r"[$(—–-]*\s*\d[\d,.]*\s*\)?")
+_NOT_MONEY = re.compile(
+    r"\b(?:employees|associates|headcount|members|cardholders|customers|households|stores|warehouses"
+    r"|clubs|shares|units?|counts?|number of|barrels|tons|acres|square feet|per|ratio|percent"
+    r"|percentage|yield|tax rate|rate spread)\b|%",
+    re.IGNORECASE)
+_NOT_DOLLARS = re.compile(rf"\b{_PLURAL_SCALE} of (?!(?:US |U\.S\. )?dollars\b)", re.IGNORECASE)
+_PER_UNIT = re.compile(r"(?: ?(?:to|and|or|[-–—]) ?\$ ?[\d.,]*\d)* ?(?:/|(?:per|an?|each|apiece)\b)",
+                       re.IGNORECASE)
+_ALL_AMOUNTS = re.compile(
+    rf"\ball (?:dollar )?amounts\b[^.\n]{{0,60}}\bin {_PLURAL_SCALE}[^.\n]*", re.IGNORECASE)
+_SOME_AMOUNTS = re.compile(r"\b(?:tables?|charts?|graphs?|schedules?|below|following)\b", re.IGNORECASE)
+
+
+def scale_stated_above(mention: NumberMention, source: str, above: str) -> bool:
+    """For a figure that is in `source` without a scale (`text_mismatch`: "states no scale for
+    it"): does `above`, the text of the same section before `source`, state the figure's scale?
+
+    1. The note of the same table, for a table cell. Going up from the figure, the first note
+       decides, and the search ends where the table can no longer be the same one: at a
+       sentence, an introduction ("... was as follows:"), or above a second row of periods.
+    2. A statement about the whole section ("All amounts are presented in millions of dollars"),
+       for money only: a "$" stands at the figure in the source, or it is a table cell. A table
+       with a note of its own does not come here.
+    A row that counts things or gives an amount per share is never money.
+
+    A table is known only by its lines, because chunks do not keep table borders. A new table
+    with neither a sentence, a note nor periods between is taken for the same one."""
+    if mention.scale not in _BIG_VALUES or mention.irregular is not None:
+        return False
+    is_money = mention.raw[0] == "$"
+    reading = _read(source)
+    for position, candidate in reading.mentions:
+        if candidate.value != mention.value or candidate.scale is not None or candidate.irregular:
+            continue
+        if is_money and _places(candidate.value) > 1 and mention.scale in ("thousand", "million"):
+            continue  # cents: a price or an amount per share, whatever the note says
+        line = reading.line_of(position).strip()
+        if is_money and line.startswith("-"):
+            continue  # "-22" is a change in percent; a negative amount stands in parentheses
+        is_cell = _VALUE_LINE.fullmatch(line) is not None
+        scales: tuple[str, ...] = ()
+        if is_cell:
+            line_start = reading.text.rfind("\n", 0, position) + 1
+            before = f"{above}\n{reading.text[:line_start]}".split("\n")
+            if is_money and _counts_things(before):
+                continue
+            scales, of_money = _table_note(before)
+            if scales and is_money and not of_money:
+                continue
+        if scales:
+            if mention.scale in (scales[:1] if is_money else scales):
+                return True
+        elif (is_money and (is_cell or candidate.raw[0] == "$")
+                and _is_amount(reading, position, candidate)
+                and mention.scale == _section_scale(above)):
+            return True
+    return False
+
+
+def _is_prose(line: str) -> bool:
+    """A line that cannot be a row name, a title or a cell of a table."""
+    return (len(line) > _LONG_LINE or line.startswith("•")
+            or (len(_WORDS.findall(line)) >= 3 and _SENTENCE_END.search(line) is not None)
+            or _INTRODUCES.search(line) is not None)
+
+
+def _counts_things(before: Sequence[str]) -> bool:
+    """True if the row's name, the nearest line with words, is about something other than money."""
+    name = next((line for line in reversed(before) if _WORDS.search(line)), "")
+    return _NOT_MONEY.search(name) is not None
+
+
+def _table_note(before: Sequence[str]) -> tuple[tuple[str, ...], bool]:
+    """The scales of the note that governs the line after `before`, or (); and whether the note
+    can be about money ("thousands of barrels daily" is not)."""
+    kept: list[str] = []
+    periods = 0            # lines in a row, going up, that name a period: a table's headings
+    headings_seen = False
+    for line in reversed(before):
+        line = line.strip()
+        if _is_prose(line):
+            if _NOTE.search(line) and _TABLE_NOTE_END.search(line):
+                kept.append(line)  # "... was as follows (in millions):"
+            break
+        if _PERIOD_LINE.fullmatch(line):
+            periods += 1
+            headings_seen = headings_seen or periods > 1  # one alone may be the name of a row
+        elif line:
+            if headings_seen and _VALUE_LINE.fullmatch(line):
+                break
+            periods = 0
+        kept.append(line)
+    table = "\n".join(reversed(kept))
+    text = _read(table).text
+    for note in reversed(_notes(table)):
+        if not (note.one_row and _WORDS.search(text, note.line_end)):
+            return note.scales, _NOT_DOLLARS.search(text, note.start, note.line_end) is None
+    return (), True
+
+
+def _is_amount(reading: _Reading, position: int, candidate: NumberMention) -> bool:
+    """False for what a section's scale never covers: a price ("$65 per year"), and an amount of
+    a million or more, which is written out in full."""
+    if candidate.value >= 1_000_000 or candidate.is_year:
+        return False
+    end = next(end for start, end in reading.ends if start <= position < end)
+    return _PER_UNIT.match(reading.text, end) is None
+
+
+def _section_scale(above: str) -> str | None:
+    """The one scale that the section states for all its amounts: in a sentence, or in a note
+    that opens the section and is followed by prose, not by a table."""
+    found = {match[1].lower() for match in _ALL_AMOUNTS.finditer(above)
+             if not _SOME_AMOUNTS.search(match.group())}
+    lines = (line for line in map(str.strip, above.split("\n")) if line)
+    first = next(lines, "")
+    if first.startswith("(") and first.endswith(")") and "amounts" in first.lower():
+        follows = next((line for line in lines if _is_prose(line) or _VALUE_LINE.fullmatch(line)), "")
+        note = _NOTE.search(first)
+        if note and _is_prose(follows):
+            found.add(_SCALE_WORDS[next(group for group in note.groups() if group).lower()])
+    return found.pop() if len(found) == 1 else None
 
 
 def _under_a_ratio_title(reading: _Reading, position: int, candidate: NumberMention,

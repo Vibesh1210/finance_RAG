@@ -44,8 +44,6 @@ def _load_sparse_layer(model: str, device: str):
 
 
 class InProcessEmbedder:
-    supports_sparse = True
-
     def __init__(self, *, model: str = "BAAI/bge-m3", device: str = "cpu",
                  max_tokens: int = 2048, batch_size: int = 8):
         self.name = model
@@ -96,6 +94,9 @@ class InProcessEmbedder:
                     dense[row].tolist(),
                     _highest_weights(ids[row][used].tolist(), weights[row][used].tolist(), special))
         return results
+
+    def check_sparse(self) -> None:
+        """Always possible: the layer is published with the model and loaded with it."""
 
     def health(self) -> Health:
         """Checks that the library is installed, without loading 2 GB of weights."""

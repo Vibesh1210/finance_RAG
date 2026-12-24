@@ -71,11 +71,14 @@ class LLMReply:
 class Embedder(Protocol):
     name: str
     identity: str           # recorded with each chunk set; vectors compare only within one identity
-    supports_sparse: bool
 
     def embed(self, texts: Sequence[str], *, sparse: bool = False) -> list[Embedding]:
         """One Embedding per text, in order. `sparse=True` on a model that cannot do it
         raises ModelBadReply; it is never silently ignored."""
+
+    def check_sparse(self) -> None:
+        """Before a long job: raises a ModelError if sparse vectors cannot be had. Asks a model
+        server, but never loads a model into this process."""
 
     def health(self) -> Health: ...
 

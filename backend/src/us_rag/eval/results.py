@@ -44,7 +44,9 @@ class Score:
 
 @dataclass(frozen=True)
 class ResultRow:
-    run_id: str               # <UTC time as 20261224T093000Z>_<configuration>_<question set>
+    # <UTC time>-<4 random digits>_<configuration>_<question set>, the first part as in
+    # 20261224T093000.123456Z-3f9a. Older rows have only 20261224T093000Z there.
+    run_id: str
     configuration: str
     compared_with: str | None  # the configuration's parent (based_on)
     question_set: str

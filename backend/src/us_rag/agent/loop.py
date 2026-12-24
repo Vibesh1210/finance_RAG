@@ -23,6 +23,7 @@ from us_rag.agent.actions import (
     TOOL_LINES_WITHOUT_METRICS,
     parse_action,
 )
+from us_rag.agent.subjects import FIRST_DATE_MARK, MAX_DATES, disagreement
 from us_rag.agent.types import Action, ActionError, NumberResult, ResultList, ToolError
 from us_rag.models.base import LLM
 from us_rag.prompts import load_prompt, run_prompt
@@ -102,6 +103,8 @@ _COUNT_BEFORE = re.compile(
 _COUNT_AFTER = re.compile(r"[ -](?:fiscal |full |consecutive )?(year|quarter|compan)(?:s|y|ies)?\b",
                           re.IGNORECASE)
 _POINTS_AFTER = re.compile(r" points?\b", re.IGNORECASE)  # "0.7 points", for a change of a ratio
+
+_SHORT_YEAR = re.compile(r"FY ?['’]?(\d\d)", re.IGNORECASE)
 
 # The label `calculate` gives to a change of one looked-up figure into another
 _SIMPLE_CHANGE = re.compile(
@@ -385,6 +388,8 @@ def _check_answer(answer: str, citations: Sequence[str], results: ResultList, qu
     Numbers: each must be supported by a source cited IN THE SAME SENTENCE: a number result
     whose value, correctly rounded, is the figure (matches_value) and whose direction the
     sentence does not contradict (_contradicts), or a passage that contains it (text_mismatch).
+    Where the sentence names a company, a fiscal period or a metric, the number result must be
+    about the same (subjects.py).
     A cited calculation also stands for its inputs, and cited inputs for their calculation
     (_covered). A sentence without a citation may use its neighbour's (_sources).
     A count of the periods or companies looked up ("the 2 years") is no figure (_is_count).
@@ -410,8 +415,8 @@ def _check_answer(answer: str, citations: Sequence[str], results: ResultList, qu
             failures.append(CheckFailure("citation", f"no result comes from filing {filing}; "
                                          "cite result IDs only"))
 
-    text, excused = _set_dates_aside(answer, results, as_of)
-    numbers, used = _check_numbers(text, results, question, as_of)
+    text, excused, ends = _set_dates_aside(answer, results, as_of)
+    numbers, used = _check_numbers(text, results, question, as_of, ends)
     failures += numbers.failures
     return CheckResult(not failures, tuple(dict.fromkeys(failures)), numbers.numbers_checked,
                        (*excused, *numbers.numbers_excused)), used
@@ -433,8 +438,8 @@ def check_clarifying_question(text: str, results: ResultList | None = None, ques
                        tuple(m.raw for m in numbers if m.is_year))
 
 
-def _check_numbers(text: str, results: ResultList, question: str,
-                   as_of: date | datetime) -> tuple[CheckResult, list[str]]:
+def _check_numbers(text: str, results: ResultList, question: str, as_of: date | datetime,
+                   ends: Sequence[date]) -> tuple[CheckResult, list[str]]:
     """Every number in `text` against the sources of its sentence, and the number results that
     matched. Digits joined to letters ("H100", "approx.500") must stand in a passage cited in the
     text, letter for letter."""
@@ -459,8 +464,10 @@ def _check_numbers(text: str, results: ResultList, question: str,
         if mention.is_year and (mention.value in years or any(
                 text_mismatch(mention, passage) is None for passage in passages)):
             continue
+        if (short := _SHORT_YEAR.fullmatch(mention.raw)) and 2000 + int(short[1]) in years:
+            continue  # "FY24"; subjects.py compares it with the result
         source, problem = _support(mention, before, after, as_read[start:end],
-                                   _sources(as_read, sentences, at), results)
+                                   _sources(as_read, sentences, at), results, ends)
         if problem:
             failures.append(CheckFailure("number", f"{mention.raw} {problem}"))
         elif source:
@@ -545,7 +552,7 @@ def _is_count(mention: NumberMention, before: str, after: str, results: ResultLi
 
 
 def _support(mention: NumberMention, before: str, after: str, sentence: str, cited: Sequence[str],
-             results: ResultList) -> tuple[str | None, str | None]:
+             results: ResultList, ends: Sequence[date]) -> tuple[str | None, str | None]:
     """(the number result that supports the figure, None), (None, None) if a passage does, or
     (None, what is wrong and exactly what to change)."""
     numbers = results.numbers
@@ -559,28 +566,40 @@ def _support(mention: NumberMention, before: str, after: str, sentence: str, cit
     def turned(i: str) -> bool:
         return _contradicts(figure, before, after, sentence, numbers[i])
 
+    def other(i: str) -> str | None:
+        """What the result is about, if the sentence says something else."""
+        return disagreement(sentence, len(before), len(before) + len(mention_text), numbers[i], ends,
+                            percent=figure.scale == "percent", passages=texts)
+
+    mention_text = sentence[len(before):len(sentence) - len(after)]
+    texts = [results.passages[i].text for i in cited if i in results.passages]
     covered = _covered(cited, results)
     fitting = [i for i in dict.fromkeys([*covered, *numbers])
                if possible(i) and matches_value(figure, numbers[i].value, numbers[i].unit)]
-    told = [i for i in fitting if i in covered]
+    others = {i: about for i in fitting if (about := other(i))}
+    agreeing = [i for i in fitting if i not in others]
+    told = [i for i in agreeing if i in covered]
     if source := next((i for i in told if not turned(i)), None):
         return source, None
-    mismatches = {text_mismatch(mention, results.passages[i].text)
-                  for i in cited if i in results.passages}
+    mismatches = {text_mismatch(mention, text) for text in texts}
     if None in mismatches:
         return None, None
 
     if told:
         return None, f"has the wrong direction beside it: {_direction(numbers[told[0]])}"
-    if addable := [i for i in fitting if not turned(i)][:3]:
+    if addable := [i for i in agreeing if not turned(i)][:3]:
         found = " and ".join(f"{i} ({numbers[i].label})" for i in addable)
         add = " or ".join(f"[{i}]" for i in addable)
         which = "" if len(addable) == 1 else ", whichever you mean,"
         return None, (f"matches {found}: add {add}{which} in that sentence and keep the IDs already "
                       "there. If the sentence is about something else, the figure is wrong")
-    if fitting:
-        return None, (f"matches {fitting[0]}, but {_direction(numbers[fitting[0]])}: correct the word "
-                      f"beside it, and add [{fitting[0]}] in that sentence")
+    if agreeing:
+        return None, (f"matches {agreeing[0]}, but {_direction(numbers[agreeing[0]])}: correct the word "
+                      f"beside it, and add [{agreeing[0]}] in that sentence")
+    if others:
+        i, about = next(iter(others.items()))
+        return None, (f"is {i}, which is {about}: correct what the sentence says about the figure, or "
+                      "use the figure of the result that you mean")
     for i in covered:
         if possible(i) and (finer := finer_form(figure, numbers[i].value, numbers[i].unit)):
             return None, f"is too coarse for {i}: write {finer}, not {mention.raw}"
@@ -641,15 +660,22 @@ def _cited(answer: str, citations: Sequence[str]) -> list[str]:
 
 
 def _set_dates_aside(answer: str, results: ResultList,
-                     as_of: date | datetime) -> tuple[str, list[str]]:
-    """The answer without the dates our own code supplied, and those dates as written. The
-    day in "the year ended January 26, 2025" is not a claimed figure."""
-    days = {_day(as_of)} | {n.period_end for n in results.numbers.values() if n.period_end}
-    forms = {form for d in days for form in (
-        d.isoformat(), f"{d:%B} {d.day}, {d.year}", f"{d:%b} {d.day}, {d.year}",
-        f"{d.day} {d:%B} {d.year}")}
+                     as_of: date | datetime) -> tuple[str, list[str], list[date]]:
+    """The answer without the dates our own code supplied, those dates as written, and the period
+    ends. The day in "the year ended January 26, 2025" is not a claimed figure. A period's end
+    leaves a mark behind (character FIRST_DATE_MARK + its place in the list), which tells
+    subjects.py the period that the sentence names."""
+    ends = sorted({n.period_end for n in results.numbers.values() if n.period_end})[:MAX_DATES]
+    marks = {form: chr(FIRST_DATE_MARK + i) for i, d in enumerate(ends) for form in _written(d)}
+    forms = {*marks, *_written(_day(as_of))}
     pattern = re.compile(rf"\b(?:{'|'.join(re.escape(form) for form in sorted(forms))})\b")
-    return pattern.sub(" ", answer), pattern.findall(answer)
+    answer = re.sub("[\ue000-\uf8ff]", " ", answer)  # private characters are ours alone
+    return (pattern.sub(lambda m: f" {marks.get(m[0], '')} ", answer), pattern.findall(answer), ends)
+
+
+def _written(d: date) -> tuple[str, ...]:
+    return (d.isoformat(), f"{d:%B} {d.day}, {d.year}", f"{d:%b} {d.day}, {d.year}",
+            f"{d.day} {d:%B} {d.year}")
 
 
 # ---- what the LLM and the trace see ----

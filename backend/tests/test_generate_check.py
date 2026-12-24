@@ -1,6 +1,6 @@
 """Stages 5 and 6: the written answer and its check (R1_lld.md §8, §9). The promise under test:
 no number and no citation reaches the user unless code found it in a supplied passage.
-Pure: the LLM is a stand-in and there is no database."""
+The LLM is a stand-in. Only the last part, on scale notes in other chunks, uses the test database."""
 
 from __future__ import annotations
 
@@ -19,14 +19,15 @@ from us_rag.models.base import (
     ModelTimeout,
     ModelUnavailable,
 )
-from us_rag.models.stand_in import StandInLLM
+from us_rag.models.stand_in import StandInEmbedder, StandInLLM
+from us_rag.query.ask import ask
 from us_rag.query.stages import check, generate
 from us_rag.query.stages.pipeline import run_text_lane
 from us_rag.query.stages.registry import select_stages
 from us_rag.query.stages.types import Candidate, Draft, Passage, QuestionContext
 from us_rag.query.types import POSTURE
 from us_rag.settings import Settings
-from us_rag.trace import Trace
+from us_rag.trace import NullTraceWriter, Trace
 
 KNOWN = datetime(2025, 10, 31, 20, 0, tzinfo=timezone.utc)
 FILING = "0000320193-25-000079"
@@ -515,3 +516,84 @@ def test_a_cut_off_groundedness_reply_is_never_a_pass():
         _claims(("A", True, "p2")), "m", 1, 1, 0.0, "length")
     with pytest.raises(ModelBadReply):
         check.with_groundedness(ctx, Draft("Supply is limited [p2].", "written", ("p2",)), PASSAGES)
+
+
+# ---- the scale note stands in another chunk of the section (reads the test database) ----
+
+NOTE = "(in millions)\n2025\n2024\nNet sales\n$\n5,000\n$\n4,000"
+ROWS = "Net earnings\n1,234\n1,100"
+CLAIM = "Net earnings were $1,234 million [p1]."
+
+
+def _stored(conn, add, *rows, table="chunks", configuration="today"):
+    """Stores the rows (keywords of `add`); the last one is the passage p1 that is checked."""
+    ids = [add("AAPL", row.pop("section", "Item 7"), row.pop("text"), **row) for row in rows]
+    accession, section, text = conn.execute(
+        "SELECT accession, section, text FROM chunks WHERE chunk_id = %s", (ids[-1],)).fetchone()
+    ctx = replace(_ctx(configuration=configuration), conn=conn)
+    ctx.trace.chunk_set = {"table_name": table}
+    return ctx, replace(_passage(1, text, accession, section), chunk_ids=(ids[-1],))
+
+
+def _claim(ctx, passage, text=CLAIM):
+    return check.standard(ctx, Draft(text, "written", ("p1",)), [passage])
+
+
+def test_the_scale_note_may_stand_in_an_earlier_chunk_of_the_section(conn, stand_in_chunks):
+    ctx, passage = _stored(conn, stand_in_chunks, {"text": NOTE}, {"text": f"4,000\n{ROWS}"})
+    assert _claim(ctx, passage).ok
+    assert _claim(ctx, passage, "Net earnings (in millions) were $1,234 million [p1].").ok
+    wrong = _claim(ctx, passage, "Net earnings were $1,234 billion [p1].")
+    assert _kinds(wrong) == ["number"] and "states no scale for it" in wrong.feedback()
+    assert not _claim(ctx, passage, "Net earnings were $1,235 million [p1].").ok
+    # the figure is there, the note is not: the hole closed by commit 1e3cd41 stays closed
+    ctx.trace.chunk_set = None
+    assert not _claim(ctx, passage).ok
+    assert not _check(CLAIM, [_passage(1, ROWS)]).ok
+
+
+@pytest.mark.parametrize("other", [
+    {"section": "Item 7A"}, {"accession": "ANOTHER-FILING"},
+], ids=["another section", "another filing"])
+def test_a_note_from_elsewhere_does_not_count(conn, stand_in_chunks, other):
+    ctx, passage = _stored(conn, stand_in_chunks, {"text": NOTE, **other}, {"text": ROWS})
+    assert _kinds(_claim(ctx, passage)) == ["number"]
+
+
+def test_a_note_below_the_passage_does_not_count(conn, stand_in_chunks):
+    ctx, passage = _stored(conn, stand_in_chunks, {"text": ROWS})
+    stand_in_chunks("AAPL", "Item 7", NOTE)
+    assert not _claim(ctx, passage).ok
+
+
+def test_a_note_published_after_the_date_is_never_read(conn, stand_in_chunks):
+    """Both chunks belong to one filing, so this cannot happen in good data; the SQL holds anyway."""
+    ctx, passage = _stored(conn, stand_in_chunks,
+                           {"text": NOTE, "known": "2027-01-05", "accession": "F"},
+                           {"text": ROWS, "accession": "F"})
+    assert not _claim(ctx, passage).ok
+    assert _claim(replace(ctx, as_of=date(2027, 2, 1)), passage).ok
+
+
+def test_the_note_is_found_above_a_parent_passage(conn, stand_in_chunks, company_id):
+    ctx, passage = _stored(conn, stand_in_chunks, {"text": ROWS}, configuration="parent_child")
+    parents = [conn.execute(
+        "INSERT INTO parent_passages (chunk_table, accession, company_id, doc_type, section,"
+        " knowledge_time, text, token_count) VALUES ('chunks', %s, %s, '10-K', 'Item 7', %s, %s, 9)"
+        " RETURNING parent_id", (passage.accession, company_id("AAPL"), KNOWN, text)).fetchone()[0]
+        for text in (NOTE, ROWS)]
+    assert _claim(ctx, replace(passage, parent_id=parents[1])).ok
+    assert not _claim(ctx, replace(passage, parent_id=parents[0])).ok
+
+
+def test_the_whole_way_through_ask_finds_the_note_above(conn, stand_in_chunks):
+    """Search records which table the passages came from; the check reads the note there."""
+    stand_in_chunks("AAPL", "Item 1A", f"Risks of the supply chain\n{NOTE}")
+    stand_in_chunks("AAPL", "Item 1A", ROWS)
+    for scale, status in (("million", "answered"), ("billion", "abstained")):
+        reply = f"Net earnings were $1,234 {scale} [p1, p2]."
+        result = ask(conn, "What risks did Apple disclose about its supply chain?",
+                     as_of=date(2026, 3, 1), configuration="today", settings=Settings(),
+                     models=ModelSet(embedder=StandInEmbedder(), llm=StandInLLM([reply, reply])),
+                     writer=NullTraceWriter())
+        assert result.status == status, result.reason

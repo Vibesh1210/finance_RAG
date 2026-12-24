@@ -26,7 +26,15 @@ from pathlib import Path
 import psycopg
 
 from us_rag.db import connect
-from us_rag.graph.names import find_name, normalize, our_companies, tokens
+from us_rag.graph.names import (
+    find_name,
+    node_key,
+    normalize,
+    only_as_owner,
+    our_companies,
+    spellings,
+    tokens,
+)
 from us_rag.models.base import LLM, ModelError
 from us_rag.models.factory import build_llm
 from us_rag.prompts import load_prompt, run_prompt
@@ -210,8 +218,11 @@ def _problem(relation: str, quote: str | None, name, filer: int, companies: dict
         return "not_a_name"
     if find_name(name, tokens(quote)) is None:
         return "name_not_in_quote"
-    if _our_company(name, companies) == filer:
+    ours = _our_company(name, companies)
+    if ours == filer:
         return "names_the_filer"
+    if only_as_owner(companies[ours][1] if ours is not None else spellings(name), quote):
+        return "only_an_owner"  # "CASE (part of CNH Industrial N.V.)" is about CASE
     return None
 
 
@@ -249,13 +260,13 @@ def _our_company(name: str, companies: dict) -> int | None:
 
 
 def _node(conn: psycopg.Connection, name: str, company_id: int | None, companies: dict) -> int:
-    """One node per normalized name; one of our companies is one node under all its aliases."""
+    """One node per company (names.node_key); one of ours is one node under all its aliases."""
     if company_id is not None:
         name = companies[company_id][0]
     conn.execute("INSERT INTO graph_nodes (name, normalized_name, company_id) VALUES (%s, %s, %s)"
-                 " ON CONFLICT (normalized_name) DO NOTHING", (name, normalize(name), company_id))
+                 " ON CONFLICT (normalized_name) DO NOTHING", (name, node_key(name), company_id))
     return conn.execute("SELECT node_id FROM graph_nodes WHERE normalized_name = %s",
-                        (normalize(name),)).fetchone()[0]
+                        (node_key(name),)).fetchone()[0]
 
 
 def _store(conn: psycopg.Connection, passage: SourcePassage, link: dict, companies: dict,

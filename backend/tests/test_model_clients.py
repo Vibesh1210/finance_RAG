@@ -183,12 +183,56 @@ def test_embedder_uses_its_time_limit(serve):
     assert server.requests[0].extensions["timeout"]["read"] == 30.0
 
 
-def test_embedder_makes_no_call_for_nothing_or_for_sparse(serve):
+def test_embedder_makes_no_call_for_nothing(serve):
     server = serve(_vectors_reversed)
-    assert _embedder().embed([]) == []
-    with pytest.raises(ModelBadReply, match="sparse"):
-        _embedder().embed(["1"], sparse=True)
+    assert _embedder().embed([]) == [] == _embedder().embed([], sparse=True)
     assert server.requests == []
+
+
+def _sparse_reply(sparse) -> dict:
+    return {"data": [{"index": 0, "embedding": _vector(1), "sparse_embedding": sparse}]}
+
+
+def test_embedder_asks_for_sparse_vectors_only_when_wanted(serve):
+    server = serve(_sparse_reply({"indices": [250001, 0], "values": [0.5, 1]}))
+    assert _embedder().embed(["1"], sparse=True)[0].sparse == {250001: 0.5, 0: 1.0}
+    assert _embedder().embed(["1"])[0].sparse is None
+    assert server.bodies() == [{"model": "bge", "input": ["1"], "sparse": True},
+                               {"model": "bge", "input": ["1"]}]
+
+
+@pytest.mark.parametrize("sparse", [
+    [], {}, {"5": 0.5},
+    {"indices": [1, 2], "values": [0.5]},
+    {"indices": [1, 1], "values": [0.5, 0.6]},
+    {"indices": [250002], "values": [0.5]},
+    {"indices": [-1], "values": [0.5]},
+    {"indices": ["1"], "values": [0.5]},
+    {"indices": [True], "values": [0.5]},
+    {"indices": [1], "values": [0.0]},
+    {"indices": [1], "values": [float("nan")]},
+    {"indices": [1], "values": ["a"]},
+])
+def test_embedder_refuses_unusable_sparse_vectors(serve, sparse):
+    serve(_sparse_reply(sparse))
+    with pytest.raises(ModelBadReply, match="sparse vector"):
+        _embedder().embed(["1"], sparse=True)
+
+
+@pytest.mark.parametrize("reply", [
+    _sparse_reply(None),                                          # the field was ignored
+    (400, {"message": "extra fields not permitted: sparse"}),     # or refused
+])
+def test_a_server_without_sparse_vectors_is_found_at_the_start(serve, reply):
+    serve(reply)
+    with pytest.raises(ModelBadReply, match="no sparse vectors.*make serve-models"):
+        _embedder().check_sparse()
+
+
+def test_a_closed_tunnel_is_not_reported_as_missing_sparse_vectors(serve):
+    serve(httpx.ConnectError("refused"))
+    with pytest.raises(ModelUnavailable, match="SSH tunnel"):
+        _embedder().check_sparse()
 
 
 @pytest.mark.parametrize("data", [

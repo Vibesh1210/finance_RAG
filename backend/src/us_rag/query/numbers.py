@@ -29,6 +29,7 @@ from us_rag.query.metrics import (
     metric_value,
     q4_value,
     resolve_mapping,
+    year_to_date_inputs,
 )
 from us_rag.query.types import POSTURE, Answer
 from us_rag.query.verify import verify
@@ -328,6 +329,11 @@ def extract_period(question: str) -> str | None:
 BARE_YEAR = "bare calendar year is ambiguous vs the fiscal year"
 QUARTER_YEAR = "'Q# YYYY' is ambiguous: fiscal vs calendar quarter"
 QUARTER_OR_YEAR = "it can mean that quarter of both years, or the quarter and a full year"
+DAY_AND_YEAR = "it names both the period ended {end} and fiscal {year}, and it is not clear which is meant"
+WHICH_MEASURE = ("it does not say which measure is meant: revenue (all that came in from sales) or net"
+                 " income (what was left after all costs)")
+# "How much money did Apple make": a figure is asked for, and not which
+_MADE = re.compile(r"\bhow much\b(?: money)?.*\b(?:make|made|earn|earned)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -394,7 +400,7 @@ _YEARS_TO = re.compile(
 _YEAR_BESIDE = re.compile(
     rf"\b(?:the\s+)?(?:fiscal\s+)?year\s+(?:immediately\s+)?(before|prior\s+to|preceding|after|following)\s+{_FISCAL}")
 _AND_PRIOR_YEAR = re.compile(
-    rf"({_FISCAL}(?:'s)?(?:\s*¤)?[\s,]*(?:and|&|or|vs\.?|versus|against|as well as|(?:compared\s+)?(?:to|with))"
+    rf"({_FISCAL}(?:'s)?(?:\s*¤)?[\s,]*(?:and|&|or|vs\.?|versus|against|as well as|(?:compared?\s+)?(?:to|with))"
     r"\s+(?:(?:in|for|that\s+of)\s+)?)(?:(?:the|its)\s+)?"
     r"(?:(?:prior|previous|preceding)\s+(?:fiscal\s+)?year|(?:fiscal\s+)?year\s+(?:before|prior|earlier))\b(?:'s)?")
 # the words between two periods
@@ -555,7 +561,8 @@ def _read_tokens(text: str, tokens: list[re.Match],
                 else int(token["fiscal_year"] or token["bare_year"]))
         explicit = bool(token["fiscal"] or token["short"])
         if periods and periods[-1].end and joined(i, _OF):
-            return [], None  # "the quarter ended June 28, 2025 in fiscal 2025": one period or two?
+            # "the quarter ended June 28, 2025 in fiscal 2025": one period or two?
+            return [], DAY_AND_YEAR.format(end=periods[-1].end, year=this)
         spans = after_year and re.search(r"\bbetween\s+(?:the\s+)?$", text[:tokens[i - 1].start()])
         is_range = after_year and (joined(i, _RANGE) or (spans and joined(i, _LIST)))
         years = _through(year, this) if is_range else [this]
@@ -851,6 +858,15 @@ def cite_all(res) -> list[str]:
     return list(dict.fromkeys(cite(r) for r in getattr(res, "inputs", None) or [res]))
 
 
+def _calculation_shown(res) -> str:
+    """For a cash-flow quarter made from two filed totals: how, and that no filing states it."""
+    if not (totals := year_to_date_inputs(res)):
+        return ""
+    whole, part = totals
+    return (f" (calculated, not filed: {as_reported(whole.value, whole.unit)} for the fiscal year up to"
+            f" {whole.period_end} minus {as_reported(part.value, part.unit)} up to {part.period_end})")
+
+
 def not_covered(names: tuple[str, ...], tickers: list[str]) -> str:
     """The reason given when a covered company is named beside others."""
     verb, others = ("is", "other") if len(names) == 1 else ("are", "others")
@@ -886,19 +902,29 @@ def answer_metric(conn: psycopg.Connection, question: str, decision,
             " single quarters can be looked up here, such as fiscal 2025 or Q3 of fiscal 2025",
             "unresolved_period"))
     missing: list[Abstention] = []
-    answer = _metric_answer(conn, read, decision, as_of, missing)
+    answer = _metric_answer(conn, question, read, decision, as_of, missing)
     return NumbersOutcome(answer, missing=tuple(missing))
 
 
-def _metric_answer(conn, read: Reading, decision, as_of, missing: list[Abstention]) -> Answer:
+def _metric_answer(conn, question: str, read: Reading, decision, as_of,
+                   missing: list[Abstention]) -> Answer:
     """One sentence for each metric and period named, in the order asked. One without a figure
     is named with its reason; it is never left out in silence."""
-    if read.unclear:
-        return Answer("clarify", decision.route, f"That's ambiguous: {read.unclear}. Could you specify?",
-                      reason=read.unclear)
-    if not read.metrics or not read.periods or not decision.tickers:
-        return Answer("abstained", decision.route, "Couldn't pin down the metric, period, or company precisely.",
-                      reason="unresolved metric/period/entity")
+    unclear = read.unclear
+    if not unclear and not read.metrics and read.other in ("", "money") and _MADE.search(question):
+        unclear = WHICH_MEASURE
+    if unclear:
+        return Answer("clarify", decision.route, f"That's ambiguous: {unclear}. Could you specify?",
+                      reason=unclear)
+    if not decision.tickers:
+        return _cannot(decision, "the question names none of the companies covered", "unresolved_company")
+    if not read.metrics:
+        return _cannot(decision, "the question names no figure that can be looked up here, such as"
+                                 " revenue, net income or total assets", "unmapped_metric")
+    if not read.periods:
+        return _cannot(decision, "I could not tell which period is meant. Full fiscal years and single"
+                                 " quarters can be looked up here, such as fiscal 2025 or Q3 of fiscal"
+                                 " 2025", "unresolved_period")
 
     metrics = read.metrics + [(None, name) for name in read.unheld]
     answers: list[tuple[str, Answer]] = []
@@ -961,15 +987,15 @@ def _period_answer(conn, decision, mk: str, period: Period, as_of,
         (tk, label, res), = found
         # `reason` keeps the registry's own wording of the caveat; the user reads a plain one
         caveat = " (not directly comparable with other companies)" if res.caveat else ""
-        text = (f"{tk}'s {_label(mk)} for {label} was {as_reported(res.value, res.unit)}{caveat}"
-                f" {' '.join(citations)}.")
+        text = (f"{tk}'s {_label(mk)} for {label} was {as_reported(res.value, res.unit)}"
+                f"{_calculation_shown(res)}{caveat} {' '.join(citations)}.")
         return Answer("answered", decision.route, text, citations, results, res.caveat)
 
     # one last day can close different fiscal periods, so each company's is shown if they differ
     labels = {label for _, label, _ in found}
     shared = str(period) if period.label or len(labels) > 1 else labels.pop()
     parts = [f"{tk}: no data, because {why[tk]}" if tk in why
-             else f"{tk} {as_reported(res.value, res.unit)}" + (f" ({label})" if label != shared else "")
+             else f"{tk} {as_reported(res.value, res.unit)}{_calculation_shown(res)}" + (f" ({label})" if label != shared else "")
              for tk, label, res in legs]
     caveat = None
     if why or any(res.caveat for res in results):
@@ -1086,7 +1112,19 @@ def _company_name(conn, ticker: str) -> str:
     return row[0] if row else ticker
 
 
-def plain_reason(conn, missing: Abstention, metric: str, period: str, as_of) -> str:
+def _spans(periods, joiner: str = ", ") -> str:
+    return joiner.join(f"{first} to {last}" for first, last in periods)
+
+
+def _missing_total(missing: Abstention) -> str:
+    """Added when only one of a cash-flow quarter's two totals is missing. With neither, the
+    company's figure is simply not there."""
+    if len(missing.needs) != 1:
+        return ""
+    return f". It could be calculated by subtraction, but the total for {_spans(missing.needs)} is missing"
+
+
+def plain_reason(conn,missing: Abstention, metric: str, period: str, as_of) -> str:
     """Why there is no figure, for the user: no table names, tags or rule numbers. The original
     wording stays in `missing.detail`."""
     company, name = _company_name(conn, missing.ticker), _label(metric)
@@ -1108,13 +1146,22 @@ def plain_reason(conn, missing: Abstention, metric: str, period: str, as_of) -> 
             return (f"{name} needs both gross profit and revenue, and the data loaded from {known}"
                     f" does not have both for {company} for {when}")
         case "no_data_as_of" if missing.reported:
-            spans = ", ".join(f"{first} to {last}" for first, last in missing.reported)
-            return f"the {known} give {company}'s {name} only for {spans}, not for {when} alone"
+            return (f"the {known} give {company}'s {name} only for {_spans(missing.reported)}, not for"
+                    f" {when} alone{_missing_total(missing)}")
         case "no_data_as_of":
-            return f"the data loaded from {known} has no {name} for {company} for {when}"
+            return (f"the data loaded from {known} has no {name} for {company} for {when}"
+                    f"{_missing_total(missing)}")
         case "non_additive":
             return (f"{company}'s {name} for {when} is not reported on its own in the loaded data,"
                     " and a per-share figure cannot be computed from the other quarters")
+        case "restated_totals":
+            return (f"{company}'s {name} for {when} is not reported on its own, and only one of"
+                    " the two year-to-date totals it would be calculated from was restated, so their"
+                    " difference could be wrong")
+        case "insufficient_data" if missing.needs:
+            return (f"{company}'s {name} for {when} is not reported on its own, and the data loaded"
+                    f" from {known} lacks what is needed to calculate it: the total for"
+                    f" {_spans(missing.needs, ' and ')}")
         case "insufficient_data":
             return (f"{company}'s {name} for {when} is not reported on its own, and the data loaded"
                     f" from {known} lacks a figure needed to compute it")

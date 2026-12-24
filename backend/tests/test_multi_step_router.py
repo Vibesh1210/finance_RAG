@@ -9,6 +9,7 @@ import pytest
 
 from us_rag.env import repo_root
 from us_rag.eval.golden import load_bank
+from us_rag.eval.question_sets import load_question_set
 from us_rag.models.base import ModelBadReply, ModelSet
 from us_rag.models.stand_in import StandInEmbedder, StandInLLM
 from us_rag.query.ask import ask
@@ -65,6 +66,40 @@ def test_several_steps(question, tickers):
 ])
 def test_one_step(question, tickers):
     assert multi_step_reason(question, tickers) is None
+
+
+# "How did X compare": the numbers lane lists both figures when the agent is off
+@pytest.mark.parametrize("question, tickers, agent_on, agent_off", [
+    ("How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?", ["AAPL"],
+     "agent", "metric"),
+    ("How did Apple's revenue in fiscal 2025 compare to fiscal 2024?", ["AAPL"], "agent", "metric"),
+    ("How does Apple's fiscal 2025 revenue compare with the prior year?", ["AAPL"], "agent", "metric"),
+    ("How did Apple's operating cash flow in Q2 of fiscal 2025 compare with Q1 of fiscal 2025?",
+     ["AAPL"], "agent", "metric"),
+    ("How did JPMorgan's gross margin in fiscal 2025 compare with fiscal 2024?", ["JPM"],
+     "agent", "clarify"),
+    # which year is meant must be asked first
+    ("How did Apple's revenue in 2025 compare with 2024?", ["AAPL"], "clarify", "clarify"),
+    # a word that no figure accounts for: still the filing text
+    ("How did Apple's iPhone revenue in fiscal 2025 compare with fiscal 2024?", ["AAPL"],
+     "narrative", "narrative"),
+    ("How did Apple's risk factors in fiscal 2025 compare with fiscal 2024?", ["AAPL"],
+     "narrative", "narrative"),
+    ("How did Apple describe its gross margin in fiscal 2025 compared with fiscal 2024?", ["AAPL"],
+     "narrative", "narrative"),
+    ("How did inflation affect Walmart's gross margin in fiscal 2025 compared with fiscal 2024?",
+     ["WMT"], "narrative", "narrative"),
+    # a plain request for two figures is still a look-up
+    ("Compare Apple's gross margin in fiscal 2025 and fiscal 2024.", ["AAPL"], "metric", "metric"),
+])
+def test_a_figure_compared_across_periods(question, tickers, agent_on, agent_off):
+    assert classify(question, tickers, multi_step=True).route == agent_on
+    assert classify(question, tickers).route == agent_off
+
+
+def test_every_multi_step_question_goes_to_the_agent(conn):
+    for q in load_question_set("multi_step"):
+        assert classify(q.question, scan_entities(conn, q.question), multi_step=True).route == q.route, q.id
 
 
 def test_the_agent_moves_only_f20_in_the_question_bank(conn):

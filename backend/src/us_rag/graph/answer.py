@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from us_rag.graph.names import find_name, our_companies, tokens
+from us_rag.graph.names import find_name, normalize, our_companies, spellings, tokens
 from us_rag.query.stages.types import LaneResult, QuestionContext
 from us_rag.query.types import POSTURE
 
@@ -112,10 +112,13 @@ def _visible_links(ctx: QuestionContext) -> tuple[list[Link], dict[int, str]]:
 
 
 def _as_written(name: str, quotes: list[str]) -> str | None:
+    """The name as the first of these quotes that has it writes it, also under another name of the
+    same company ("Google" for Alphabet)."""
     for quote in quotes:
         quote_tokens = tokens(quote)
-        if span := find_name(name, quote_tokens):
-            return quote[quote_tokens[span[0]].start:quote_tokens[span[1] - 1].end]
+        for spelling in spellings(name):
+            if span := find_name(spelling, quote_tokens):
+                return quote[quote_tokens[span[0]].start:quote_tokens[span[1] - 1].end]
     return None
 
 
@@ -127,7 +130,9 @@ def _read_question(ctx: QuestionContext, names: dict[int, str], companies: dict)
     # no as-of condition needed: only the node IDs of our own companies, no text of any filing
     node_of = {row[0]: row[1] for row in ctx.conn.execute(
         "SELECT company_id, node_id FROM graph_nodes WHERE company_id IS NOT NULL").fetchall()}
-    known = {node: [name] for node, name in names.items()}
+    stored = {normalize(name) for name in names.values()}  # a name with a node of its own is not lent
+    known = {node: [name, *(s for s in spellings(name)[1:] if normalize(s) not in stored)]
+             for node, name in names.items()}
     for company_id in ctx.company_ids:
         node = node_of.get(company_id)
         # -company_id stands for a company that no visible link touches
@@ -156,8 +161,8 @@ def _mask(question: str, known: dict[int, list[str]]) -> tuple[str, list[int]]:
     name must start with a capital or a digit, so "target" is not the company Target."""
     question_tokens = tokens(question)
     matches = []
-    for node, spellings in known.items():
-        for name in spellings:
+    for node, known_as in known.items():
+        for name in known_as:
             if span := find_name(name, question_tokens):
                 first, last = question_tokens[span[0]], question_tokens[span[1] - 1]
                 if not question[first.start].islower():
@@ -271,11 +276,20 @@ def _evidence(links: Iterable[Link], nodes: dict[int, str]) -> list[str]:
         sentences.setdefault((link.target, link.relation, link.quote, link.citation), []).append(link)
     lines = []
     for (target, relation, quote, citation), group in sentences.items():
-        named = ", ".join(sorted((nodes[link.source] for link in group), key=str.casefold))
+        named = ", ".join(sorted((_in_quote(nodes[link.source], quote) for link in group),
+                                 key=str.casefold))
         noun = f"{NOUNS[relation]}s" if len(group) > 1 else f"a {NOUNS[relation]}"
         lines.append(f"- {nodes[target]}'s {group[0].form} filed {group[0].filed} names {named}"
                      f" as {noun}: “{quote}” {citation}")
     return lines
+
+
+def _in_quote(name: str, quote: str) -> str:
+    """"Alphabet Inc. (there: Google)", so that the reader finds the company in the quote."""
+    written = _as_written(name, [quote])
+    if written is None or find_name(name, tokens(quote)):
+        return name
+    return f"{name} (there: {written})"
 
 
 def _join(words: Iterable[str], last: str = "and") -> str:

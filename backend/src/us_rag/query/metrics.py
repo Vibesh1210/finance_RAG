@@ -13,8 +13,8 @@ derivation build on the same resolver (later Phase 4 slices).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -115,6 +115,10 @@ class MetricResult:
     period_end: date
     citation: Citation
     caveat: str | None = None
+    # only for a cash-flow quarter that is calculated, not filed (ADR-0026): the formula, and the
+    # two filed year-to-date totals behind it. An answer cites both
+    computation: str | None = None
+    inputs: tuple[MetricResult, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -123,12 +127,15 @@ class Abstention:
     ticker: str
     # unmapped_metric | no_comparable_mapping | no_data_as_of | unresolved_period
     # fourth quarter: non_additive | insufficient_data | no_calendar | non_tiling_periods
+    # cash-flow quarter: no_calendar | non_tiling_periods | restated_totals
     # twelve months: non_additive | insufficient_quarters | insufficient_data
     # segment: no_segment_data. numbers.plain_reason() words those the numbers lane can meet
     reason: str
     detail: str
     # the periods the filings do give, when they end on the same day but are not the one asked for
     reported: tuple[tuple[date, date], ...] = ()
+    # the year-to-date totals that were missing when a cash-flow quarter was to be calculated
+    needs: tuple[tuple[date, date], ...] = ()
 
 
 def _to_dt(as_of: date | datetime) -> datetime:
@@ -147,7 +154,21 @@ def metric_value(
     """Look up ONE exact number, point-in-time-correct, with a citation — or abstain.
 
     `as_of` is required (every read is point-in-time). Pass a read-only connection
-    (`db.connect_ro`) to run under the read-only executor role."""
+    (`db.connect_ro`) to run under the read-only executor role.
+
+    A cash-flow quarter that no filing gives alone is calculated from two filed totals
+    (ADR-0026); the result then has `computation` and `inputs`."""
+    found = _filed_value(conn, ticker, metric_key, period, as_of=as_of)
+    if (metric_key in YEAR_TO_DATE and isinstance(found, Abstention)
+            and found.reason == "no_data_as_of"):
+        return _from_year_to_date(conn, ticker, metric_key, period, found, as_of=as_of)
+    return found
+
+
+def _filed_value(
+    conn: psycopg.Connection, ticker: str, metric_key: str, period: str, *, as_of: date | datetime
+) -> MetricResult | Abstention:
+    """The figure exactly as a filing gives it, for exactly this period."""
     as_of_dt = _to_dt(as_of)
     as_of_date = as_of_dt.date()
     company = resolve_one(conn, ticker)
@@ -178,10 +199,8 @@ def metric_value(
     # Periods of different length share a last day: a quarter, the year to date and, for Q4,
     # the full year. The first day tells them apart (balance-sheet facts carry none). A start a
     # few days off the calendar is accepted; another period is never passed off as this one.
-    exact = [f for f in rows if f["period_start"] == fr.period_start or f["period_kind"] == "instant"]
-    near = [f for f in rows if f["period_start"] is not None
-            and abs((f["period_start"] - fr.period_start).days) <= _START_TOLERANCE_DAYS]
-    if not (exact or near):
+    fitting = _starting(rows, fr.period_start)
+    if not fitting:
         spans = tuple(sorted({(f["period_start"], f["period_end"]) for f in rows}))
         reported = ", ".join(f"{first} to {last}" for first, last in spans)
         return Abstention(
@@ -189,15 +208,102 @@ def metric_value(
             f"the filings known as of {as_of_date} give {mapping.us_gaap_tag} for {ticker} only"
             f" for {reported}, not for {_period_label(fr)} alone", spans,
         )
-    rows = exact or near
     # citation precedence (§4.2): the latest authoritative row known by as_of
-    row = max(rows, key=lambda f: f["knowledge_time"])
+    row = max(fitting, key=lambda f: f["knowledge_time"])
     caveat = None if mapping.comparable else (mapping.provenance or "not comparable across companies")
     return MetricResult(
         metric_key=metric_key, ticker=ticker, value=row["value"], unit=mapping.unit,
         comparable=mapping.comparable, period_end=fr.period_end,
         citation=Citation(row["accession"], _period_label(fr), as_of_date), caveat=caveat,
     )
+
+
+def _starting(rows: list[dict], first: date) -> list[dict]:
+    """The rows that start on this day; if there are none, those that start a few days off it.
+    A balance has no first day and always fits."""
+    exact = [f for f in rows if f["period_start"] == first or f["period_kind"] == "instant"]
+    return exact or [f for f in rows if f["period_start"] is not None
+                     and abs((f["period_start"] - first).days) <= _START_TOLERANCE_DAYS]
+
+
+# ---------- one quarter of a cash-flow figure (ADR-0026) ----------
+
+# Filed as running totals from the first day of the fiscal year. Some companies (Microsoft) file
+# the quarter alone as well; that figure always wins.
+YEAR_TO_DATE = frozenset({"operating_cash_flow", "capital_expenditure"})
+# quarter -> the total that ends with it, and the total that ends just before it
+_TOTALS_FOR = {"Q2": ("Q2", "Q1"), "Q3": ("Q3", "Q2"), "Q4": ("FY", "Q3")}
+
+
+def _from_year_to_date(
+    conn: psycopg.Connection, ticker: str, metric_key: str, period: str, not_filed: Abstention, *,
+    as_of: date | datetime,
+) -> MetricResult | Abstention:
+    """A quarter as the difference of two filed totals, calculated now and stored nowhere.
+    `not_filed` says why the quarter itself was not found; it is returned, with the totals that
+    are missing, when there is nothing to calculate from."""
+    as_of_dt = _to_dt(as_of)
+    company_id = resolve_one(conn, ticker).company_id
+    quarter = resolve_period(conn, company_id, ticker, period)
+    if quarter.fiscal_period not in _TOTALS_FOR:
+        return not_filed
+    mapping = resolve_mapping(conn, metric_key, company_id, as_of_dt.date())
+    ends = _TOTALS_FOR[quarter.fiscal_period]
+    calendar = {name: (first, last) for name, first, last in conn.execute(
+        "SELECT fiscal_period, period_start, period_end FROM fiscal_calendars"
+        " WHERE company_id = %s AND fiscal_year = %s", (company_id, quarter.fiscal_year)).fetchall()}
+    if not {"Q1", *ends} <= calendar.keys():
+        return replace(not_filed, reason="no_calendar", detail="missing fiscal-calendar periods")
+    year_start = calendar["Q1"][0]
+    (_, through), (_, before) = calendar[ends[0]], calendar[ends[1]]
+    if quarter.period_end != through or (quarter.period_start - before).days != 1:
+        return replace(not_filed, reason="non_tiling_periods",
+                       detail=f"{period} is not what lies between {before} and {through}")
+
+    def filed(last: date, known_by: datetime) -> list[dict]:
+        """Every filed total from the first day of the year to this day, oldest first."""
+        rows = [f for f in AsOfContext(conn, known_by).facts(
+            company_id=company_id, concept=mapping.us_gaap_tag, period_end=last)
+            if f["axis"] is None and f["unit"] == mapping.unit]
+        return sorted(_starting(rows, year_start), key=lambda f: f["knowledge_time"])
+
+    totals = [filed(last, as_of_dt) for last in (through, before)]
+    if not all(totals):
+        return replace(not_filed, needs=tuple(
+            (year_start, last) for last, known in zip((through, before), totals) if not known))
+    rows = [known[-1] for known in totals]
+    if rows[0]["period_start"] != rows[1]["period_start"]:
+        return replace(not_filed, reason="non_tiling_periods",
+                       detail="the two totals do not start on the same day")
+
+    def restated(last: date, known: list[dict]) -> bool:
+        """Did a filing known by now once give another value? A row that was superseded is no
+        longer in `known`, so what was known just before its first row is read as well."""
+        older = filed(last, known[0]["knowledge_time"] - timedelta(microseconds=1))
+        return any(f["value"] != known[-1]["value"] for f in older + known)
+
+    # One total on the new basis minus one on the old would be the figure of no quarter.
+    if restated(through, totals[0]) != restated(before, totals[1]):
+        return replace(not_filed, reason="restated_totals",
+                       detail=f"only one of the totals to {before} and to {through} was restated")
+
+    caveat = None if mapping.comparable else (mapping.provenance or "not comparable across companies")
+    whole, part = (MetricResult(
+        metric_key, ticker, row["value"], mapping.unit, mapping.comparable, last,
+        Citation(row["accession"], _label(quarter.fiscal_year, name), as_of_dt.date()), caveat)
+        for row, last, name in zip(rows, (through, before), ends))
+    value = whole.value - part.value
+    return MetricResult(
+        metric_key, ticker, value, mapping.unit, mapping.comparable, through,
+        replace(whole.citation, period=_period_label(quarter)), caveat,
+        computation=f"{whole.value} - {part.value} = {value}", inputs=(whole, part))
+
+
+def year_to_date_inputs(result) -> tuple[MetricResult, ...]:
+    """The two totals behind a cash-flow quarter that was calculated; () for any other result."""
+    inputs = getattr(result, "inputs", ())
+    calculated = getattr(result, "metric_key", None) in YEAR_TO_DATE and len(inputs) == 2
+    return tuple(inputs) if calculated else ()
 
 
 # ---------- series & compare (same lookup, many periods / many companies) ----------
@@ -440,13 +546,27 @@ def q4_value(
         return Abstention(f"{metric_key}_q4", ticker, "non_additive",
                           f"Q4 {metric_key} is not derivable by subtraction; needs a preliminary/U13 row")
 
-    # 4) additive derivation: Q4 = FY - Q1 - Q2 - Q3, guarded by a period-tiling check
-    fy = metric_value(conn, ticker, metric_key, f"FY{fiscal_year}", as_of=as_of)
-    q1 = metric_value(conn, ticker, metric_key, f"Q1 FY{fiscal_year}", as_of=as_of)
-    q2 = metric_value(conn, ticker, metric_key, f"Q2 FY{fiscal_year}", as_of=as_of)
-    q3 = metric_value(conn, ticker, metric_key, f"Q3 FY{fiscal_year}", as_of=as_of)
+    # 4) cash flow is filed as running totals: Q4 = full year - nine months (ADR-0026)
+    not_given = None
+    if metric_key in YEAR_TO_DATE:
+        not_given = _from_year_to_date(
+            conn, ticker, metric_key, f"Q4 FY{fiscal_year}",
+            Abstention(f"{metric_key}_q4", ticker, "insufficient_data",
+                       f"cannot derive Q4 — a year-to-date total is missing as of {as_of_date}"),
+            as_of=as_of)
+        if isinstance(not_given, MetricResult):
+            return Q4Result(
+                ticker, metric_key, fiscal_year, not_given.value, mapping.unit, "derived", False, True,
+                not_given.inputs[0].citation, not_given.computation, not_given.caveat,
+                inputs=not_given.inputs)
+        if not not_given.needs:  # the totals are there and do not fit; the same holds for step 5
+            return not_given
+
+    # 5) additive derivation: Q4 = FY - Q1 - Q2 - Q3, guarded by a period-tiling check
+    fy, q1, q2, q3 = (_filed_value(conn, ticker, metric_key, label, as_of=as_of) for label in (
+        f"FY{fiscal_year}", f"Q1 FY{fiscal_year}", f"Q2 FY{fiscal_year}", f"Q3 FY{fiscal_year}"))
     if (ab := _first_abstention(fy, q1, q2, q3)):
-        return Abstention(f"{metric_key}_q4", ticker, "insufficient_data",
+        return not_given or Abstention(f"{metric_key}_q4", ticker, "insufficient_data",
                           f"cannot derive Q4 — {ab.metric_key} {ab.reason} as of {as_of_date}")
     prows = conn.execute(
         "SELECT fiscal_period, period_start, period_end FROM fiscal_calendars"

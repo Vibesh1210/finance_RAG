@@ -12,8 +12,10 @@ The full answer contract for M0:
 - outputs are sourced decision-support, never advice (posture guard, §1.4).
 
 Generation is LLM-injectable: `generate_fn` defaults to None (no external call — narrative
-answers return a grounded, cited summary), so the M0 gate runs fixtures-only. Pass
-`generate_fn=gemini_generate` in real use for prose synthesis over the retrieved passages.
+answers return a grounded, cited summary), so the M0 gate runs fixtures-only. With
+`generate_fn=gemini_generate` an LLM writes the narrative answer; it then has to pass the same
+code check as in `ask()` (`stages/check.py:standard`), without a second try: a number or a
+citation that the passages do not support means `abstained`.
 """
 
 from __future__ import annotations
@@ -24,12 +26,20 @@ from datetime import date, datetime
 
 import psycopg
 
+from us_rag.configurations import get_configuration
 from us_rag.entities import resolve_one
+from us_rag.models.base import ModelSet
 from us_rag.query.numbers import answer_metric, extract_metric_key, extract_period
 from us_rag.query.numbers import as_reported as _as_reported
 from us_rag.query.retrieve import retrieve
 from us_rag.query.router import route
+from us_rag.query.stages import check
+from us_rag.query.stages.generate import cited_labels
+from us_rag.query.stages.pipeline import render_citations
+from us_rag.query.stages.types import Draft, Passage, QuestionContext
 from us_rag.query.types import POSTURE, Answer
+from us_rag.settings import Settings
+from us_rag.trace import Trace
 
 __all__ = ["POSTURE", "Answer", "_as_reported", "answer", "extract_metric_key",
            "extract_period", "gemini_generate"]
@@ -44,14 +54,40 @@ def _narrative_answer(conn, question, decision, as_of, generate_fn) -> Answer:
     if not hits:
         return Answer("abstained", decision.route, "No relevant passages were found as of that date.",
                       reason="no retrieval hits")
+    if generate_fn is not None:
+        return _written_answer(conn, question, decision, as_of, hits[:6], generate_fn)
+    # fixtures-only default: grounded, cited summary without an LLM call
     citations = [f"[{h.accession} · {h.section}]" for h in hits[:3]]
-    if generate_fn is None:  # fixtures-only default: grounded, cited summary without an LLM call
-        srcs = ", ".join(f"{h.section} of {h.accession}" for h in hits[:3])
-        text = f"Relevant disclosure is in {srcs} (as of {as_of}). {POSTURE}"
-    else:
-        evidence = [{"accession": h.accession, "section": h.section, "text": h.text} for h in hits[:6]]
-        text = f"{generate_fn(question, evidence).strip()} {POSTURE}"
+    srcs = ", ".join(f"{h.section} of {h.accession}" for h in hits[:3])
+    text = f"Relevant disclosure is in {srcs} (as of {as_of}). {POSTURE}"
     return Answer("answered", decision.route, text, citations)
+
+
+def _written_answer(conn, question, decision, as_of, hits, generate_fn) -> Answer:
+    """The LLM's reply, if it passes the check of the text lane. The reply cites
+    [accession · section]; the check knows passages by label, so each citation is first turned
+    into the labels of every passage from that place, and afterwards back."""
+    evidence = [{"accession": h.accession, "section": h.section, "text": h.text} for h in hits]
+    passages = {f"p{n}": Passage(f"p{n}", h.accession, h.company_id, h.doc_type, h.section,
+                                 h.knowledge_time, h.text, (h.chunk_id,), 0)
+                for n, h in enumerate(hits, 1)}
+    text = (generate_fn(question, evidence) or "").strip()
+    for citation in dict.fromkeys(p.citation for p in passages.values()):
+        labels = ", ".join(label for label, p in passages.items() if p.citation == citation)
+        text = text.replace(citation, f"[{labels}]")
+    draft = Draft(text, "written", cited_labels(text))
+    ctx = QuestionContext(conn=conn, question=question, as_of=as_of,
+                          configuration=get_configuration("today"), settings=Settings(),
+                          models=ModelSet(), trace=Trace(question, as_of))
+    ctx.trace.chunk_set = {"table_name": "chunks"}  # where retrieve() searches
+    result = check.standard(ctx, draft, list(passages.values()))
+    if not result.ok:
+        kinds = ", ".join(sorted({f.kind for f in result.failures}))
+        return Answer("abstained", decision.route,
+                      "I found relevant passages, but could not write an answer that they support.",
+                      reason=f"check_failed: {kinds}")
+    return Answer("answered", decision.route, f"{render_citations(text, passages)} {POSTURE}",
+                  list(dict.fromkeys(passages[label].citation for label in draft.cited)))
 
 
 def answer(
@@ -73,7 +109,8 @@ def answer(
 
 def gemini_generate(question: str, evidence: list[dict]) -> str:
     """Real narrative synthesis over retrieved passages (Gemini, ADR-0008). Opt-in —
-    never called by the fixtures-only gate. Instructed to cite and to invent no numbers."""
+    never called by the fixtures-only gate. Instructed to cite and to invent no numbers;
+    `answer()` checks that it did."""
     from google import genai
 
     client = genai.Client()

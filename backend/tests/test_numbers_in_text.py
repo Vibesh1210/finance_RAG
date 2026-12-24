@@ -16,6 +16,7 @@ from us_rag.query.numbers_in_text import (
     joined_numbers,
     matches_text,
     matches_value,
+    scale_stated_above,
     stated_scales,
     text_mismatch,
 )
@@ -360,3 +361,81 @@ def test_a_quantity_that_looks_like_a_year_is_not_a_year(text):
                                   "2025, stores", "2025 store openings", "the year 2025 employees"])
 def test_a_year_stays_a_year(text):
     assert _one(text).is_year
+
+
+# ---- a scale note that stands above the passage, in an earlier chunk of its section ----
+
+PROSE = "Sales rose because customers bought more machines than in the year before."
+STATEMENT = "All amounts are presented in millions of dollars, unless otherwise specified."
+
+
+@pytest.mark.parametrize("above", [
+    "(in millions)\n2025\n2024\nSales\n$\n500\n$\n400",
+    f"{PROSE}\n(Millions of dollars)\n2025\n2024\nSales\n500\n400",
+    "Our results were as follows (in millions):\n2025\n2024\nSales\n500\n400",
+    "(in millions)\nPaid members (000s)\n79,600\nSales\n500",  # a note on one row is passed over
+])
+def test_the_note_of_the_same_table_may_stand_above_the_passage(above):
+    source = "Net earnings\n1,234\n1,100"
+    assert text_mismatch(_one("$1,234 million"), source) == "states no scale for it"
+    assert scale_stated_above(_one("$1,234 million"), source, above)
+    assert not scale_stated_above(_one("$1,234 billion"), source, above)
+    assert not scale_stated_above(_one("$1,235 million"), source, above)
+    assert not scale_stated_above(_one("12%"), "Net earnings\n12", above)
+
+
+@pytest.mark.parametrize("between", [
+    PROSE,                                                    # the table has ended
+    "The number of employees by segment was:",                # another one is introduced
+    "2025\n2024",                                             # another one has its own headings
+    "September 27, 2025\nSeptember 28, 2024",
+    "(in billions)",                                          # and here its own note
+])
+def test_the_note_of_another_table_does_not_count(between):
+    above = f"(in millions)\n2025\n2024\nSales\n500\n400\n{between}"
+    assert not scale_stated_above(_one("$1,234 million"), "Total\n1,234", above)
+    assert not scale_stated_above(_one("$1,234 million"), f"{between}\nTotal\n1,234",
+                                  "(in millions)\n2025\n2024\nSales\n500\n400")
+
+
+def test_a_table_note_is_not_for_prose_and_a_row_of_counts_is_not_money():
+    above = "(in millions)\n2025\n2024\nSales\n500\n400"
+    assert not scale_stated_above(_one("$1,234 million"), "We spent $1,234 on new stores in 2025.", above)
+    for row in ("Number of employees", "Weighted average shares", "Net income per share",
+                "Unit counts at period end", "Number of client advisors", "Net yield on loans"):
+        assert not scale_stated_above(_one("$1,234 million"), f"{row}\n1,234", above)
+    assert not scale_stated_above(_one("$7.46 million"), "Diluted\n7.46", above)
+    assert not scale_stated_above(_one("$22 million"), "Net sales\n-22", above)
+    assert scale_stated_above(_one("$22 million"), "Net sales\n(22)", above)
+    volumes = "(thousands of barrels daily)\n2025\n2024\nGasoline\n500\n400"
+    assert not scale_stated_above(_one("$1,234 thousand"), "Heavy fuels\n1,234", volumes)
+    assert scale_stated_above(_one("1,234 thousand"), "Heavy fuels\n1,234", volumes)
+
+
+@pytest.mark.parametrize("above", [
+    f"{STATEMENT}\nOVERVIEW\n{PROSE}",
+    f"(amounts in millions, except per share data)\nFORWARD-LOOKING STATEMENTS\n{PROSE}",
+])
+def test_a_statement_about_the_whole_section_counts_for_money_anywhere_below_it(above):
+    assert scale_stated_above(_one("$1,234 million"), "We spent $1,234 on new stores in 2025.", above)
+    assert scale_stated_above(_one("$1,234 million"), "Net earnings\n1,234", above)
+    assert not scale_stated_above(_one("$1,234 billion"), "We spent $1,234 on new stores.", above)
+    for source in ("We employ 1,234 people.", "Number of stores\n1,234",
+                   "We raised the fee from $60 to $1,234 per year.", "It cost $1,234,000 to build."):
+        assert not scale_stated_above(_one("$1,234 million"), source, above), source
+        assert not scale_stated_above(_one("$60 million"), source, above), source
+        assert not scale_stated_above(_one("$1,234,000 million"), source, above), source
+    assert not scale_stated_above(_one("1,234 million"), "We employ 1,234 people.", above)
+    # the table's own note decides, not the statement
+    assert not scale_stated_above(_one("$1,234 million"), "Total\n1,234", f"{above}\n(in thousands)\nSales\n5")
+
+
+@pytest.mark.parametrize("above", [
+    "", PROSE,
+    "(in millions)\nSales\n500\n" + PROSE,                     # the first table's note, no statement
+    f"All amounts in the table below are in millions of dollars.\n{PROSE}",
+    f"{STATEMENT}\n{PROSE}\nAll amounts are presented in thousands of dollars.\n{PROSE}",
+    f"{PROSE} We serve millions of customers.",
+])
+def test_what_is_no_statement_about_the_section(above):
+    assert not scale_stated_above(_one("$1,234 million"), "We spent $1,234 on new stores in 2025.", above)

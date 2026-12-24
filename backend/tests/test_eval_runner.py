@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import yaml
@@ -159,6 +160,45 @@ def test_a_stopped_run_continues_where_it_was(setup):
     # resuming once more runs nothing: both rows are finished
     assert setup(["today", "meaning_only"], stages=stages, resume=rows[1].run_id) == rows
     assert len(asked) == 6 and len(read_rows(setup.results)) == 2
+
+
+def test_runs_started_at_the_same_moment_do_not_share_a_folder(setup, monkeypatch):
+    moment = datetime(2026, 12, 24, 9, 30, 0, 123456, tzinfo=timezone.utc)
+
+    class StoppedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return moment
+
+    monkeypatch.setattr(runner, "datetime", StoppedClock)
+    first, second = setup()[0], setup()[0]
+    assert first.run_id != second.run_id
+    assert first.run_id.startswith("20261224T093000.123456Z-")
+    assert first.run_id.endswith("_today_golden_text")
+    assert [r.run_id for r in read_rows(setup.results)] == [first.run_id, second.run_id]
+    for row in (first, second):
+        folder = setup.results / "runs" / row.run_id
+        assert len((folder / "questions.jsonl").read_text().splitlines()) == 3
+
+
+def test_run_ids_sort_by_time_also_against_the_older_ones(monkeypatch):
+    base = datetime(2026, 12, 24, 9, 30, 0, 5, tzinfo=timezone.utc)
+    ids = []
+    for later in (0, 1, 999_000, 1_000_000, 60_000_000):
+        moment = base + timedelta(microseconds=later)
+        monkeypatch.setattr(runner, "datetime", type("Clock", (), {"now": lambda tz, m=moment: m}))
+        ids.append(runner._new_stamp())
+    assert ids == sorted(ids)
+    assert "20261224T092959Z" < ids[0] and ids[-1] < "20261224T093101Z"
+
+
+def test_a_run_with_an_id_from_before_can_still_be_continued(setup, monkeypatch):
+    monkeypatch.setattr(runner, "_new_stamp", lambda: "20261223T222647Z")
+    old = setup(limit=1)[0]
+    assert old.run_id == "20261223T222647Z_today_golden_text"
+    monkeypatch.undo()
+    assert setup(resume=old.run_id)[0].run_id == old.run_id
+    assert setup(["meaning_only"])[0].compared_run_id == old.run_id
 
 
 def test_a_resumed_run_must_have_the_same_setup(setup):

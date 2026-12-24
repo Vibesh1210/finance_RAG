@@ -484,8 +484,8 @@ def test_an_answer_needs_a_citation(results):
 
 
 def test_years_from_the_question_are_excused_and_listed(results):
-    check = check_agent_answer("In 2024 it was $416.2 billion [r1]", [], results, "In 2024?", AS_OF)
-    assert check.ok and check.numbers_checked == 1 and check.numbers_excused == ("2024",)
+    check = check_agent_answer("In 2025 it was $416.2 billion [r1]", [], results, "In 2025?", AS_OF)
+    assert check.ok and check.numbers_checked == 1 and check.numbers_excused == ("2025",)
 
 
 # ---- one full question per kind (HLD §8.2), with the real tools and the test database ----

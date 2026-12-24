@@ -1,4 +1,4 @@
-.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index token-counts graph-extract eval check-quotes eval-report judge questions serve mcp
+.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report judge questions serve mcp
 
 PHASE ?= 0
 # PHASE=3 -> phase_03.py, PHASE=r1 -> r1.py
@@ -57,8 +57,15 @@ verify-live:
 # make index SET=small [SPARSE=1] [TICKERS=AAPL,MSFT]
 # The set is built for the embedder that the settings select. For a model server:
 # EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard
+# With SPARSE=1 that server must be `make serve-models`; another one is refused at the start.
 index:
 	uv run --no-sync python -m us_rag.ingest.chunksets $(SET) $(if $(SPARSE),--sparse) $(if $(TICKERS),--tickers $(TICKERS))
+
+# Our own model server, for the GPU machine: embedder (also sparse vectors) and reranker over HTTP
+# on 127.0.0.1. Loads the real models before it listens.
+# make serve-models [PORT=8001] [MODELS=both|embedder|reranker]
+serve-models:
+	uv run --no-sync python -m us_rag.models.serve_models $(if $(PORT),--port $(PORT)) $(if $(MODELS),--models $(MODELS))
 
 # Stores the exact token count of every `standard` chunk. Loads the tokenizer, not the model.
 token-counts:
@@ -101,3 +108,18 @@ serve:
 # @: an MCP client reads this output, so make must not print the command into it.
 mcp:
 	@uv run --no-sync python -m us_rag.serve.mcp_server
+
+# Builds the two design PDFs from the Markdown pages. The script has its own environment; the
+# project's packages are not touched. It stops if text is missing or a link leads nowhere.
+.PHONY: docs-pdf
+docs-pdf:
+	uv run --script docs/tools/build_pdf.py --out docs/production/02_hld.pdf \
+		--title "US Equity Financial RAG: High-Level Design" \
+		--subtitle "Questions about ten US companies, answered from their SEC filings: the parts of the system, how a question travels through them, and why." \
+		docs/production/02_hld.md
+	uv run --script docs/tools/build_pdf.py --out docs/production/lld.pdf \
+		--title "US Equity Financial RAG: Low-Level Design" \
+		--subtitle "Each part in detail: tables, functions, rules, and what happens when something fails." \
+		$(wildcard docs/production/lld/README.md) \
+		$(patsubst %,docs/production/lld/%.md,data_model ingestion numbers_engine retrieval model_gateway \
+		answering agent_lane graph_example api_and_mcp configurations_and_tracing evaluation_harness)

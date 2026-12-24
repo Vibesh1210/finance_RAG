@@ -33,8 +33,9 @@ from us_rag.query.metrics import (
     metric_series,
     metric_value,
     q4_value,
+    year_to_date_inputs,
 )
-from us_rag.query.numbers import HELD_METRICS, cite, plain_reason
+from us_rag.query.numbers import HELD_METRICS, SALES_METRICS, cite, is_same_line, plain_reason
 from us_rag.query.stages.pipeline import retrieve_passages
 from us_rag.query.stages.types import Passage, QuestionContext
 
@@ -57,7 +58,7 @@ def lookup_metric(conn: psycopg.Connection, company: str, metric: str, period: s
     if isinstance(found, Abstention):
         raise ToolError(f"no {metric} for {ticker} {period}: "
                         f"{_why(conn, found, metric, period, as_of)}")
-    return _number(conn, found, ticker, metric, period)
+    return _number(conn, found, ticker, metric, period, as_of=as_of)
 
 
 def get_series(conn: psycopg.Connection, company: str, metric: str, last_n: int, *,
@@ -78,7 +79,7 @@ def get_series(conn: psycopg.Connection, company: str, metric: str, last_n: int,
     if not found:
         detail = f": {_why(conn, points[0], metric, None, as_of)}" if points else ""
         raise ToolError(f"no {metric} for {ticker} in the last {last_n} fiscal years{detail}")
-    return [_number(conn, p, ticker, metric, _period_of(p)) for p in found]
+    return [_number(conn, p, ticker, metric, _period_of(p), as_of=as_of) for p in found]
 
 
 def compare_metrics(conn: psycopg.Connection, companies: Sequence[str], metric: str, period: str,
@@ -107,7 +108,7 @@ def compare_metrics(conn: psycopg.Connection, companies: Sequence[str], metric: 
     if missing or any(getattr(leg, "caveat", None) for leg in legs):
         own_caveat = own_caveat or NOT_COMPARABLE
     left_out = f"left out, no data: {', '.join(missing)}" if missing else None
-    return [_number(conn, leg, t, metric, period, own_caveat, left_out)
+    return [_number(conn, leg, t, metric, period, own_caveat, left_out, as_of=as_of)
             for t, leg in pairs if not isinstance(leg, Abstention)]
 
 
@@ -178,6 +179,7 @@ def calculate(operation: str, first: NumberResult, second: NumberResult) -> Numb
         ticker=first.ticker if first.ticker == second.ticker else None,
         computation=f"{formula} = {value}",
         inputs=tuple(n.result_id for n in (first, second) if n.result_id),
+        about=(first.subjects + second.subjects if first.subjects and second.subjects else ()),
         caveat=_join(first.caveat, second.caveat, _backwards(operation, first, second)))
 
 
@@ -258,16 +260,21 @@ def _period_of(found: _Found) -> str:
 
 
 def _number(conn, found: _Found, ticker: str, metric: str, period: str,
-            *caveats: str | None) -> NumberResult:
+            *caveats: str | None, as_of: date | datetime) -> NumberResult:
     parts = found.inputs if isinstance(found, DerivedResult) else [found]
     if any(getattr(part, "preliminary", False) for part in parts):
         caveats = ("preliminary, from an earnings release", *caveats)
+    if any(year_to_date_inputs(part) for part in parts):  # ADR-0026
+        caveats = ("calculated from two filed year-to-date totals, not filed itself", *caveats)
     company_id = resolve_one(conn, ticker).company_id
+    same_line = tuple(other for other in METRICS if metric in SALES_METRICS and other != metric
+                      and is_same_line(conn, ticker, metric, other, as_of))
     return NumberResult(
         label=f"{ticker} {metric} {period}", value=Decimal(found.value), unit=found.unit,
         citations=tuple(dict.fromkeys(_citations(found))), ticker=ticker, metric=metric, period=period,
         period_end=resolve_period(conn, company_id, ticker, period).period_end,
-        computation=getattr(found, "computation", None), caveat=_join(found.caveat, *caveats))
+        computation=getattr(found, "computation", None), caveat=_join(found.caveat, *caveats),
+        also_called=same_line)
 
 
 def _citations(found: _Found) -> list[str]:

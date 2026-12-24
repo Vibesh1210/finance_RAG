@@ -242,7 +242,7 @@ def test_the_table_is_large_enough():
 
 
 @pytest.mark.parametrize(("sentence", "says"), [
-    ("Apple's revenue was $619.0 billion [r2].", "$619.0 billion matches r13 (MSFT total_assets FY2025): add [r13] in that sentence and keep"),
+    ("Apple's revenue was $619.0 billion [r2].", "$619.0 billion is r13, which is Microsoft, not Apple"),
     ("Apple's revenue declined 6.4% [r3].", "wrong direction beside it: r3 is a rise"),
     ("Deere's revenue rose 11.7% [r11].", "wrong direction beside it: r11 is a fall"),
     ("Microsoft had $1 trillion in assets [r13].", "too coarse for r13: write $0.62 trillion, not $1 trillion"),
@@ -422,6 +422,233 @@ def test_the_feedback_adds_a_citation_and_never_replaces_one():
         (line,) = [part for part in text.splitlines() if part.startswith(f"- {figure}")]
         assert f"add [{result_id}] in that sentence and keep the IDs already there" in line
     assert "$60.92" not in text
+
+
+# ---- company, period and metric: what a figure is said to be about (agent/subjects.py) ----
+
+
+def _about(*entries, passages=()):
+    """Like _found, with full periods, real period ends and the other names of the same line."""
+    ends = {("AAPL", 2024): "2024-09-28", ("AAPL", 2025): "2025-09-27", ("WMT", 2024): "2024-01-31",
+            ("WMT", 2025): "2025-01-31", ("NVDA", 2024): "2024-01-28", ("NVDA", 2025): "2025-01-26",
+            ("NVDA", 2023): "2023-01-29"}
+    found = ResultList()
+    for entry in entries:
+        if len(entry) == 3:
+            operation, first, second = entry
+            found.add_number(calculate(operation, found.number(f"r{first}"), found.number(f"r{second}")))
+            continue
+        ticker, metric, period, value = entry
+        year = int(period[-4:])
+        end = date.fromisoformat(ends.get((ticker, year), f"{year}-06-30"))
+        if period.startswith("Q3"):
+            end = date(year, 6, 28)
+        names = {"revenue", "net_sales", "sales"} if ticker == "AAPL" else (
+            {"net_sales", "sales"} if metric != "revenue" else set())
+        found.add_number(NumberResult(
+            f"{ticker} {metric} {period}", Decimal(value) * 10**6, "USD", (f"[{ticker}-{period}]",),
+            ticker, metric, period, end,
+            also_called=tuple(sorted(names - {metric})) if metric in ("revenue", "net_sales") else ()))
+    found.add_passages([Passage(f"p{n}", f"0000000000-25-{n:06}", 1, "10-K", "Item 7",
+                                datetime(2025, 10, 31, tzinfo=timezone.utc), text, (n,), 9)
+                        for n, text in enumerate(passages, start=1)])
+    return found
+
+
+TWO = _about(("AAPL", "revenue", "FY2024", 391035), ("AAPL", "revenue", "FY2025", 416161),   # r1 r2
+             ("MSFT", "revenue", "FY2024", 245122), ("MSFT", "revenue", "FY2025", 281724),   # r3 r4
+             ("percent_change", 1, 2), ("percent_change", 3, 4), ("difference", 4, 2),       # r5 6.4% r6 14.9% r7
+             ("AAPL", "net_income", "FY2025", 112010), ("AAPL", "operating_income", "FY2025", 133050),  # r8 r9
+             ("ratio", 9, 2), ("AAPL", "revenue", "Q3 FY2025", 94036),                       # r10 32.0% r11
+             passages=["The Vision Pro launch in 2024 helped wearables. Demand was strong."])
+LINES = _about(("WMT", "net_sales", "FY2024", 642637), ("WMT", "net_sales", "FY2025", 674538),  # r1 r2
+               ("WMT", "revenue", "FY2024", 648125), ("WMT", "revenue", "FY2025", 680985),      # r3 r4
+               ("percent_change", 1, 2), ("percent_change", 3, 4), ("difference", 2, 4),        # r5 4.96% r6 5.07% r7
+               ("WMT", "operating_income", "FY2025", 29348), ("ratio", 8, 4))                   # r8 r9 4.3%
+THREE = _about(("NVDA", "revenue", "FY2023", 26974), ("NVDA", "revenue", "FY2024", 60922),
+               ("NVDA", "revenue", "FY2025", 130497), ("percent_change", 1, 3), ("percent_change", 2, 3))
+BALANCE = _about(("MSFT", "total_assets", "FY2025", 619003), ("MSFT", "total_assets", "FY2024", 512163),
+                 ("AAPL", "total_assets", "FY2025", 359241), ("AAPL", "capital_expenditure", "FY2025", 12715),
+                 ("AAPL", "operating_cash_flow", "FY2025", 111482), ("difference", 4, 5),
+                 ("percent_change", 2, 1))
+
+RIGHT_SUBJECT = [
+    # one company, the year in every place a model puts it
+    (TWO, "Apple's revenue was $391.0 billion in fiscal 2024 [r1]."),
+    (TWO, "In fiscal 2024, Apple's revenue was $391.0 billion [r1]."),
+    (TWO, "Apple's fiscal 2024 revenue was $391.0 billion [r1]."),
+    (TWO, "Apple reported revenue of $391.0 billion for FY2024 [r1]."),
+    (TWO, "In FY24, Apple's revenue was $391.0 billion [r1]."),
+    (TWO, "For the year ended September 28, 2024, Apple's revenue was $391.0 billion [r1]."),
+    (TWO, "Apple's revenue was $94.0 billion in the third quarter of fiscal 2025 [r11]."),
+    (TWO, "In Q3 FY2025, Apple's revenue was $94.0 billion [r11]."),
+    (TWO, "In fiscal 2025, Apple's third-quarter revenue was $94.0 billion [r11]."),
+    (TWO, "Apple's revenue in 2025 was $416.2 billion [r2]."),
+    # two years in one sentence
+    (TWO, "Apple's revenue rose from $391.0 billion in fiscal 2024 to $416.2 billion in fiscal 2025 [r1, r2]."),
+    (TWO, "From fiscal 2024 to fiscal 2025, Apple's revenue grew by 6.4% [r5]."),
+    (TWO, "Apple's revenue grew 6.4% year over year in fiscal 2025, to $416.2 billion [r5]."),
+    (TWO, "Apple's revenue was $416.2 billion in fiscal 2025, up 6.4% from $391.0 billion a year earlier [r5]."),
+    (TWO, "Apple's fiscal 2025 revenue of $416.2 billion was 6.4% higher than in fiscal 2024 [r5]."),
+    (TWO, "In fiscal 2025 Apple's revenue rose to $416.2 billion from $391.0 billion the prior year [r1, r2]."),
+    (TWO, "Compared with fiscal 2024, Apple's revenue rose 6.4% [r5]."),
+    (TWO, "Compared with fiscal 2024, Apple's revenue of $416.2 billion was higher [r2]."),
+    (TWO, "Apple's revenue in fiscal 2024 and fiscal 2025 was $391.0 billion and $416.2 billion, respectively [r1, r2]."),
+    (TWO, "Apple's revenue for fiscal 2025 compared with fiscal 2024: $416.2 billion against $391.0 billion [r1, r2]."),
+    (THREE, "NVIDIA's revenue rose from $26.97 billion in fiscal 2023 to $60.92 billion in fiscal 2024 and $130.50 billion in fiscal 2025 [r1, r2, r3]."),
+    (THREE, "From fiscal 2023 to fiscal 2025, NVIDIA's revenue grew 383.8% [r4]."),
+    (THREE, "- FY2023: $26.97 billion [r1]\n- FY2024: $60.92 billion [r2]\n- FY2025: $130.50 billion [r3]"),
+    # a year that is only context
+    (TWO, "After the launch of 2024, Apple's revenue reached $416.2 billion [r2, p1]."),
+    (TWO, "Since fiscal 2024, Apple's revenue has grown to $416.2 billion [r2]."),
+    # two companies in one sentence
+    (TWO, "In fiscal 2025, Apple's revenue was $416.2 billion [r2], while Microsoft's was $281.7 billion [r4]."),
+    (TWO, "Apple had $416.2 billion of revenue and Microsoft had $281.7 billion in fiscal 2025 [r2, r4]."),
+    (TWO, "Apple and Microsoft had revenue of $416.2 billion and $281.7 billion in fiscal 2025 [r2, r4]."),
+    (TWO, "Revenue was $416.2 billion for Apple and $281.7 billion for Microsoft [r2, r4]."),
+    (TWO, "Microsoft's revenue grew faster than Apple's: 14.9% against 6.4% in fiscal 2025 [r5, r6]."),
+    (TWO, "Apple's revenue was $134.4 billion higher than Microsoft's in fiscal 2025 [r7]."),
+    (TWO, "Apple (AAPL) reported $416.2 billion, more than Microsoft (MSFT) with $281.7 billion [r2, r4]."),
+    (TWO, "Unlike Microsoft, it had revenue of $416.2 billion [r2]."),
+    # metrics
+    (TWO, "Apple's net sales were $416.2 billion in fiscal 2025 [r2]."),
+    (TWO, "Apple earned $112.0 billion on revenue of $416.2 billion [r8, r2]."),
+    (TWO, "Apple's net income was $112.0 billion and its operating income was $133.1 billion [r8, r9]."),
+    (TWO, "Apple's operating margin was 32.0% in fiscal 2025 [r10]."),
+    (TWO, "Apple kept 32.0% of its revenue as operating income in fiscal 2025 [r10]."),
+    (LINES, "Walmart's net sales were $674.5 billion in fiscal 2025, and its total revenue was $681.0 billion [r2, r4]."),
+    (LINES, "Walmart's sales were $674.5 billion in fiscal 2025 [r2]."),
+    (LINES, "Walmart's total revenue exceeded its net sales by $6.4 billion in fiscal 2025 [r7]."),
+    (LINES, "Walmart's net sales grew 4.96% and its revenue 5.07% in fiscal 2025 [r5, r6]."),
+    (LINES, "Walmart's operating income was 4.3% of revenue in fiscal 2025 [r9]."),
+    (LINES, "It was $681.0 billion [r4]."),
+    # written after the rule was built, to try it on
+    (TWO, "Apple's total net sales came to $416.2 billion in fiscal 2025, an increase of 6.4% over fiscal 2024 [r2, r5]."),
+    (TWO, "In fiscal 2025, Microsoft grew its revenue by 14.9% to $281.7 billion, while Apple grew by 6.4% to $416.2 billion [r5, r6]."),
+    (TWO, "Microsoft (14.9%) grew faster than Apple (6.4%) in fiscal 2025 [r5, r6]."),
+    (TWO, "Of the two companies, Microsoft grew faster in fiscal 2025, with 14.9% revenue growth compared to 6.4% for Apple [r5, r6]."),
+    (TWO, "Microsoft's revenue growth of 14.9% in fiscal 2025 outpaced Apple's 6.4% [r5, r6]."),
+    (TWO, "Revenue in fiscal 2025: Apple $416.2 billion [r2], Microsoft $281.7 billion [r4]."),
+    (TWO, "| Apple | $391.0 billion | $416.2 billion | [r1, r2]"),
+    (TWO, "Apple's revenue was $416.2 billion in FY2025 vs. $391.0 billion in FY2024, a 6.4% increase [r1, r2]."),
+    (TWO, "Apple's revenue went up 6.4% between fiscal 2024 and fiscal 2025 [r5]."),
+    (TWO, "Between fiscal 2024 and 2025, Apple's revenue rose from $391.0 billion to $416.2 billion [r1, r2]."),
+    (TWO, "Apple's revenue for fiscal years 2024 and 2025 was $391.0 billion and $416.2 billion [r1, r2]."),
+    (TWO, "Apple's revenue of $416.2 billion in fiscal 2025 exceeded Microsoft's revenue of $281.7 billion by $134.4 billion [r7]."),
+    (TWO, "Apple's revenue rose 6.4% in fiscal 2025, compared to a 14.9% rise at Microsoft [r5, r6]."),
+    (TWO, "Apple's revenue in fiscal 2025 was larger than Microsoft's by $134.4 billion [r7]."),
+    (TWO, "Revenue rose 6.4% while net income was $112.0 billion in fiscal 2025 [r5, r8]."),
+    (TWO, "Apple converted 32.0% of its revenue into operating income in fiscal 2025 [r10]."),
+    (TWO, "Apple's operating income represented 32.0% of net sales in fiscal 2025 [r10]."),
+    (TWO, "Apple's fiscal 2025 operating income was $133.1 billion on net sales of $416.2 billion, a margin of 32.0% [r10]."),
+    (TWO, "Apple's revenue for the third quarter (Q3 FY2025) was $94.0 billion [r11]."),
+    (TWO, "Apple's revenue was $416.2 billion in fiscal 2025, of which $94.0 billion came in the third quarter [r2, r11]."),
+    (TWO, "In fiscal 2025, which ended September 27, 2025, Apple's revenue was $416.2 billion [r2]."),
+    (TWO, "Apple's revenue for the fiscal year ended September 27, 2025 was $416.2 billion, up from $391.0 billion for the fiscal year ended September 28, 2024 [r1, r2]."),
+    (THREE, "NVIDIA's revenue more than doubled in fiscal 2025, rising 114.2% to $130.50 billion [r5, r3]."),
+    (THREE, "Over the two years from fiscal 2023 to fiscal 2025, NVIDIA's revenue grew by 383.8%, from $26.97 billion to $130.50 billion [r4]."),
+    (BALANCE, "As of June 30, 2025, Microsoft had total assets of $619.0 billion [r1]."),
+    (BALANCE, "Microsoft's total assets were $619.0 billion at the end of fiscal 2025, up 20.9% from $512.2 billion at the end of fiscal 2024 [r7]."),
+    (BALANCE, "Apple's operating cash flow was $98.8 billion higher than its capital expenditures in fiscal 2025 [r6]."),
+    (BALANCE, "Apple's free cash flow, operating cash flow of $111.5 billion less capital expenditure of $12.7 billion, was $98.8 billion in fiscal 2025 [r6]."),
+    (LINES, "Walmart's net sales grew 4.96% in fiscal 2025, from $642.6 billion to $674.5 billion [r5]."),
+    (LINES, "Walmart's revenue (net sales plus membership income) was $681.0 billion in fiscal 2025 [r4]."),
+    (LINES, "The $6.4 billion gap between Walmart's revenue and net sales is membership and other income [r7]."),
+    (LINES, "In fiscal 2025, net sales accounted for $674.5 billion of Walmart's $681.0 billion total revenue [r2, r4]."),
+    (NVIDIA, "NVIDIA's revenue growth in fiscal 2025 was 114.2% [r3]."),
+    (NVIDIA, "NVIDIA's revenue rose to $130.50 billion in fiscal 2025 from $60.92 billion in fiscal 2024, which is growth of 114.2% [r3]."),
+    (NVIDIA, "NVIDIA's revenue of $130.50 billion in fiscal 2025 was up from $60.92 billion in the prior fiscal year [r1, r2]."),
+    (NVIDIA, "NVIDIA's revenue, which was $60.92 billion in fiscal 2024, reached $130.50 billion in fiscal 2025 [r1, r2]."),
+    (RETAIL, "Costco's revenue in fiscal 2025 was $275.24 billion, $405.75 billion less than Walmart's $680.99 billion [r3]."),
+    (SHARES, "Apple's operating margin was 32.0% in fiscal 2025, compared with Microsoft's 45.6% [r5, r6]."),
+    (SHARES, "In fiscal 2025 Microsoft generated $128.53 billion of operating income from $281.72 billion of revenue [r3, r4]."),
+    (MARGIN, "Apple's gross margin in fiscal 2025 (46.9%) was higher than in fiscal 2024 (46.2%) [r5, r6]."),
+    (MARGIN, "Compared with 46.2% in fiscal 2024, Apple's gross margin was 46.9% in fiscal 2025 [r5, r6]."),
+    (MARGIN, "Gross profit rose to 46.9% of revenue in fiscal 2025 [r6]."),
+    (EXXON, "ExxonMobil earned $28.84 billion in fiscal 2025, down 14.4% from the previous year [r3]."),
+    (KEPT, "Microsoft's net margin was 36.1% in fiscal 2025 versus 36.0% in fiscal 2024 [r5, r6]."),
+]
+
+WRONG_SUBJECT = [
+    # another year
+    (TWO, "Apple's revenue was $391.0 billion in fiscal 2025 [r1].", "$391.0 billion is r1, which is fiscal 2024, not fiscal 2025"),
+    (TWO, "In fiscal 2025, Apple's revenue was $391.0 billion [r1].", "fiscal 2024, not fiscal 2025"),
+    (TWO, "Apple's fiscal 2025 revenue was $391.0 billion [r1].", "fiscal 2024, not fiscal 2025"),
+    (TWO, "Apple's FY24 revenue was $416.2 billion [r2].", "fiscal 2025, not fiscal 2024"),
+    (TWO, "Apple's revenue in 2024 was $416.2 billion [r2].", "fiscal 2025, not 2024"),
+    (TWO, "Apple's revenue in 2024 was $416.2 billion [r2, p1].", "fiscal 2025, not 2024"),
+    (TWO, "For the year ended September 28, 2024, Apple's revenue was $416.2 billion [r2].", "fiscal 2025, not the period ended 2024-09-28"),
+    (TWO, "Apple's revenue rose from $416.2 billion in fiscal 2024 to $391.0 billion in fiscal 2025 [r1, r2].", "$416.2 billion is r2, which is fiscal 2025, not fiscal 2024"),
+    (TWO, "- FY2024: $416.2 billion [r2]\n- FY2025: $391.0 billion [r1]", "$416.2 billion is r2, which is fiscal 2025, not fiscal 2024"),
+    (TWO, "In fiscal 2025 Apple's revenue was $391.0 billion, against $416.2 billion a year earlier [r1, r2].", "$416.2 billion is r2, which is fiscal 2025, not the year before fiscal 2025"),
+    (TWO, "Apple's revenue grew 6.4% in fiscal 2024 [r5].", "from fiscal 2024 to fiscal 2025, not fiscal 2024"),
+    (TWO, "Apple's revenue grew 6.4% from fiscal 2023 to fiscal 2024 [r5].", "from fiscal 2024 to fiscal 2025, not fiscal 2023 and fiscal 2024"),
+    (THREE, "NVIDIA's revenue grew 114.2% from fiscal 2023 to fiscal 2025 [r5].", "from fiscal 2024 to fiscal 2025, not fiscal 2023 and fiscal 2025"),
+    (THREE, "NVIDIA's revenue grew 383.8% year over year in fiscal 2025 [r4].", "not a change over one year"),
+    (THREE, "NVIDIA's revenue grew 383.8% in fiscal 2025 from fiscal 2024 [r4].", "not fiscal 2024"),
+    (THREE, "NVIDIA's revenue was $26.97 billion in fiscal 2024 [r1].", "fiscal 2023, not fiscal 2024"),
+    # a quarter for a year, and the other way round
+    (TWO, "Apple's revenue was $94.0 billion in fiscal 2025 [r11].", "Q3 of fiscal 2025, not fiscal 2025"),
+    (TWO, "Apple's revenue was $416.2 billion in the third quarter of fiscal 2025 [r2].", "fiscal 2025, not Q3 of fiscal 2025"),
+    (TWO, "In Q3 FY2025, Apple's revenue was $416.2 billion [r2].", "fiscal 2025, not Q3 of fiscal 2025"),
+    (TWO, "In Q2 FY2025, Apple's revenue was $94.0 billion [r11].", "Q3 of fiscal 2025, not Q2 of fiscal 2025"),
+    # another company
+    (TWO, "Apple's revenue was $281.7 billion in fiscal 2025 [r4].", "$281.7 billion is r4, which is Microsoft, not Apple"),
+    (TWO, "Microsoft had revenue of $416.2 billion in fiscal 2025 [r2].", "Apple, not Microsoft"),
+    (TWO, "MSFT revenue was $416.2 billion [r2].", "Apple, not Microsoft"),
+    (TWO, "Deere's revenue was $416.2 billion [r2].", "Apple, not Deere"),
+    (TWO, "Apple's revenue was $281.7 billion and Microsoft's was $416.2 billion [r2, r4].", "$281.7 billion is r4, which is Microsoft, not Apple"),
+    (TWO, "Revenue was $281.7 billion for Apple and $416.2 billion for Microsoft [r2, r4].", "$416.2 billion is r2, which is Apple, not Microsoft"),
+    (TWO, "Apple ($281.7 billion) sold more than Microsoft ($416.2 billion) [r2, r4].", "$281.7 billion is r4, which is Microsoft, not Apple"),
+    (TWO, "Microsoft's revenue grew 6.4% in fiscal 2025 [r5].", "Apple, not Microsoft"),
+    (TWO, "Apple's revenue was $134.4 billion [r7].", "Microsoft and Apple, not only Apple"),
+    (TWO, "Deere's revenue was $134.4 billion higher than Microsoft's [r7].", "Microsoft and Apple, not Deere"),
+    # another metric
+    (LINES, "Walmart's revenue was $674.5 billion in fiscal 2025 [r2].", "$674.5 billion is r2, which is net sales, not revenue"),
+    (LINES, "Walmart's net sales were $681.0 billion in fiscal 2025 [r4].", "revenue, not net sales"),
+    (LINES, "Walmart's sales were $681.0 billion in fiscal 2025 [r4].", "revenue, not sales"),
+    (LINES, "Walmart reported $681.0 billion in net sales [r4].", "revenue, not net sales"),
+    (LINES, "Walmart's revenue was $674.5 billion and its net sales were $681.0 billion [r2, r4].", "$674.5 billion is r2, which is net sales, not revenue"),
+    (LINES, "Walmart's net sales grew 5.07% in fiscal 2025 [r6].", "revenue, not net sales"),
+    (LINES, "Walmart's operating income was 4.3% of net sales in fiscal 2025 [r9].", "operating income and revenue, not net sales"),
+    (TWO, "Apple's net income was $133.1 billion [r9].", "operating income, not net income"),
+    (TWO, "Apple's net income grew 6.4% in fiscal 2025 [r5].", "revenue, not net income"),
+    (TWO, "Apple's gross profit was $416.2 billion [r2].", "revenue, not gross profit"),
+    (TWO, "Apple's net income was 32.0% of its revenue [r10].", "operating income and revenue, not net income"),
+    # written after the rule was built, to try it on
+    (TWO, "Apple's revenue was $416.2 billion in fiscal 2024 and $391.0 billion in fiscal 2025 [r1, r2].", ""),
+    (TWO, "Apple grew by 14.9% and Microsoft grew by 6.4% [r5, r6].", ""),
+    (TWO, "Microsoft (6.4%) grew slower than Apple (14.9%) in fiscal 2025 [r5, r6].", ""),
+    (TWO, "Microsoft's revenue growth of 6.4% trailed Apple's 14.9% [r5, r6].", ""),
+    (TWO, "Revenue in fiscal 2025: Apple $281.7 billion, Microsoft $416.2 billion [r2, r4].", ""),
+    (TWO, "In the second quarter of fiscal 2025, Apple's revenue was $94.0 billion [r11].", ""),
+    (BALANCE, "As of June 30, 2024, Microsoft had total assets of $619.0 billion [r1].", ""),
+    (BALANCE, "Apple's total assets were $619.0 billion [r1].", ""),
+    (LINES, "In fiscal 2025, Walmart generated net sales of $681.0 billion [r4].", ""),
+    (LINES, "Walmart's fiscal 2025 total revenue came in at $674.5 billion [r2].", ""),
+    (LINES, "Walmart's net sales rose 4.96% to $680.99 billion [r5, r4].", ""),
+    (SHARES, "Apple's operating margin was 45.6%, Microsoft's 32.0% [r5, r6].", ""),
+    (MARGIN, "Apple's gross margin fell from 46.9% in fiscal 2024 to 46.2% in fiscal 2025 [r5, r6].", ""),
+]
+
+
+@pytest.mark.parametrize(("results", "answer"), RIGHT_SUBJECT, ids=[a[:70] for _, a in RIGHT_SUBJECT])
+def test_a_figure_about_what_the_sentence_names_passes(results, answer):
+    check = _judge(results, answer)
+    assert check.ok, check.failures
+
+
+@pytest.mark.parametrize(("results", "answer", "says"), WRONG_SUBJECT, ids=[w[1][:70] for w in WRONG_SUBJECT])
+def test_a_figure_about_something_else_fails_and_the_reason_says_what(results, answer, says):
+    check = _judge(results, answer)
+    assert {f.kind for f in check.failures} == {"number"}
+    assert says in check.feedback()
+
+
+def test_a_result_of_unknown_subject_is_not_compared():
+    found = ResultList()
+    found.add_number(NumberResult("x", Decimal(416161) * 10**6, "USD", ("[c]",)))
+    assert _judge(found, "Deere's net income was $416.2 billion in fiscal 2025 [r1].").ok
 
 
 # ---- clarifying questions ----

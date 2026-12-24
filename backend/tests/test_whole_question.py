@@ -215,6 +215,40 @@ def test_a_calendar_year_is_not_the_fiscal_year_nearest_to_it(lane, company):
     assert "the nearest are fiscal" in outcome.answer.text and not outcome.answer.numbers
 
 
+# ---- 3b. questions that once ended with "couldn't pin down the metric, period, or company" ----
+
+
+@pytest.mark.parametrize("question, asks", [
+    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2025?",
+     ("the period ended 2025-06-28", "fiscal 2025")),
+    ("What was Apple's revenue for the quarter ended June 28, 2025 in fiscal 2024?", ("fiscal 2024",)),
+    ("How much money did Apple make in fiscal 2025?", ("revenue", "net income")),
+    ("How much did Apple earn in fiscal 2025?", ("revenue", "net income")),
+    ("How much money did Apple and Microsoft make in Q2 FY2025?", ("revenue", "net income")),
+])
+def test_a_question_with_two_readings_is_asked_back(lane, question, asks):
+    decision, outcome = lane(question)
+    assert decision.route == "metric", decision.reason
+    assert (outcome.answer.status, outcome.answer.numbers) == ("clarify", [])
+    assert all(words in outcome.answer.text for words in asks), outcome.answer.text
+
+
+@pytest.mark.parametrize("question, reason, says", [
+    ("How much money did Apple spend in fiscal 2025?", "unmapped_metric", "names no figure"),
+    ("How much money did Apple make from iPhone in fiscal 2025?", "unmapped_metric", "names no figure"),
+    ("What was Apple's Q3 revenue and fiscal 2025 net income?", "unresolved_period", "which period"),
+])
+def test_what_could_not_be_read_is_named(lane, question, reason, says):
+    _, outcome = lane(question)
+    assert (outcome.answer.status, outcome.answer.reason) == ("abstained", reason)
+    assert says in outcome.answer.text and outcome.answer.numbers == []
+
+
+def test_two_years_compared_give_both_figures(lane):
+    _, outcome = lane("How did Apple's revenue in fiscal 2025 compare with the prior year?")
+    assert _millions(outcome.answer) == [416_161, 391_035]
+
+
 # ---- 4. a company that is not covered ----
 
 

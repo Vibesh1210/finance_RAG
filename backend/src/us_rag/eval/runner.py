@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import secrets
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -170,9 +171,15 @@ def _parents_first(chosen: list[Configuration]) -> list[Configuration]:
     return sorted(chosen, key=depth)
 
 
-def _stamp(resume: str | None, chosen: list[Configuration], question_set: str, folder: Path) -> str:
+def _new_stamp() -> str:
+    """The time first, so that IDs sort by time; then four random hex digits, so that two runs
+    started at the same moment never share a folder. No "_": it separates the parts of a run_id."""
+    return f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S.%fZ}-{secrets.token_hex(2)}"
+
+
+def _stamp(resume: str | None,chosen: list[Configuration], question_set: str, folder: Path) -> str:
     if resume is None:
-        return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        return _new_stamp()
     stamp = resume.partition("_")[0]
     if resume not in {f"{stamp}_{c.name}_{question_set}" for c in chosen}:
         raise ValueError(f"{resume} is not a run of these configurations on {question_set}; use the"

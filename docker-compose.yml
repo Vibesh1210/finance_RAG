@@ -48,7 +48,12 @@ services:
       LLM_API_KEY: ${DOCKER_LLM_API_KEY:-}
       RAG_CONFIGURATION: ${RAG_CONFIGURATION:-today}
       AGENT_ENABLED: ${AGENT_ENABLED:-false}
-      # blank: the defaults of settings.py
+      # blank: the defaults of settings.py. EMBED_MODEL and US_RAG_EMBED_MAXLEN must be the ones
+      # that `make index` used: together they name the index that the API looks for.
+      EMBED_MODEL: ${EMBED_MODEL:-}
+      US_RAG_EMBED_MAXLEN: ${US_RAG_EMBED_MAXLEN:-}
+      RERANK_MODEL: ${RERANK_MODEL:-}
+      LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-}
       AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-}
       CONTEXT_TOKEN_BUDGET: ${CONTEXT_TOKEN_BUDGET:-}
       MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-}

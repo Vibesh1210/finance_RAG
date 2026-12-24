@@ -45,9 +45,13 @@ class StandInEmbedder:
         self.calls.append(list(texts))
         if self.error:
             raise self.error
-        if sparse and not self.supports_sparse:
-            raise ModelBadReply(self.name, "in-process", "cannot produce sparse vectors")
+        if sparse:
+            self.check_sparse()
         return [self._one(text, sparse) for text in texts]
+
+    def check_sparse(self) -> None:
+        if not self.supports_sparse:
+            raise ModelBadReply(self.name, "in-process", "cannot produce sparse vectors")
 
     def _one(self, text: str, sparse: bool) -> Embedding:
         counts = Counter(_words(text)) or Counter({"": 1})

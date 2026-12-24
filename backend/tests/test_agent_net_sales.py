@@ -96,6 +96,25 @@ def test_net_sales_and_revenue_are_two_figures(corpus):
     assert [r.value for r in series] == [642_637 * 10**6, 674_538 * 10**6]
 
 
+def test_a_result_says_which_other_metric_names_mean_the_same_line(corpus):
+    def also(company, metric):
+        return tools.lookup_metric(corpus, company, metric, "FY2025", as_of=AS_OF).also_called
+
+    assert set(also("AAPL", "revenue")) == {"net_sales", "sales"}
+    assert also("WMT", "revenue") == () and also("COST", "revenue") == ()
+    assert also("WMT", "net_sales") == ("sales",)
+    series = tools.get_series(corpus, "WMT", "net_sales", 2, as_of=AS_OF)
+    assert [s.also_called for s in tools.calculate("percent_change", *series).subjects] == [("sales",)] * 2
+
+
+def test_total_revenue_is_not_presented_as_net_sales_when_the_question_names_both(run):
+    wrong = finish("Walmart's net sales were $681.0 billion in fiscal 2025 [r1].", "r1")
+    result, llm = run("What was the difference between Walmart's net sales and total revenue in fiscal 2025?",
+                      look("WMT", "revenue", "FY2025"), wrong, wrong)
+    assert (result.status, result.reason) == ("abstained", "check_failed: number")
+    assert "$681.0 billion is r1, which is revenue, not net sales" in llm.prompts[-1]
+
+
 @pytest.mark.parametrize("metric", ["net_sales", "sales"])
 def test_where_the_lane_abstains_every_tool_does_with_the_plain_reason(corpus, metric):
     for call in (lambda: tools.lookup_metric(corpus, "COST", metric, "FY2025", as_of=AS_OF),

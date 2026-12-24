@@ -13,7 +13,8 @@ import pytest
 from us_rag.configurations import get_configuration
 from us_rag.graph.answer import run_graph
 from us_rag.graph.extract import candidate_passages, extract_links, run_extraction
-from us_rag.graph.names import normalize
+from us_rag.graph.names import node_key, normalize, only_as_owner, spellings
+from us_rag.graph.renormalize import apply_plan, make_plan
 from us_rag.models.base import ModelQuotaExceeded, ModelSet
 from us_rag.models.stand_in import StandInLLM
 from us_rag.query.ask import ask
@@ -85,7 +86,59 @@ def test_company_names_are_compared_without_suffix_and_punctuation(written, expe
     assert normalize(written) == expected
 
 
+@pytest.mark.parametrize(("one", "other"), [
+    ("Google", "Alphabet Inc."), ("Google LLC", "Alphabet"), ("Cisco Systems, Inc.", "Cisco"),
+    ("Guangxi LiuGong Machinery Co., Ltd.", "Liugong"), ("Deere Construction & Forestry", "DEERE & CO"),
+    ("Taiwan Semiconductor Manufacturing Company Limited", "TSMC"),
+])
+def test_names_of_one_company_share_a_key(one, other):
+    assert node_key(one) == node_key(other)
+
+
+@pytest.mark.parametrize(("one", "other"), [
+    ("Kubota Tractor Corporation", "Kubota Corp."), ("Sany Heavy Industry Co., Ltd.", "SANY Group"),
+    ("Volvo Construction Equipment", "Volvo Group"), ("Doosan Bobcat Inc.", "Doosan Infracore"),
+])
+def test_companies_of_one_group_stay_apart(one, other):
+    assert node_key(one) != node_key(other)
+
+
+PARTS = ("Examples of global competitors include CASE (part of CNH Industrial N.V.), Deere Construction"
+         " & Forestry (part of Deere & Company), Doosan Bobcat (Part of Doosan Group), Hyundai"
+         " Construction Equipment Co., Ltd., Hyundai Doosan Infracore Co., Ltd. (both part of Hyundai"
+         " Heavy Industries Group), Komatsu Ltd., Kubota Farm & Industrial Machinery (part of Kubota"
+         " Corporation), SDLG (JV with Volvo Construction Equipment) and Shantui (part of the Shandong"
+         " Heavy Industry Group Co.).")
+
+
+@pytest.mark.parametrize(("name", "owner"), [
+    ("CNH Industrial N.V.", True), ("Doosan Group", True), ("Hyundai Heavy Industries Group", True),
+    ("Kubota Corporation", True), ("Volvo Construction Equipment", True),
+    ("Shandong Heavy Industry Group Co.", True),
+    ("CASE", False), ("Doosan Bobcat", False), ("Komatsu Ltd.", False), ("SDLG", False),
+    ("Kubota Farm & Industrial Machinery", False), ("Hyundai Doosan Infracore Co., Ltd.", False),
+    ("Deere & Company", False),  # its own segment is the competitor
+    ("Hitachi", False),          # not in the quote: another check's business
+])
+def test_an_owner_in_brackets_is_not_the_competitor(name, owner):
+    assert only_as_owner(spellings(name), PARTS) is owner
+
+
+def test_a_company_named_as_owner_and_also_itself_stays():
+    quote = "We compete with Volvo Construction Equipment and SDLG (JV with Volvo Construction Equipment)."
+    assert not only_as_owner(["Volvo Construction Equipment"], quote)
+
+
 # ---- extraction ----
+
+
+def test_owners_are_refused_and_other_names_of_a_company_give_one_node(conn, stand_in_chunks, extract):
+    stand_in_chunks("CAT", "Item 1", PARTS, accession="C-1")
+    report = extract([reply(("competitor_of", PARTS, "CASE", "CNH Industrial N.V.", "Deere & Company",
+                             "Deere Construction & Forestry", "Kubota Corporation", "Komatsu Ltd."))])
+    assert (report.stored, report.repeated, report.rejected) == (3, 1, Counter({"only_an_owner": 2}))
+    names = conn.execute("SELECT name FROM graph_nodes WHERE name <> 'Caterpillar' ORDER BY name").fetchall()
+    assert names == [("CASE",), ("Deere",), ("Komatsu Ltd.",)]
 
 
 def test_accepted_links_carry_quote_filing_and_time(conn, stand_in_chunks, extract, company_id):
@@ -282,6 +335,82 @@ def test_a_company_is_never_shown_in_the_spelling_of_a_later_filing(stand_in_chu
     before = answer(question, "CAT", as_of=date(2024, 6, 1)).text
     assert "plc" not in before and "Kubota" in headline(answer(question, "CAT", as_of=date(2024, 6, 1)))
     assert "Kubota plc" in headline(answer(question, "CAT"))
+
+
+# ---- another name of the same company, and stored rows from before a rule ----
+
+CLOUD = "Azure competes with companies such as Amazon, Google, and Cisco Systems."
+MORE = "We compete with Cisco on security."
+CHIPS = "Our competitors include Alphabet Inc., Amazon, and Huawei."
+
+
+def test_a_company_is_found_under_either_name(stand_in_chunks, extract, answer):
+    stand_in_chunks("MSFT", "Item 1", CLOUD, accession="M-1", known="2024-07-30")
+    stand_in_chunks("NVDA", "Item 1", CHIPS, accession="N-1", known="2025-02-26")
+    extract([reply(("competitor_of", CLOUD, "Amazon", "Google", "Cisco Systems")),
+             reply(("competitor_of", CHIPS, "Alphabet Inc.", "Amazon", "Huawei"))], ("MSFT", "NVDA"))
+    for name in ("Google", "Alphabet"):
+        result = answer(f"Which of our companies name {name} as a competitor?")
+        assert "Microsoft, NVIDIA" in headline(result)
+        assert "Google (there: Alphabet)" in result.text
+    shared = answer("Which competitors do Microsoft and NVIDIA both name?", "MSFT", "NVDA")
+    assert headline(shared).endswith(": Amazon, Google")
+    before = answer("Which of our companies name Google as a competitor?", as_of=date(2024, 12, 1))
+    assert "Alphabet" not in before.text and "Microsoft" in headline(before)
+
+
+@pytest.fixture
+def old_rows(conn, stand_in_chunks, company_id):
+    """Rows as they were stored before the alias list and the rule on owners."""
+    nodes = {}
+
+    def link(source, target, quote, accession):
+        for name in (source, target):
+            if name not in nodes:
+                ours = {"Caterpillar": "CAT", "Deere": "DE", "Microsoft": "MSFT", "NVIDIA": "NVDA"}.get(name)
+                nodes[name] = conn.execute(
+                    "INSERT INTO graph_nodes (name, normalized_name, company_id) VALUES (%s, %s, %s)"
+                    " RETURNING node_id", (name, normalize(name), ours and company_id(ours))).fetchone()[0]
+        conn.execute("INSERT INTO graph_links (source_node, relation, target_node, quote, accession,"
+                     " section, knowledge_time, extracted_by) VALUES (%s, 'competitor_of', %s, %s, %s,"
+                     " 'Item 1', '2025-02-14', 'test')", (nodes[source], nodes[target], quote, accession))
+
+    for ticker, accession in (("CAT", "C-1"), ("MSFT", "M-1"), ("NVDA", "N-1")):
+        stand_in_chunks(ticker, "Item 1", "text", accession=accession)
+    for name in ("Deere Construction & Forestry", "CASE", "CNH Industrial N.V.", "Deere", "Doosan Group",
+                 "Kubota Corporation", "Komatsu Ltd."):
+        link(name, "Caterpillar", PARTS, "C-1")
+    for name, quote in (("Google", CLOUD), ("Cisco Systems", CLOUD), ("Cisco", MORE), ("Amazon", CLOUD)):
+        link(name, "Microsoft", quote, "M-1")
+    for name in ("Alphabet Inc.", "Amazon"):
+        link(name, "NVIDIA", CHIPS, "N-1")
+
+
+def _stored(conn):
+    return conn.execute(
+        "SELECT t.name, string_agg(s.name, ', ' ORDER BY s.name) FROM graph_links l"
+        " JOIN graph_nodes s ON s.node_id = l.source_node JOIN graph_nodes t ON t.node_id = l.target_node"
+        " GROUP BY t.name ORDER BY t.name").fetchall()
+
+
+def test_renormalize_plans_without_writing_then_applies_once(conn, old_rows, answer):
+    before = _stored(conn)
+    plan = make_plan(conn)
+    assert _stored(conn) == before  # a plan writes nothing
+    text = "\n".join(plan.lines())
+    assert "merge   Google -> Alphabet Inc." in text and "merge   Cisco Systems -> Cisco" in text
+    assert "drop    CNH Industrial N.V.: no link left" in text
+    assert "5 links removed, 1 moved, 3 companies merged, 3 dropped" in text
+
+    apply_plan(conn, plan)
+    assert _stored(conn) == [("Caterpillar", "CASE, Deere, Komatsu Ltd."),
+                             ("Microsoft", "Alphabet Inc., Amazon, Cisco"),
+                             ("NVIDIA", "Alphabet Inc., Amazon")]
+    names = {row[0] for row in conn.execute("SELECT name FROM graph_nodes").fetchall()}
+    assert names == {"Alphabet Inc.", "Amazon", "CASE", "Caterpillar", "Cisco", "Deere", "Komatsu Ltd.",
+                     "Microsoft", "NVIDIA"}
+    assert not make_plan(conn)  # nothing left to do
+    assert "Microsoft, NVIDIA" in headline(answer("Which companies name Google as a competitor?"))
 
 
 # ---- through ask() ----

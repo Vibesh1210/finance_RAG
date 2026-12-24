@@ -2,7 +2,8 @@
 
     make index SET=small              build or continue a set
     make index SET=standard           for an embedder without it: copy the chunks, new vectors
-    make index SET=standard SPARSE=1  add sparse vectors to an existing set
+    make index SET=standard SPARSE=1  add sparse vectors to an existing set, or build a new one
+                                      with both kinds. Over HTTP this needs `make serve-models`
     make token-counts                 store the exact token count of every `standard` chunk
 
 Two steps, each saved as it goes, so a run can be stopped at any moment and started again:
@@ -398,8 +399,8 @@ def build_chunk_set(conn: psycopg.Connection, name: str, embedder: Embedder, *,
 
     Commits. A second run on the same set is refused until this connection is closed.
     """
-    if sparse and not embedder.supports_sparse:
-        raise ModelBadReply(embedder.name, "indexing", "cannot produce sparse vectors")
+    if sparse:
+        embedder.check_sparse()  # now, not after the filings are cut
     if name != "standard" and name not in RULES:
         raise ChunkSetError(f"unknown chunk set {name!r}; known: standard, {', '.join(RULES)}")
     made = find_chunk_set(conn, name, embedder.identity)
