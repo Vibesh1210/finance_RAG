@@ -24,6 +24,6 @@ export const NAVIGATION: { label: string; path: string; built: boolean }[] = [
   { label: 'Results', path: '/results/', built: false },
   { label: 'Ask', path: '/ask/', built: false },
   { label: 'Decisions', path: '/decisions/', built: false },
-  { label: 'Future', path: '/future/', built: false },
+  { label: 'Future', path: '/future/', built: true },
   { label: 'Practice', path: '/practice/', built: false },
 ];

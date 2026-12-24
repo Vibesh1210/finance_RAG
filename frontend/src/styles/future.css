@@ -1,0 +1,155 @@
+/* The Future page. A dashed outline means "not built", in the map, on the cards and in the pitch. */
+
+.unbuilt { display: inline-block; padding: 0 var(--s2); border: 1.5px dashed var(--quiet); border-radius: var(--radius-box); background: var(--surface); color: var(--ink); font-size: var(--size-small); font-weight: 620; line-height: 24px; letter-spacing: 0; white-space: nowrap; }
+
+.future-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s5); padding-block: var(--s3); border-block: 1px solid var(--line); }
+.future-notice .unbuilt { margin-right: var(--s2); }
+
+.future-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0 0 var(--s2); padding: 0; list-style: none; font-size: var(--size-small); }
+.future-legend li { display: flex; align-items: center; gap: var(--s2); }
+.future-legend svg { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.future-legend .dashed { stroke: var(--quiet); stroke-dasharray: 5 4; }
+.future-legend .crossed { stroke: var(--ink); stroke-width: 2; }
+
+/* The words about the chosen part, above the map. The height is kept, so the map does not jump. */
+.future-map { scroll-margin-top: var(--s3); }
+.future-chosen { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); min-height: 120px; padding-block: var(--s3); }
+.future-chosen > div { max-width: 78ch; line-height: 1.5; }
+.future-chosen-name { font-size: var(--size-step); }
+.future-chosen-name .unbuilt { margin-left: var(--s2); vertical-align: 1px; }
+.future-chosen-links { display: flex; flex: none; gap: var(--s2); }
+@media (max-width: 759px) {
+  /* The words stay in view while the tall drawing scrolls below them. */
+  .future-chosen.filled { position: sticky; top: 0; z-index: 4; flex-direction: column; align-items: stretch; gap: var(--s2); margin: 0 calc(-1 * var(--edge)) var(--s3); padding: var(--s3) var(--edge); background: var(--page); border-block: 1px solid var(--line); font-size: 15px; }
+  .future-chosen > div { line-height: 1.4; }
+  .future-chosen-room { display: none; }
+  .future-chosen-links .button { flex: 1; justify-content: center; }
+}
+
+.future-parts { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-family: var(--sans); pointer-events: none; }
+.future-part .frame, .future-part .way { fill: none; stroke: var(--quiet); stroke-width: 1.25; stroke-dasharray: 5 4; }
+.future-part .frame { fill: var(--page); }
+.future-part .plug { fill: var(--page); stroke: var(--quiet); stroke-width: 1.5; }
+.future-part .no-plug { fill: none; stroke: var(--ink); stroke-width: 2; }
+.future-part text { font-size: 14px; fill: var(--ink); text-anchor: middle; }
+.future-part .wash { fill: var(--lane); opacity: 0.1; }
+.future-part .drawn-frame, .future-part .drawn-way { fill: none; stroke: var(--lane); stroke-width: 2.5; stroke-dasharray: 7 4; }
+.future-part.chosen text { font-weight: 650; }
+.future-part.chosen .plug { fill: var(--lane); stroke: var(--lane); }
+.future-part .uncover { fill: none; stroke: #fff; stroke-width: 8; stroke-dasharray: 1; }
+.moves .future-part .uncover { animation: future-draw var(--time-line) var(--move) both; }
+.moves .future-part .uncover.late { animation-delay: 300ms; animation-duration: 250ms; }
+@keyframes future-draw { from { stroke-dashoffset: 1; } }
+
+.future-button { scroll-margin-block: var(--s4); position: absolute; padding: 0; border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; }
+.future-button::after { content: ''; position: absolute; inset: -4px; }
+.future-button:hover { box-shadow: 0 0 0 2px var(--quiet); }
+
+/* The way to the four groups */
+.future-groups { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--s6); border-top: 1px solid var(--line); }
+.future-groups a { display: flex; flex-direction: column; padding: var(--s3) var(--s4) var(--s3) 0; border-bottom: 1px solid var(--line); line-height: 1.4; text-decoration: none; }
+.future-groups a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.future-groups strong { font-weight: 620; }
+@media (min-width: 900px) { .future-groups { grid-template-columns: repeat(4, 1fr); } }
+
+/* A card is an entry of a register: name and sentence on the left, five fields on the right. */
+.future-card { display: grid; gap: var(--s4) var(--s7); padding-block: var(--s6); border-top: 1px solid var(--line); scroll-margin-top: var(--s2); }
+h2 + .future-card { margin-top: var(--s4); }
+.future-card:target { box-shadow: inset 0 2px 0 var(--ink); }
+.future-card h3 { font-size: 20px; line-height: 1.25; text-wrap: balance; }
+.future-card h3 + p { margin-top: var(--s2); }
+.future-breath { margin-top: var(--s3); font-size: var(--size-step); font-weight: 450; line-height: 1.45; }
+.future-actions { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-top: var(--s2); }
+.future-actions a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 550; }
+.future-card dl > div { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: var(--s3); border-bottom: 1px solid var(--line); line-height: 1.5; }
+.future-card dl > div:last-child { border-bottom: 0; }
+.future-card dt { color: var(--quiet); font-size: var(--size-small); font-weight: 550; }
+.future-source { color: var(--quiet); font-size: var(--size-small); font-weight: 400; line-height: 1.5; white-space: nowrap; }
+.future-from .future-source { white-space: normal; }
+.future-source:hover { color: var(--ink); }
+.future-box { display: block; margin-top: var(--s1); padding-left: var(--s2); border-left: 3px solid var(--lane); font-weight: 550; }
+@media (min-width: 1000px) {
+  .future-card { grid-template-columns: 320px minmax(0, 1fr); }
+  .future-card dl { margin-top: calc(-1 * var(--s3)); }
+  .future-card dl > div { grid-template-columns: 10.8em minmax(0, 1fr) 11em; gap: var(--s4); align-items: baseline; }
+  .future-card dt { font-size: inherit; }
+}
+
+/* Two sizes of the collection. It works without a script. */
+.scale { margin-top: var(--s4); padding-bottom: var(--s6); }
+.scale fieldset { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; padding: 0; border: 0; }
+.scale legend { margin-bottom: var(--s2); padding: 0; font-weight: 620; }
+.scale label { position: relative; display: inline-flex; }
+.scale input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.scale label span { display: inline-flex; align-items: center; min-height: 44px; padding: var(--s1) var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); line-height: 1.35; }
+.scale input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 550; }
+.scale input:focus-visible + span { outline: 3px solid var(--numbers); outline-offset: 2px; }
+.scale-picture { display: grid; gap: var(--s5) var(--s7); align-items: center; margin-top: var(--s5); }
+.scale figure { max-width: 200px; }
+.scale svg { display: block; width: 100%; }
+.scale svg .today { fill: var(--ink); }
+.scale svg .later { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0; transition: opacity var(--time-line) var(--move); }
+.scale:has([value='later']:checked) svg .later { opacity: 1; }
+.scale figcaption { margin-top: var(--s2); }
+.scale table { width: 100%; border-collapse: collapse; }
+.scale th, .scale td { padding: var(--s3) var(--s3) var(--s3) 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; line-height: 1.35; }
+.scale thead th { color: var(--quiet); font-size: var(--size-small); font-weight: 550; vertical-align: bottom; }
+.scale tbody th { font-weight: 400; }
+.scale td { font-weight: 620; }
+.scale .later { visibility: hidden; }
+.scale svg .later { visibility: visible; }
+.scale:has([value='later']:checked) .later { visibility: visible; }
+.scale h3 { margin-top: var(--s6); }
+.strains { margin-top: var(--s2); padding: 0; list-style: none; counter-reset: strain; }
+.strains li { counter-increment: strain; position: relative; padding: var(--s3) 0 var(--s3) 32px; border-bottom: 1px solid var(--line); line-height: 1.5; }
+.strains li::before { content: counter(strain); position: absolute; left: 0; top: var(--s3); color: var(--quiet); font-weight: 620; }
+.strains strong, .strains span { display: block; }
+.strains strong { font-weight: 550; }
+.strains span { color: var(--quiet); }
+@media (min-width: 760px) {
+  .scale-picture { grid-template-columns: 200px minmax(0, 1fr); }
+  .strains li { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); }
+}
+
+.future-list { margin-block: var(--s4); border-top: 1px solid var(--line); }
+.future-list > div { display: grid; gap: 0 var(--s6); padding-block: var(--s3); border-bottom: 1px solid var(--line); line-height: 1.5; }
+.future-list dt { font-weight: 620; }
+@media (min-width: 900px) { .future-list > div { grid-template-columns: 1fr 1.3fr 1fr; } }
+
+/* The pitch: one card over the whole window. */
+html:has(.pitch[open]) { overflow: hidden; }
+.pitch { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); }
+.pitch[open] { display: flex; flex-direction: column; }
+.pitch-bar, .pitch-controls, .pitch-body { width: 100%; max-width: calc(var(--content) + 2 * var(--edge)); margin-inline: auto; padding-inline: var(--edge); }
+.pitch-bar { display: flex; align-items: center; justify-content: space-between; min-height: 60px; }
+.pitch-body { flex: 1; overflow-y: auto; padding-bottom: var(--s5); }
+/* The name and "Not built" stay in view while a long card scrolls. */
+.pitch-body h2 { position: sticky; top: 0; z-index: 1; padding-block: var(--s1); background: var(--page); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.pitch-breath { margin-block: var(--s4) var(--s5); font-size: 25px; font-weight: 620; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+.pitch dl { border-top: 1px solid var(--line); }
+.pitch dl > div { padding-block: var(--s2); border-bottom: 1px solid var(--line); line-height: 1.45; }
+.pitch dt { color: var(--quiet); font-size: var(--size-small); font-weight: 550; }
+.pitch dd { font-size: 17px; }
+.pitch dl > .shown dd { animation: appear var(--time-light) linear; }
+.pitch-map { display: none; }
+.pitch-map.shown { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: var(--s4); margin-top: var(--s4); }
+.pitch-map figcaption { font-weight: 550; }
+.pitch-controls { display: flex; gap: var(--s2); padding-block: var(--s2); border-top: 1px solid var(--line-strong); }
+.pitch-controls .button { justify-content: center; padding-inline: var(--s3); min-height: 48px; line-height: 1.2; }
+.pitch-controls .strong { flex: 1; }
+.pitch-controls [aria-disabled='true'] { border-color: var(--line-strong); border-style: dashed; background: none; color: var(--quiet); cursor: default; }
+.pitch-long, .pitch-keys { display: none; }
+@media (min-width: 760px) {
+  .pitch-long { display: inline; }
+  .pitch-breath { font-size: 38px; max-width: 24em; }
+  .pitch dl > div { display: grid; grid-template-columns: 11em minmax(0, 1fr); align-items: baseline; gap: var(--s5); min-height: 56px; padding-block: var(--s3); }
+  .pitch dt { font-size: var(--size-body); }
+  .pitch dd { font-size: 20px; }
+}
+@media (min-width: 760px) and (hover: hover) { .pitch-keys { display: block; padding-bottom: var(--s3); text-align: center; } }
+@media (min-width: 1000px) {
+  .pitch-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--s7); align-content: center; align-items: end; }
+  .pitch-map, .pitch-map.shown { display: block; }
+  .pitch-map figcaption { margin-top: var(--s3); }
+  .pitch-map:not(.shown) figcaption { color: var(--quiet); font-weight: 400; }
+}

@@ -64,6 +64,12 @@ this file holds only the choices the plan left open, and how to add things.
 - **A reply** has the same frame for all four outcomes: a line on the left, an icon, a word and its meaning. A refusal
   never looks like an error. Long passages show their start and open on request.
 
+- **Future.** A dashed outline means "not built": on the map, as the tag on each card, and in the pitch. The outlines are a
+  layer of their own (`src/components/future/`) over the map of `src/scenes/future-map.ts`. On the wide drawing no box moves.
+  On the phone drawing the rows move apart to make room. A new card in `future.json` needs a place there in both drawings, or
+  the build stops. A card whose "room already left" starts with "None" gets a cross instead of a plug.
+- **The pitch** opens with `/future/?card=<id>`. Any link with `data-pitch="<id>"` on that page opens it too.
+
 ## Add a flow
 
 1. Write `src/scenes/<name>.ts`. Export a function that takes the story and its items and returns `scene`, `panels`

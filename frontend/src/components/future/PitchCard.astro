@@ -1,0 +1,32 @@
+---
+/** One future part in the repeated form of six fields. Every word of it comes from future.json. */
+import { placeOf, type FutureCard } from '../../lib/future';
+
+type Props = { card: FutureCard };
+const { card } = Astro.props;
+const [breath, ...rest] = card.fields;
+---
+<article class="future-card" id={card.id} data-lane={card.box?.lane} data-story>
+  <div class="future-card-head">
+    <h3>{card.title}</h3>
+    <p><span class="unbuilt">Not built</span></p>
+    <p class="visually-hidden">{breath!.label}</p>
+    <p class="future-breath" data-field={breath!.key}>{breath!.text} {breath!.source && <a class="future-source" href={breath!.source.href}>{breath!.source.label}</a>}</p>
+    <p class="future-actions js-only">
+      <a href="#future-map" data-show-part={card.id} aria-label={`Show on the map: ${card.title}`}>Show on the map</a>
+      <a href={`?card=${card.id}`} data-pitch={card.id} aria-label={`Pitch this card: ${card.title}`}>Pitch this card</a>
+    </p>
+  </div>
+  <dl>
+    {rest.map((field) => (
+      <div data-field={field.key}>
+        <dt>{field.label}</dt>
+        <dd>
+          {field.text}
+          {field.key === 'room_left' && <span class="future-box">{placeOf(card)}</span>}
+        </dd>
+        <dd class="future-from">{field.source && <a class="future-source" href={field.source.href}>{field.source.label}</a>}</dd>
+      </div>
+    ))}
+  </dl>
+</article>
