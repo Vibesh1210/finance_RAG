@@ -68,7 +68,7 @@ export const mapFailures: MapState[] = [
   {
     id: 'llm', label: 'LLM',
     result: 'Exact figures still work. Text questions return the best passages, with sources.',
-    link: { label: 'See a real reply without an LLM', href: page('/ask/recorded/#aapl-risks') },
+    link: { label: 'See a real reply without an LLM', href: page('/ask/aapl-risks/') },
     active: ['numbers', 'graph', 'database'], lines: ['router-numbers', 'router-graph', 'numbers-database', 'graph-database'],
     stopped: ['agent'], stoppedParts: { text: ['generate', 'check'] },
     says: {

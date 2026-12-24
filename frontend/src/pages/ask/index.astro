@@ -1,0 +1,49 @@
+---
+/**
+ * The Ask page (plan 2.5): all recorded questions with their answers, a filter box, and the nearest
+ * questions for one that is not recorded. With PUBLIC_LIVE=1 a form that asks the running system
+ * stands above them; in every other build LiveAsk is replaced by an empty part (astro.config.ts).
+ */
+import LiveAsk from '../../components/ask/live/LiveAsk.tsx';
+import QuestionPicker from '../../components/ask/QuestionPicker.tsx';
+import Term from '../../components/Term.astro';
+import Base from '../../layouts/Base.astro';
+import { askGroups, askQuestions } from '../../lib/ask-data';
+import { dataFile } from '../../lib/data';
+import { longDate, repositoryFile } from '../../lib/links';
+import { configurationsSchema } from '../../lib/schemas';
+import '../../styles/ask.css';
+
+const live = import.meta.env.PUBLIC_LIVE === '1';
+const { configurations } = configurationsSchema.parse(dataFile('configurations'));
+const newest = askQuestions.map((entry) => entry.recorded).sort((a, b) => a.at.localeCompare(b.at)).at(-1)!;
+const questions = askQuestions.map(({ recorded, ...entry }) => entry);
+---
+<Base title="Ask" description="Real questions about SEC filings with the real replies of the system: figures, passages, questions back and refusals.">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Ask about a filing</h1>
+        {live
+          ? <p class="lead">Ask the system on this laptop, or open a recorded question. Each question needs an <Term id="as-of-date">as-of date</Term>.</p>
+          : <p class="lead">Pick a question and open the real reply of the system: its answer, its sources, and the <Term id="trace">trace</Term>, the record of every step. A “no” is a result too.</p>}
+        {!live && <p class="quiet small"><strong>Recorded answers.</strong> <span data-story>The newest is from {longDate(newest.at)}, code {newest.code}.</span> Each has an <Term id="as-of-date">as-of date</Term>.</p>}
+      </div>
+    </div>
+
+    {live && <LiveAsk client:load questions={questions} configurations={configurations.map(({ name, plain_name }) => ({ name, plain_name }))} />}
+
+    <div class={live ? 'section' : undefined} data-story>
+      {live && <h2 class="ask-recorded-title">Recorded questions</h2>}
+      <QuestionPicker client:load groups={askGroups} questions={questions} label={live ? 'Find a recorded question' : 'Your question'} />
+    </div>
+
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <ul>
+        <li><a href={repositoryFile('docs/hld.md#7-architecture-overview')}>High-level design: the four ways a question can end</a></li>
+        <li><a href={repositoryFile('docs/hld.md#810-tracing')}>High-level design: tracing</a></li>
+      </ul>
+    </section>
+  </div>
+</Base>

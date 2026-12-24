@@ -243,8 +243,6 @@ test('without JavaScript every flow shows a still picture and its steps, and the
   await expect(page.locator('.player-controls')).toBeHidden();
   await page.getByText('The steps in words').click();
   await expect(page.locator('.player-words-only li')).toHaveCount(5);
-  await page.goto('ask/recorded/');
-  await expect(page.locator('.reply-outcome')).toHaveCount(5);
   await page.goto('map/');
   await expect(page.locator('.map svg.scene[data-shape="wide"]')).toBeVisible();
   await expect(page.locator('.map-button').first()).toBeHidden();

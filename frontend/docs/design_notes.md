@@ -15,6 +15,9 @@ this file holds only the choices the plan left open, and how to add things.
 | `src/lib/data.ts` | Reads the data at build time. Never import it from a `.tsx` island |
 | `src/scenes/` | One file per picture. `system-map.ts` is the map; do not move its boxes |
 | `src/lib/recording.ts` | Reads a recorded or live reply: answer, citations, passages, trace |
+| `src/lib/ask.ts`, `src/lib/ask-data.ts` | The recorded questions: filter and nearest ones (browser), and the list itself (build time) |
+| `src/scenes/ask.ts` | "Play this on the map": the steps of any reply, written from its trace |
+| `src/components/ask/` | The picker, the replay, and in `live/` what only live mode needs |
 | `scripts/numbers-match.ts` | The check of all digits, with the short reviewed list of names such as bge-m3 |
 | `src/components/flows/` | What only some flows need: drawings inside a box, tiles, the as-of line, the switch "LLM off" |
 | `src/components/results/` | The charts and tables of the Results page |
@@ -74,6 +77,24 @@ this file holds only the choices the plan left open, and how to add things.
   On the phone drawing the rows move apart to make room. A new card in `future.json` needs a place there in both drawings, or
   the build stops. A card whose "room already left" starts with "None" gets a cross instead of a plug.
 - **The pitch** opens with `/future/?card=<id>`. Any link with `data-pitch="<id>"` on that page opens it too.
+
+## The Ask page
+
+- **Each recording has its own page:** `/ask/<id>/`, for example `/ask/aapl-q3/`. It works without JavaScript. An address that
+  ends in `#map` starts the replay. `/ask/` lists all questions with the start of their answers. A new file in
+  `public/recordings/` that the index lists gets its page by itself.
+- **One box filters and asks.** It filters while the reader types. If nothing fits, or the reader presses the button and the
+  question is not recorded, the page names the three nearest questions: those that share the most words, each wording once.
+- **The replay is built from the trace,** never written by hand. It has only the steps that the trace shows. It starts when the
+  reader presses the button, and not with reduced motion.
+- **A step of the trace** opens to the fields that went in and came out, and then to its JSON.
+- **Live mode is taken out of the build, not hidden.** Without `PUBLIC_LIVE=1`, `astro.config.ts` puts `NoLive.tsx` in the
+  place of `live/LiveAsk.tsx`. Keep everything that only live mode needs in `live/` and `live.css`; a test searches the built
+  files. `RAG_API_URL` is read in `astro.config.ts` only.
+- **"The model is loading"** is a guess of the page, because the API does not say it. It appears after a few seconds, until the
+  first reply that used the search. The date field starts empty, because the API has no default date either.
+- **Tests of live mode** start a fake API (`tests/fake-api.ts`) and a second server. Ports: `LIVE_PORT` and `FAKE_API_PORT`,
+  by default 100 and 200 above `SITE_PORT`.
 
 ## Add a flow
 
@@ -138,5 +159,6 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 ## Show a reply of the system
 
 `<RecordingView reply={recording('aapl-q3')} raw={page('/recordings/aapl-q3.json')} />` works in a page and in an island.
+`actions` puts buttons below the question.
 A live reply has no `filings` and no `passages`: hand over `{ request, response }` and leave the rest out. The display then
-shows the filing number without a link, and the raw trace in a fold-out.
+shows the filing number without a link, says that passage texts are not included, and has the whole trace in a fold-out.

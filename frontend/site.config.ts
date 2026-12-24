@@ -22,7 +22,7 @@ export const NAVIGATION: { label: string; path: string; built: boolean }[] = [
   { label: 'Map', path: '/map/', built: true },
   { label: 'Flows', path: '/flows/', built: true },
   { label: 'Results', path: '/results/', built: true },
-  { label: 'Ask', path: '/ask/', built: false },
+  { label: 'Ask', path: '/ask/', built: true },
   { label: 'Decisions', path: '/decisions/', built: true },
   { label: 'Future', path: '/future/', built: true },
   { label: 'Practice', path: '/practice/', built: false },

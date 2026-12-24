@@ -1,0 +1,50 @@
+/* The Ask page: the box, the recorded questions, one reply with what stands beside it, and its way over the map. */
+
+.ask-picker { padding-bottom: var(--s6); }
+.ask-form { max-width: 820px; }
+.ask-form label { display: block; margin-bottom: var(--s2); font-weight: 620; }
+.ask-line { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ask-line input { flex: 1 1 260px; min-width: 0; min-height: 52px; padding: var(--s2) var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); color: var(--ink); font: 450 var(--size-step) / 1.4 var(--sans); }
+.ask-line input:hover { border-color: var(--ink); }
+.ask-line input::placeholder { color: var(--quiet); opacity: 1; }
+.ask-line .button { min-height: 52px; padding-inline: var(--s5); }
+.ask-count { margin-top: var(--s2); min-height: 24px; }
+.ask-clear { min-height: 24px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.2em; cursor: pointer; }
+.ask-clear:hover { text-decoration-color: currentColor; }
+
+.ask-recorded-title { margin-bottom: var(--s4); }
+.ask-group, .ask-unknown { margin-top: var(--s6); }
+.ask-unknown-lead { font-size: var(--size-step); font-weight: 550; }
+
+/* One recorded question: what was asked on the left, what it shows and its date on the right. */
+.ask-list { margin: var(--s3) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-strong); }
+.ask-entry { display: grid; gap: var(--s1) var(--s6); padding-block: var(--s4); border-bottom: 1px solid var(--line); text-decoration: none; }
+.ask-entry:hover { background: var(--surface); }
+.ask-entry > * { min-width: 0; }
+.ask-entry-question { font-size: 18px; font-weight: 620; line-height: 1.4; text-wrap: balance; }
+.ask-entry:hover .ask-entry-question { text-decoration: underline; text-underline-offset: 0.2em; }
+.ask-entry-side { font-size: 15px; line-height: 1.45; }
+.ask-entry-answer { color: var(--quiet); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.ask-entry-answer strong { color: var(--ink); font-weight: 620; }
+.ask-entry-date { display: block; margin-top: var(--s1); color: var(--quiet); font-size: 13px; }
+@media (min-width: 900px) { .ask-entry { grid-template-columns: minmax(0, 1fr) 17em; } .ask-entry-side { grid-area: 1 / 2 / span 2; padding-top: 2px; } }
+
+/* One reply. On a wide screen the other questions stand beside it. */
+.ask-back { padding-top: var(--s5); }
+.ask-back a { display: inline-flex; align-items: center; min-height: 44px; }
+.ask-reply { display: grid; align-items: start; gap: var(--s7); padding-block: var(--s2) var(--s7); }
+.ask-reply > * { min-width: 0; }
+.ask-reply h1 { font-size: 28px; line-height: 1.2; }
+.ask-reply .reply > section > h2, .ask-aside h2 { font-size: 20px; }
+@media (min-width: 760px) { .ask-reply h1 { font-size: 34px; } }
+@media (min-width: 1100px) { .ask-reply { grid-template-columns: minmax(0, 1fr) 270px; } .ask-reply .ask-map { grid-area: 2 / 1 / auto / span 2; } .ask-reply .ask-aside { grid-area: 1 / 2; } }
+.ask-aside { display: grid; align-content: start; gap: var(--s5); }
+.ask-aside p { margin-top: var(--s2); }
+.ask-aside .ask-shows { font-size: var(--size-step); line-height: 1.4; }
+.ask-others { margin: var(--s2) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.ask-others a { display: block; padding-block: var(--s3); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.45; text-decoration: none; }
+.ask-others a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.ask-others strong { display: block; font-weight: 550; }
+
+.ask-map { padding-block: var(--s6); border-top: 1px solid var(--line); scroll-margin-top: 0; }
+.ask-map > h2 { margin-bottom: var(--s4); }

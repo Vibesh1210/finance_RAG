@@ -13,8 +13,13 @@ import '../styles/flows-load-index-route.css';
 import '../styles/layout.css';
 import '../styles/recording.css';
 
-type Props = { title?: string; description: string };
-const { title, description } = Astro.props;
+type Props = {
+  title?: string;
+  description: string;
+  /** The title is recorded content, such as a question. Its numbers are then compared with the data files. */
+  recordedTitle?: boolean;
+};
+const { title, description, recordedTitle = false } = Astro.props;
 const here = Astro.url.pathname;
 const links = NAVIGATION.filter((entry) => entry.built);
 const policy = "default-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'";
@@ -25,7 +30,7 @@ const policy = "default-src 'self'; connect-src 'self'; img-src 'self' data:; fo
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content={policy} />
-    <title>{title ? `${title} | ${SITE_NAME}` : SITE_NAME}</title>
+    <title data-story={recordedTitle || undefined}>{title ? `${title} | ${SITE_NAME}` : SITE_NAME}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(here, Astro.site)} />
     <link rel="icon" type="image/svg+xml" href={page('/favicon.svg')} />

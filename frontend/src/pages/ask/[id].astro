@@ -1,0 +1,55 @@
+---
+/** One recorded question with its whole reply, at its own address: /ask/<id>/ */
+import MapReplay, { MAP_ANCHOR } from '../../components/ask/MapReplay.tsx';
+import { RecordingView } from '../../components/RecordingView';
+import Term from '../../components/Term.astro';
+import Base from '../../layouts/Base.astro';
+import { askGroups, askQuestions } from '../../lib/ask-data';
+import { dataFile, recording } from '../../lib/data';
+import { longDate, page, shortDate } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
+import { configurationsSchema } from '../../lib/schemas';
+import { askReplay } from '../../scenes/ask';
+import '../../styles/ask.css';
+
+export const getStaticPaths = () => askQuestions.map(({ id }) => ({ params: { id } }));
+
+const id = Astro.params.id!;
+const here = askQuestions.find((entry) => entry.id === id)!;
+const reply = recording(id);
+const replay = askReplay(reply)!;
+const group = askGroups.find((entry) => entry.id === here.group)!;
+const others = askQuestions.filter((entry) => entry.group === here.group && entry.id !== id);
+const { configurations } = configurationsSchema.parse(dataFile('configurations'));
+const configuration = configurations.find((entry) => entry.name === reply.request.configuration);
+---
+<Base title={here.question} recordedTitle description={`${here.teaches}. A real question about SEC filings and the recorded reply of the system.`}>
+  <div class="wrap">
+    <p class="ask-back"><a href={page('/ask/')}>All recorded questions</a></p>
+    <div class="ask-reply">
+      <RecordingView reply={reply} raw={page(`/recordings/${id}.json`)} level={1}>
+        <a slot="actions" class="button" href={`#${MAP_ANCHOR}`}>Play this on the map</a>
+      </RecordingView>
+
+      <section id={MAP_ANCHOR} class="ask-map">
+        <h2>The way of this question</h2>
+        <MapReplay client:load replay={replay} recording={`Built from the trace. Recorded on ${longDate(reply.recorded_at!)}, code ${reply.code_version}, asked as of ${shortDate(reply.request.as_of)}. The playback is slowed down.`} />
+      </section>
+
+      <aside class="ask-aside" aria-label="About this recording">
+        <div>
+          <h2>What it shows</h2>
+          <p class="ask-shows" data-story>{here.teaches}</p>
+          {configuration && <p class="small quiet" data-story>The <Term id="configuration">configuration</Term> was “{configuration.plain_name}”. {configuration.purpose}</p>}
+          <p class="small quiet">Open the <Term id="trace">trace</Term> to see every step. Only what was public on the <Term id="as-of-date">as-of date</Term> counts.</p>
+        </div>
+        <div>
+          <h2>{group.title}</h2>
+          <ul class="ask-others" data-story>
+            {others.map((entry) => <li><a href={entry.href}><strong>{entry.question}</strong> <span class="quiet">{OUTCOMES[entry.status].word}. {entry.teaches}</span></a></li>)}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>

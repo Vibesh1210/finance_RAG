@@ -23,8 +23,12 @@ export const PAGES = filesIn(DIST)
 /** The flow pages: every folder below flows/. */
 export const FLOWS = PAGES.filter((path) => /^flows\/.+\/$/.test(path));
 
+/** The replay of a recording has as many steps as its trace shows, so they are counted in the built page. */
+const replaySteps = (path: string) => (read(join(DIST, path, 'index.html')).match(/<details class="player-words-only">.*?<\/details>/s)?.[0].match(/<li\b/g) ?? []).length;
+
 /** Pages with a player among other things: the section it stands in, and its number of steps. */
 export const PLAYERS_INSIDE: Record<string, { section: string; steps: number }> = {
   '': { section: '#watch', steps: 5 },
   'results/': { section: '#run', steps: 10 },
+  ...Object.fromEntries(PAGES.filter((path) => /^ask\/.+\/$/.test(path)).map((path) => [path, { section: '#map', steps: replaySteps(path) }])),
 };

@@ -109,9 +109,13 @@ export function readAnswer({ text, citations }: Reply['response']): Answer {
   };
 }
 
-const list = (value: unknown): Loose[] => (Array.isArray(value) ? value.filter((entry): entry is Loose => typeof entry === 'object' && entry !== null) : []);
-const record = (value: unknown): Loose => (typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Loose : {});
+export const list = (value: unknown): Loose[] => (Array.isArray(value) ? value.filter((entry): entry is Loose => typeof entry === 'object' && entry !== null) : []);
+export const record = (value: unknown): Loose => (typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Loose : {});
 const words = (value: unknown) => String(value ?? '').replaceAll('_', ' ');
+
+/** What the context stage handed to the writer, as IDs. A live reply has these too, without the texts. */
+export const passagesHandedOn = (response: Reply['response']) =>
+  list(record(list(response.trace?.stages).findLast((stage) => stage.stage === 'context')?.output).passages);
 
 export type UsedPassage = Passage & { key: string; cited: boolean };
 /** The passages handed to the writer, cited ones first. Empty for a live reply: it has only their numbers. */
@@ -119,14 +123,44 @@ export function passagesOf(reply: Reply): UsedPassage[] {
   const texts = reply.passages ?? {};
   const stages = list(reply.response.trace?.stages);
   const cited = new Set(stages.filter((stage) => stage.stage === 'generate').flatMap((stage) => record(stage.output).cited as string[] ?? []));
-  const chosen = list(record(stages.findLast((stage) => stage.stage === 'context')?.output).passages).flatMap((entry) =>
+  const chosen = passagesHandedOn(reply.response).flatMap((entry) =>
     [entry.parent_id, ...(Array.isArray(entry.chunk_ids) ? entry.chunk_ids : [])]
       .map(String).filter((key) => key in texts).slice(0, 1)
       .map((key) => ({ ...texts[key]!, key, cited: cited.has(String(entry.passage_id)) })));
   return [...chosen.filter((entry) => entry.cited), ...chosen.filter((entry) => !entry.cited)];
 }
 
-export type TraceRow = { name: string; what: string[]; ms: number | null; skipped?: boolean };
+/** A part of the trace in two halves, if it has them: what went in and what came out. */
+export function halvesOf(raw: unknown): { title: string; fields: { name: string; value: string }[] }[] {
+  const part = record(raw);
+  const halves = 'output' in part ? [['Went in', part.input], ['Came out', part.output]]
+    : 'result' in part ? [['Went in', record(part.query).parameters], ['Came out', part.result]]
+      : [['Recorded', part]];
+  return halves.map(([title, value]) => ({ title: String(title), fields: fieldsOf(value) })).filter(({ fields }) => fields.length > 0);
+}
+
+export type TraceRow = {
+  name: string;
+  what: string[];
+  ms: number | null;
+  skipped?: boolean;
+  /** This part of the trace, exactly as it was recorded. */
+  raw: unknown;
+};
+
+/** The fields of a part of the trace for reading: single values as they are, longer lists as a count. */
+export function fieldsOf(part: unknown): { name: string; value: string }[] {
+  return Object.entries(record(part)).flatMap(([key, value]) => {
+    if (value === null || value === undefined || value === '') return [];
+    const short = Array.isArray(value) && value.length <= 6 && value.every((entry) => typeof entry !== 'object');
+    if (Array.isArray(value) && value.length === 0) return [{ name: words(key), value: 'none' }];
+    // Numbers in a list are IDs of the database. Without the word, one of them would look like a count.
+    const ids = Array.isArray(value) && value.every((entry) => typeof entry === 'number') ? (value.length === 1 ? 'ID ' : 'IDs ') : '';
+    if (Array.isArray(value)) return [{ name: words(key), value: short ? ids + value.join(', ') : plural(value.length, 'entry') }];
+    if (typeof value === 'object') return [];
+    return [{ name: words(key), value: typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value) }];
+  });
+}
 
 const amount = new Intl.NumberFormat('en-US');
 function resultInWords(value: unknown, unit: unknown): string {
@@ -138,11 +172,13 @@ function resultInWords(value: unknown, unit: unknown): string {
 }
 const failed = (error: unknown) => (String(error).startsWith('ModelUnavailable') ? 'No LLM was available.' : `Failed: ${String(error)}`);
 const milliseconds = (value: unknown) => (typeof value === 'number' ? value : null);
-const plural = (count: number, word: string) => `${amount.format(count)} ${word}${count === 1 ? '' : 's'}`;
+const plural = (count: number, word: string) => `${amount.format(count)} ${count === 1 ? word : word === 'entry' ? 'entries' : `${word}s`}`;
+/** A failure of the check: its kind, and what the API lets us see of it. */
+const failureInWords = (failure: unknown) => (typeof failure === 'object' && failure ? [record(failure).kind, record(failure).detail].filter(Boolean).map(words).join(': ') : String(failure));
 
 function stageRow(stage: Loose): TraceRow {
   const [name, version, output] = [String(stage.stage), String(stage.version), record(stage.output)];
-  const row = (title: string, ...what: string[]): TraceRow => ({ name: title, what, ms: version === 'off' ? null : milliseconds(stage.ms), skipped: version === 'off' });
+  const row = (title: string, ...what: string[]): TraceRow => ({ name: title, what, ms: version === 'off' ? null : milliseconds(stage.ms), skipped: version === 'off', raw: stage });
   if (stage.error) return row(name === 'generate' ? 'Generate' : words(name), failed(stage.error));
   switch (name) {
     case 'rewrite': return row('Rewrite', version === 'off' ? 'Off. The question is searched as it was asked.' : `Searched with ${plural(list(output.queries).length, 'wording')} (${words(version)}).`);
@@ -158,7 +194,7 @@ function stageRow(stage: Loose): TraceRow {
       return row('Generate', version === 'passages' ? `Shows the ${plural(cited, 'best passage')} instead of a written answer.` : `An LLM wrote a draft that cites ${plural(cited, 'passage')}.`);
     }
     case 'check': {
-      const failures = Array.isArray(output.failures) ? output.failures.map(String) : [];
+      const failures = Array.isArray(output.failures) ? output.failures.map(failureInWords) : [];
       return row('Check', output.ok ? `Passed. ${plural(Number(output.numbers_checked ?? 0), 'figure')} compared with the sources.` : 'Not passed.', ...failures);
     }
     case 'graph': return row('Links', `${plural(Array.isArray(output.links) ? output.links.length : 0, 'link')} found, each with its quote.`);
@@ -171,7 +207,7 @@ function numberRow(entry: Loose): TraceRow {
   const parameters = record(record(entry.query).parameters);
   const asked = Object.entries(parameters).map(([key, value]) => `${words(key)} ${String(value)}`).join(', ');
   return {
-    name: 'Exact lookup', ms: null,
+    name: 'Exact lookup', ms: null, raw: entry,
     what: [
       `Asked for: ${asked}.`,
       `Found: ${resultInWords(result.value, result.unit)}.`,
@@ -187,7 +223,7 @@ function agentRow(step: Loose): TraceRow {
   const details = typeof step.arguments === 'object' && step.arguments
     ? Object.entries(step.arguments).map(([key, value]) => `${words(key)}: ${Array.isArray(value) ? value.join(', ') : String(value)}`).join('; ') : '';
   return {
-    name: `Agent: ${words(action)}`, ms: milliseconds(step.ms),
+    name: `Agent: ${words(action)}`, ms: milliseconds(step.ms), raw: step,
     what: [
       ...(details ? [`${details}.`] : []),
       ...results.map((result) => `${String(result.id)}: ${String(result.label)} = ${resultInWords(result.value, result.unit)}.`),
@@ -207,7 +243,7 @@ export function traceRows({ response }: Reply): { rows: TraceRow[]; total: numbe
   const steps = list(trace.agent_steps);
   const rows: TraceRow[] = [
     {
-      name: 'Router', ms: milliseconds(routing.ms),
+      name: 'Router', ms: milliseconds(routing.ms), raw: trace.routing,
       what: [
         `${named ? `Chose the ${named.name.toLowerCase()}` : 'Ended the question here'}. Its reason: ${String(routing.reason)}.`,
         ...(tickers ? [`Companies found: ${tickers}.`] : []),
@@ -216,7 +252,7 @@ export function traceRows({ response }: Reply): { rows: TraceRow[]; total: numbe
     // The figures an agent looked up stand in its steps already.
     ...(steps.length ? steps.map(agentRow) : list(trace.numbers).map(numberRow)),
     ...list(trace.stages).map(stageRow),
-    ...(steps.length ? list(trace.checks).map((check): TraceRow => stageRow({ stage: 'check', version: 'agent', output: check, ms: null })) : []),
+    ...(steps.length ? list(trace.checks).map((check): TraceRow => ({ ...stageRow({ stage: 'check', version: 'agent', output: check, ms: null }), raw: check })) : []),
   ];
   return { rows, total: milliseconds(trace.total_ms) };
 }

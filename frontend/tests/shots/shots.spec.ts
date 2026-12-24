@@ -9,7 +9,6 @@ const PAGES = [
   { name: 'numbers-first', path: 'flows/numbers/?step=1' },
   { name: 'numbers-middle', path: 'flows/numbers/?step=4' },
   { name: 'numbers-last', path: 'flows/numbers/?step=9' },
-  { name: 'recorded', path: 'ask/recorded/' },
 ];
 const RECORDINGS = { answered: 'aapl-net-sales-fy2025', passages: 'aapl-risks', 'asked-back': 'aapl-q3', refused: 'nvda-price' };
 
@@ -57,9 +56,9 @@ for (const width of [390, 1440]) {
         if (width === 390 || step === 5) await save(`numbers-screen-${step}`);
       }
 
-      await open('ask/recorded/');
       for (const [name, id] of Object.entries(RECORDINGS)) {
-        await page.locator(`.reply:has(#${id})`).screenshot({ path: join(FOLDER, `recording-${name}-${width}-${scheme}.png`) });
+        await open(`ask/${id}/`);
+        await page.locator('.reply').screenshot({ path: join(FOLDER, `recording-${name}-${width}-${scheme}.png`) });
       }
       await page.close();
     });

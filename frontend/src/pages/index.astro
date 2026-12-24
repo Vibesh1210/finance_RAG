@@ -20,6 +20,7 @@ const bank = recording('jpm-margin');
 
 /** Entries appear once their page exists: the navigation list decides. */
 const entries = [
+  { path: '/ask/', title: 'Ask', text: 'Pick a real question. Read the reply, its sources, and every step behind it.' },
   { path: '/flows/', title: 'Flows', text: 'One real question or filing at a time, step by step.' },
   { path: '/results/', title: 'Results', text: 'What was measured, what got better, and what did not.' },
   { path: '/future/', title: 'What comes next', text: 'Larger additions, and why each of them has to wait.' },
@@ -40,6 +41,7 @@ const entries = [
         </ul>
         <p class="doors">
           <a class="button strong" href="#watch">Watch a question</a>
+          <a class="button" href={page('/ask/')}>Ask a question</a>
           <a class="button" href={page('/map/')}>Open the map</a>
         </p>
       </div>
@@ -74,7 +76,7 @@ const entries = [
       />
       <p class="after-replay">
         <a href={page('/flows/numbers/')}>See each lookup in the numbers flow</a>
-        <a href={page('/ask/recorded/')}>Read recorded answers, also those that end in a no</a>
+        <a href={page('/ask/aapl-net-sales-fy2025/')}>Open the whole reply, with its trace</a>
       </p>
     </section>
 
@@ -126,7 +128,6 @@ const entries = [
         {entries.map((entry) => (
           <li><a href={page(entry.path)}><strong>{entry.title}</strong><span>{entry.text}</span></a></li>
         ))}
-        <li><a href={page('/ask/recorded/')}><strong>Recorded questions</strong><span>Real replies: a figure, passages, no answer, a question back, a refusal.</span></a></li>
       </ul>
     </section>
   </div>
