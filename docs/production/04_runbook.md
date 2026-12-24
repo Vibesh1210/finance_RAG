@@ -73,7 +73,18 @@ server, an SSH tunnel makes its ports appear on this laptop:
 ssh -N -L 8001:localhost:8001 -L 8002:localhost:8002 -L 8003:localhost:8003 <user>@<gpu-server>
 ```
 
-This path has not been tried with real servers yet.
+**Our own model server** offers the embedder and the reranker together on one port. Then
+`EMBED_URL` and `RERANK_URL` are the same address, `http://localhost:8001`, and port 8002 is not needed.
+
+```bash
+make serve-models                              # on 127.0.0.1:8001; both models
+make serve-models PORT=8002 MODELS=reranker    # or embedder
+```
+
+It loads the models before it listens, and it has no login: reach it through the tunnel only. Section 5 has
+the commands for a machine with a graphics processor (GPU).
+
+None of this has been tried with real models on another machine yet.
 
 ## 3. Loading data
 
@@ -134,7 +145,9 @@ curl -s http://127.0.0.1:8000/health
   `DOCKER_LLM_API_KEY`. Inside a container this laptop is called `host.docker.internal`, not
   `localhost`.
 - `RAG_CONFIGURATION`, `AGENT_ENABLED`, `AGENT_MAX_STEPS`, `CONTEXT_TOKEN_BUDGET` and the time limits are
-  handed to the container in the same way.
+  handed to the container in the same way. So are `EMBED_MODEL`,
+  `US_RAG_EMBED_MAXLEN`, `RERANK_MODEL` and `LLM_MAX_OUTPUT_TOKENS`. The first two must be those that the
+  chunk set was built with.
 - `API_PUBLISHED_PORT` changes the port on the laptop.
 - **Number questions work. Text questions return 503 `not_ready`** until a chunk set has been built
   through the HTTP embedder (section 5), because stored vectors may only be compared with vectors from
@@ -177,14 +190,42 @@ EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard
   computed twice.
 - **It takes hours on `cpu`.** It prints the speed and the time left. Set `US_RAG_EMBED_DEVICE=mps`.
 - A set can be searched only when it is `complete`: all filings in, all vectors computed.
-- Word weights (`SPARSE=1`) need the embedder in this process; the HTTP one does not offer them. On the
-  8 GB Mac this ran at about 0.37 chunks per second (about five hours for `standard`) and was stopped twice
-  for low memory. Repeat the command to continue; add `TICKERS=MSFT` to do one company at a time. On a GPU
-  server, run this project there, so that the embedder is in the same process.
+- Word weights (`SPARSE=1`) come from the embedder in this process or from our own model server. Another
+  server program may not send them; the command asks first and stops before the long build. On the 8 GB Mac
+  this ran at about 0.37 chunks per second (about five hours for `standard`) and was stopped twice for low
+  memory. Repeat the command to continue; add `TICKERS=MSFT` to do one company at a time.
 - **A new embedder starts new sets.** After moving to an embedder on a server, build each set again for it,
   and measure `today` again first: rows from two embedders differ in more than one thing.
 
-To see the state:
+### With a GPU machine
+
+This builds `standard` with word weights, using the embedder on another machine. **The commands have not been
+tried on a GPU.** The parts were tested together on this laptop with stand-in models.
+
+On the GPU machine, in a copy of this project:
+
+```bash
+make sync
+US_RAG_EMBED_DEVICE=cuda US_RAG_EMBED_BATCH=32 RERANK_DEVICE=cuda make serve-models
+```
+
+On the laptop, in one terminal the tunnel, in another the check and the build:
+
+```bash
+ssh -N -L 8001:localhost:8001 <user>@<gpu-server>
+```
+
+```bash
+curl -s http://localhost:8001/v1/models
+EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard SPARSE=1
+```
+
+- **`US_RAG_EMBED_MAXLEN` must be the same on both machines** (2048 by default). It is part of the embedder's
+  identity, and the server refuses longer texts.
+- The embedder is now a new one (`http` instead of `in-process`), so this makes a **new** `standard` set. The old one
+  stays. To use the new one, put `EMBED_PROVIDER=http` and `EMBED_URL` into `.env.dev`.
+
+### The state of the sets
 
 ```bash
 docker exec us_rag_db psql -U usrag -d usrag -c "select name, status, has_sparse, chunk_count from chunk_sets"
@@ -193,14 +234,14 @@ docker exec us_rag_db psql -U usrag -d usrag -c "select name, status, has_sparse
 ## 6. Evaluation
 
 A configuration is a named choice of versions (`configurations.yaml`). One run adds one row per
-configuration. How to read the result: [03_evaluation_and_testing.md](03_evaluation_and_testing.md).
+configuration. How to read the result: [Evaluation and testing](03_evaluation_and_testing.md).
 
 ```bash
 make eval SET=golden_text                                       # the baseline, search only
 make eval SET=golden_text CONFIG="today with_rerank"            # two configurations
 make eval SET=multi_step CONFIG=with_agent MODE=full MAX_CALLS=100   # whole answers, with an LLM
 make eval SET=golden_text LIMIT=3                               # a trial; adds no row
-make eval SET=golden_text CONFIG=today RESUME=<run id>          # continue a stopped run
+make eval SET=golden_text CONFIG=today RESUME=<run id>          # continue a stopped run; old IDs work too
 make check-quotes SET=golden_text                               # are all expected quotes in the filings?
 make eval-report                                                # show the results table again
 ```
@@ -254,6 +295,20 @@ make graph-extract TICKERS=CAT CHUNKS=<numbers from the list> MAX_CALLS=5   # on
 `MAX_CALLS` is required. Passages already read are skipped, according to
 `traces/graph_extraction.jsonl`, which also lists each rejected link with its reason. Then ask with
 the configuration `with_graph`.
+
+**After changing the list of company names** (`SAME_COMPANY` in `graph/names.py`), bring the stored links in line.
+No model is needed:
+
+```bash
+uv run --no-sync python -m us_rag.graph.renormalize            # only shows what would change
+uv run --no-sync python -m us_rag.graph.renormalize --apply    # changes it
+```
+
+There is no undo. Save the two tables first:
+
+```bash
+docker exec us_rag_db pg_dump -U usrag -d usrag -t graph_nodes -t graph_links > backups/graph.sql
+```
 
 ## 8. Before this leaves the laptop
 
@@ -310,9 +365,11 @@ only on a machine with enough memory. Models on a server do not need it.
 | `gate-r1` | The gate of R1, the step that rebuilt the answering side |
 | `verify-live` | One live call: compare our company list with the SEC's |
 | `index`, `token-counts` | Build a chunk set; count its tokens (section 5) |
+| `serve-models` | Start our own model server: embedder and reranker over HTTP (section 2) |
 | `eval`, `check-quotes`, `eval-report`, `judge`, `questions` | Evaluation (section 6) |
 | `graph-extract` | Fill the graph (section 7) |
 | `serve`, `mcp` | Start the API; start the MCP server |
+| `docs-pdf` | Build `docs/production/02_hld.pdf` and `lld.pdf` from the Markdown pages. Downloads its own tools the first time |
 
 The targets from `index` down, and the gates, use the installed packages as they are and never
 change them. After pulling new code, run `make sync` once.
@@ -329,12 +386,15 @@ change them. After pulling new code, run `make sync` once.
 | Reason `groundedness_not_checked` | The LLM that checks claims could not run | The answer passed the code check only. Look at `fallbacks` |
 | 503 `not_ready` | The chunk set does not exist for this embedder, or is unfinished | Run the `make index` command in the message |
 | "another process has held a model in memory" | The lock (section 9) | Wait for the other job, or stop it |
-| `check_failed: number` | The LLM wrote a number that its passage does not contain, or "million" without support | Correct behaviour. The trace shows the draft and the reason |
+| `check_failed: number` | The LLM wrote a number that its passage does not contain, or "million" that neither the passage nor the text above it in the same section states | Correct behaviour. The trace shows the draft and the reason |
 | Growth question abstains, `needs_calculation` | The agent is off | Section 2, "The agent" |
 | `clarify`: a company is not covered | The question names a company outside our ten | Correct behaviour. If the word is not a company, the question can be worded without it |
 | A simple number question gets passages, or `not_a_company_total` | It holds a word that the numbers lane cannot account for; `routing.reason` in the trace quotes it | Ask without that word. If it is truly harmless, add it to `_HARMLESS` in `query/numbers.py`, with a test |
 | `unresolved_period` | The company has no period that ends on that day, or the year is not loaded | Use one of the periods that the answer names |
-| Quarterly cash flow is declined | Companies file running totals only | Known limit |
+| A quarter of cash flow says "calculated, not filed" | Companies file running totals; code subtracts one from the next | Correct behaviour; both filings are cited |
+| A quarter of cash flow is declined | One of the two totals is missing on that date, or was restated in between | The message says which total is missing. Ask for a later date or the running total |
+| `this server gives no sparse vectors` | `SPARSE=1` with a server that is not ours | Use `make serve-models` on that machine, or leave out `SPARSE=1` |
+| Model server ends at once with `error: …` | It could not load a model | Read the message; `MODELS=embedder` needs less memory than both |
 | `SettingsError` at the start | A setting has an impossible value; the message names it | Correct `.env.dev` |
 | Embedding or reranking runs out of memory | `mps` shares memory with the display | Use `cpu`, or a smaller `US_RAG_EMBED_BATCH`, `RERANK_BATCH`; repeat the command |
 | Reranker error about a pair that is too long | Question and chunk exceed 2,048 tokens together | On purpose: a silent cut would change the score without a word |

@@ -8,7 +8,7 @@
 | **Describes** | The code as it stands on 24 December 2026, on the branch `r1/target-design` |
 | **Readers** | Anyone who wants to understand the project. No knowledge of finance or of language models is assumed |
 | **Rule** | If this document and the code disagree, the code is right and this document has to be corrected |
-| **More detail** | One low-level design (LLD) per component, in [`lld/`](lld/answering.md): exact rules, function names and tables |
+| **More detail** | One low-level design (LLD) per component, in [`lld/`](lld/README.md): exact rules, function names and tables |
 
 **How to read it.** Sections 2, 6 and 7 give the picture in ten minutes. Section 8 explains every part, section 9 follows real questions step by step, and section 11 gives the reasons for each technology. Section 12 is about measuring. Section 22 lists the limits. Section 24 explains every term in one line.
 
@@ -360,17 +360,17 @@ This diagram opens the box for one question.
 
 | Part | Code | LLD |
 |---|---|---|
-| Entry and router | `query/ask.py`, `query/router.py` | [answering](lld/answering.md) |
-| Numbers lane | `query/numbers.py`, `query/metrics.py` | [numbers_engine](lld/numbers_engine.md) |
-| Text lane | `query/stages/` | [retrieval](lld/retrieval.md), [answering](lld/answering.md) |
-| Agent lane | `agent/` | [agent_lane](lld/agent_lane.md) |
-| Graph example | `graph/` | [graph_example](lld/graph_example.md) |
-| Model gateway | `models/` | [model_gateway](lld/model_gateway.md) |
-| API and MCP server | `serve/` | [api_and_mcp](lld/api_and_mcp.md) |
-| Configurations, settings, traces, prompts | `configurations.py`, `settings.py`, `trace.py`, `prompts/` | [configurations_and_tracing](lld/configurations_and_tracing.md) |
-| Evaluation | `eval/` | [evaluation_harness](lld/evaluation_harness.md) |
-| Loading and indexing | `ingest/` | [ingestion](lld/ingestion.md) |
-| Database | `store/`, `backend/db/migrations/` | [data_model](lld/data_model.md) |
+| Entry and router | `query/ask.py`, `query/router.py` | [Answering](lld/answering.md) |
+| Numbers lane | `query/numbers.py`, `query/metrics.py` | [Numbers engine](lld/numbers_engine.md) |
+| Text lane | `query/stages/` | [Retrieval](lld/retrieval.md), [Answering](lld/answering.md) |
+| Agent lane | `agent/` | [Agent lane](lld/agent_lane.md) |
+| Graph example | `graph/` | [Graph example](lld/graph_example.md) |
+| Model gateway | `models/` | [Model gateway](lld/model_gateway.md) |
+| API and MCP server | `serve/` | [API and MCP](lld/api_and_mcp.md) |
+| Configurations, settings, traces, prompts | `configurations.py`, `settings.py`, `trace.py`, `prompts/` | [Configurations and tracing](lld/configurations_and_tracing.md) |
+| Evaluation | `eval/` | [Evaluation harness](lld/evaluation_harness.md) |
+| Loading and indexing | `ingest/` | [Ingestion](lld/ingestion.md) |
+| Database | `store/`, `backend/db/migrations/` | [Data model](lld/data_model.md) |
 
 ---
 
@@ -397,7 +397,7 @@ Each part below answers the same questions: what it is for, how it works, which 
 
 **A container image** exists as well: a package with the program and all it needs, about 247 MB. It contains no model, so it reaches the embedder over HTTP. Until a chunk set has been built through a model server, the container answers number questions and reports `not_ready` for text questions.
 
-**Choice.** FastAPI, a Python web framework. See 11.10. Details: [api_and_mcp](lld/api_and_mcp.md).
+**Choice.** FastAPI, a Python web framework. See 11.10. Details: LLD, [API and MCP](lld/api_and_mcp.md).
 
 ### 8.2 Router
 
@@ -479,6 +479,7 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 | "What was Apple's iPhone revenue?" | A product, not the company's total | Text |
 | "Why did Apple's gross margin change?" | A number and an explanation | Agent, if on |
 | "How fast did NVIDIA's revenue grow in fiscal 2025?" | A calculation over two numbers | Agent, if on |
+| "How did Apple's revenue compare with Microsoft's in fiscal 2025?" | A figure compared across companies or periods | Agent, if on; otherwise Numbers, which gives both figures and no difference |
 | "What was Apple's Q3 2024 revenue?" | Fiscal or calendar quarter? | Asks back |
 | "What is Apple's CUSIP number?" | Not stored | Refuses |
 
@@ -486,7 +487,7 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 
 **Why products go to the text lane.** The facts table holds figures for the whole company. Answering "iPhone revenue" with Apple's total would be a wrong answer with a correct source, which is the most dangerous kind.
 
-**Choice: rules, with a model router as an option.** Rules cost nothing, take no time, and every decision can be read. Their weakness is wording that nobody foresaw. The second version, `model`, lets an LLM name the lane. Companies are still found by code, the two guards for number questions still apply, and an unusable reply falls back to the rules. It needs an LLM and has not been measured. See [ADR-0014](adr/ADR-0014-rule-based-router.md). Details: [answering](lld/answering.md).
+**Choice: rules, with a model router as an option.** Rules cost nothing, take no time, and every decision can be read. Their weakness is wording that nobody foresaw. The second version, `model`, lets an LLM name the lane. Companies are still found by code, the two guards for number questions still apply, and an unusable reply falls back to the rules. It needs an LLM and has not been measured. See [ADR-0014](adr/ADR-0014-rule-based-router.md). Details: LLD, [Answering](lld/answering.md).
 
 ### 8.3 Numbers lane
 
@@ -534,7 +535,7 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 - **Growth is not calculated here.** With the agent available, the question goes there; otherwise the lane answers that it needs a calculation.
 - **A quarter of cash flow is calculated from two filed totals.** Companies report operating cash flow and capital expenditure as totals since the start of the fiscal year. The third quarter is therefore nine months minus six months. The answer says "calculated, not filed", shows both totals and cites both ([ADR-0026](adr/ADR-0026-quarterly-cash-flow-by-subtraction.md)). For Apple's third quarter of fiscal 2025, operating cash flow is $81,754 million minus $53,887 million, which is $27,867 million. If a filing gives the quarter alone, that figure is used. If only one of the two totals was later restated, the lane declines, because the difference would mix two bases.
 
-**Alternative turned down: let an LLM write the database query (text-to-SQL).** It is flexible, but a query that is slightly wrong still returns a figure. Fixed lookups can answer less, and what they answer is right. Details: [numbers_engine](lld/numbers_engine.md).
+**Alternative turned down: let an LLM write the database query (text-to-SQL).** It is flexible, but a query that is slightly wrong still returns a figure. Fixed lookups can answer less, and what they answer is right. Details: LLD, [Numbers engine](lld/numbers_engine.md).
 
 ### 8.4 Text lane
 
@@ -738,11 +739,11 @@ On failure, the LLM gets the reasons and one more try. If it fails again, the la
 
 **What it cannot see.** The code does not know what a figure refers to, which of the cited passages it comes from, or whether something rose or fell. "Net income was 416,161 million" passes if a cited passage contains that figure, although it is revenue. For this there is a second version, `with_groundedness`: after the code check has passed, an LLM is asked whether the passages support each claim. It can only make the result stricter. If it fails to reply, the code check stands and the answer is marked `groundedness_not_checked`.
 
-**How often is the check itself wrong?** Two tests were made with sentences and tables from the loaded filings. When 24,093 sentences were checked against the passage they came from, 3 were wrongly rejected. Scale words are harder: many chunks were cut from a table without its note "(in millions)". There, a correct scale word was rejected in 27.8% of the cases, and a wrong one was accepted in 0.5%. This second test was made before the check learned to look above the chunk, as described next, and has not been repeated since.
+**How often is the check itself wrong?** Two tests were made with sentences and tables from the loaded filings. When 24,093 sentences were checked against the passage they came from, 3 were wrongly rejected. Scale words are harder: many chunks were cut from a table without its note "(in millions)". At first a correct scale word was rejected in 27.8% of the cases for the `standard` chunks and 52.1% for the `small` ones. Since the check looks above the chunk, as described next, it is 2.8% and 2.9%. A wrong scale word was accepted in 0.5% of the cases, measured before that change.
 
-**Looking for the note above the chunk.** If a cited passage holds the figure without a scale, the check reads the text above it in the same section of the same filing. It accepts "million" if the note of the same table says so, or if the section states one scale for all its amounts. The search ends where the table can no longer be the same one. Rows that count things, such as employees or stores, are never read as money.
+**Looking for the note above the chunk.** If a cited passage holds the figure without a scale, the check reads the text above it in the same section of the same filing. It accepts "million" if the note of the same table says so, or if the section states one scale for all its amounts. The search ends where the table can no longer be the same one. Rows that count things, such as employees or stores, are never read as money. One gap is known: a percentage in a table of money can pass as an amount, so a cell of 40 percent could support "$40 million".
 
-Details of stages 1 to 4: [retrieval](lld/retrieval.md). Of 5 and 6: [answering](lld/answering.md).
+Details of stages 1 to 4: LLD, [Retrieval](lld/retrieval.md). Of 5 and 6: LLD, [Answering](lld/answering.md).
 
 ### 8.5 Agent lane
 
@@ -809,13 +810,13 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 - **It cannot mistake a total for a part.** For questions about a product or segment, the tools for figures are withheld, because they return company totals.
 - **It cannot exchange similar metrics.** If the question says net sales, a lookup of revenue is refused, unless the company's filing has one line for both.
 - **Every figure must match a source cited in the same sentence.** Exact results may be rounded, correctly and to at least two significant digits: "$130.5 billion" for 130,497 million. Figures quoted from a passage must match exactly. "Fell" beside a calculated rise is refused.
-- **A cited calculation stands for its inputs.** "Grew 114.2%, from $60.92 billion to $130.50 billion [r3]" is accepted, because `r3` was calculated from exactly these two.
+- **A cited calculation stands for its inputs.** "Grew 114.2%, from $60.92 billion to $130.50 billion [r3]" is accepted, because `r3` was calculated from exactly these two. The same holds for a quarter of cash flow and its two filed totals, if the sentence says which is the running total.
 - **The company, period and metric must fit.** If the sentence says "Microsoft" and the figure is Apple's, the draft is refused; the same holds for the wrong year or the wrong metric. The check compares what the sentence names with what the result is about. It reads patterns of words, not meaning: a sentence that names no company gives it nothing to compare.
 - **A question back to the user holds no figures** except years and periods. A figure there would look confirmed by us.
 
-**What has been tried.** The loop is tested with scripted replies. It met a real LLM once, in a trial of two questions with Gemini. The calculated growth of NVIDIA's revenue, 114.2%, was right, and our own check refused the answer twice. The rule about calculations above is the correction. It has not been tried live since, and there is no results row for the agent.
+**What has been tried.** The loop is tested with scripted replies. It has met a real LLM, Gemini, in a few trials. In the first, the calculated growth of NVIDIA's revenue, 114.2%, was right, and our own check refused the answer twice. The rule about calculations above is the correction. With it, the same question was answered, with sources, in three steps and 4.7 seconds. That was before the rule about company, period and metric and the newest version of the instructions; no real LLM has met those two. There is no results row for the agent.
 
-**Choice: our own loop and our own JSON format,** instead of a framework or the tool-calling feature of a provider. See 11.12. Details: [agent_lane](lld/agent_lane.md).
+**Choice: our own loop and our own JSON format,** instead of a framework or the tool-calling feature of a provider. See 11.12. Details: LLD, [Agent lane](lld/agent_lane.md).
 
 ### 8.6 Tools and MCP server
 
@@ -827,7 +828,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 - Each call leaves a trace.
 - It runs as a program on the same machine and talks over standard input and output, without a network port.
 
-**Why it is useful.** Each new client of the API needs its own code. An MCP application can use the tools at once. Nothing inside the system depends on it. Details: [api_and_mcp](lld/api_and_mcp.md).
+**Why it is useful.** Each new client of the API needs its own code. An MCP application can use the tools at once. Nothing inside the system depends on it. Details: LLD, [API and MCP](lld/api_and_mcp.md).
 
 ### 8.7 GraphRAG example
 
@@ -853,11 +854,11 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 5. Code finds the companies and the relation in the question. No LLM is used.
 6. The names leave with the quoted sentences and their filings.
 
-**What it holds.** 139 links between 117 companies, from 11 passages of 7 filings: 125 competitor links and 14 supplier links.
+**What it holds.** 129 links between 106 companies, from 11 passages of 7 filings: 115 competitor links and 14 supplier links.
 
 **What we learned.** Four questions of the main question set, F29 to F32, were written for a graph. They cannot be answered, because the filings do not name those suppliers and customers. A graph is only as good as what its documents state. Four other questions, which the links can answer, form a small set of their own.
 
-**Choice: two PostgreSQL tables instead of a graph database** such as Neo4j. With 139 links, a second system would add work and no benefit. Details: [graph_example](lld/graph_example.md).
+**Choice: two PostgreSQL tables instead of a graph database** such as Neo4j. With 129 links, a second system would add work and no benefit. Details: LLD, [Graph example](lld/graph_example.md).
 
 ### 8.8 Model gateway
 
@@ -909,7 +910,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 - **One real model process at a time** on the laptop with 8 GB. A lock file stops a second one.
 - **A Gemini key alone never makes Gemini the working LLM.** That would send texts to an outside service without anyone having chosen it.
 
-**Our own model server.** `make serve-models` offers the embedder and the reranker over HTTP, for a machine with a graphics processor. It also delivers the word weights for `learned_sparse`, which common server programs do not all offer. It is tested with stand-ins and has not yet run on such a machine. Details: [model_gateway](lld/model_gateway.md).
+**Our own model server.** `make serve-models` offers the embedder and the reranker over HTTP, for a machine with a graphics processor. It also delivers the word weights for `learned_sparse`, which common server programs do not all offer. It is tested with stand-ins and has not yet run on such a machine. Details: LLD, [Model gateway](lld/model_gateway.md).
 
 ### 8.9 Configuration
 
@@ -966,7 +967,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 
 **A worked example.** `parent_child` differs from `today` in two ways: smaller chunks, and larger passages handed on. Compared directly, nobody could say which one mattered. The step in between, `child_chunks`, separates them.
 
-**Contradictions stop the start.** A URL for a model server together with a setting that says "no server" is an error, not a silent guess. Details: [configurations_and_tracing](lld/configurations_and_tracing.md).
+**Contradictions stop the start.** A URL for a model server together with a setting that says "no server" is an error, not a silent guess. Details: LLD, [Configurations and tracing](lld/configurations_and_tracing.md).
 
 ### 8.10 Tracing
 
@@ -1041,7 +1042,7 @@ One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. 
 
 **Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. The two newer sets count exactly.
 
-**The rules.** A chunk never crosses from one section into another. Of the annual report, four parts are used: business (Item 1), risks (1A), management's discussion (7) and market risk (7A). Of quarterly reports, the matching parts; of an 8-K, the press release. The notes to the financial statements are left out ([ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md)). Building saves as it goes, so it can be stopped and continued. Details: [ingestion](lld/ingestion.md).
+**The rules.** A chunk never crosses from one section into another. Of the annual report, four parts are used: business (Item 1), risks (1A), management's discussion (7) and market risk (7A). Of quarterly reports, the matching parts; of an 8-K, the press release. The notes to the financial statements are left out ([ADR-0023](adr/ADR-0023-i1-section-boundaries-item8-deferred.md)). Building saves as it goes, so it can be stopped and continued. Details: LLD, [Ingestion](lld/ingestion.md).
 
 ---
 
@@ -1623,7 +1624,7 @@ Every fact and every chunk carries two times: the period it describes, and the m
 
 Traces and evaluation results are plain files. The answering side logs in to the database with a role that can only read, and writing traces into the database would break that.
 
-Raw filings stay on disk, so every table can be built again without the SEC. Details: [data_model](lld/data_model.md).
+Raw filings stay on disk, so every table can be built again without the SEC. Details: LLD, [Data model](lld/data_model.md).
 
 ---
 
@@ -1985,7 +1986,7 @@ The full record is [`evaluation_results/report.md`](../../evaluation_results/rep
 | Results rows | Laptop | Yes |
 | Judge | Laptop | Gemini |
 
-**CI**, continuous integration, runs the checks automatically for each change that is pushed. More: [evaluation and testing](03_evaluation_and_testing.md) and [evaluation_harness](lld/evaluation_harness.md).
+**CI**, continuous integration, runs the checks automatically for each change that is pushed. More: [evaluation and testing](03_evaluation_and_testing.md) and LLD, [Evaluation harness](lld/evaluation_harness.md).
 
 ---
 
@@ -2207,11 +2208,11 @@ The project had two designs before this document. This table records where the b
 
 ### 20.3 State of the gates
 
-The project's status page records these results for 24 December 2026, before the last changes of that day:
+Results of 24 December 2026:
 
 | Gate | Result | Open |
 |---|---|---|
-| R1 | 38 of 38 | – |
+| R1 | 47 of 47 | – |
 | 0, 1, 4, 5 | All green | – |
 | 2 | 6 of 10 | Four checks by a person, or a missing key |
 | 3 | 4 of 5 | A baseline that a person must confirm |
@@ -2265,7 +2266,8 @@ The as-of filter, the checks of figures and citations, the trace, the mode witho
 | The default keyword search demands every word | It contributes nothing to most questions |
 | The code check does not see what a figure refers to | A right figure with a wrong label can pass in the text lane |
 | The agent's check reads patterns of words | An unusual sentence can be refused wrongly, or pass wrongly |
-| A table's scale note can be out of reach | A correct "million" may be refused |
+| A table's scale note can be out of reach | A correct "million" is refused in about 3 of 100 cases |
+| A percentage in a table of money looks like an amount | "$40 million" can pass for a cell of 40 percent |
 | Questions that need a figure and an explanation | Without the agent, only the text lane runs |
 
 ### 22.3 Limits of the evidence
@@ -2275,7 +2277,7 @@ The as-of filter, the checks of figures and citations, the trace, the mode witho
 | No answer key is confirmed by a person | All scores are provisional |
 | 26 questions for search | Most differences cannot be told from luck |
 | No answer has been graded | Nothing is known about the quality of written answers |
-| The agent met a real LLM on two questions | Its behaviour is hardly known |
+| The agent met a real LLM in a few trials only | One question answered; its behaviour is hardly known |
 | No real model server or GPU was used | Times come from a laptop and say little about a server |
 
 ### 22.4 Limits of operation

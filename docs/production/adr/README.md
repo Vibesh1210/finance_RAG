@@ -28,7 +28,7 @@ and is not built) · Process (how we work) · Operations (running it).
 | [ADR-0022](ADR-0022-backend-frontend-layout.md) | Separate `backend/` and `frontend/` folders | Architecture |
 | [ADR-0023](ADR-0023-i1-section-boundaries-item8-deferred.md) | Every filing's section boundaries are checked; statement notes are left out | Data |
 | [ADR-0025](ADR-0025-staged-text-lane-and-agent-lane.md) | R1: a text lane of switchable stages, an agent lane, and building before measuring | Architecture and scope |
-| ADR-0026 | Quarterly cash flow by subtracting year-to-date totals (being written) | Data |
+| [ADR-0026](ADR-0026-quarterly-cash-flow-by-subtraction.md) | One quarter of a cash-flow figure is calculated from two filed totals | Data |
 | [ADR-0027](ADR-0027-document-clean-up.md) | Documents of the old plan are removed; git keeps them | Process |
 
 ## Removed

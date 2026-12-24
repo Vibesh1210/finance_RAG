@@ -2,8 +2,9 @@
 
 The system answers questions about ten US companies from their SEC filings, with a source for every
 claim and nothing that was unknown on the date asked about. This document says what problem that
-solves, for whom, what is inside the scope, and what counts as success. How it works is in
-[02_hld.md](02_hld.md).
+solves, for whom, what is inside the scope, and what counts as success. How it works is in the
+[high-level design](02_hld.md); how each part works in detail is in the
+[low-level design](lld/README.md). Both can be printed: `make docs-pdf` builds `02_hld.pdf` and `lld.pdf`.
 
 ## 1. The problem
 
@@ -59,14 +60,14 @@ meaning search. No market prices.
 | FR7 | Find the passages that answer a question about words | Built |
 | FR8 | Write an answer from those passages, with every number and citation checked | Built; needs an LLM. Not yet run with the planned one |
 | FR9 | Work without any LLM: exact numbers, and passages with sources | Built |
-| FR10 | Answer questions that need several steps | Built (agent lane), off by default |
+| FR10 | Answer questions that need several steps | Built (agent lane), off by default. One question answered with a real LLM (Gemini); no results row |
 | FR11 | Refuse what the data cannot answer, and ask back when a question is ambiguous | Built |
 | FR12 | Offer all this to other programs | Built: HTTP API, container, MCP server (a standard way to offer tools to LLM applications) |
 | FR13 | Record every question so that its answer can be explained | Built (traces) |
 | FR14 | Compare different techniques on the same questions | Built; 11 of 17 configurations have a result so far |
 | FR15 | Answer who competes with or supplies whom, from stored links | Small example, off by default |
 | FR16 | Exact figures for segments and products | Not built; answered from filing text (ADR-0013) |
-| FR17 | Quarterly cash-flow figures | Not built; companies file running totals, so the system declines |
+| FR17 | Quarterly cash-flow figures | Built: companies file running totals, so code subtracts one from the next, and the answer says that it is calculated (ADR-0026) |
 | FR18 | Preliminary figures from press releases | Extracted for three companies; waiting for a human check |
 | FR19 | Share prices | Not loaded |
 

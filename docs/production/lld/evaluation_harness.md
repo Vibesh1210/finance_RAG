@@ -3,7 +3,7 @@
 The harness runs one configuration (a named choice of stage versions) over a fixed set of questions,
 scores it, and compares it question by question with its parent. It exists so that a technique is judged
 by a number and not by an impression. This low-level design (LLD) covers the code. How to read the
-scores is in [03_evaluation_and_testing.md](../03_evaluation_and_testing.md).
+scores is in [Evaluation and testing](../03_evaluation_and_testing.md).
 
 Code: `backend/src/us_rag/eval/`.
 
@@ -18,9 +18,10 @@ Code: `backend/src/us_rag/eval/`.
 | `golden.py`, `harness.py`, `metrics.py`, `lookahead.py` | The older evaluation, still used by gate 5 |
 
 ```text
- question set ─1─► RUNNER ─2─► ask() / search_only() ─3─► SCORING ─4─► results.jsonl ─5─► report.md
- configuration ─1─┘                                          ▲
-                                       parent's run ───6─────┘
+ question set ──1─┬─► RUNNER ─2─► ask() or search_only() ─3─► SCORING ─4─► results.jsonl
+ configuration ─1─┘                                               ▲              │ 5
+                                            parent's run ───6─────┘              ▼
+                                                                             report.md
 ```
 
 Arrows: 1 what to ask and how; 2 one question at a time; 3 the answer with its trace; 4 one row; 5 the
@@ -30,14 +31,32 @@ readable table; 6 the parent's result for each question.
 
 | Set | Questions | Tests |
 |---|---|---|
-| `golden_text` | 26 | Search, against 38 expected quotes |
-| `golden_numbers` | From the hand-written bank | Exact numbers |
+| `golden_text` | 40 | Search: 26 of them are scored, against 38 expected quotes. The others expect a refusal or a question back |
+| `golden_numbers` | 20 | Exact numbers |
 | `multi_step` | 14 | Questions with a calculation |
 | `relationships` | 4 | The graph lane, on questions its stored links can answer |
 | `generated` | None yet | Search, on a larger scale |
 
 Expected answers are **quotes, not chunk numbers**. Chunk numbers change with each chunk set; a quote
 stays true. Before a run each quote is looked up in the filing it names; a missing quote stops the run.
+
+The filing must also have been public on the question's date.
+
+The keys are YAML files in `golden/`. One entry, to show the shape:
+
+```yaml
+- id: S01
+  question: "..."
+  as_of: 2026-03-01
+  expected: answer          # or abstain, clarify, typed_refusal
+  route: agent
+  numbers: [{value: "0.4691", unit: ratio}]
+  quotes: [{accession: "0000320193-25-000079", section: "Item 1A", quote: "..."}]
+  status: draft             # until the owner has confirmed it
+```
+
+A quote counts as found when one chunk holds it word for word; spacing, capital letters and the shape of
+quotation marks do not matter.
 
 All answer keys are drafts until the owner confirms them, and every score says `provisional`.
 
@@ -59,9 +78,28 @@ run(conn, configurations, question_set, *, mode="search_only", settings, models,
 | What cannot run gives a row "not run" with the reason | Nothing disappears in silence |
 | `LIMIT=` adds no row | A part is not a result |
 
-Each run has a folder `evaluation_results/runs/<time>_<configuration>_<set>/` with `run.json`,
-`questions.jsonl`, `traces.jsonl` and `row.json`. Exit codes: 0 done, 2 wrong request or not ready, 3
-stopped and can be continued.
+Each run has a folder in `evaluation_results/runs/`. Its name is the **run ID**:
+
+```text
+ 20261224T124423.099401Z-4b82_with_graph_relationships
+ └─ start, UTC, to the ──┘ └─┤ └───┬────┘ └────┬─────┘
+    microsecond              │     │           └─ question set
+                             │     └─ configuration
+                             └─ four random hex digits
+```
+
+So two runs that start in the same moment cannot share a folder. Older IDs, which stop at the second and
+have no digits, stay valid, also for `RESUME=`.
+
+| File in the folder | Holds |
+|---|---|
+| `run.json` | What was asked for: configuration, models, code version |
+| `questions.jsonl` | The result of each question |
+| `traces.jsonl` | The full record of each question |
+| `row.json` | The scores of the whole run |
+| `judgements.jsonl` | The judge's grades, if any |
+
+Exit codes: 0 done, 2 wrong request or not ready, 3 stopped and can be continued.
 
 ## 3. Scores (`scoring.py`)
 
@@ -87,6 +125,17 @@ price is "not known".
 
 `results.jsonl` holds one `ResultRow` per run and is only ever added to. `report.md` is written from it,
 shows the newest row for each configuration, set and mode, and explains its own columns. Never edit it.
+
+| `ResultRow` field | Holds |
+|---|---|
+| `run_id`, `configuration`, `compared_with`, `compared_run_id` | What ran, and its parent |
+| `question_set`, `question_set_sha256`, `mode`, `answer_keys` | On which questions; a fingerprint of the file; draft or confirmed keys |
+| `code_version`, `models`, `embedder_identity` | With what |
+| `scores`, `by_group` | Each score with the number of questions behind it; the same by kind of question |
+| `versus_parent`, `comparisons` | Won, lost, tied, question by question |
+| `latency_ms`, `tokens`, `cost_usd_estimate` | Time per stage, use, cost |
+| `judge_agreement`, `uncalibrated_scores` | How far the judge can be trusted |
+| `questions`, `errors`, `status`, `reason`, `finished_at` | How it ended |
 
 ## 5. The judge (`judge.py`)
 
@@ -115,4 +164,13 @@ keyword search. Compare configurations with them; do not quote the score alone.
 ## 7. Tests that pin this
 
 `test_question_sets.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
-`test_lookahead.py`, and gate R1. They use stand-in models and a small test corpus.
+`test_lookahead.py`, and gate R1, the script that proves the
+promises of the answering side. They use stand-in models and a small test corpus.
+
+## 8. Known limits
+
+- 26 scored questions are few. Two questions won and none lost is still within noise.
+- The answer keys are drafts, so every score is provisional.
+- No written answers have been graded, and no larger set has been generated.
+- `keyword_learned_sparse` and the five configurations that need an LLM (`with_multi_query`, `with_hyde`,
+  `with_groundedness`, `with_model_router`, `with_agent`) have no row.

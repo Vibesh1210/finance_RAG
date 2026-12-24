@@ -1,13 +1,22 @@
-# R1 · Low-level design
+# R1 · Low-level design, as designed for the build
+
+> **This page is history.** It records the contracts that the engineers of R1 (the step that rebuilt the
+> answering side) agreed on before they built. Comments in the code cite it by name and section. It is not
+> kept up to date: where it differs from the pages in
+> [`docs/production/lld/`](../../production/lld/README.md), those pages are the authority. Known differences:
+> the HTTP embedder now gives sparse vectors, our own model server exists, the old `answer()` path is checked,
+> the scale of a figure may stand above the cited passage, and the agent's check compares company, period and
+> metric. Since the clean-up of documents there is no separate target HLD; "HLD" and "HLD §N" below mean that
+> older document, whose content is now in [the HLD](../../production/02_hld.md).
 
 | | |
 |---|---|
-| **Status** | Built. This was the design the engineers worked from; it is corrected where the code came out differently. The description of the finished system, one file per component, is in [`docs/production/lld/`](../../production/lld/) |
+| **Status** | Built, step finished. Kept as a record |
 | **Date** | 24 December 2026 |
-| **Implements** | [`R1_target_hld.md`](R1_target_hld.md) (the "HLD": what is built and why) |
+| **Implements** | The target HLD of R1 (what is built and why), now [`02_hld.md`](../../production/02_hld.md) |
 | **Work split** | [`R1_build_plan.md`](R1_build_plan.md) (who builds what, and how it is checked) |
 
-An HLD says what the parts are. An LLD (low-level design, this document) fixes the names, shapes and rules that let separately written parts fit together. Where this document and the code disagree about a signature, the code wins and this document is corrected.
+An HLD says what the parts are. An LLD (low-level design, this document) fixes the names, shapes and rules that let separately written parts fit together. Where this document and the code disagree about a signature, the code wins.
 
 **Contents:** 1 Overview · 2 Files · 3 The entry function · 4 Settings · 5 Configurations · 6 Model gateway · 7 Database and chunk sets · 8 The text lane · 9 The checks · 10 Prompts and trace · 11 Router and numbers lane · 12 Agent lane · 13 API and MCP · 14 Evaluation · 15 Graph example · 16 Failure behaviour · 17 Differences from the HLD · 18 Verified facts and open items
 

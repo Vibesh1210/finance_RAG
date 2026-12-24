@@ -54,7 +54,7 @@ measured by itself.
 
 **The answer keys are drafts that nobody has confirmed against the filings yet. Do not quote these
 scores.** They come from [`evaluation_results/report.md`](evaluation_results/report.md), written on 23
-December 2026 (UTC).
+and 24 December 2026 (UTC).
 
 **Search, 26 questions about filing text**
 

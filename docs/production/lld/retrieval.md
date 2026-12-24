@@ -3,9 +3,17 @@
 Retrieval finds the passages an answer may use. It is the first four of the six stages of the text
 lane (the path that answers from filing text): rewrite, search, rerank, context. This low-level
 design (LLD) gives the functions, rules and failure behaviour. Stages 5 and 6 are in
-[answering.md](answering.md).
+[Answering](answering.md).
 
-Code: `backend/src/us_rag/query/stages/`.
+| File in `backend/src/us_rag/query/stages/` | Holds |
+|---|---|
+| `types.py` | What stages hand to each other: `QuestionContext`, `SearchQuery`, `Candidate`, `Passage` |
+| `rewrite.py`, `search.py`, `rerank.py`, `context.py` | One stage each, with all its versions |
+| `registry.py` | Turns the names in a configuration into functions |
+| `pipeline.py` | Runs the stages in order, records them, handles failures |
+
+A **chunk** is a piece of filing text. A **configuration** names one version for each stage
+([Configurations and tracing](configurations_and_tracing.md)). An **LLM** is a large language model.
 
 ## 1. The flow
 
@@ -36,7 +44,7 @@ context: (ctx, candidates) -> list[Passage]
 
 `QuestionContext` (in `types.py`) carries everything a stage may need: connection, question, `as_of`,
 companies, configuration, settings, models, trace, and `strict` (used by evaluation: any fallback is
-an error). `registry.py` turns the names in a configuration into functions.
+an error).
 
 ## 2. Rewrite (`rewrite.py`)
 
@@ -59,10 +67,10 @@ Up to two lists per query, 50 chunks each, merged into one.
 
 | Leg | Order | Rule |
 |---|---|---|
-| Meaning (`dense_leg`) | Smallest cosine distance between vectors | |
+| Meaning (`dense_leg`) | Smallest cosine distance between vectors | Always finds something, also when nothing fits |
 | `all_words_leg` | PostgreSQL's text rank | Every word must be present. Finds rows for 4 of the 26 text questions |
 | `any_words_leg` | Number of different query words present, then text rank | One word is enough. Finds rows for all 26 |
-| `learned_sparse_leg` | Largest inner product of word weights | Needs a chunk set with `has_sparse`, and the in-process embedder |
+| `learned_sparse_leg` | Largest inner product of word weights: words that both sides share and that weigh much | Needs a chunk set whose every chunk has weights (`has_sparse`), and an embedder that gives them: the one in our process, or [our own model server](model_gateway.md#5-our-own-model-server). **No set has them yet:** 303 of the 7,037 chunks of `standard` do |
 
 Equal scores are ordered by `chunk_id`, so a repeated search gives the same result.
 
@@ -81,8 +89,9 @@ and a filter for Apple: 0 to 5 rows of 50 with the defaults, 50 of 50 with these
 PostgreSQL compares all rows for our queries, which is exact.
 
 **The right vectors.** The chunk set is loaded by name and by the embedder's identity (see
-[data_model.md](data_model.md#chunk_sets)). That is why even a keyword-only search needs an embedder
-to be configured.
+[Data model, "chunk_sets"](data_model.md#chunk_sets)). That is why even a keyword-only search needs an
+embedder to be configured. Three sets can be searched today: `standard` (7,037 chunks), `small` (11,932)
+and `parent_child` (24,674 small chunks inside 4,226 larger passages).
 
 ## 4. Rerank (`rerank.py`)
 
@@ -134,6 +143,9 @@ figures. On our data, condition 1 alone would mark 20,539 pairs of chunks; both 
 | A child chunk without its parent | `ChunkSetError` | Same |
 | Nothing found | An empty list; the lane abstains with `no_passages` | Same |
 
+Why no switch to keyword search when the embedder is down? It finds much less, and the answers would look
+normal. An error is more honest.
+
 ## 7. The older module
 
 `query/retrieve.py` is the search of M0, the first working version. `answer()` and gate 3 still use it,
@@ -148,4 +160,15 @@ and `search.py` takes `rrf_fuse` from it. A test holds the new `today` search to
 | `test_rewrite.py` | Each rewrite version and bad replies |
 | `test_rerank_context.py` | Order, parents, budget, repeats |
 | `test_pipeline.py` | The order of stages and each fallback |
-| Gate R1 | Every version runs; a future filing never appears |
+| `test_serve_models.py` | `learned_sparse` over HTTP; a server that stops sending word weights stops the search |
+| Gate R1 (the script that proves the promises of the answering side) | Every version runs; a future filing never appears |
+
+## 9. Known limits
+
+- `all_words` finds nothing for 22 of the 26 text questions, so the default search rests on meaning alone
+  for them.
+- `learned_sparse`, `multi_query` and `hyde` have no measured result. The first needs word weights for a
+  whole set, the others an LLM.
+- Reranking takes about 45 seconds for a typical question on the laptop.
+- No version searches a table by its rows and columns. A table is text like any other.
+- What was measured is in [Evaluation and testing](../03_evaluation_and_testing.md).

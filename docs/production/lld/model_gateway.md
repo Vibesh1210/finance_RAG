@@ -1,20 +1,33 @@
 # LLD · Model gateway
 
-The model gateway is the only part of the code that talks to a model. Everything else sees four small
-interfaces, so a model can move from this laptop to a GPU server by changing a setting, with no change
-in the code. This low-level design (LLD) lists the interfaces, the implementations and the errors.
+The model gateway is the only part of the code that talks to a model. Everything else sees a few small
+interfaces, so a model can move from this laptop to a server with a graphics processor (GPU) by changing a
+setting, with no change in the code. This low-level design (LLD) lists the interfaces, the
+implementations, the format they use over the network, and the errors.
 
-Code: `backend/src/us_rag/models/`. "In-process" means that the model runs inside our own Python
-program; "HTTP" means that it runs in a separate server.
+Code: `backend/src/us_rag/models/`. "In-process" means that the model runs inside our own Python program;
+"HTTP" means that it runs in a separate server.
+
+| File | Does |
+|---|---|
+| `base.py` | The interfaces and the errors |
+| `factory.py` | Chooses the implementations from the settings: `build_models(settings) -> ModelSet` |
+| `in_process_embedder.py`, `in_process_reranker.py` | The models in our own process |
+| `http_embedder.py`, `http_reranker.py`, `openai_llm.py` | Clients of a model server |
+| `model_server.py` | The sending code that these clients share. **Not a server** |
+| `serve_models.py` | **Our own model server** (`make serve-models`) |
+| `gemini_llm.py` | Google's Gemini |
+| `process_lock.py` | One real model process at a time |
+| `stand_in.py` | Small imitations for tests |
 
 ## 1. The picture
 
 ```text
  settings ─1─► factory ─2─► ModelSet
                              ├─ embedder ──► in-process bge-m3        or  HTTP server
-                             ├─ reranker ──► in-process bge-reranker  or  HTTP server   or none
-                             ├─ llm ───────► HTTP server  or  Gemini                    or none
-                             └─ judge ─────► Gemini                                     or none
+                             ├─ reranker ──► in-process bge-reranker  or  HTTP, or none
+                             ├─ llm ───────► HTTP server  or  Gemini, or none
+                             └─ judge ─────► Gemini, or none
  a stage ─3─► one of the four ─4─► result, or a ModelError
 ```
 
@@ -26,44 +39,109 @@ scores or a reply.
 | Role | Call | Gives |
 |---|---|---|
 | Embedder: text → vector | `embed(texts, *, sparse=False)` | One `Embedding(dense, sparse)` per text: 1,024 numbers and, if asked, word weights |
+| Embedder, before a long build | `check_sparse()` | Nothing, or an error if this embedder gives no word weights |
 | Reranker: how well does a passage answer? | `score(question, passages)` | One number per passage, higher is better |
-| LLM (large language model) | `complete(prompt, *, system, max_tokens, temperature=0.0, json_mode)` | `LLMReply(text, model, prompt_tokens, completion_tokens, latency_ms, finish_reason)` |
+| LLM (large language model) | `complete(prompt, *, system, max_tokens, temperature=0.0, json_mode=False)` | `LLMReply(text, model, prompt_tokens, completion_tokens, latency_ms, finish_reason)` |
 | All | `health()` | `Health(name, address, ok, detail)` |
+
+**Word weights** ("learned sparse vectors") say how much each word of a text matters. The model bge-m3
+gives them beside the dense vector. The search version `learned_sparse` compares them.
 
 Rules for each implementation:
 
 - Creating it is cheap. A model is loaded, or a server contacted, only at first use.
 - It raises only errors of the family below.
 - It can be used by several threads, because the API answers in parallel.
+- Too long a text is an error, never cut in silence.
 
-An embedder also has an **identity**, for example `BAAI/bge-m3/in-process/2048/normalized`. It is stored
-with each set of vectors. Vectors are only compared within one identity.
+An embedder also has an **identity**, for example `BAAI/bge-m3/in-process/2048/normalized` or
+`BAAI/bge-m3/http/2048/normalized`. It is stored with each set of vectors. Vectors are only compared
+within one identity. So a new way of running the embedder means a new chunk set.
 
 ## 3. The implementations
 
 | Class | Selected by | Details |
 |---|---|---|
-| `InProcessEmbedder` | `EMBED_PROVIDER=in_process` (default) | The only one that gives word weights |
-| `HttpEmbedder` | `http` | `POST /v1/embeddings`, 32 texts at a time |
-| `InProcessReranker` | `RERANK_PROVIDER=in_process` | Question and passage up to 2,048 tokens together. Longer is an error, not a silent cut |
+| `InProcessEmbedder` | `EMBED_PROVIDER=in_process` (default) | Vectors and word weights |
+| `HttpEmbedder` | `http` | `POST /v1/embeddings`, 32 texts at a time. Word weights too, if the server sends them |
+| `InProcessReranker` | `RERANK_PROVIDER=in_process` | Question and passage up to 2,048 tokens together |
 | `HttpReranker` | `http` | `POST /v1/rerank`; reads the reply formats of vLLM and TEI, two common model servers |
-| `OpenAICompatibleLLM` | `LLM_PROVIDER=openai_compatible` | `POST /v1/chat/completions`. If the server refuses a separate system message or JSON mode, it asks again without it, at most twice per call. The change is recorded: `adjustments` in the reply and the trace |
+| `OpenAICompatibleLLM` | `LLM_PROVIDER=openai_compatible` | `POST /v1/chat/completions`. If the server refuses a separate system message or JSON mode, it asks again without it, at most twice per call. The change is recorded as `adjustments` in the reply and the trace |
 | `GeminiLLM` | `LLM_PROVIDER=gemini` | One request, no repeat. **Sends filing text to Google** |
-| Stand-ins (`stand_in.py`) | Tests only | Predictable replies without a model |
+| Stand-ins | Tests only | Predictable replies without a model |
 
-**The judge** grades answers in the evaluation and is always Gemini. The planned working LLM is Gemma on
-an own server, so that writer and judge differ. The working LLM has not been chosen finally.
+An address alone chooses the HTTP version; an address together with a contradicting provider is an error at the
+start. **A Gemini key alone never makes Gemini the working LLM**, because that would send filing text to an
+outside service without anybody choosing it.
 
-`ModelServer` (`model_server.py`) is the one place that sends HTTP requests to model servers. It accepts
+**The judge** grades answers in the evaluation and is always Gemini. The working LLM is meant to be Gemma
+on a server of our own, so that writer and judge differ. Its size has not been chosen.
+
+## 4. The clients and their format
+
+`ModelServer` in `model_server.py` is the one place that sends HTTP requests to model servers. It accepts
 an address with or without `/v1`, sends each request once, and puts replies back into the order of the
 texts. If an entry is missing or appears twice, the whole reply is refused: a score on the wrong passage
 would be worse than an error.
 
-**Tried with real models:** both in-process models, and Gemini for the graph extraction, four written answers
-and a trial of the agent. The HTTP
-clients have only been tested against imitated replies.
+The format, as our own server speaks it:
 
-## 4. Errors
+```text
+ POST /v1/embeddings  {"model", "input": [text, ...], "sparse": true}
+   -> {"data": [{"index": 0, "embedding": [1024 numbers],
+                 "sparse_embedding": {"indices": [5, 901], "values": [0.21, 0.07]}}, ...]}
+ POST /v1/rerank      {"model", "query", "documents": [text, ...]}
+   -> {"results": [{"index": 0, "relevance_score": 0.93}, ...]}
+ GET  /v1/models      -> {"data": [{"id": name}, ...]}
+```
+
+This is the common OpenAI format for embeddings plus two fields of our own. `sparse` asks for word
+weights; left out, it means no. `sparse_embedding` holds them: `values[i]` is the weight, above zero, of
+the token (a piece of a word) with the number `indices[i]` in the model's vocabulary, counted from 0. A
+token that is not listed weighs nothing.
+
+**`check_sparse()`** sends one short text with `sparse` before a long build starts. A server that ignores
+the field, as other server programs may, is found at once and named in the error.
+
+## 5. Our own model server
+
+`serve_models.py` offers the in-process embedder and reranker over HTTP, for a machine with a GPU.
+
+```bash
+make serve-models                              # both models on http://127.0.0.1:8001
+make serve-models PORT=8002 MODELS=reranker    # or embedder, or both
+```
+
+```python
+create_app(embedder, reranker, *, max_tokens=2048, count=count_tokens) -> FastAPI
+```
+
+```text
+ laptop: clients ─1─► SSH tunnel, port 8001 ─2─► GPU machine: serve_models
+                                                                 │ 3
+                                                       bge-m3, bge-reranker
+```
+
+Arrows: 1 `EMBED_URL` and `RERANK_URL`, the same address for both; 2 the request format above; 3 the same
+in-process classes as on the laptop.
+
+- It loads and tries the models **before** it listens. If one cannot be loaded, it ends with exit code 1.
+- Model names, devices and limits come from the settings of the machine it runs on. It ignores the settings
+  that choose a provider or an address. `US_RAG_EMBED_MAXLEN` must be the same on both machines, because
+  it is part of the identity.
+- **There is no login.** It listens on its own machine only, unless told otherwise, and is reached through
+  an SSH tunnel (an encrypted connection that makes its port appear on the laptop).
+
+| It answers | When |
+|---|---|
+| 400 | A text is longer than the limit, or the model gave something unusable |
+| 404 | Another model name, or a model that is not served here. The caller would store the results under the wrong name |
+| 503 | The model itself failed |
+
+The body of an error is `{"error": {"message": "…"}}`. The commands for a GPU machine are in
+[the runbook, "With a GPU machine"](../04_runbook.md#with-a-gpu-machine).
+
+## 6. Errors
 
 | Error | Meaning |
 |---|---|
@@ -76,19 +154,33 @@ All are `ModelError(model, address, cause)`. The message names the model, the pl
 never contains a key or a password from an address.
 
 What happens next is decided by the caller, not here: each lane has its own fallback
-([retrieval](retrieval.md#6-when-something-fails), [answering](answering.md#5-when-something-fails)).
+([Retrieval](retrieval.md#6-when-something-fails), [Answering](answering.md#5-when-something-fails)).
 
-**When are models checked?** On `GET /health` and before an evaluation run. The API does not wait for
-them at the start, because exact numbers work without any model. The Gemini check only looks for a key;
-it makes no call.
+**When are models checked?** On `GET /health` and before an evaluation run. The API does not wait for them
+at the start, because exact numbers work without any model. The Gemini check only looks for a key; it
+makes no call.
 
-## 5. One model at a time (`process_lock.py`)
+## 7. One model at a time (`process_lock.py`)
 
 Each in-process model needs about 2 GB, and this laptop has 8 GB. `hold_model_lock()` takes a file lock
 before the weights are loaded and keeps it until the process ends. A second process waits up to 30
-minutes. Settings and practice: [runbook, section 9](../04_runbook.md#9-one-model-at-a-time).
+minutes. Settings and practice are in the
+[runbook, "One model at a time"](../04_runbook.md#9-one-model-at-a-time).
 
-## 6. Tests that pin this
+## 8. Tests that pin this
 
-`test_models.py` (interfaces, stand-ins) and `test_model_clients.py` (HTTP formats, errors, lock, no
-secrets in messages). Gate 3 uses the real embedder.
+| File | Pins |
+|---|---|
+| `test_models.py` | Interfaces, stand-ins, the choice of provider |
+| `test_model_clients.py` | HTTP formats, errors, the lock, no secrets in messages |
+| `test_serve_models.py` | Our clients against our server over a real local connection, with stand-in models: vectors, word weights, scores, refusals, and a chunk set built and searched over HTTP |
+
+Gate 3 uses the real embedder.
+
+## 9. Known limits
+
+- **Tried with real models:** both in-process models, and Gemini. **Never tried with a real model:** the
+  HTTP clients and our model server. Neither has run on a GPU.
+- No LLM server has been connected.
+- Gemini's free quota ended after about 21 calls on 24 December 2026.
+- One request is sent once. A short failure of the network ends the question; nothing is repeated.

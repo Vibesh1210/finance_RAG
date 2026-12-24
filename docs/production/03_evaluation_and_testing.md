@@ -18,8 +18,7 @@ A **gate** is a script that proves a build step still works. All scores in this 
 
 ## 1. Tests
 
-`make test` runs all of them: 2,038 tests, all passing (24 December 2026, last commit of
-the day).
+`make test` runs all of them: 2,373 tests, all passing (24 December 2026).
 
 | Command | Runs | Needs |
 |---|---|---|
@@ -35,9 +34,15 @@ the day).
 - **A small corpus** (`backend/tests/small_corpus.py`) holds a few invented filings, including one
   from the future that must never appear in an answer.
 
-**Never met for real:** the HTTP clients for embedder, reranker and LLM have only talked to a fake
-server; the judge and the question generator have only met stand-in models. The agent has met a real LLM
-in one trial of two questions.
+**Never met for real**
+
+- The HTTP clients for embedder and reranker have talked to our own model server over a real local
+  connection, but with stand-in models behind it. The HTTP client for the LLM has only met a fake server.
+- Nothing has run on a machine with a graphics processor.
+- The judge and the question generator have only met stand-in models.
+- The agent has met a real LLM (Gemini) in a few trials and answered one question. No real model has met
+  version 6 of its prompt, nor the rule that a figure must be about the company, period and metric its sentence
+  names.
 
 ## 2. Gates
 
@@ -49,9 +54,11 @@ in one trial of two questions.
 | 3 | Search: question bank in order, no look-ahead, combined search not worse than its parts | 4 of 5; the red check waits for a frozen baseline |
 | 4 | The numbers engine: 25 exact lookups, fourth quarter, bank rules | 6 of 6 |
 | 5 | The first working version: exact numbers, sources, refusals, right lane | 7 of 7 |
-| R1 | Every lane, every version and every safety rule of R1 | 38 of 38 |
+| R1 | Every lane, every version and every safety rule of R1 | 47 of 47 |
 
-**When they were run.** All on 24 December 2026. Gates 0 to 5 give the same results as before R1.
+**When they were run.** All on 24 December 2026; the whole suite, gate 5 and gate R1 again after the last change
+of the code that day. Gates 0 to 5 give the same results as before
+R1. In gate 5 the router chose the expected lane for 60 of 60 questions.
 
 `make gate PHASE=4` runs one gate, and `make gate PHASE=r1` the last. On a fresh copy of the code, run
 `make sync` first. `make gates` runs 0 to 5 and then R1, and **stops at the first red
@@ -61,8 +68,8 @@ one**, which is gate 2 today, so run the later ones by themselves.
 
 | Group | Checks | Data |
 |---|---|---|
-| Without loaded data | 30 | Builds its own small database and drops it. Runs in CI |
-| With loaded data | 8 | Reads the real database, changes nothing |
+| Without loaded data | 38 | Builds its own small database and drops it. Runs in CI |
+| With loaded data | 9 | Reads the real database, changes nothing |
 
 It covers: each lane answers; without an LLM (large language model) there are passages and no
 guesses; a future filing stays hidden and then appears once public; an invented number or citation
@@ -85,10 +92,19 @@ loads a real model.
 | | Strict mode stops at a rewrite reply without a use |
 | | The API's trace holds no rejected draft |
 | | A cited calculation stands for its inputs, and one input for nothing else |
+| | A quarter of cash flow is calculated from two filed totals, shown as calculated and never stored |
+| | All 14 multi-step questions go to the agent; with the agent off, a comparison lists the cited figures |
+| | The older `answer()` stops an invented number |
+| | A note such as "(in millions)" above a passage counts only in the same section of the same filing |
+| | The agent's figure must be of the company, year and metric that the sentence names |
+| | An owner in brackets is not stored as the competitor |
+| | Models over HTTP give the same results; no sparse index is built without sparse vectors |
+| | Two evaluation runs that start at one moment get different IDs |
 | With loaded data | Net sales and total revenue are not mixed up |
 | | A period named by its last day is that period or none |
 | | A company not covered is named, and no lone figure given |
 | | A company total never answers for a part or a change |
+| | The stored graph links follow today's rules for names |
 
 ## 3. CI
 
@@ -284,7 +300,7 @@ Its other scores do not depend on the budget.
 |---|---|---|
 | 20 on exact numbers | `today`, `passages_only` | 19 of 20 as expected, without a model. The miss is Q19: its key is a rounded press-release figure ($16,200 million; the lane computes $16,215 million) |
 | 40 of the text set | `passages_only` | 40 of 40 as expected |
-| 4 on relationships | `with_graph` | Right lane 4 of 4, expected companies named 1.00, no model call |
+| 4 on relationships | `with_graph` | Right lane 4 of 4, expected companies named 1.00, no model call, 0.03 s (median). Measured again on 24 December after the graph's names were cleaned up; same result as before |
 | 4 on relationships | `today` | Right lane 0 of 4, expected companies named 0.50. The text lane wrote four answers with Gemini; all passed the check |
 
 - **40 of 40 does not mean 40 right answers.** It means that the right kind of reply came: passages where an
@@ -300,8 +316,8 @@ Its other scores do not depend on the budget.
 | `keyword_learned_sparse` | Its word weights could not be built on this laptop: about 0.37 chunks per second, stopped twice for low memory, 303 of 7,037 done |
 | `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router`, `with_agent` | They need a working LLM; Gemini's free quota for the day was used up |
 
-The quality of written answers has not been judged. The agent's one trial with a real LLM is
-described in [agent_lane.md](lld/agent_lane.md#the-first-run-with-a-real-llm).
+The quality of written answers has not been judged. The agent's trials with a real LLM are
+described in [Agent lane, "The first run with a real LLM"](lld/agent_lane.md#the-first-run-with-a-real-llm).
 
 ## 10. Known weaknesses of the evaluation
 
@@ -313,7 +329,6 @@ described in [agent_lane.md](lld/agent_lane.md#the-first-run-with-a-real-llm).
 - Several narrative questions are open. Other sentences could answer them as well, but only the
   quoted one counts.
 - 26 questions are few. Only large differences can be proven with them.
-- `with_agent` can only show an effect on questions that reach the agent. By the current rules that
-  is 11 of the 14 multi-step questions.
+- `with_agent` can only show an effect on questions that reach the agent. All 14 multi-step questions do.
 - `with_model_router` runs with the agent off, so a reply of "agent" from the model is treated as
   "unclear" and goes to the text lane.

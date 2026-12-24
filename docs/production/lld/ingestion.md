@@ -1,217 +1,265 @@
 # LLD · Ingestion
 
-Ingestion moves data from the SEC (and later Tiingo, for prices) into the database. This low-level
-design (LLD) describes each step. Ingestion is run by hand, before any question is asked, and never by a
-gate (a script that proves a build step still works). The order matters.
+Ingestion moves data from the SEC (and later share prices from Tiingo) into the database. This low-level
+design (LLD) describes each step. Ingestion is run by hand, before any question is asked. No gate (a
+script that proves a build step still works) downloads anything. The order of the steps matters.
 
-Labels: `[human]` marks a task only a person may do; an ADR is a short record of one decision
-([list](../adr/README.md)); "U13", "I1" and "design §" point into the original design and earlier
-steps. XBRL is the format in which companies tag each number they file.
+XBRL is the format in which companies tag each number they file. Labels: `[human]` marks a task only a
+person may do; an ADR is a short record of one decision ([list of decision records](../adr/README.md));
+"U13", "I1" and "design §" point to the original design and an earlier step
+([explained here](README.md)).
 
+```text
+ SEC
+  │ 1 backfill
+  ▼
+ raw files + documents
+  │ 2 facts_load                │ 3 narrative
+  ▼                             ▼
+ facts, fiscal_calendars       chunks + vectors
+  ▲                             │ 6 chunksets
+  │ 4 headline, after [human]   ▼
+  │ 5 prices (own tables)      more chunk sets
 ```
-1 backfill ──► 2 facts_load ──► 3 narrative (+ embed) ──► 4 headline (U13) ──► 5 prices
-   documents,      facts,           chunks,                  staged JSON →          prices,
-   blobs/          fiscal_calendars chunks.embedding         [human] → facts        corporate_actions
-                   supersession links
-```
 
-Each arrow means "must be finished before". Below each step stands what it writes. Section 8, further
-chunk sets, comes after step 3.
+Arrows: 1 filings are downloaded and registered; 2 tagged numbers become facts, and the periods they name
+become the calendar; 3 the text is cut and turned into vectors; 4 figures from press releases, loaded only
+after a person has checked them; 5 daily prices; 6 the same text cut in other sizes. Steps 1, 2 and 3 must
+run in this order. Steps 4 and 5 have not been completed.
 
-## 1. EDGAR client — `ingest/edgar.py`
+| File | Does |
+|---|---|
+| `ingest/edgar.py` | Every request to the SEC |
+| `ingest/backfill.py` | Chooses, downloads and registers filings |
+| `ingest/facts_load.py` | Tagged numbers into `facts`, periods into `fiscal_calendars` |
+| `ingest/narrative.py` | Filing text into chunks and vectors |
+| `ingest/section_audit.py` | Finds wrongly cut sections |
+| `ingest/headline.py` | Figures from press releases |
+| `ingest/prices.py` | Share prices |
+| `ingest/chunksets.py` | The other chunk sets, word weights, token counts |
+| `units.py` | A quantity written in words or digits into an exact number |
 
-Fair access enforced by construction (design §3.1):
+## 1. The SEC client (`ingest/edgar.py`)
+
+The SEC allows ten requests per second and asks for a contact address. The client enforces both (design
+§3.1).
 
 | Mechanism | Detail |
 |---|---|
-| User-Agent | Required, must contain `@`; construction raises `FairAccessError` otherwise |
-| Pacing | One request per 0.125 s (8/s), under the SEC's 10/s cap. The cap is a module constant; there is no config path to raise it |
-| Measurement | A 1-second sliding window counts sends; any second with ≥10 sends increments `violations`. Stats are written to `blobs/_edgar_stats.json`; gate 2 check 6 asserts zero |
-| Retries | Up to 5 tries. 403/429/5xx honour `Retry-After`, else exponential backoff (1, 2, 4, 8 s) |
+| Contact address | Required in the User-Agent, and must contain `@`. Without it the client cannot be created: `FairAccessError` |
+| Speed | One request every 0.125 s, so 8 per second. The limit is fixed in the code; no setting raises it |
+| Measurement | Requests in each moving second are counted. Ten or more count as a violation. The counts go to `blobs/_edgar_stats.json`, and gate 2 requires zero |
+| Repeats | Up to 5 tries. On HTTP 403, 429 and 5xx it waits as long as the server asks, else 1, 2, 4, 8 seconds |
 
-Endpoints used: `submissions/CIK##########.json` (+ paginated pages),
-`api/xbrl/companyfacts/CIK##########.json`, archive files, and the EDGAR-generated filing
-index page (to find EX-99 exhibits).
+It reads the list of filings and the tagged numbers of a company, the files of a filing, and the filing's
+index page, which names the press release.
 
-## 2. Backfill — `ingest/backfill.py`
+## 2. Backfill (`ingest/backfill.py`)
 
-Per company:
-1. Load `submissions` and `companyfacts` (cached under `blobs/`; `--refresh` refetches).
-2. **Corpus window** = [FY2024 start, FY2025 end] from the company's own annual XBRL
-   contexts, cross-checked against the fiscal seeds (mismatch → `CorpusError`). ADR-0020.
-3. **Select:** 10-K/10-Q (+/A) whose report period ends inside the window; 8-K (+/A)
-   accepted between FY2024 start and the FY2025 10-K acceptance.
-4. **Fetch + register:** primary document (and EX-99.* exhibits for 8-Ks, listed in a
-   per-filing `_manifest.json`) → `blobs/<TICKER>/<accession>/`; row in `documents`.
+For each company:
 
-Idempotent: a `fetched` document whose blob exists is skipped. CLI:
-`uv run python -m us_rag.ingest.backfill [--tickers …] [--dry-run] [--refresh]`.
+1. Load the list of filings and the tagged numbers. Copies are kept in `blobs/`; `--refresh` fetches again.
+2. Work out the window: from the first day of fiscal 2024 to the last day of fiscal 2025, as the company's
+   own annual figures give them. They are compared with the typed-in periods; a difference stops the run
+   with `CorpusError` (ADR-0020).
+3. Choose: 10-K and 10-Q whose period ends in the window, and 8-K accepted between the start of fiscal
+   2024 and the 10-K of fiscal 2025. Corrections (`/A`) are included.
+4. Download the main document, and for an 8-K its EX-99 attachments, into `blobs/<TICKER>/<accession>/`.
+   Add a row to `documents`.
 
-## 3. Facts load — `ingest/facts_load.py`
+A filing already fetched is skipped, so the command can be repeated.
 
-```
-companyfacts.json ──iter_entries──► entries (10-K/10-Q forms only; values parsed as Decimal)
-                  ──select_rows───► corpus entries + latest pre-corpus baseline per identity group
-                  ──insert_rows───► facts (knowledge_time = filing acceptance)
-                  ──derive_calendar► fiscal_calendars (source='xbrl'; must match seeds)
-                  ──supersession_pass► superseded_by links
+```bash
+uv run --no-sync python -m us_rag.ingest.backfill [--tickers …] [--dry-run] [--refresh]
 ```
 
-Hard rules:
-- **`fy`/`fp` are never read.** A fact's period is its context start/end dates only
-  (companyfacts' `fy`/`fp` describe the *filing*, not the fact; trusting them files a
-  2017 quarter as "FY2019"). Gate 2 check 8 feeds a lying `fy`/`fp` and asserts dates win.
-- **Exactness:** JSON parsed with `parse_float=Decimal`; `units.normalize_xbrl` asserts
-  values pass through unchanged. A contradictory duplicate (same accession + period,
-  different value) is fatal.
-- **Identity group** = (concept, unit, period_start, period_end).
-- **Supersession pass (U11):** within each group, in knowledge order, a newer row with a
-  *different* value supersedes every older still-current row. `8K-EX99` rows take part
-  (a 10-Q that differs from the press release supersedes it); `derived` rows never do.
-- **Q4 calendar rows** are the closure of the reported year after the reported Q3 —
-  from reported boundaries, never a formula (ADR-0020).
+## 3. Facts (`ingest/facts_load.py`)
 
-CLI: `uv run python -m us_rag.ingest.facts_load [--tickers …]`.
-
-## 4. Narrative — `ingest/narrative.py`
-
+```text
+ companyfacts.json ─1─► entries ─2─► rows we keep ─3─► facts ─5─► links old ─► new
+                                          │
+                                          └────4─────► fiscal_calendars
 ```
-HTML ─blocks_from_html─► text blocks (drops ix:header, script, style, display:none)
-     ─find_headings────► "Item 1A", "Part II Item 1A", … (TOC rows and page-numbered lines rejected)
-     ─extract_*_sections► section → paragraphs (Item headings first; caption fallback if no body)
-     ─chunk_paragraphs─► chunks (≤ ~800 est. tokens, ~100 overlap, never crossing a section)
-     ─INSERT chunks────► with knowledge_time = filing acceptance
-embed_missing ─────────► bge-m3 vectors for chunks with embedding IS NULL
+
+Arrows: 1 only numbers from 10-K and 10-Q, read as exact decimals; 2 those of our filings, and for each
+number the latest version from before them; 3 with the filing's acceptance time as knowledge time; 4 the
+first and last days of years and quarters; 5 the supersession links (which row replaced which).
+
+**Rules**
+
+- **`fy` and `fp` are never read.** The SEC's data gives each number a fiscal year and period, but they
+  describe the *filing*, not the number. Trusting them would file a 2017 quarter as fiscal 2019. Only the
+  first and last day count. Gate 2 feeds in false labels and checks that the dates win.
+- **Exact values.** Numbers never pass through floating point. Two different values for one number in one
+  filing stop the load.
+- **What counts as the same number:** same tag, unit, first day and last day.
+- **Supersession (U11).** Among versions of the same number, in the order they became known, a different
+  value replaces the older ones. A figure from a press release (`8K-EX99`) takes part; a `derived` one
+  never does.
+- **The fourth quarter in the calendar** is what remains of the reported year after the reported third
+  quarter. Its dates come from filed boundaries, never from a formula (ADR-0020).
+
+```bash
+uv run --no-sync python -m us_rag.ingest.facts_load [--tickers …]
 ```
+
+## 4. Text (`ingest/narrative.py`)
+
+```text
+ HTML ─1─► blocks ─2─► headings ─3─► sections ─4─► chunks ─5─► table ─6─► vectors
+```
+
+Arrows: 1 paragraphs of visible text, without scripts and hidden parts; 2 lines such as "Item 1A", but not
+the table of contents; 3 section name → its paragraphs; 4 pieces of at most about 800 tokens, repeating
+about 100, never across a section; 5 rows with the filing's knowledge time; 6 from bge-m3, for each chunk
+that has none.
 
 | Filing | Sections kept |
 |---|---|
-| 10-K | Item 1, Item 1A, Item 7, Item 7A |
-| 10-Q | Part I Item 2 (MD&A), Part I Item 3, Part II Item 1A (Risk Factors) |
-| 8-K | EX-99.* exhibit bodies, whole (never the 8-K boilerplate) |
+| 10-K | Item 1 (business), Item 1A (risks), Item 7 (management's discussion), Item 7A (market risk) |
+| 10-Q | Part I Item 2 (management's discussion), Part I Item 3 (market risk), Part II Item 1A (risks) |
+| 8-K | The attached press releases (EX-99), whole. Never the form itself |
 
-Not kept: 10-K Item 8 and 10-Q Part I Item 1 (financial statements and notes). Their
-numbers come from XBRL facts. The text of the notes is not loaded, and no step is planned for it at
-present (ADR-0023).
+Left out: the financial statements and their notes (10-K Item 8, 10-Q Part I Item 1). Their numbers come
+from the tagged facts. The text of the notes is not loaded (ADR-0023).
 
-**Caption fallback (P-US-2).** JPM, DE and XOM list Items 7/7A with only a page
-reference, so the Item pass finds no body. The section is then located by its caption
-("Management's discussion and analysis…", "Market risk") and cut until a stop caption:
-the market-risk caption (MD&A only), or the start of the financial statements ("Financial
-statements and supplementary data", "Index to financial statements", "Report of
-Independent Registered Public Accounting Firm", or the income statement titled either
-"Consolidated statements of income" or Deere's "Statements of consolidated income").
-Three rules added in I1 keep it from running away:
-1. a caption followed within two lines by a link or a page reference ("46", "133-142")
-   is a contents or index row, not a section start;
-2. a caption section also stops at the next Item heading the Item pass already found;
-3. stop captions may end in a full stop.
+**Sections without a body under their heading.** JPMorgan, Deere and ExxonMobil give only a page number at
+Items 7 and 7A. The section is then found by its title ("Management's discussion and analysis…", "Market
+risk") and ends at a stop title: market risk, or the start of the financial statements in one of its usual
+wordings. Three rules, added in step I1, stop it from running on:
 
-Under these rules, JPM's and DE's market risk has no separate Item 7A: it is a
-subsection inside the MD&A (JPM) or a one-paragraph pointer to it (DE).
+1. A title followed within two lines by a link or a page number is a line of a contents list, not a start.
+2. A section found by its title also stops at the next Item heading.
+3. A stop title may end in a full stop.
 
-**Section audit — `ingest/section_audit.py`.** A pure function over one filing's
-{section: paragraphs}, run over every stored 10-K/10-Q by gate 2 check 4b. It flags
-the three shapes the I1 bug took: **overlap** (two sections share >20% of their prose
-paragraphs), **inverted** (market risk larger than its MD&A), and **contents** (a
-section opening with ≥2 page references in its first six paragraphs). Size alone is not
-a rule: JPM's MD&A is legitimately long.
+So the market risk of JPMorgan and Deere has no section of its own: it is part of management's discussion.
 
-**Chunker:** greedy packing of paragraphs up to `TARGET_TOKENS = 800`; an oversized
-paragraph is split into sentences; on overflow, the last ~`OVERLAP_TOKENS = 100` of the
-previous chunk is carried into the next. Token count is **estimated** as `len(text)//4`,
-so real chunks (bge-m3 tokenizer) reach 1,634 tokens (ADR-0016). This is the chunk set `standard`;
-the newer sets count tokens exactly (section 8).
+**The audit (`section_audit.py`).** `audit_sections(sections)` looks at one filing and names three faults:
+two sections that share more than 20% of their paragraphs; a market-risk section larger than its
+management's discussion; a section that opens with a list of page numbers. Gate 2 runs it over every stored
+10-K and 10-Q. Size alone is no fault: JPMorgan's discussion is long.
 
-**Embeddings:** `BAAI/bge-m3` (1024-d, normalised), CPU by default, batch 8, max 2,048
-tokens, so no chunk is cut short (ADR-0011). Env overrides: `US_RAG_EMBED_DEVICE`,
-`US_RAG_EMBED_BATCH`, `US_RAG_EMBED_MAXLEN`.
+**Cutting.** Paragraphs are packed until 800 tokens are reached. A paragraph that is too long is split into
+sentences. Tokens are **estimated** here as characters divided by 4, so the largest real chunk has 1,632.
+This is the chunk set `standard`; the newer sets count exactly ([Chunk sets](#8-chunk-sets-ingestchunksetspy)).
 
-Idempotent per accession (already-chunked filings are skipped); empty 10-K/10-Q section
-extractions are reported, not swallowed. CLI:
-`uv run python -m us_rag.ingest.narrative [--tickers …] [--embed]`.
+**Vectors.** Model `BAAI/bge-m3`, 1,024 numbers per chunk, on the processor (CPU) by default, 8 at a time.
+The limit is 2,048 tokens, so no chunk is cut (ADR-0011). `US_RAG_EMBED_DEVICE`, `US_RAG_EMBED_BATCH` and
+`US_RAG_EMBED_MAXLEN` change this.
 
-## 5. Headline extraction (U13) — `ingest/headline.py`
+A filing already cut is skipped. A 10-K or 10-Q in which a section comes out empty is reported.
 
-Press releases (8-K Ex-99.1) carry no XBRL tags, so the preliminary numbers that appear
-2–4 weeks before the 10-Q can only be read from text. Division of labour:
-
-```
-LLM READS       Gemini copies revenue / net income / diluted EPS VERBATIM, with the source sentence
-CODE NORMALISES units.parse_quantity → exact Decimal; a number without a stated scale is rejected
-HUMAN VERIFIES  every staged row against the release; "verified": true
-CODE INSERTS    only if every row is verified; source='8K-EX99', preliminary=TRUE, human_verified=TRUE
+```bash
+uv run --no-sync python -m us_rag.ingest.narrative [--tickers …] [--embed]
 ```
 
-Workflow: `extract` → `fixtures/u13_staged.json` → human review → `normalize` → `insert`
-(`uv run python -m us_rag.ingest.headline {extract|normalize|insert|list}`).
-`insert` refuses if any row is unverified and re-checks that the stored value still
-matches its text. Spacing 6.5 s between calls; retries on 429/5xx.
+## 5. Figures from press releases (`ingest/headline.py`)
 
-**State:** 63 rows staged for AAPL (24), CAT (27), COST (12); 25 of them carry
-extraction errors (value not found or rejected by the normaliser). The other seven
-companies were not extracted (free-tier quota). Nothing inserted.
+A press release appears two to four weeks before the quarterly report and carries no tags. Its figures can
+only be read from the text (U13). The work is divided:
 
-## 6. Prices — `ingest/prices.py` (not yet run)
+| Who | Does |
+|---|---|
+| Gemini | Copies revenue, net income and diluted earnings per share **letter for letter**, with the sentence |
+| Code | Turns the copied text into an exact number. A number without a stated scale is refused |
+| A person `[human]` | Checks each row against the release and writes `"verified": true` |
+| Code | Loads the rows only if **every** one is verified, marked as preliminary |
 
-Tiingo daily prices → `prices` (unadjusted) + `corporate_actions` (splits, dividends).
-Adjustment happens at query time. A reconciliation re-derives split-adjusted returns from
-our rows and compares them with Tiingo's adjusted series (tolerance 0.5%, dividend
-ex-dates excepted); Stooq is a cross-check. Needs `TIINGO_API_KEY`. CLI:
-`uv run python -m us_rag.ingest.prices [--tickers …] [--refresh]`.
+```bash
+uv run --no-sync python -m us_rag.ingest.headline {extract|normalize|insert|list}
+```
 
-## 7. Units normaliser — `units.py`
+**State:** 63 rows are waiting in `fixtures/u13_staged.json`: Apple 24, Caterpillar 27, Costco 12. 25 of
+them hold an extraction error. The other seven companies were not read, because Gemini's free quota ended.
+Nothing has been loaded.
 
-Used by U13 and for any text quantity:
+## 6. Prices (`ingest/prices.py`): not yet run
 
-| Input | Result |
+It would load daily prices from Tiingo as traded, with splits and dividends in a table of their own, and
+compare its returns with Tiingo's adjusted ones (0.5% tolerance) and with a second source. It needs
+`TIINGO_API_KEY`.
+
+## 7. Quantities (`units.py`)
+
+`parse_quantity(text, *, header=None, metric_class="currency") -> Quantity` is used for press releases and
+for any quantity in text:
+
+| Text | Result |
 |---|---|
 | `"$1,240 million"` | 1,240,000,000 |
-| `"(1,234)"` with header `$ in millions` | −1,234,000,000 |
-| `"$6.13"` as per-share | 6.13 (scale-exempt; a scale word here is an error) |
-| `"350 bps"` | 0.035 |
-| `"1,240"` with no scale anywhere | **rejected** (`UnitError`) |
+| `"(1,234)"` in a table headed `$ in millions` | −1,234,000,000 |
+| `"$6.13"` per share | 6.13. A scale word here is an error |
+| `"350 bps"` (basis points) | 0.035 |
+| `"1,240"` with no scale anywhere | **Refused** with `UnitError` |
 
-Inline scale beats header scale. All arithmetic in `Decimal`.
+A scale beside the number counts before the one in the heading. All arithmetic is in exact decimals.
 
-## 8. Chunk sets — `ingest/chunksets.py`
+## 8. Chunk sets (`ingest/chunksets.py`)
 
-A chunk set is all filings cut into pieces by one rule. Several can exist side by side, so that the
-evaluation can compare them. `make index` builds them.
+A chunk set is all filings cut by one rule. Several exist side by side, so that the evaluation can compare
+them. `make index` builds them.
 
 | Set | Chunk size, overlap | Parents |
 |---|---|---|
-| `standard` | 800, 100 estimated tokens | None. Built by section 4 above |
+| `standard` | 800, 100 estimated tokens | None. Cut by the text step above |
 | `small` | 400, 50 exact tokens | None |
-| `parent_child` | 200, 25 exact tokens | 1,000 tokens; a search finds the small chunk, the answer may use the parent |
+| `parent_child` | 200, 25 exact tokens | 1,000 tokens. A search finds the small chunk; the answer may use the parent |
 
 ```python
 build_chunk_set(conn, name, embedder, *, sparse=False, tickers=None) -> ChunkSet
 ```
 
 ```text
- stored filings ─1─► CUT, one filing at a time ─2─► chunk table ─3─► EMBED, 16 at a time ─4─► complete
+ stored filings ─1─► CUT ─2─► chunk table ─3─► EMBED ─4─► mark as complete
 ```
 
-Arrows: 1 the sections, found by the same code as in section 4; 2 chunks without vectors; 3 chunks that
-still lack a vector; 4 the mark in `chunk_sets`, set only when nothing is missing.
+Arrows: 1 the sections, found by the same code as in the text step, one filing at a time; 2 chunks without
+vectors; 3 those that still lack one, 16 at a time; 4 written in `chunk_sets` only when nothing is missing.
 
 **Rules**
 
 - **It can stop at any moment.** Each filing and each batch is saved. A second run continues.
-- **Unfinished sets cannot be searched.** A set stays `building` if a filing had a problem or if only
-  some companies were asked for (`TICKERS=`). A finished set that receives a new filing is `building`
-  again.
+- **Unfinished sets cannot be searched.** A set stays `building` if a filing had a problem or if only some
+  companies were asked for (`TICKERS=`). A finished set that receives a new filing is `building` again.
 - **One builder at a time** per table, held by a database lock.
-- **The original `standard` table is never cut again and its vectors are never written.** Only word
-  weights and token counts can be added. For another embedder, its chunks are **copied** into a new
-  table and get new vectors, so every embedder sees the same text.
-- **Exact token counts** for `standard` come from `make token-counts`. It loads the tokenizer, not the
-  model.
+- **The first `standard` table is never cut again and its vectors are never written.** Only word weights
+  and token counts can be added. For another embedder, its chunks are **copied** into a new table and get
+  new vectors, so each embedder sees the same text.
+- **Word weights (`SPARSE=1`)** come from the embedder in our process or from
+  [our own model server](model_gateway.md#5-our-own-model-server). Before any work, `check_sparse()` asks
+  the embedder whether it gives them. A server that does not is found in the first second, not after hours.
+- **Exact token counts** for `standard` come from `make token-counts`. It loads the tokenizer (the part
+  that splits text into tokens), not the model.
 
-The exit code is 0 for complete, 1 for unfinished, 130 for stopped by hand.
+**State:** all three sets are complete. Word weights exist for 303 of the 7,037 chunks of `standard`.
+Building them on the 8 GB laptop ran at about 0.37 chunks per second and was stopped twice for low memory.
 
-## 9. Tests that pin this
+## 9. How it fails
+
+| What happens | What you see |
+|---|---|
+| No contact address | `FairAccessError` before the first request |
+| The SEC refuses five times | `FairAccessError` with the last status |
+| A company's dates do not fit | `CorpusError` or `FactsLoadError`; nothing of that step is stored for it |
+| Two values for one number in one filing | `FactsLoadError` |
+| A section comes out empty | It is listed in the output |
+| `make index`: a filing could not be read | It is listed, and the set stays `building` |
+| `make index`: another run is working on the set | `ChunkSetError` |
+
+`make index` ends with 0 when complete, or when it did the companies you asked for; 1 for an error or an
+unfinished set; 130 when stopped by hand.
+
+## 10. Tests that pin this
 
 `test_ingest_edgar.py`, `test_facts_load.py`, `test_narrative.py`, `test_section_audit.py`,
-`test_headline.py`, `test_prices.py`, `test_units.py`, `test_build_chunksets.py`, and gates 1 to 3.
+`test_headline.py`, `test_prices.py`, `test_units.py`, `test_build_chunksets.py`, `test_serve_models.py` (a
+set with word weights over HTTP), and gates 1 to 3. No test calls the SEC.
+
+## 11. Known limits
+
+- New filings are not picked up by themselves; someone has to run the steps.
+- Tables become plain lines of text. A chunk can be cut away from the note "(in millions)" above its table.
+  The check of written answers looks for the note further up
+  ([Answering, "Checking"](answering.md#4-checking-stagescheckpy)).
+- The notes to the financial statements are not loaded.
+- No set has been built with a real model over HTTP or on a graphics processor.

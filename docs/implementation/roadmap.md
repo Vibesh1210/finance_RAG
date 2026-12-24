@@ -12,7 +12,7 @@ Ideas that are not decided: [future_scope.md](future_scope.md).*
 | Order | Step | Build | Done when |
 |---|---|---|---|
 | ✅ | **M0** (first working version), **E1** (branches and automatic checks), **I1** (ingestion quality) | Built | See [status.md](status.md) |
-| **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met. Built on 2026-12-24; all its boxes are ticked, and six configurations are still to be measured |
+| **Now** | **R1** — staged text lane and agent lane | The text lane as six switchable stages, an agent lane, a web API, traces, and the known numbers-lane fixes | The [R1 definition of done](#definition-of-done-for-r1) is met. Built on 2026-12-24; all its boxes are ticked, and six configurations are still to be measured. Not pushed yet |
 | Next, from 26 December 2026 | **Cloud step** | Move the system to the cloud, a little at a time | Set in its own plan and ADR |
 | Continuing | **Evaluation runs** | Fill the results table, one row per configuration | Every planned row is measured |
 | Yours, any time | **M0 sign-off** | Check the answer key against the filings ([checklist](m0_signoff_checklist.md), 159 items) | Every item is ticked. Until then, scores stay provisional |
@@ -24,8 +24,9 @@ The short specification. The detail is in these documents:
 | Document | What it holds |
 |---|---|
 | [production/02_hld.md](../production/02_hld.md) | The system as it was built: the parts and how they work together |
-| [production/README.md](../production/README.md) | The list of all production documents, with one page for each component |
+| [production/lld/](../production/lld/README.md) | The detail: one page for each component |
 | [R1_build_plan.md](completed/R1_build_plan.md) | Who built what, and how it was checked |
+| [R1_lld.md](completed/R1_lld.md) | The contracts agreed before building; kept because comments in the code cite it |
 
 **Goal.** Cover the main RAG concepts used in industry, each one built, measured and
 explainable by the owner, without weakening the finance guarantees. RAG
@@ -51,7 +52,9 @@ question ─► router ─┼─► text lane      rewrite → search → rerank
 - **Optional LLM:** with no LLM (large language model), the numbers lane works, the text
   lane returns passages with citations, and the agent is off.
 - **Models over HTTP** from the owner's GPU server, reached through an SSH tunnel: the
-  embedder, the reranker, and Gemma as the LLM. Local settings live in `.env.dev`.
+  embedder and the reranker from our own model server (`make serve-models`), and Gemma as the LLM.
+  *The clients and the server are built; none has run on a GPU, and no LLM is hosted.* Local settings
+  live in `.env.dev`.
 - **Three chunk sets:** standard, small, and parent-child.
 - **Web API** (`POST /query`, `GET /health`), and **a trace** (one JSON line) per question.
 - **Numbers-lane fixes:** the confirmed defects that were step B1, each starting from a
@@ -73,9 +76,9 @@ What should exist on 26 December 2026. State on 24 December; details in
 
 - [x] All lanes and stages, the API, tracing and configurations are built and pass the R1
       gate. *Nothing was cut. The agent
-      has run with a real LLM in one trial of two questions only; no results row.*
-- [x] The confirmed numbers-lane defects are fixed. *A later review found further
-      phrasings; they are fixed too (commit `f74139f`). status.md lists what is open.*
+      has answered one question with a real LLM, in a trial; no results row.*
+- [x] The confirmed numbers-lane defects are fixed. *Later reviews found further
+      phrasings; they are fixed too. Quarterly cash flow was added (ADR-0026). status.md lists what is open.*
 - [x] The chunk sets are built, if embedding time on the GPU server allows. *`standard`, `small`
       and `parent_child` are complete, built on the laptop. No set has sparse vectors yet.*
 - [x] The results table has its layout ready. Rows are filled as runs complete. *11 of 17
