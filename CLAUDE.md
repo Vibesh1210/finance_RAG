@@ -49,8 +49,17 @@ secrets). Run `make check` before pushing.
 Protocol for a step: write its plan in docs/plans/<step>.md; implement to its gate
 (backend/gates/<step>.py, wired into `make gate`); all earlier gates stay green; any deviation
 or choice is a new ADR in docs/adr/; update the LLD of every component touched in the same
-change; [HUMAN] tasks are for the human — stop and ask. When the step is built, move the plan's
-content into the HLD and LLD, then delete the plan (git keeps it).
+change. When the step is built, move the plan's content into the HLD and LLD, then delete the
+plan (git keeps it).
+
+No step waits for the owner to verify, grade, countersign or approve something by hand (the
+owner's decision of 25 December 2026; the project has to move fast). Where an older document
+marks a task "[HUMAN]" or says "the owner confirms", replace the manual check with a check by
+code and a check by a second agent that did not do the work, and say in the document who
+checked what. An answer key counts as confirmed after three checks: code finds its quote word
+for word in the filing, a second agent checks it against the filing, and the owner spot-checks
+a random sample of about 25 keys of the set. Only what an agent cannot do stays with the owner:
+keys and accounts, the GPU server, pushing, settings on GitHub, and that spot check.
 
 Definition of done, every step:
 1. Its own gate passes, wired into `make gate`, and every earlier gate still passes.
@@ -59,8 +68,7 @@ Definition of done, every step:
 3. Any deviation or choice is an ADR.
 4. The plan is deleted, after its content has moved into the HLD and LLD.
 5. docs/status.md is updated, and HLD §12.5 if results changed.
-6. If the step taught an idea of the field worth keeping, a learning note is proposed to the
-   owner.
+6. If the step taught an idea of the field worth keeping, a learning note is written.
 
 Learning loop (ADR-0006 — the user is learning this domain; an equal goal):
 - A learning note in docs/learning/ explains one idea of the field in the owner's words, with
@@ -69,8 +77,7 @@ Learning loop (ADR-0006 — the user is learning this domain; an equal goal):
 - A note holds no figures or facts of this project; it links to the HLD or the results for
   those. A lesson from one experiment goes on that experiment's card instead (template in
   docs/plans/EV1_evaluation_experiments.md).
-- Notes are written one at a time, each reviewed with the user before the next, and built as a
-  PDF.
+- Notes are built as a PDF. They do not wait for a review; the owner reads them when they like.
 - Good-practice points: every document the owner reads also teaches. Wherever a design choice,
   an experiment or a result embodies a practice of the field, the HLD, a plan, an experiment card
   or a learning note says so beside it in a marked box (`> **Good practice.** …`), in two or three
