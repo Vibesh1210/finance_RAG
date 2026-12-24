@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:28+00:00",
- "export_code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:39+00:00",
+ "export_code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "blobs/AAPL/0000320193-25-000079/aapl-20250927.htm",
@@ -71,14 +71,14 @@
     "section": "Item 1",
     "part": "I",
     "title": "Business",
-    "characters": 15923,
+    "characters": 15978,
     "kept": true
    },
    {
     "section": "Item 1A",
     "part": "I",
     "title": "Risk Factors",
-    "characters": 67903,
+    "characters": 68020,
     "kept": true
    },
    {
@@ -92,35 +92,35 @@
     "section": "Item 1C",
     "part": "I",
     "title": null,
-    "characters": 2672,
+    "characters": 2675,
     "kept": false
    },
    {
     "section": "Item 2",
     "part": "I",
     "title": null,
-    "characters": 496,
+    "characters": 497,
     "kept": false
    },
    {
     "section": "Item 3",
     "part": "I",
     "title": null,
-    "characters": 5365,
+    "characters": 5372,
     "kept": false
    },
    {
     "section": "Item 4",
     "part": "I",
     "title": null,
-    "characters": 54,
+    "characters": 56,
     "kept": false
    },
    {
     "section": "Item 5",
     "part": "II",
     "title": null,
-    "characters": 2453,
+    "characters": 2535,
     "kept": false
    },
    {
@@ -134,21 +134,21 @@
     "section": "Item 7",
     "part": "II",
     "title": "Management's Discussion and Analysis",
-    "characters": 17558,
+    "characters": 17908,
     "kept": true
    },
    {
     "section": "Item 7A",
     "part": "II",
     "title": "Market Risk",
-    "characters": 2924,
+    "characters": 2952,
     "kept": true
    },
    {
     "section": "Item 8",
     "part": "II",
     "title": "Financial Statements",
-    "characters": 58819,
+    "characters": 60651,
     "kept": false
    },
    {
@@ -162,21 +162,21 @@
     "section": "Item 9A",
     "part": "II",
     "title": null,
-    "characters": 4451,
+    "characters": 4463,
     "kept": false
    },
    {
     "section": "Item 9B",
     "part": "II",
     "title": null,
-    "characters": 540,
+    "characters": 542,
     "kept": false
    },
    {
     "section": "Item 9C",
     "part": "II",
     "title": null,
-    "characters": 23,
+    "characters": 24,
     "kept": false
    },
    {
@@ -211,21 +211,21 @@
     "section": "Item 14",
     "part": "III",
     "title": null,
-    "characters": 163,
+    "characters": 165,
     "kept": false
    },
    {
     "section": "Item 15",
     "part": "IV",
     "title": null,
-    "characters": 11399,
+    "characters": 11709,
     "kept": false
    },
    {
     "section": "Item 16",
     "part": "IV",
     "title": null,
-    "characters": 2002,
+    "characters": 2058,
     "kept": false
    }
   ],
@@ -263,7 +263,7 @@
   "label_fp": "FY",
   "sections_kept": "4",
   "sections_all": "23",
-  "statements_characters": "58,819",
+  "statements_characters": "60,651",
   "facts_from_filing": "427",
   "chunks_from_filing": "54"
  },

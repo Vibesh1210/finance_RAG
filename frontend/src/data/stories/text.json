@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:07:01+00:00",
- "export_code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:40+00:00",
+ "export_code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "database: chunks, documents",
@@ -47,7 +47,7 @@
  "trace_id": "057fed009cd34964929c80329438976a",
  "recorded_at": "2026-12-23T22:27:33.694577+00:00",
  "code_version": "99c7335",
- "label": "Three runs of the same question. The fused list and the passages come from the run with any_words, the reranked order from a run that started from the list by meaning.",
+ "label": "Four runs of the same question. The fused list and the passages come from the run with any_words, the reranked order from a run that started from the list by meaning, and the written answer from a run with an LLM that started from the default search.",
  "items": {
   "chunks": [
    {

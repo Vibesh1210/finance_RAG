@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
+from pathlib import Path
 
 import yaml
 
@@ -12,9 +13,18 @@ from us_rag.env import repo_root
 from us_rag.eval import results as report
 from us_rag.eval.question_sets import QUESTION_SETS, load_question_set
 from us_rag.eval.results import ResultRow, Score, newest_rows, read_rows
-from us_rag.eval.scoring import Comparison
+from us_rag.eval.runner import _averages, _read_records
+from us_rag.eval.scoring import Comparison, compare
 from us_rag.site_export import markdown
-from us_rag.site_export.common import DATA, Exported, ExportError, file_source, read, section_source
+from us_rag.site_export.common import (
+    DATA,
+    Exported,
+    ExportError,
+    existing,
+    file_source,
+    read,
+    section_source,
+)
 
 FOLDER = "evaluation_results"
 TEXTS = "backend/src/us_rag/site_export/texts.yaml"
@@ -33,6 +43,50 @@ def shown_rows() -> list[ResultRow]:
 
 def measured(rows: Sequence[ResultRow]) -> set[str]:
     return {row.configuration for row in rows if row.status == "complete"}
+
+
+# ---- the records of a run, question by question ----
+
+# Git does not hold them. Where they are missing, what was exported from them before is kept: a
+# finished run never changes, so its ID is enough to know that the values still belong to the row.
+
+
+def _run_file(run_id: str) -> str:
+    return f"{FOLDER}/runs/{run_id}/questions.jsonl"
+
+
+def _on_this_machine(path: str) -> bool:
+    return (repo_root() / path).exists()
+
+
+def run_records(run_id: str) -> dict[str, dict] | None:
+    """Question -> its record in the run, read as the runner reads it. None: not on this machine."""
+    records = _read_records((repo_root() / _run_file(run_id)).parent)
+    return {r["id"]: r for r in records} or None
+
+
+def records_of(row: ResultRow) -> dict[str, dict] | None:
+    """The records behind a row, if their averages are the scores of the row."""
+    records = run_records(row.run_id)
+    if records and _averages(list(records.values())) != row.scores:
+        raise ExportError(f"{row.run_id}: its records do not give the scores of its row")
+    return records
+
+
+def run_sources(rows: Iterable[ResultRow], file: Path) -> list[dict]:
+    """The run files behind these rows and their parents, each with its hash."""
+    kept = {s["path"]: s for s in (existing(file) or {"sources": []})["sources"]}
+    paths = sorted({_run_file(i) for r in rows for i in (r.run_id, r.compared_run_id) if i})
+    return [file_source(p) if _on_this_machine(p) else kept[p] for p in paths
+            if _on_this_machine(p) or p in kept]
+
+
+def kept_row(file: Path, run_id: str) -> dict:
+    for row in (existing(file) or {"rows": []})["rows"]:
+        if row["run_id"] == run_id:
+            return row
+    raise ExportError(f"{run_id}: its questions.jsonl is not on this machine, and {file} does not"
+                      " hold the run yet")
 
 
 # ---- configurations.json ----
@@ -104,7 +158,8 @@ def results() -> Exported:
     golden = {file for name in sets for file in _files(name)}
     return Exported(DATA / "results.json", "results", body, [
         file_source(f"{FOLDER}/results.jsonl"), file_source("configurations.yaml"),
-        *(file_source(f"golden/{file}") for file in golden)])
+        *(file_source(f"golden/{file}") for file in golden),
+        *run_sources([r for r in done if _compares_more(r)], DATA / "results.json")])
 
 
 def _files(name: str) -> list[str]:
@@ -120,7 +175,7 @@ def _row(r: ResultRow) -> dict:
         "answer_keys": r.answer_keys, "status": r.status, "reason": r.reason,
         "compared_with": r.compared_with, "compared_run_id": r.compared_run_id,
         "scores": _scores(r, r.scores),
-        "comparisons": {name: comparison(c) for name, c in r.comparisons.items()},
+        "comparisons": comparisons(r),
         "latency_ms": r.latency_ms, "tokens": r.tokens,
         "by_group": {group: _scores(r, scores) for group, scores in sorted(r.by_group.items())},
         "notes": r.notes}
@@ -136,6 +191,31 @@ def display(r: ResultRow, name: str, score: Score) -> str:
     cell = report._score(ResultRow(**{**r.__dict__, "scores": {name: score},
                                       "uncalibrated_scores": {}}), name)
     return cell.removesuffix(f" (n={score.n})").replace("*", "")
+
+
+def _compares_more(r: ResultRow) -> bool:
+    return r.mode == "search_only" and r.compared_run_id is not None
+
+
+def comparisons(r: ResultRow) -> dict[str, dict]:
+    """Won, lost and tied against the parent. The row holds this for some scores only; for a
+    search row the others come from the records of both runs, through the evaluation's own
+    `compare`. What the row does hold must come out the same."""
+    found = {name: comparison(c) for name, c in r.comparisons.items()}
+    if not _compares_more(r):
+        return found
+    mine, parent = run_records(r.run_id), run_records(r.compared_run_id)
+    if not mine or not parent:
+        return kept_row(DATA / "results.json", r.run_id)["comparisons"]
+    for name in r.scores:
+        c = compare(*({q: record["scores"][name] for q, record in records.items()
+                       if name in record["scores"]} for records in (mine, parent)))
+        if not (c.better or c.worse or c.same):
+            continue  # a count of the whole run, such as look-ahead leaks
+        again = comparison({"better": c.better, "worse": c.worse, "same": c.same})
+        if found.setdefault(name, again) != again:
+            raise ExportError(f"{r.run_id}: the row and the records disagree on who won {name}")
+    return found
 
 
 def comparison(stored: Mapping) -> dict:

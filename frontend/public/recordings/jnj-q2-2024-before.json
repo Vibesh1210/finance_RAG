@@ -1,0 +1,105 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T18:04:32+00:00",
+ "export_code_version": "aff65ad-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/jnj-q2-2024-before.jsonl",
+   "sha256": "ade4ee5f06496f5fa5305d2afb2a641378cd45735c7b3aab73b8d98f5d237009"
+  }
+ ],
+ "id": "jnj-q2-2024-before",
+ "group": "figures",
+ "teaches": "Asked before the quarterly report was public",
+ "request": {
+  "question": "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?",
+  "as_of": "2024-07-20",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "abstained",
+  "route": "metric",
+  "text": "I can't provide that: the data loaded from filings known as of 2024-07-20 has no revenue for J&J for Q2 of fiscal 2024.",
+  "citations": [],
+  "reason": "no_data_as_of",
+  "trace_id": "5a6c19dc7e5e4d648839ec4df6bf2edd",
+  "trace": {
+   "question": "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?",
+   "as_of": "2024-07-20",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "5a6c19dc7e5e4d648839ec4df6bf2edd",
+   "started_at": "2026-12-24T18:04:32.212165+00:00",
+   "trace_version": 1,
+   "code_version": "aff65ad-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "JNJ"
+    ],
+    "ms": 6.9,
+    "missing": [
+     {
+      "metric_key": "revenue",
+      "ticker": "JNJ",
+      "reason": "no_data_as_of",
+      "detail": "no RevenueFromContractWithCustomerExcludingAssessedTax for JNJ Q2 FY2024 as of 2024-07-20",
+      "reported": [],
+      "needs": []
+     }
+    ]
+   },
+   "stages": [],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "abstained",
+    "route": "metric",
+    "text": "I can't provide that: the data loaded from filings known as of 2024-07-20 has no revenue for J&J for Q2 of fiscal 2024.",
+    "citations": [],
+    "reason": "no_data_as_of"
+   },
+   "total_ms": 24.5
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T18:04:32.212165+00:00",
+ "code_version": "aff65ad-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

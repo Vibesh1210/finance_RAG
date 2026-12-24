@@ -1,11 +1,15 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:29+00:00",
- "export_code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:40+00:00",
+ "export_code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/query/numbers_in_text.py",
    "sha256": "9a3f61fa165c7ea4bfd4cc99019fec3b9e00774033000cace06e7523071dc0c9"
+  },
+  {
+   "path": "backend/src/us_rag/site_export/texts.yaml",
+   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
   },
   {
    "path": "database: chunks, documents",
@@ -116,6 +120,7 @@
   "note": "The following table shows net sales by reportable segment for 2025, 2024 and 2023 (dollars in millions):",
   "figure": "416,161",
   "shown_instead": "I found some data, but could not write a reply that it supports.",
+  "refused_sentence": "The check was too strict here. It refused two drafts with the right figures, the first because it did not cite the source of two figures, the second because it did not cite that of one.",
   "refusals": "2"
  },
  "missing": [

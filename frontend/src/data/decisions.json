@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:27+00:00",
- "code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:35+00:00",
+ "code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "c54f65dc5f0f9f1e397c7d8270b73b3c234f0e6ae71ba5e8e19f6c9ce399251f"
+   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
   },
   {
    "path": "docs/adr/README.md",
@@ -37,7 +37,7 @@
   },
   {
    "id": "decision-2",
-   "title": "Two dates on every row",
+   "title": "Every question carries a date",
    "group": "trust",
    "choice": "An as-of date is always required",
    "reason": "Prevents hindsight",
@@ -60,12 +60,12 @@
    "turned_down_source": "docs/hld.md#111-database-postgresql-with-pgvector",
    "would_change": "Filtered search too slow with many companies, vectors that no longer fit in memory, or keyword search that stays too weak.",
    "would_change_source": "docs/hld.md#111-database-postgresql-with-pgvector",
-   "adr": null,
+   "adr": "ADR-0025",
    "source": "docs/hld.md#23-decision-summary"
   },
   {
    "id": "decision-4",
-   "title": "Two searches, joined by rank",
+   "title": "Every stage can be exchanged",
    "group": "search",
    "choice": "Six stages that can be exchanged",
    "reason": "Each technique can be explained and measured",
@@ -79,7 +79,7 @@
   },
   {
    "id": "decision-5",
-   "title": "Every stage can be switched",
+   "title": "One change at a time",
    "group": "measurement",
    "choice": "One change per configuration",
    "reason": "A difference has one cause",
@@ -140,8 +140,8 @@
    "choice": "The LLM is optional",
    "reason": "Exact figures and passages always work",
    "asked_often": true,
-   "turned_down": null,
-   "turned_down_source": null,
+   "turned_down": "A paid LLM, which the first design used.",
+   "turned_down_source": "docs/adr/ADR-0008-gemini-free-tier.md",
    "would_change": null,
    "would_change_source": null,
    "adr": "ADR-0025",

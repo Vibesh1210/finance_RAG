@@ -311,7 +311,7 @@ def test_questions_with_llm_calls_wait_for_the_confirmation(monkeypatch, capsys)
 def test_an_unknown_question_is_refused():
     with pytest.raises(ExportError, match="no-such"):
         recordings.chosen("aapl-risks,no-such")
-    assert len(recordings.chosen("all")) == 22
+    assert len(recordings.chosen("all")) == 26
 
 
 @pytest.mark.parametrize(("route", "reason", "box"), [

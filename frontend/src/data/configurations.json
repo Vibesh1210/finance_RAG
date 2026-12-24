@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:27+00:00",
- "code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:35+00:00",
+ "code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "c54f65dc5f0f9f1e397c7d8270b73b3c234f0e6ae71ba5e8e19f6c9ce399251f"
+   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
   },
   {
    "path": "configurations.yaml",

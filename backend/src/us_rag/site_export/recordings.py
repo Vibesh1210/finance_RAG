@@ -44,6 +44,7 @@ FOLDER = "traces/site_export"
 RISKS = "What risks did Apple disclose about its supply chain and manufacturing concentration?"
 GROWTH = "How fast did NVIDIA's revenue grow in fiscal 2025?"
 NAMED = "Which companies name Costco as a competitor?"
+JNJ = "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?"
 RUNS = "evaluation_results/runs"
 
 
@@ -84,6 +85,10 @@ SPECS = (
          "figures", "A quarter calculated from filed totals"),
     Spec("aapl-before", "What was Apple's revenue for fiscal year 2025?",
          "figures", "Nothing was public yet", as_of=date(2025, 10, 1)),
+    Spec("jnj-q2-2024-before", JNJ, "figures", "Asked before the quarterly report was public",
+         as_of=date(2024, 7, 20)),
+    Spec("jnj-q2-2024", JNJ, "figures", "The same question, after the report was public",
+         as_of=date(2024, 7, 26)),
     Spec("aapl-risks", RISKS, "passages", "The best passages, without an LLM"),
     Spec("aapl-risks-anyword", RISKS, "passages", "Two lists, by meaning and by words",
          configuration="keyword_any_words"),
@@ -106,6 +111,8 @@ SPECS = (
     Spec("nvda-suppliers", "Who are NVIDIA's suppliers?", "graph", "Links that carry a quote",
          configuration="with_graph"),
     Spec("cost-named", NAMED, "graph", "The direction of a link", configuration="with_graph"),
+    Spec("cost-suppliers", "Who are Costco's suppliers?", "graph",
+         "No stored link, so no answer", configuration="with_graph"),
     Spec("cost-named-text", NAMED, "graph", "The same question from passages: the direction is lost",
          only_old=True, old_run=OldRun(
              "20261223T223029Z_today_relationships",
@@ -116,6 +123,8 @@ SPECS = (
     Spec("jpm-margin", "Compare JPMorgan's gross margin to Apple's for fiscal 2025.", "declined",
          "A bank has no gross margin"),
     Spec("aapl-cusip", "What is Apple's CUSIP number?", "declined", "Not stored"),
+    Spec("xom-cvx", "Compare ExxonMobil's revenue to Chevron's for fiscal 2024.", "declined",
+         "One of the two companies is not covered"),
     Spec("tsla", "What was Tesla's revenue for fiscal year 2025?", "declined",
          "Not one of the ten companies"),
     Spec("nvda-price", "What was NVIDIA's stock price at 2 p.m. yesterday?", "declined",

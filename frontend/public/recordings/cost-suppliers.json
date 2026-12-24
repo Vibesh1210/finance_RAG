@@ -1,0 +1,118 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T18:04:32+00:00",
+ "export_code_version": "aff65ad-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/cost-suppliers.jsonl",
+   "sha256": "8ff73c9601a6bf049e89d83ee506387190d19e8123f7e79d1ec75171a3aa6ebc"
+  }
+ ],
+ "id": "cost-suppliers",
+ "group": "graph",
+ "teaches": "No stored link, so no answer",
+ "request": {
+  "question": "Who are Costco's suppliers?",
+  "as_of": "2026-03-01",
+  "configuration": "with_graph"
+ },
+ "response": {
+  "status": "abstained",
+  "route": "graph",
+  "text": "No stored link shows a supplier link for Costco as of that date. The graph holds only what the filings read so far state by name, and companies often do not name their suppliers or customers.",
+  "citations": [],
+  "reason": "no_links",
+  "trace_id": "a16456b4a56848a0aa178c999d109463",
+  "trace": {
+   "question": "Who are Costco's suppliers?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "with_graph",
+    "based_on": "today",
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": true,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "a16456b4a56848a0aa178c999d109463",
+   "started_at": "2026-12-24T18:04:32.084933+00:00",
+   "trace_version": 1,
+   "code_version": "aff65ad-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "graph",
+    "first_route": "graph",
+    "reason": "asks who is a supplier, customer or competitor",
+    "confidence": 0.8,
+    "tickers": [
+     "COST"
+    ],
+    "ms": 15.2
+   },
+   "stages": [
+    {
+     "stage": "graph",
+     "version": "links",
+     "attempt": 1,
+     "ms": 39.2,
+     "input": {
+      "entities": [
+       "Costco"
+      ],
+      "directions": [
+       "either"
+      ],
+      "relations": [
+       "supplier_of"
+      ],
+      "shared": false
+     },
+     "output": {
+      "links": []
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "abstained",
+    "route": "graph",
+    "text": "No stored link shows a supplier link for Costco as of that date. The graph holds only what the filings read so far state by name, and companies often do not name their suppliers or customers.",
+    "citations": [],
+    "reason": "no_links"
+   },
+   "total_ms": 57.3
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T18:04:32.084933+00:00",
+ "code_version": "aff65ad-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

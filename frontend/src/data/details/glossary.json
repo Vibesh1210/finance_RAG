@@ -1,0 +1,654 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T18:04:35+00:00",
+ "code_version": "aff65ad-dirty",
+ "sources": [
+  {
+   "path": "docs/hld.md#24-glossary",
+   "sha256": "85a5706ebd89ffc7cb62df9cfb8e15b48d45db3f6dc0d5fdf1286fe43452b56e"
+  }
+ ],
+ "terms": [
+  {
+   "id": "10-k-10-q-8-k",
+   "parts": [
+    {
+     "text": "Annual report, quarterly report, announcement of an event",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "accession-number",
+   "parts": [
+    {
+     "text": "The SEC's ID of one filing, such as 0000320193-25-000079",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "append-only",
+   "parts": [
+    {
+     "text": "Rows are added and never changed; a correction is a new row",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "as-of-date",
+   "parts": [
+    {
+     "text": "The date whose knowledge is used; nothing published later may appear",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "bitemporal",
+   "parts": [
+    {
+     "text": "Storing two times: the period described, and the moment of becoming known",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "cik",
+   "parts": [
+    {
+     "text": "The SEC's permanent number of a company. A ticker, such as AAPL, can change",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "edgar-sec",
+   "parts": [
+    {
+     "text": "The public archive of filings; the US stock-market regulator that runs it",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "exhibit-991",
+   "parts": [
+    {
+     "text": "The press release attached to an 8-K",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "fact",
+   "parts": [
+    {
+     "text": "One tagged figure from a filing",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "fiscal-year",
+   "parts": [
+    {
+     "text": "A company's own accounting year, which may end in any month",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "look-ahead",
+   "parts": [
+    {
+     "text": "The mistake of using information from after the as-of date",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "mda",
+   "parts": [
+    {
+     "text": "Management's discussion and analysis: where a company explains its results",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "preliminary-figure",
+   "parts": [
+    {
+     "text": "A figure from a press release, before the formal report",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "restatement",
+   "parts": [
+    {
+     "text": "An official revision of an earlier figure",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "segment",
+   "parts": [
+    {
+     "text": "A part of a company that is reported separately, such as a product group",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "supersession",
+   "parts": [
+    {
+     "text": "The link from an old row to the new row that replaces it",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "year-to-date",
+   "parts": [
+    {
+     "text": "From the start of the fiscal year until a given day",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "xbrl",
+   "parts": [
+    {
+     "text": "The format in which figures are tagged for computers",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "bm25",
+   "parts": [
+    {
+     "text": "The standard formula for ranking by words",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "chunk-chunk-set",
+   "parts": [
+    {
+     "text": "A piece of text used for search; all filings cut in one way",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "cosine-distance",
+   "parts": [
+    {
+     "text": "How far apart the directions of two vectors are",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "cross-encoder-reranker",
+   "parts": [
+    {
+     "text": "A model that reads question and passage together and scores them",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "embedder-embedding-vector",
+   "parts": [
+    {
+     "text": "The model that turns text into numbers; the numbers it produces",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "graphrag",
+   "parts": [
+    {
+     "text": "Answering from a map of things and their relationships",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "hnsw",
+   "parts": [
+    {
+     "text": "An index that finds similar vectors without comparing with all",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "hybrid-search",
+   "parts": [
+    {
+     "text": "Search by meaning and by words together",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "hyde",
+   "parts": [
+    {
+     "text": "Searching with an imagined answer",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "overlap",
+   "parts": [
+    {
+     "text": "Text repeated at the start of the next chunk, so that a sentence on the border is not cut apart",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "parent-child-retrieval",
+   "parts": [
+    {
+     "text": "Searching small pieces and reading the larger passage around them",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "pgvector",
+   "parts": [
+    {
+     "text": "The PostgreSQL extension for vectors",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "rag",
+   "parts": [
+    {
+     "text": "Retrieval-augmented generation: find the source, then answer from it",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "rrf",
+   "parts": [
+    {
+     "text": "Reciprocal rank fusion: combining lists by position",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "sparse-vector",
+   "parts": [
+    {
+     "text": "Weights for the words of a text; zero for all others",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "agent",
+   "parts": [
+    {
+     "text": "An LLM that chooses the next step itself, using tools",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "gateway",
+   "parts": [
+    {
+     "text": "The one place in the code that talks to models",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "grounded",
+   "parts": [
+    {
+     "text": "Supported by the supplied sources",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "llm",
+   "parts": [
+    {
+     "text": "Large language model",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "mcp",
+   "parts": [
+    {
+     "text": "Model Context Protocol: a standard for offering tools to LLM applications",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "prompt",
+   "parts": [
+    {
+     "text": "The text sent to an LLM: instructions, question and sources",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "prompt-injection",
+   "parts": [
+    {
+     "text": "Text that tries to give a model unwanted orders",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "stand-in",
+   "parts": [
+    {
+     "text": "A fake model with predictable replies, for tests",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "token",
+   "parts": [
+    {
+     "text": "The unit a model reads, roughly three quarters of an English word",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "baseline",
+   "parts": [
+    {
+     "text": "The plain version that others are compared with",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "calibration",
+   "parts": [
+    {
+     "text": "Testing the judge against grades given by a person",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "faithfulness",
+   "parts": [
+    {
+     "text": "The share of claims that the sources support",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "frozen",
+   "parts": [
+    {
+     "text": "Confirmed and not changed any more, said of a question set or a baseline",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "golden-set",
+   "parts": [
+    {
+     "text": "Questions with known answers",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "judge-llm-as-judge",
+   "parts": [
+    {
+     "text": "An LLM that grades the answers of another one",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "mrr-ndcg-recall10",
+   "parts": [
+    {
+     "text": "Scores for search, explained in ",
+     "target": null
+    },
+    {
+     "text": "section 12.3 of the high-level design",
+     "target": {
+      "document": "docs/hld.md",
+      "section": "12.3 Metrics",
+      "path": "docs/hld.md#123-metrics"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p50-p95",
+   "parts": [
+    {
+     "text": "The middle value; the value that 95% of cases stay under",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "provisional",
+   "parts": [
+    {
+     "text": "Measured with an answer key that no person has confirmed",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "sign-test",
+   "parts": [
+    {
+     "text": "How likely a won-lost split is by luck",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "abstain-refuse-clarify",
+   "parts": [
+    {
+     "text": "No support in the sources; out of scope; a detail is missing",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "adr",
+   "parts": [
+    {
+     "text": "A short record of one decision",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "ci",
+   "parts": [
+    {
+     "text": "Checks that run automatically for each pushed change",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "configuration",
+   "parts": [
+    {
+     "text": "A named choice of one version for each stage",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "ev1-ui1",
+   "parts": [
+    {
+     "text": "Two planned steps: the evaluation experiments, and the showcase website",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "fallback",
+   "parts": [
+    {
+     "text": "A smaller answer, planned for a failure",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "parts": [
+    {
+     "text": "A script that proves that a step still works",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "human",
+   "parts": [
+    {
+     "text": "A task that only the owner may do",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "hld-lld",
+   "parts": [
+    {
+     "text": "High-level design (",
+     "target": null
+    },
+    {
+     "text": "the file docs/hld.md",
+     "target": {
+      "document": "docs/hld.md",
+      "section": null,
+      "path": "docs/hld.md"
+     }
+    },
+    {
+     "text": "); low-level design (one per part)",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "l1-to-l5",
+   "parts": [
+    {
+     "text": "Learning steps of an older plan; most of them were built inside R1",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "lane",
+   "parts": [
+    {
+     "text": "One complete path from question to answer",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "m0-r1",
+   "parts": [
+    {
+     "text": "The first working version; the step that rebuilt the answering side",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "migration",
+   "parts": [
+    {
+     "text": "A script that changes the shape of the database, applied once",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "runbook",
+   "parts": [
+    {
+     "text": "Instructions for running and repairing the system",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "ssh-tunnel",
+   "parts": [
+    {
+     "text": "An encrypted connection that makes a distant port look local",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "strict-mode",
+   "parts": [
+    {
+     "text": "Evaluation mode in which every fallback is an error",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "trace",
+   "parts": [
+    {
+     "text": "The record of everything that happened for one question",
+     "target": null
+    }
+   ]
+  }
+ ]
+}

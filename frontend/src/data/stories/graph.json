@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:29+00:00",
- "export_code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:40+00:00",
+ "export_code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "database: graph_nodes, graph_links, chunks, documents",
@@ -2081,6 +2081,21 @@
    "The sentence holds no figure",
    "The company is not the filer itself"
   ],
+  "without_embedder": {
+   "question": "Which companies name Costco as a competitor?",
+   "models": [],
+   "status": "answered",
+   "route": "graph",
+   "answer": "Companies that name Costco as a competitor, in filings public by 2026-03-01: Walmart\n\n- Walmart's 10-K filed 2024-03-15 names Costco as a competitor: “Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco, as well as with discount retailers, retail and wholesale grocers, general merchandise wholesalers and distributors, gasoline stations as well as omni-channel and eCommerce retailers and catalog businesses.” [0000104169-24-000056 · Item 1]\n\nThis is sourced information for decision support, not investment advice."
+  },
+  "no_link": {
+   "question": "Who are Costco's suppliers?",
+   "as_of": "2026-03-01",
+   "recording": "cost-suppliers",
+   "status": "abstained",
+   "trace_id": "a16456b4a56848a0aa178c999d109463",
+   "answer": "No stored link shows a supplier link for Costco as of that date. The graph holds only what the filings read so far state by name, and companies often do not name their suppliers or customers."
+  },
   "questions": [
    {
     "question": "Who are NVIDIA's suppliers?",

@@ -1877,6 +1877,82 @@
        "type": "string"
       }
      }
+    },
+    "without_embedder": {
+     "description": "Optional. The lane asked with no model at all when this file was built: `models` is the list of models it had, so it is empty",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "question",
+      "models",
+      "status",
+      "route",
+      "answer"
+     ],
+     "properties": {
+      "question": {
+       "type": "string",
+       "minLength": 1
+      },
+      "models": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "status": {
+       "type": "string",
+       "minLength": 1
+      },
+      "route": {
+       "type": "string",
+       "minLength": 1
+      },
+      "answer": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "no_link": {
+     "description": "Optional. A recorded question that no stored link answers",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "question",
+      "as_of",
+      "recording",
+      "status",
+      "trace_id",
+      "answer"
+     ],
+     "properties": {
+      "question": {
+       "type": "string",
+       "minLength": 1
+      },
+      "as_of": {
+       "type": "string",
+       "minLength": 1
+      },
+      "recording": {
+       "type": "string",
+       "minLength": 1
+      },
+      "status": {
+       "type": "string",
+       "minLength": 1
+      },
+      "trace_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "answer": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
     }
    }
   },
@@ -2082,6 +2158,90 @@
     },
     "filter": {
      "type": "string"
+    },
+    "reason": {
+     "description": "Optional. Why the figure changed, quoted from the later report. separated_sales is its table's figure for the same six months, and exactly the difference between the two figures",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "accession",
+      "heading",
+      "quote",
+      "separated_sales"
+     ],
+     "properties": {
+      "accession": {
+       "type": "string",
+       "minLength": 1
+      },
+      "heading": {
+       "type": "string",
+       "minLength": 1
+      },
+      "quote": {
+       "type": "string",
+       "minLength": 1
+      },
+      "separated_sales": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "value",
+        "display"
+       ],
+       "properties": {
+        "value": {
+         "type": "integer"
+        },
+        "display": {
+         "type": "string",
+         "minLength": 1
+        }
+       }
+      }
+     }
+    },
+    "askable": {
+     "description": "Optional. A recorded question about the same company, asked before and after a report was public",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "question",
+       "as_of",
+       "recording",
+       "status",
+       "trace_id",
+       "answer"
+      ],
+      "properties": {
+       "question": {
+        "type": "string",
+        "minLength": 1
+       },
+       "as_of": {
+        "type": "string",
+        "minLength": 1
+       },
+       "recording": {
+        "type": "string",
+        "minLength": 1
+       },
+       "status": {
+        "type": "string",
+        "minLength": 1
+       },
+       "trace_id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "answer": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
     }
    }
   },

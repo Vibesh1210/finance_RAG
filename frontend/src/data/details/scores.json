@@ -1,0 +1,1620 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T18:04:35+00:00",
+ "code_version": "aff65ad-dirty",
+ "sources": [
+  {
+   "path": "backend/src/us_rag/site_export/texts.yaml",
+   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
+  },
+  {
+   "path": "evaluation_results/results.jsonl",
+   "sha256": "a2436a87b84f5f99c9b9931c150e3a2c8a6d1f448e2e9e600bd9ad49021fd751"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T204212Z_today_golden_text/questions.jsonl",
+   "sha256": "8a5c36f40f95cc434e0712b733f932f35fd76fb12555e101cf7213f33fe6d5ff"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T204340Z_with_rerank_golden_text/questions.jsonl",
+   "sha256": "f158e241271d5f71655014ed8a26b6c4d4b8242c65bb41d342ab951137e16634"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_keyword_any_words_golden_text/questions.jsonl",
+   "sha256": "50cd54514ad9a8a7f9d20172a21d57c5bf38bee725cf9275c749fc81c6b0080e"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_meaning_only_golden_text/questions.jsonl",
+   "sha256": "9ace4884b495e2f779fa5805382377d51a4dac2b6b0af7ff73a2f5d97a03c7de"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_small_chunks_golden_text/questions.jsonl",
+   "sha256": "329bc35f6a212813d5d64dac1d8a983beccb7cc358ed2b3d69c8acb7a3457c4f"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_today_golden_text/questions.jsonl",
+   "sha256": "2dc4efd39c261ae3536276c45c439ac5914967ab7979f0ac6689f9cdfad7dbdd"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_with_decompose_golden_text/questions.jsonl",
+   "sha256": "f5f8ab8504a0cfce119809ec94c9867ebfcd319ffdaaaf3ca6d87397cf30c7bd"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222647Z_with_dedup_golden_text/questions.jsonl",
+   "sha256": "f8e4cd98367ddb6e950c4d6fee388ed8389a9cd0fd789502ef925a86f10303d1"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222928Z_passages_only_golden_numbers/questions.jsonl",
+   "sha256": "cd466add29c814549b5766157840ffcbb143e2972c26c4d9f761a5c4c37b07bb"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222928Z_today_golden_numbers/questions.jsonl",
+   "sha256": "f9058c472fe32d85f32e9ee608f3d6df925445cb409a0797b5a49e7ab0e2d858"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T222937Z_passages_only_golden_text/questions.jsonl",
+   "sha256": "7101fd41f05181ef47d5fe1d1b133e01fc88315b53525b76209d50f6213fd67b"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T223029Z_today_relationships/questions.jsonl",
+   "sha256": "3e04aa2b953b7270b4c4b0f9c747599277c2d150d2565b0592596dc98ceb3249"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T232151Z_child_chunks_golden_text/questions.jsonl",
+   "sha256": "23925268b80e251e04ea58d324bdfef32e66404523e59437be8fde92bf88d1a9"
+  },
+  {
+   "path": "evaluation_results/runs/20261223T232151Z_parent_child_golden_text/questions.jsonl",
+   "sha256": "42984862ffa8848d74e5136600c3a7271d42e1c9a6097b86d72cff30e2e037cb"
+  },
+  {
+   "path": "evaluation_results/runs/20261224T124423.099401Z-4b82_with_graph_relationships/questions.jsonl",
+   "sha256": "3f7003cc6a798d29b02d492e928f5f097b67da49e656b98592ab0fbc8656021d"
+  }
+ ],
+ "answer_keys": "draft",
+ "scores": [
+  {
+   "id": "recall_at_10",
+   "name": "Recall@10",
+   "of": "filing sections",
+   "says": "Of the filing sections that hold the answer, the share that is among the first ten sections found.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "mrr",
+   "name": "MRR",
+   "of": "filing sections",
+   "says": "One divided by the place of the first right filing section, averaged over the questions, where several chunks of one section take one place.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "ndcg_at_10",
+   "name": "nDCG@10",
+   "of": "filing sections",
+   "says": "Points for each right filing section among the first ten, more for a higher place, divided by the best possible total.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "answer_hit_at_5",
+   "name": "Answer in the first five",
+   "of": "answering sentences",
+   "says": "Of the sentences that hold the answer, the share that stands word for word in one of the first five chunks.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "answer_hit_at_10",
+   "name": "Answer in the first ten",
+   "of": "answering sentences",
+   "says": "Of the sentences that hold the answer, the share that stands word for word in one of the first ten chunks.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "answer_in_passages",
+   "name": "Answer in the passages used",
+   "of": "answering sentences",
+   "says": "Of the sentences that hold the answer, the share that stands word for word in a passage handed on to the writer.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "answers_in_no_chunk",
+   "name": "Split answers",
+   "of": "answering sentences",
+   "says": "The number of answering sentences that stand whole in no single chunk.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "lookahead_leaks",
+   "name": "Look-ahead leaks",
+   "of": "chunks",
+   "says": "The number of chunks found that are newer than the date of the question, which must be zero.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "as_expected",
+   "name": "Outcome as expected",
+   "of": "questions",
+   "says": "The questions that were answered, refused or asked back as they should be, with the exact number if the key holds one, which for a question about text does not mean that the answer is right.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "exact_match",
+   "name": "Exact number",
+   "of": "questions",
+   "says": "The questions with a number in the answer key where every expected number is among the results, exactly.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "answered_when_expected",
+   "name": "Answered when it should",
+   "of": "questions",
+   "says": "The questions with an answer in the filings that got an answer, whether it is right or not.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "refusal_correct",
+   "name": "Refused when it should",
+   "of": "questions",
+   "says": "The questions that should be declined and were.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "clarify_correct",
+   "name": "Asked back when it should",
+   "of": "questions",
+   "says": "The questions with a missing detail where the system asked for it.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "router_accuracy",
+   "name": "Right lane",
+   "of": "questions",
+   "says": "The questions that the router sent to the lane that the answer key names.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "rejection_rate",
+   "name": "Drafts rejected",
+   "of": "questions",
+   "says": "The questions with a checked answer where at least one draft failed the check, so lower is better.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  },
+  {
+   "id": "entities_found",
+   "name": "Expected companies named",
+   "of": "companies",
+   "says": "Of the companies in the answer key, the share that the answer names, averaged over the questions.",
+   "source": "docs/lld/testing_and_evaluation.md#6-scores-scoringpy"
+  }
+ ],
+ "rows": [
+  {
+   "configuration": "today",
+   "question_set": "golden_numbers",
+   "mode": "full",
+   "run_id": "20261223T222928Z_today_golden_numbers",
+   "compared_with": null,
+   "compared_run_id": null,
+   "counts": {
+    "as_expected": {
+     "count": 19,
+     "total": 20,
+     "of": "questions",
+     "display": "19 of 20"
+    },
+    "exact_match": {
+     "count": 17,
+     "total": 18,
+     "of": "questions",
+     "display": "17 of 18"
+    },
+    "clarify_correct": {
+     "count": 2,
+     "total": 2,
+     "of": "questions",
+     "display": "2 of 2"
+    },
+    "router_accuracy": {
+     "count": 20,
+     "total": 20,
+     "of": "questions",
+     "display": "20 of 20"
+    },
+    "answered_when_expected": {
+     "count": 18,
+     "total": 18,
+     "of": "questions",
+     "display": "18 of 18"
+    }
+   }
+  },
+  {
+   "configuration": "passages_only",
+   "question_set": "golden_numbers",
+   "mode": "full",
+   "run_id": "20261223T222928Z_passages_only_golden_numbers",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222928Z_today_golden_numbers",
+   "counts": {
+    "as_expected": {
+     "count": 19,
+     "total": 20,
+     "of": "questions",
+     "display": "19 of 20"
+    },
+    "exact_match": {
+     "count": 17,
+     "total": 18,
+     "of": "questions",
+     "display": "17 of 18"
+    },
+    "clarify_correct": {
+     "count": 2,
+     "total": 2,
+     "of": "questions",
+     "display": "2 of 2"
+    },
+    "router_accuracy": {
+     "count": 20,
+     "total": 20,
+     "of": "questions",
+     "display": "20 of 20"
+    },
+    "answered_when_expected": {
+     "count": 18,
+     "total": 18,
+     "of": "questions",
+     "display": "18 of 18"
+    }
+   }
+  },
+  {
+   "configuration": "today",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T222647Z_today_golden_text",
+   "compared_with": null,
+   "compared_run_id": null,
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "meaning_only",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T222647Z_meaning_only_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": null,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 7,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 7,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 9,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 7,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 14,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "keyword_any_words",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T222647Z_keyword_any_words_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 4,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 6,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 3,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 8,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": 12,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": 12,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 2,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 2,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 1,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 7,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 3,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 2,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": 15,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": null,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "with_rerank",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T204340Z_with_rerank_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T204212Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 1,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 1,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 10,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 9,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 4,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 4,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 5,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 4,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 4,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 1,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 2,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 3,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 2,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 7,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 6,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 8,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "with_decompose",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T222647Z_with_decompose_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 1,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 4,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 1,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": 11,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 14,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "small_chunks",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T222647Z_small_chunks_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 3,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 3,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 11,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 2,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": 10,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 1,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 8,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 2,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 2,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 1,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 5,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": null,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 6,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "child_chunks",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T232151Z_child_chunks_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 3,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 1,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 12,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 2,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 2,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": 12,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": 8,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 6,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 2,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 4,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 4,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 13,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 2,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 12,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 12,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 6,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "parent_child",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T232151Z_parent_child_golden_text",
+   "compared_with": "child_chunks",
+   "compared_run_id": "20261223T232151Z_child_chunks_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 12,
+     "parent_first_right_place": 12
+    },
+    {
+     "id": "F09",
+     "first_right_place": 2,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F10",
+     "first_right_place": 2,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": 12,
+     "parent_first_right_place": 12
+    },
+    {
+     "id": "F14",
+     "first_right_place": 8,
+     "parent_first_right_place": 8
+    },
+    {
+     "id": "F15",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F16",
+     "first_right_place": 2,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F17",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F18",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F19",
+     "first_right_place": 13,
+     "parent_first_right_place": 13
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 2,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 12,
+     "parent_first_right_place": 12
+    },
+    {
+     "id": "F26",
+     "first_right_place": 12,
+     "parent_first_right_place": 12
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    }
+   ]
+  },
+  {
+   "configuration": "with_dedup",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261223T222647Z_with_dedup_golden_text",
+   "compared_with": "today",
+   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F08",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F09",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F10",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F15",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F16",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F17",
+     "first_right_place": 9,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F18",
+     "first_right_place": 7,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F19",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F25",
+     "first_right_place": 6,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F26",
+     "first_right_place": 3,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 14,
+     "parent_first_right_place": 14
+    }
+   ]
+  },
+  {
+   "configuration": "passages_only",
+   "question_set": "golden_text",
+   "mode": "full",
+   "run_id": "20261223T222937Z_passages_only_golden_text",
+   "compared_with": null,
+   "compared_run_id": null,
+   "counts": {
+    "as_expected": {
+     "count": 40,
+     "total": 40,
+     "of": "questions",
+     "display": "40 of 40"
+    },
+    "refusal_correct": {
+     "count": 10,
+     "total": 10,
+     "of": "questions",
+     "display": "10 of 10"
+    },
+    "clarify_correct": {
+     "count": 4,
+     "total": 4,
+     "of": "questions",
+     "display": "4 of 4"
+    },
+    "router_accuracy": {
+     "count": 40,
+     "total": 40,
+     "of": "questions",
+     "display": "40 of 40"
+    },
+    "answered_when_expected": {
+     "count": 26,
+     "total": 26,
+     "of": "questions",
+     "display": "26 of 26"
+    }
+   }
+  },
+  {
+   "configuration": "today",
+   "question_set": "relationships",
+   "mode": "full",
+   "run_id": "20261223T223029Z_today_relationships",
+   "compared_with": null,
+   "compared_run_id": null,
+   "counts": {
+    "as_expected": {
+     "count": 4,
+     "total": 4,
+     "of": "questions",
+     "display": "4 of 4"
+    },
+    "router_accuracy": {
+     "count": 0,
+     "total": 4,
+     "of": "questions",
+     "display": "0 of 4"
+    },
+    "rejection_rate": {
+     "count": 0,
+     "total": 4,
+     "of": "questions",
+     "display": "0 of 4"
+    },
+    "answered_when_expected": {
+     "count": 4,
+     "total": 4,
+     "of": "questions",
+     "display": "4 of 4"
+    },
+    "entities_found": {
+     "count": 7,
+     "total": 22,
+     "of": "companies",
+     "display": "7 of 22"
+    }
+   }
+  },
+  {
+   "configuration": "with_graph",
+   "question_set": "relationships",
+   "mode": "full",
+   "run_id": "20261224T124423.099401Z-4b82_with_graph_relationships",
+   "compared_with": "today",
+   "compared_run_id": "20261223T223029Z_today_relationships",
+   "counts": {
+    "as_expected": {
+     "count": 4,
+     "total": 4,
+     "of": "questions",
+     "display": "4 of 4"
+    },
+    "router_accuracy": {
+     "count": 4,
+     "total": 4,
+     "of": "questions",
+     "display": "4 of 4"
+    },
+    "answered_when_expected": {
+     "count": 4,
+     "total": 4,
+     "of": "questions",
+     "display": "4 of 4"
+    },
+    "entities_found": {
+     "count": 22,
+     "total": 22,
+     "of": "companies",
+     "display": "22 of 22"
+    }
+   }
+  }
+ ]
+}

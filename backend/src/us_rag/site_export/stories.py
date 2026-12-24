@@ -8,6 +8,7 @@ under `missing`. Every number is also there as text, because the site calculates
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -22,6 +23,8 @@ from us_rag.eval.results import ResultRow
 from us_rag.eval.scoring import contains_quote
 from us_rag.graph.names import our_companies
 from us_rag.ingest import chunksets, edgar, narrative
+from us_rag.models.base import ModelSet
+from us_rag.query.ask import ask
 from us_rag.query.metrics import resolve_mapping
 from us_rag.query.numbers import read_question
 from us_rag.query.numbers_in_text import extract_numbers, text_mismatch
@@ -30,10 +33,12 @@ from us_rag.query.router import RouteDecision, classify, scan_entities
 from us_rag.site_export import results
 from us_rag.site_export.common import (
     DATA,
+    RECORDINGS,
     Exported,
     ExportError,
     chunks,
     database_source,
+    existing,
     file_source,
     filings,
     millions,
@@ -52,10 +57,12 @@ from us_rag.site_export.recordings import (
     VECTOR_FILE,
     read_trace,
 )
+from us_rag.site_export.results import TEXTS
 from us_rag.settings import Settings
 from us_rag.site_export.secret_scan import EMAIL_LEFT_OUT, without_emails
 from us_rag.store.asof import AsOfContext
 from us_rag.store.chunksets import vector_literal
+from us_rag.trace import NullTraceWriter
 
 REPORT = "0000320193-25-000079"  # Apple's annual report for fiscal 2025
 REPORT_FILE = f"blobs/AAPL/{REPORT}/aapl-20250927.htm"
@@ -113,6 +120,12 @@ _TITLES = {"1": "Business", "1A": "Risk Factors", "7": "Management's Discussion 
            "7A": "Market Risk", "8": "Financial Statements"}
 
 
+def _stored_text(paragraphs: Iterable[str]) -> str:
+    """A section as the chunks hold it: its paragraphs with a line break between two of them.
+    Every length of a section is measured here, so that two flows cannot give two lengths."""
+    return "\n".join(paragraphs)
+
+
 def ingestion(conn: psycopg.Connection) -> Exported:
     facts_file = "blobs/companyfacts/CIK0000320193.json"
     tagged = json.loads(read(facts_file))["facts"]["us-gaap"][REVENUE]["units"]["USD"]
@@ -125,7 +138,7 @@ def ingestion(conn: psycopg.Connection) -> Exported:
     for head, following in zip(heads, [*heads[1:], None]):
         end = following.index if following else len(blocks)
         name = f"Item {head.item}"
-        found = sum(len(b.text) for b in blocks[head.index + 1:end])
+        found = len(_stored_text(b.text for b in blocks[head.index + 1:end]))
         sections.append({"section": name, "part": head.part, "title": _TITLES.get(head.item),
                          "characters": found, "kept": name in kept})
     count = conn.execute("SELECT count(*) FROM facts WHERE accession = %s", (REPORT,)).fetchone()[0]
@@ -163,7 +176,7 @@ def chunking(conn: psycopg.Connection) -> Exported:
     paragraphs = narrative.extract_10k_sections(
         narrative.blocks_from_html((repo_root() / REPORT_FILE).read_bytes()))
     # a paragraph above the limit is cut at its sentences, which turns a space into a line break
-    risks = " ".join(paragraphs["Item 1A"])
+    risks = _stored_text(paragraphs["Item 1A"]).replace("\n", " ")
     rows = conn.execute(
         "SELECT chunk_id, section, text, token_count FROM chunks WHERE accession = %s"
         " ORDER BY chunk_id", (REPORT,)).fetchall()
@@ -229,7 +242,7 @@ _LANES = {"unanswerable": "refuse", "clarify": "ask_back", "narrative": "text", 
           "metric": "numbers", "agent": "agent", "graph": "graph"}
 _ROUTER_QUESTIONS = (  # the question, its recording, and the test the storyboard names
     ("What is Apple's CUSIP number?", "aapl-cusip", 1),
-    ("Compare ExxonMobil's revenue to Chevron's for fiscal 2024.", None, 2),
+    (BY_ID["xom-cvx"].question, "xom-cvx", 2),
     (GROWTH, "nvda-growth", 3),
     (RISKS, "aapl-risks", 4),
     ("What was Apple's Q3 2024 revenue?", "aapl-q3", 6),
@@ -417,8 +430,7 @@ def text(conn: psycopg.Connection) -> Exported:
     winner = entries[0]
     return _story(
         conn, "text", run=ANY_WORDS_RUN, trace=main, used=used, sources=sources,
-        label="Three runs of the same question. The fused list and the passages come from the run"
-              " with any_words, the reranked order from a run that started from the list by meaning.",
+        label=_runs_label(written),
         gaps=[*gaps, *written_gap],
         items={
             "chunks": entries,
@@ -441,6 +453,14 @@ def text(conn: psycopg.Connection) -> Exported:
             "rrf_k": str(RRF_K), "winner": str(winner["chunk_id"]), "winner_fusion": winner["fusion"],
             "budget": f"{budget:,}", "budget_used": f"{filled:,}", "passages": str(len(passages)),
             "right_section_rank": str(right)})
+
+
+def _runs_label(written: dict | None) -> str:
+    count, last = ("Four", ", and the written answer from a run with an LLM that started from the"
+                   " default search") if written else ("Three", "")
+    return (f"{count} runs of the same question. The fused list and the passages come from the run"
+            " with any_words, the reranked order from a run that started from the list by meaning"
+            f"{last}.")
 
 
 def _stage(trace: dict, name: str) -> dict:
@@ -597,6 +617,7 @@ def graph(conn: psycopg.Connection) -> Exported:
     suppliers = sorted({names[by_id[i]["source"]] for i in lit[who["question"]]}, key=str.lower)
     walmart = by_id[lit[NAMED][0]]
     used = {link["accession"] for link in links} | {c[1:21] for c in turned["outcome"]["citations"]}
+    no_link = _recorded("cost-suppliers")
     return _story(
         conn, "graph", run=GRAPH_RUN, trace=who, used=used,
         sources=[file_source(path), file_source(text_path), file_source(log),
@@ -610,6 +631,8 @@ def graph(conn: psycopg.Connection) -> Exported:
             "proposed": [{k: link[k] for k in ("relation", "name", "quote")}
                          for link in record["accepted"]],
             "gate": list(_GATE),
+            "without_embedder": _without_models(conn),
+            **({"no_link": no_link} if no_link else {}),
             "questions": [
                 {"question": who["question"], "recording": "nvda-suppliers",
                  "trace_id": who["trace_id"], "links": lit[who["question"]],
@@ -629,7 +652,48 @@ def graph(conn: psycopg.Connection) -> Exported:
             "names_costco_day": day(walmart["public_at"]), "names_costco_quote": walmart["quote"]})
 
 
+def _without_models(conn: psycopg.Connection) -> dict:
+    """The lane asked with no embedder, no reranker and no LLM at all, each time this file is
+    built. That it still answers is a claim of the site, so it is tried and not inferred."""
+    reply = ask(conn, NAMED, as_of=date.fromisoformat(AS_OF), configuration="with_graph",
+                settings=Settings(), models=ModelSet(), writer=NullTraceWriter())
+    if (reply.status, reply.route) != ("answered", "graph") or reply.trace.fallbacks:
+        raise ExportError("the graph lane no longer answers without an embedder")
+    return {"question": NAMED, "models": [], "status": reply.status, "route": reply.route,
+            "answer": reply.text}
+
+
+def _recorded(name: str) -> dict | None:
+    """A recording that a story points to, if it has been made."""
+    made = existing(RECORDINGS / f"{name}.json")
+    return made and {
+        "question": made["request"]["question"], "as_of": made["request"]["as_of"],
+        "recording": name, "status": made["response"]["status"],
+        "trace_id": made["response"]["trace_id"], "answer": made["response"]["text"]}
+
+
 # ---- 3.8 as-of ----
+
+_REASON_FILE = "blobs/JNJ/0000200406-24-000075/jnj-20240630.htm"
+_REASON_HEADING = re.compile(r"Note \d+\s*[-–—]\s*Kenvue separation")
+
+
+def _reason(accession: str, taken_out: int) -> dict:
+    """Why the figure changed, in the words of the report that changed it. The sales of the
+    separated business must be exactly the difference between the two figures."""
+    if accession not in _REASON_FILE:
+        raise ExportError(f"the reason is quoted from another filing than {accession}")
+    blocks = [b.text for b in narrative.blocks_from_html((repo_root() / _REASON_FILE).read_bytes())]
+    at = next((i for i, text in enumerate(blocks) if _REASON_HEADING.fullmatch(text)), None)
+    if at is None or "recast" not in blocks[at + 1]:
+        raise ExportError("the filing no longer states the reason of the restatement")
+    row = blocks.index("Sales to customers", at)
+    # the table's columns: the quarter, then the six months that the restated figure covers
+    six_months = blocks[row + 2]
+    if Decimal(six_months.strip("$").replace(",", "")) * 1_000_000 != taken_out:
+        raise ExportError(f"the separated sales of {six_months} million are not the difference")
+    return {"accession": accession, "heading": blocks[at], "quote": blocks[at + 1],
+            "separated_sales": {"value": taken_out, "display": millions(taken_out)}}
 
 
 def as_of(conn: psycopg.Connection) -> Exported:
@@ -663,6 +727,8 @@ def as_of(conn: psycopg.Connection) -> Exported:
         stops.append({"as_of": asked, "shows": next((f["id"] for f in figures if row and
                                                      f["fact_id"] == row["fact_id"]), None),
                       "display": millions(row["value"]) if row else "nothing public yet"})
+    reason = _reason(second["accession"], first["value"] - second["value"])
+    askable = [r for r in map(_recorded, ("jnj-q2-2024-before", "jnj-q2-2024")) if r]
     path = _trace_path(TODAY_RUN)
     april = read_trace(path, BY_ID["cat-april"].question)
     guarded = {"press_release": "0000018230-24-000016", "report": "0000018230-24-000020"}
@@ -677,7 +743,7 @@ def as_of(conn: psycopg.Connection) -> Exported:
         conn, "as-of", run=TODAY_RUN, trace=april,
         used=[first["accession"], second["accession"], *guarded.values(),
               *(p["accession"] for p in passages)],
-        sources=[file_source(fixture), file_source(path),
+        sources=[file_source(fixture), file_source(path), file_source(_REASON_FILE), file_source(TEXTS),
                  database_source("facts, documents, tickers")],
         label="Awaiting the owner's check" if not case["human_countersigned"] else None,
         gaps=[missing("A recorded question for the Johnson & Johnson figure",
@@ -689,7 +755,8 @@ def as_of(conn: psycopg.Connection) -> Exported:
             "period": {"ticker": case["ticker"], "start": period[0], "end": period[1]},
             "figures": figures, "stops": stops,
             "changes": [{"from": f["public_at"], "shows": f["id"]} for f in figures],
-            "countersigned": case["human_countersigned"],
+            "countersigned": case["human_countersigned"], "reason": reason,
+            **({"askable": askable} if askable else {}),
             "text": {"question": april["question"], "recording": "cat-april", "as_of": limit,
                      "documents": [{"kind": kind, "accession": a, "form": known[a]["form"],
                                     "public_at": known[a]["public_at"],
@@ -703,6 +770,8 @@ def as_of(conn: psycopg.Connection) -> Exported:
             "first_accession": first["accession"],
             "second_value": second["display"], "second_day": day(second["public_at"]),
             "second_accession": second["accession"],
+            "reason_sentence": results.texts()["stories"]["as_of_reason"]["text"].format(
+                separated_sales=reason["separated_sales"]["display"]),
             "press_release_day": day(known[guarded["press_release"]]["public_at"]),
             "report_day": day(known[guarded["report"]]["public_at"]), "text_as_of": day(limit)})
 
@@ -712,6 +781,15 @@ def as_of(conn: psycopg.Connection) -> Exported:
 _CLAIMS = (("bare", "416,161", True), ("million", "$416,161 million", True),
            ("billion", "$416,161 billion", False), ("rounded", "$416.2 billion", False),
            ("known_limit", "Net income was 416,161 million", True))
+
+
+_WORDS_FOR = {1: "one", 2: "two", 3: "three"}
+
+
+def _figures(step: dict) -> list[str]:
+    """The figures of a draft, without the IDs of the results it cites."""
+    draft = re.sub(r"\[r\d+\]", "", step["arguments"]["answer"])
+    return re.findall(r"\d[\d,.]*\d", draft)
 
 
 def checking(conn: psycopg.Connection) -> Exported:
@@ -731,11 +809,15 @@ def checking(conn: psycopg.Connection) -> Exported:
     later = [s for s in passed["agent_steps"] if s["action"] == "finish"][-1]
     if drafts[0]["arguments"]["answer"] != later["arguments"]["answer"]:
         raise ExportError("the accepted answer is not the sentence that was refused before")
+    if _figures(drafts[0]) != _figures(drafts[1]) or any(
+            f["kind"] != "number" or "does not cite" not in f["detail"]
+            for c in refused["checks"] for f in c["failures"]):
+        raise ExportError("the refused drafts differ in more than the sources they name")
     return _story(
         conn, "checking", run=FIRST_AGENT_RUN, trace=refused,
         used={table["accession"], *(c[1:21] for c in passed["outcome"]["citations"])},
         sources=[file_source(old_path), file_source(new_path),
-                 file_source("backend/src/us_rag/query/numbers_in_text.py"),
+                 file_source("backend/src/us_rag/query/numbers_in_text.py"), file_source(TEXTS),
                  database_source("chunks, documents")],
         label="Refused draft, shown to explain the check",
         gaps=[missing("A run for example A", "The claims are examples from the documentation. The"
@@ -759,6 +841,9 @@ def checking(conn: psycopg.Connection) -> Exported:
                          "figures_checked": passed["checks"][-1]["numbers_checked"],
                          "answer": passed["outcome"]["text"]}},
         values={"note": note, "figure": "416,161", "shown_instead": refused["outcome"]["text"],
+                "refused_sentence": results.texts()["stories"]["checking_refused"]["text"].format(
+                    **{key: _WORDS_FOR[len(c["failures"])]
+                       for key, c in zip(("first", "second"), refused["checks"], strict=True)}),
                 "refusals": str(len(drafts))})
 
 
@@ -785,7 +870,8 @@ def evaluation_run(conn: psycopg.Connection) -> Exported:
         squares.append({"id": i, "question": texts[i], "outcome": outcome,
                         "parent": f"{before[i]:.2f}", "changed": f"{after[i]:.2f}"})
     sets = {s["name"]: s for s in chunk_sets(conn)}
-    counted = [c for r in results.shown_rows() for c in r.comparisons]
+    # as many as the results page shows: the more there are, the likelier one passes by luck
+    counted = [c for r in results.results().body["rows"] for c in r["comparisons"]]
     return _story(
         conn, "evaluation-run", run=row.run_id, used=[],
         label=None if row.answer_keys == "confirmed" else

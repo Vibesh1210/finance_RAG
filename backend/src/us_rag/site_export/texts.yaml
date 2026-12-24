@@ -55,6 +55,99 @@ configurations:
     plain_name: Graph lane on
     purpose: Questions about suppliers and competitors are answered from stored links.
 
+# What each score counts, one sentence each, as `eval/scoring.py` computes it. `of` names the thing
+# that is counted. The section is where the design says it.
+scores:
+  recall_at_10:
+    name: Recall@10
+    of: filing sections
+    says: Of the filing sections that hold the answer, the share that is among the first ten sections found.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  mrr:
+    name: MRR
+    of: filing sections
+    says: One divided by the place of the first right filing section, averaged over the questions, where several chunks of one section take one place.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  ndcg_at_10:
+    name: nDCG@10
+    of: filing sections
+    says: Points for each right filing section among the first ten, more for a higher place, divided by the best possible total.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  answer_hit_at_5:
+    name: Answer in the first five
+    of: answering sentences
+    says: Of the sentences that hold the answer, the share that stands word for word in one of the first five chunks.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  answer_hit_at_10:
+    name: Answer in the first ten
+    of: answering sentences
+    says: Of the sentences that hold the answer, the share that stands word for word in one of the first ten chunks.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  answer_in_passages:
+    name: Answer in the passages used
+    of: answering sentences
+    says: Of the sentences that hold the answer, the share that stands word for word in a passage handed on to the writer.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  answers_in_no_chunk:
+    name: Split answers
+    of: answering sentences
+    says: The number of answering sentences that stand whole in no single chunk.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  lookahead_leaks:
+    name: Look-ahead leaks
+    of: chunks
+    says: The number of chunks found that are newer than the date of the question, which must be zero.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  as_expected:
+    name: Outcome as expected
+    of: questions
+    says: The questions that were answered, refused or asked back as they should be, with the exact number if the key holds one, which for a question about text does not mean that the answer is right.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  exact_match:
+    name: Exact number
+    of: questions
+    says: The questions with a number in the answer key where every expected number is among the results, exactly.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  answered_when_expected:
+    name: Answered when it should
+    of: questions
+    says: The questions with an answer in the filings that got an answer, whether it is right or not.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  refusal_correct:
+    name: Refused when it should
+    of: questions
+    says: The questions that should be declined and were.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  clarify_correct:
+    name: Asked back when it should
+    of: questions
+    says: The questions with a missing detail where the system asked for it.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  router_accuracy:
+    name: Right lane
+    of: questions
+    says: The questions that the router sent to the lane that the answer key names.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  rejection_rate:
+    name: Drafts rejected
+    of: questions
+    says: The questions with a checked answer where at least one draft failed the check, so lower is better.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+  entities_found:
+    name: Expected companies named
+    of: companies
+    says: Of the companies in the answer key, the share that the answer names, averaged over the questions.
+    source: docs/lld/testing_and_evaluation.md#6-scores-scoringpy
+
+# Sentences for a step of a story. What stands in braces is filled in from the record.
+stories:
+  checking_refused:
+    text: The check was too strict here. It refused two drafts with the right figures, the first because it did not cite the source of {first} figures, the second because it did not cite that of {second}.
+    source: docs/lld/agent_lane.md
+  as_of_reason:
+    text: A year later the company revised it, after separating a business. Its sales of {separated_sales} were taken out of the earlier period too.
+    source: docs/hld.md#104-two-clocks-the-as-of-rule
+
 # The choice and the reason come from HLD section 23. Null: the documents name nothing.
 decisions:
   1:
@@ -67,7 +160,7 @@ decisions:
     would_change: null
     would_change_source: null
   2:
-    title: Two dates on every row
+    title: Every question carries a date
     group: trust
     asked_often: false
     adr: null
@@ -79,13 +172,13 @@ decisions:
     title: One database for everything
     group: data
     asked_often: true
-    adr: null
+    adr: ADR-0025
     turned_down: Separate vector databases and search engines (Qdrant, Milvus, Pinecone, OpenSearch).
     turned_down_source: docs/hld.md#111-database-postgresql-with-pgvector
     would_change: Filtered search too slow with many companies, vectors that no longer fit in memory, or keyword search that stays too weak.
     would_change_source: docs/hld.md#111-database-postgresql-with-pgvector
   4:
-    title: Two searches, joined by rank
+    title: Every stage can be exchanged
     group: search
     asked_often: false
     adr: ADR-0025
@@ -94,7 +187,7 @@ decisions:
     would_change: null
     would_change_source: null
   5:
-    title: Every stage can be switched
+    title: One change at a time
     group: measurement
     asked_often: false
     adr: null
@@ -134,8 +227,8 @@ decisions:
     group: models
     asked_often: true
     adr: ADR-0025
-    turned_down: null
-    turned_down_source: null
+    turned_down: A paid LLM, which the first design used.
+    turned_down_source: docs/adr/ADR-0008-gemini-free-tier.md
     would_change: null
     would_change_source: null
   10:
@@ -198,7 +291,7 @@ future:
       part: MODEL GATEWAY
       one_breath: ["The models move from the laptop to a machine with a graphics processor, and answer over the network.", docs/hld.md#118-models-behind-an-interface-here-or-over-http]
       today: ["The embedder and the reranker run inside the process on a laptop with 8 GB of memory.", docs/hld.md#151-on-the-laptop]
-      next: ["Our own model server runs on a GPU machine. It is built, and has not run there yet.", docs/hld.md#1115-software-that-serves-the-models]
+      next: ["The embedder and the reranker run on a GPU machine, behind our own model server, which has never run on one.", docs/hld.md#1115-software-that-serves-the-models]
       why_not_yet: ["The project's GPU server has not been connected yet.", docs/hld.md#54-environment]
       brings_it_in: ["Starting the model server on the GPU machine and connecting to it.", docs/status.md#now-in-short]
       room_left: ["Every model is reached through one gateway, in this process or over HTTP. A setting decides.", docs/hld.md#118-models-behind-an-interface-here-or-over-http]
@@ -230,7 +323,7 @@ future:
       today: ["Search is scored on 26 questions, and the owner has not confirmed the answer keys.", docs/hld.md#121-question-sets]
       next: ["A program writes more questions from the filings, and a person checks a sample of them.", docs/hld.md#121-question-sets]
       why_not_yet: ["It needs the owner's time and many LLM calls.", docs/hld.md#211-gaps-in-what-is-built]
-      brings_it_in: ["It comes before any change of the default configuration.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["It is planned as the first step of EV1, the evaluation experiments, before any change of the default configuration.", docs/hld.md#211-gaps-in-what-is-built]
       room_left: ["The generator is built. Answer keys are quotes, so they fit every way of cutting the text.", docs/hld.md#103-answer-keys-never-use-chunk-ids]
     - id: cloud
       group: next
@@ -280,7 +373,7 @@ future:
       one_breath: ["Screens and alarms show how the running service is doing.", docs/hld.md#212-larger-additions]
       today: ["Each question leaves one trace in a file.", docs/hld.md#810-tracing]
       next: ["Traces go to a tool such as Langfuse or OpenTelemetry.", docs/hld.md#212-larger-additions]
-      why_not_yet: ["One person reads the traces, and a file is enough.", docs/hld.md#212-larger-additions]
+      why_not_yet: ["Live monitoring was dropped in favour of evaluation. One person reads the traces, and a file is enough.", docs/hld.md#212-larger-additions]
       brings_it_in: ["A service that runs all day, or several people who need the traces.", docs/hld.md#212-larger-additions]
       room_left: ["The trace already holds times, tokens, checks and fallbacks.", docs/hld.md#810-tracing]
     - id: streaming
@@ -330,7 +423,7 @@ future:
       part: NUMBERS LANE
       one_breath: ["Figures are known from the day of the announcement, before the full report.", docs/hld.md#211-gaps-in-what-is-built]
       today: ["63 figures from three companies wait for a check by a person. None is loaded.", docs/hld.md#32-what-is-loaded]
-      next: ["Checked press-release figures of all ten companies, marked as preliminary.", docs/hld.md#211-gaps-in-what-is-built]
+      next: ["Press-release figures of all ten companies, each checked by a person.", docs/hld.md#211-gaps-in-what-is-built]
       why_not_yet: ["Gemini's free quota ran out.", docs/hld.md#211-gaps-in-what-is-built]
       brings_it_in: ["Questions about first-announced figures matter.", docs/hld.md#211-gaps-in-what-is-built]
       room_left: ["The steps that read out and load such figures exist.", docs/lld/ingestion.md]
@@ -351,14 +444,14 @@ future:
       one_breath: ["Tables keep their rows and columns, and the notes to the statements can be searched.", docs/hld.md#211-gaps-in-what-is-built]
       today: ["A table is stored as plain text. The notes are left out.", docs/hld.md#211-gaps-in-what-is-built]
       next: ["Tables are cut along their rows, and the notes become chunks.", docs/hld.md#211-gaps-in-what-is-built]
-      why_not_yet: ["The extraction is fragile, and no test question needs it.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["For tables, the tagged figures already cover the main numbers. The notes would add about 2,500 chunks, their extraction is fragile, and no test question needs them.", docs/hld.md#211-gaps-in-what-is-built]
       brings_it_in: ["Such questions fail, or are added.", docs/hld.md#211-gaps-in-what-is-built]
       room_left: ["Raw filings stay on disk, so every table can be built again without the SEC.", docs/hld.md#105-where-records-are-kept]
 
     - id: larger-graph
       group: scale
       title: A larger graph
-      part: PostgreSQL 16 + pgvector
+      part: GRAPH LANE
       one_breath: ["More relationships between more companies, followed over several steps.", docs/hld.md#212-larger-additions]
       today: ["129 links between 106 companies, from 7 filings. The lane is off by default.", docs/hld.md#87-graphrag-example]
       next: ["More relationships, more companies, merged names, perhaps a graph database.", docs/hld.md#212-larger-additions]

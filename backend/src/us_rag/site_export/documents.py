@@ -93,12 +93,19 @@ def _adrs() -> dict[str, dict]:
 # ---- future.json ----
 
 
+# Boxes that the map of the site has and the drawing of HLD section 7 leaves out, with the section
+# that describes the part.
+_BOXES_OF_THE_MAP = {"GRAPH LANE": "8.7 GraphRAG example"}
+
+
 def future() -> Exported:
     words = texts()["future"]
     boxes = " ".join(_boxes("7. Architecture overview"))
     cards = []
     for card in words["cards"]:
-        if card["part"] and card["part"] not in boxes:
+        if card["part"] in _BOXES_OF_THE_MAP:
+            markdown.section(read(HLD), _BOXES_OF_THE_MAP[card["part"]])  # an error if it is gone
+        elif card["part"] and card["part"] not in boxes:
             raise ExportError(f"future card {card['id']}: no box {card['part']!r} in HLD section 7")
         cards.append({key: card[key] for key in ("id", "group", "title", "part")} | {
             name: dict(zip(("text", "source"), card[name], strict=True)) for name in CARD_FIELDS})

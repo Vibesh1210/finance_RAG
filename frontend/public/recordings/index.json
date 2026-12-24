@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:06:59+00:00",
- "code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:32+00:00",
+ "code_version": "aff65ad-dirty",
  "sources": [],
  "groups": [
   {
@@ -118,6 +118,38 @@
    "route": "metric",
    "recorded_at": "2026-12-24T16:06:06.605103+00:00",
    "code_version": "1b24a18-dirty",
+   "llm": null,
+   "label": null,
+   "reason_not_recorded": null
+  },
+  {
+   "id": "jnj-q2-2024-before",
+   "group": "figures",
+   "teaches": "Asked before the quarterly report was public",
+   "question": "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?",
+   "as_of": "2024-07-20",
+   "configuration": "today",
+   "recorded": true,
+   "status": "abstained",
+   "route": "metric",
+   "recorded_at": "2026-12-24T18:04:32.212165+00:00",
+   "code_version": "aff65ad-dirty",
+   "llm": null,
+   "label": null,
+   "reason_not_recorded": null
+  },
+  {
+   "id": "jnj-q2-2024",
+   "group": "figures",
+   "teaches": "The same question, after the report was public",
+   "question": "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?",
+   "as_of": "2024-07-26",
+   "configuration": "today",
+   "recorded": true,
+   "status": "answered",
+   "route": "metric",
+   "recorded_at": "2026-12-24T18:04:32.279759+00:00",
+   "code_version": "aff65ad-dirty",
    "llm": null,
    "label": null,
    "reason_not_recorded": null
@@ -283,6 +315,22 @@
    "reason_not_recorded": null
   },
   {
+   "id": "cost-suppliers",
+   "group": "graph",
+   "teaches": "No stored link, so no answer",
+   "question": "Who are Costco's suppliers?",
+   "as_of": "2026-03-01",
+   "configuration": "with_graph",
+   "recorded": true,
+   "status": "abstained",
+   "route": "graph",
+   "recorded_at": "2026-12-24T18:04:32.084933+00:00",
+   "code_version": "aff65ad-dirty",
+   "llm": null,
+   "label": null,
+   "reason_not_recorded": null
+  },
+  {
    "id": "cost-named-text",
    "group": "graph",
    "teaches": "The same question from passages: the direction is lost",
@@ -342,6 +390,22 @@
    "route": "unanswerable",
    "recorded_at": "2026-12-24T16:06:13.356021+00:00",
    "code_version": "1b24a18-dirty",
+   "llm": null,
+   "label": null,
+   "reason_not_recorded": null
+  },
+  {
+   "id": "xom-cvx",
+   "group": "declined",
+   "teaches": "One of the two companies is not covered",
+   "question": "Compare ExxonMobil's revenue to Chevron's for fiscal 2024.",
+   "as_of": "2026-03-01",
+   "configuration": "today",
+   "recorded": true,
+   "status": "clarify",
+   "route": "clarify",
+   "recorded_at": "2026-12-24T18:04:31.610538+00:00",
+   "code_version": "aff65ad-dirty",
    "llm": null,
    "label": null,
    "reason_not_recorded": null

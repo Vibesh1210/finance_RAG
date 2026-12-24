@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:27+00:00",
- "code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:35+00:00",
+ "code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "c54f65dc5f0f9f1e397c7d8270b73b3c234f0e6ae71ba5e8e19f6c9ce399251f"
+   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
   },
   {
    "path": "docs/hld.md#18-scalability",
@@ -53,7 +53,7 @@
     "source": "docs/hld.md#151-on-the-laptop"
    },
    "next": {
-    "text": "Our own model server runs on a GPU machine. It is built, and has not run there yet.",
+    "text": "The embedder and the reranker run on a GPU machine, behind our own model server, which has never run on one.",
     "source": "docs/hld.md#1115-software-that-serves-the-models"
    },
    "why_not_yet": {
@@ -151,7 +151,7 @@
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "brings_it_in": {
-    "text": "It comes before any change of the default configuration.",
+    "text": "It is planned as the first step of EV1, the evaluation experiments, before any change of the default configuration.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "room_left": {
@@ -297,7 +297,7 @@
     "source": "docs/hld.md#212-larger-additions"
    },
    "why_not_yet": {
-    "text": "One person reads the traces, and a file is enough.",
+    "text": "Live monitoring was dropped in favour of evaluation. One person reads the traces, and a file is enough.",
     "source": "docs/hld.md#212-larger-additions"
    },
    "brings_it_in": {
@@ -443,7 +443,7 @@
     "source": "docs/hld.md#32-what-is-loaded"
    },
    "next": {
-    "text": "Checked press-release figures of all ten companies, marked as preliminary.",
+    "text": "Press-release figures of all ten companies, each checked by a person.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "why_not_yet": {
@@ -507,7 +507,7 @@
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "why_not_yet": {
-    "text": "The extraction is fragile, and no test question needs it.",
+    "text": "For tables, the tagged figures already cover the main numbers. The notes would add about 2,500 chunks, their extraction is fragile, and no test question needs them.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "brings_it_in": {
@@ -523,7 +523,7 @@
    "id": "larger-graph",
    "group": "scale",
    "title": "A larger graph",
-   "part": "PostgreSQL 16 + pgvector",
+   "part": "GRAPH LANE",
    "one_breath": {
     "text": "More relationships between more companies, followed over several steps.",
     "source": "docs/hld.md#212-larger-additions"

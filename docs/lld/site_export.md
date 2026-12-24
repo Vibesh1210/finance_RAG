@@ -12,6 +12,7 @@ and the evaluation runs exist on one laptop. What is not exported cannot be show
 | `__main__.py` | The four commands |
 | `common.py` | The header of every file, sources with their hashes, writing |
 | `results.py`, `corpus.py` | The results table and the configurations; what is loaded |
+| `details.py` | More about entries of the results and the glossary, in files of their own |
 | `documents.py`, `markdown.py` | Glossary, decisions, future, drawings, status: read from our documents |
 | `stories.py` | The values of the ten animated flows |
 | `recordings.py` | The recorded questions |
@@ -37,7 +38,7 @@ by the API's own code.
 | Command | Does | Needs |
 |---|---|---|
 | `make site-data` | Writes everything except new recordings | Database, files on this machine |
-| `make site-results` | Only `configurations.json` and `results.json` | Files in git |
+| `make site-results` | Only `configurations.json` and `results.json` | Files in git; the run files for a new row |
 | `make site-record IDS=…` | Asks questions and saves the answers. `IDS` is `no-llm`, `all`, or IDs with commas | Database, embedder; an LLM for two questions |
 | `make site-check` | Compares what is written with documents, results and database. Writes nothing | Files in git; more with the database |
 
@@ -58,6 +59,8 @@ Each file has a JSON Schema, a machine-readable list of its fields, in `frontend
 | `configurations.json`, `results.json` | `configurations.yaml`, `evaluation_results/results.jsonl` |
 | `glossary.json`, `decisions.json`, `future.json`, `diagrams.json` | The HLD, sections 24, 23, 21 and 18, and its 22 drawings; `texts.yaml` |
 | `status.json` | [Status](../status.md), each count with its line |
+| `details/scores.json` | The question records of the same runs; `texts.yaml` |
+| `details/glossary.json` | The HLD, section 24 |
 | `stories/<flow>.json` | Named runs, database, stored filings |
 | `recordings/index.json`, `recordings/<id>.json` | The questions, asked for this purpose |
 
@@ -66,12 +69,38 @@ SHA-256 hash of the file, or of one section (`docs/hld.md#24-glossary`). A datab
 and recordings `code_version` names the code that gave the answer, and `export_code_version` the code that
 wrote the file.
 
+**Why `details/` exists.** The site checks the older files against a closed list of fields, and its build stops
+at a field it does not know. So more about an entry goes into a file of its own, under the same key. The site
+does not read `details/` until a page asks for it.
+
+| Field | Holds |
+|---|---|
+| `results.json`, `rows[].comparisons` | Won, lost, tied for **every** search score, not only the four that the row stores. Look-ahead leaks and split answers are counts of a run and are not compared |
+| `details/scores.json`, `scores[]` | `id`, `name`, `of` (what is counted), `says` (one sentence), `source` |
+| `details/scores.json`, `rows[].questions[]` | Search rows: `id`, `first_right_place`, `parent_first_right_place`. A place counts **filing sections**, so several chunks of one section take one place. Null: none was found. The second field is missing if the row has no parent |
+| `details/scores.json`, `rows[].counts.<score>` | Rows of whole answers: `count`, `total`, `of`, `display`, as in "17 of 18" |
+| `details/glossary.json`, `terms[].parts[]` | `text` and `target`. A target has `document`, `section` and `path`, and stands where the HLD refers to itself |
+| `stories/as-of.json`, `items.reason`, `values.reason_sentence` | Why the figure changed: `heading` and `quote` of the later report, and `separated_sales` |
+| `stories/as-of.json`, `items.askable[]` | A recorded question, asked before and after a report was public |
+| `stories/checking.json`, `values.refused_sentence` | What was wrong with each of the two refused drafts; the drafts and all reasons are in `items.refused` |
+| `stories/graph.json`, `items.without_embedder` | The reply of the lane with no model at all, asked again at each export |
+| `stories/graph.json`, `items.no_link` | A recorded question that no stored link answers |
+
+`counts.entities_found` counts companies over all questions; the score in `results.json` is the average of one
+share per question. The two differ when the questions expect different numbers of companies.
+
 ## 3. How it works
 
 **Results.** The rows are chosen by the report's own functions, `read_rows` and `newest_rows`, and `display`
 is the report's own text. So the site and `evaluation_results/report.md` cannot show different rows. The
 mark `draft` is carried on every row and on the file: until the owner confirms the answer keys, every score
 is provisional.
+
+**Question by question.** The records of a run (`questions.jsonl`) are read with the runner's own reader. They
+are used only if their averages are the scores of the row, and compared with the evaluation's own `compare`.
+What the row stores must come out the same, or the export stops. Git does not hold these records. Without them,
+the values already exported for that run are kept: a finished run never changes. A run that was never exported
+stops the export.
 
 **Stories.** A flow shows values of a recorded run. What no trace holds is read elsewhere: exact dates from
 `facts`, links from the graph tables, section lengths from the stored filing. Each value is compared with a
@@ -95,6 +124,7 @@ without a change leaves every file as it was.
 - The export uses the login that can only read.
 - A filing passage is exported only if a recording or a story shows it, with its filing, section and date.
 - A field that the schema does not name stops the export.
+- The length of a section is that of its stored text, line breaks between paragraphs included, in every file.
 - The scan refuses keys, e-mail addresses, paths of this machine, database addresses, private network
   addresses and the word for a login secret. It also looks for the real keys of this machine. It names the
   kind and the line, never the value.
@@ -108,6 +138,8 @@ without a change leaves every file as it was.
 | A field without a schema entry, or a find of the scan | The file is not written, and the command stops with the reason |
 | A storyboard's value no longer agrees with the code or the data | The command stops and names it |
 | A trace, run or filing is not on this machine | `site-data` stops. `site-check` says what it could not compare |
+| Two files give two figures for one thing | `site-check` names both files (`_ONE_THING` in `check.py` lists what is compared) |
+| The records of a run do not fit its row | The command stops and names the run |
 | No database | `site-check` still checks fields, secrets, hashes, links and everything built from files |
 | The LLM's quota is used up | No further call. The index says why a question has no recording |
 | A document changed after the export | `site-check` reports it: run `make site-data` |
@@ -117,6 +149,10 @@ without a change leaves every file as it was.
 `test_site_export.py`: a planted key, address and path are found and not repeated; every exported file fits
 its schema; every score agrees with `report.md`; the second export equals the first; a broken file is not
 written; the limit on LLM calls; a question through the API into a clean file, on a small test database.
+
+`test_site_export_details.py`: every search score is compared; places and counts give back the scores; the
+glossary's links lead somewhere; two files never disagree; each story says what its record says; without the run
+files the same content comes out.
 
 ## 7. Known limits
 

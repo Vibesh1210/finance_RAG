@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:28+00:00",
- "export_code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-24T18:04:39+00:00",
+ "export_code_version": "aff65ad-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/query/router.py",
@@ -89,7 +89,7 @@
    },
    {
     "question": "Compare ExxonMobil's revenue to Chevron's for fiscal 2024.",
-    "recording": null,
+    "recording": "xom-cvx",
     "tickers": [
      "XOM"
     ],
