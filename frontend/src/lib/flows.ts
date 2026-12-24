@@ -6,6 +6,10 @@ import { agentFlow } from '../scenes/agent';
 import { asOfFlow } from '../scenes/as-of';
 import { graphFlow } from '../scenes/graph';
 import { numbersFlow } from '../scenes/numbers';
+import { checkingFlow } from '../scenes/checking';
+import { checkingItemsSchema } from '../scenes/checking-items';
+import { textFlow } from '../scenes/text';
+import { textFlowItemsSchema, textRecording, versionsSchema } from '../scenes/text-items';
 import { dataFile, recording, story, terms } from './data';
 import { longDate } from './links';
 import { checkScene, resolveScene, type Panel, type Scene } from './scene';
@@ -13,7 +17,11 @@ import {
   agentItemsSchema, asOfItemsSchema, corpusSchema, graphItemsSchema, numbersItemsSchema, recordedInputsSchema, type Story,
 } from './schemas';
 
-export type Flow = { slug: string; title: string; claim: string; scene: Scene; panels: Record<string, Panel>; story: Story; recordedOn: string | null };
+export type Flow = {
+  slug: string; title: string; claim: string; scene: Scene; panels: Record<string, Panel>; story: Story; recordedOn: string | null;
+  /** The step shown as the still picture of the flow, counted from 0. */
+  still?: number;
+};
 
 type Built = { scene: Scene; panels: Record<string, Panel>; values: Story['values'] };
 
@@ -34,6 +42,20 @@ const otherRows = {
 const agent = story('agent');
 const graph = story('graph');
 const asOf = story('as-of');
+
+const text = story('text');
+const textItems = textFlowItemsSchema.parse(text.items);
+const textParts = textFlow(text, {
+  items: textItems,
+  written: textRecording(dataFile(`recordings/${textItems.written.recording}`)),
+  withoutLlm: textRecording(dataFile('recordings/aapl-risks')),
+  versions: versionsSchema.parse(dataFile('configurations')).configurations,
+});
+checkScene(textParts.offScene, textParts.panels, textParts.values);
+/** The last step of the text flow when no LLM is used. */
+export const textOffStep = resolveScene(textParts.offScene, textParts.values).steps.at(-1)!;
+
+const checking = story('checking');
 
 export const flows: Flow[] = [
   flow(
@@ -63,6 +85,23 @@ export const flows: Flow[] = [
     'Every figure and every passage has two dates: what it is about, and when it became public.',
     asOf,
     asOfFlow(asOf, asOfItemsSchema.parse(asOf.items)),
+  ),
+  {
+    ...flow(
+      'text',
+      'How the right passages are found',
+      'A question about words is answered from filing text: two searches, one list, a second reading, then a checked draft.',
+      text,
+      textParts,
+    ),
+    still: 7,
+  },
+  flow(
+    'checking',
+    'Why a draft is not an answer',
+    'Code compares every citation and every figure of a draft with its source. A draft that fails twice is thrown away.',
+    checking,
+    checkingFlow(checking, checkingItemsSchema.parse(checking.items)),
   ),
 ];
 

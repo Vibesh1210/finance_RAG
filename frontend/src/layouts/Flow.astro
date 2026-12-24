@@ -2,8 +2,9 @@
 /**
  * The page of one flow: claim, picture, explanation, picture to remember, check yourself, sources
  * (the skeleton of plan section 2). The explanation is the default slot; the slots `questions`
- * and `sources` hold the rest. A flow with a player of its own puts it in the slot `player`,
- * and `recorded` replaces the sentence about the recording when "Real questions" would be wrong.
+ * and `sources` hold the rest. A flow with a player of its own, such as one with a switch or a
+ * slider, puts it in the slot `player`. The slot `more` stands below the explanation. `recorded`
+ * replaces the sentence about the recording when "Real questions" would be wrong.
  */
 import FlowPlayer from '../components/FlowPlayer.tsx';
 import YouAreHere from '../components/YouAreHere.astro';
@@ -33,6 +34,7 @@ const recording = [story.run_id && `Run ${story.run_id}, code ${story.code_versi
         <p class="remember">{scene.remember}</p>
       </div>
     </div>
+    <slot name="more" />
     <section class="section prose">
       <h2>Check yourself</h2>
       <slot name="questions" />

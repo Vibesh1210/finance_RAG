@@ -6,6 +6,8 @@
  * step n; CSS moves things from the last picture to this one.
  */
 
+import type { NodeArt } from './node-art';
+
 export type NodeId = string;
 export type LineId = string;
 export type TokenId = string;
@@ -26,8 +28,8 @@ export type Layout = {
   /** Corner points of each line, from its start to its end. The drawing rounds the corners. */
   lines: Record<LineId, Point[]>;
   spots?: Record<SpotId, Point>;
-  /** Fixed sizes for tokens whose size carries a meaning, such as the pieces of a bar. */
-  tokenSizes?: Record<TokenId, [number, number]>;
+  /** Fixed sizes for tokens whose size carries a meaning, such as the pieces of a bar. A key `token@spot` holds for one place only. */
+  tokenSizes?: Record<string, [number, number]>;
   /** Where the as-of line may stand. It is drawn on top of the box `above`, below the boxes after it. */
   sweep?: Rect & { above: NodeId };
   /** Many small points and links drawn inside a box. */
@@ -64,8 +66,10 @@ export type SceneNode = {
   mono?: boolean;
   /** Notes stand beside the name instead of below it. */
   notesBeside?: boolean;
-  /** A node with an act is drawn only in steps of the same act. */
-  act?: string;
+  /** A drawing inside the box: a ranked list, a ruler, marked text. It shows the notes in its own way. */
+  art?: NodeArt;
+  /** A node with an act is drawn only in steps of the same act, or of one of several. */
+  act?: string | string[];
 };
 
 export type SceneLine = {
@@ -91,9 +95,16 @@ export type Token = {
   /** The middle of a box, a named spot, or a point. Prefer spots: they exist in both layouts. */
   at: NodeId | SpotId | Point;
   label: string;
-  /** `time` is a date stamp, `lane` is the scene's lane colour, `solid` the same, filled, `faint` was looked at and does not fit. */
-  tone?: 'plain' | 'lane' | 'solid' | 'time' | 'faint';
+  /**
+   * `time` is a date stamp, `lane` is the scene's lane colour, `solid` the same, filled, `faint` was
+   * looked at and does not fit, `lens` is an empty frame that lies around another token.
+   */
+  tone?: 'plain' | 'lane' | 'solid' | 'time' | 'faint' | 'lens';
   mono?: boolean;
+  /** A second, quieter text after the label. The label then stands on the left. */
+  detail?: string | { wide: string; phone: string };
+  /** A new token arrives from these places, one copy from each, when stepping forward. */
+  from?: SpotId[];
   /** Travel along this line instead of straight, when stepping forward. */
   via?: LineId;
 };
@@ -116,7 +127,7 @@ export type Step = {
   muted?: NodeId[];
   /** The spot at which the as-of line stands. What lies right of it is shaded. */
   asOf?: SpotId;
-  /** Replaces the line about the recording under the picture, when a step has another origin. */
+  /** The line about the recording under the picture, if this step has another origin than the flow. May contain {values.x}. */
   recording?: string;
   panel?: PanelRef;
   /** Key of a glossary term to explain beside this step. */
@@ -190,6 +201,9 @@ export function checkScene(scene: Scene, panels: Record<string, Panel>, values: 
     for (const id of Object.keys(picture.notes ?? {})) if (!nodeIds.has(id)) problems.push(`${where}: notes for unknown box "${id}"`);
     for (const token of picture.tokens) {
       if (token.via && !lineIds.has(token.via)) problems.push(`${where}: token "${token.id}" travels on unknown line "${token.via}"`);
+      for (const spot of token.from ?? []) {
+        if (!scene.wide.spots?.[spot] || !scene.phone.spots?.[spot]) problems.push(`${where}: token "${token.id}" comes from "${spot}", which is not in both layouts`);
+      }
       if (typeof token.at !== 'string' || nodeIds.has(token.at)) continue;
       if (!scene.wide.spots?.[token.at] || !scene.phone.spots?.[token.at]) {
         problems.push(`${where}: token "${token.id}" stands at "${token.at}", which is not in both layouts`);
@@ -209,7 +223,10 @@ export function checkScene(scene: Scene, panels: Record<string, Panel>, values: 
       if (!panel) problems.push(`${where}: unknown panel "${step.panel.ref}"`);
       else if (panel.kind !== step.panel.kind) problems.push(`${where}: panel "${step.panel.ref}" is a ${panel.kind}`);
     }
-    const written = [step.title, step.text, step.recording ?? '', ...Object.values(step.notes ?? {}).flat(), ...step.tokens.map((token) => token.label)];
+    const written = [
+      step.title, step.text, step.recording ?? '', ...Object.values(step.notes ?? {}).flat(),
+      ...step.tokens.flatMap((token) => [token.label, ...detailsOf(token)]),
+    ];
     for (const text of written) {
       for (const match of text.matchAll(/\{values\.([\w-]+)\}/g)) {
         if (!known(match[1]!)) problems.push(`${where}: the story has no value "${match[1]}"`);
@@ -219,6 +236,8 @@ export function checkScene(scene: Scene, panels: Record<string, Panel>, values: 
   }
   if (problems.length) throw new Error(`Scene "${scene.id}" is not valid:\n- ${problems.join('\n- ')}`);
 }
+
+const detailsOf = ({ detail }: Token): string[] => (detail === undefined ? [] : typeof detail === 'string' ? [detail] : [detail.wide, detail.phone]);
 
 /** Replaces {values.x} with the value of the story. */
 export function fill(text: string, values: Record<string, unknown>, lenient = false): string {
@@ -231,9 +250,11 @@ export function fill(text: string, values: Record<string, unknown>, lenient = fa
 
 /** The scene with every {values.x} replaced: what the browser receives. */
 export function resolveScene(scene: Scene, values: Record<string, unknown>): Scene {
+  const fillDetail = (detail: NonNullable<Token['detail']>) =>
+    typeof detail === 'string' ? fill(detail, values) : { wide: fill(detail.wide, values), phone: fill(detail.phone, values) };
   const picture = <T extends Picture>(source: T): T => ({
     ...source,
-    tokens: source.tokens.map((token) => ({ ...token, label: fill(token.label, values) })),
+    tokens: source.tokens.map((token) => ({ ...token, label: fill(token.label, values), ...(token.detail !== undefined && { detail: fillDetail(token.detail) }) })),
     notes: source.notes && Object.fromEntries(Object.entries(source.notes).map(([id, lines]) => [id, lines.map((line) => fill(line, values))])),
   });
   return {

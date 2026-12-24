@@ -19,8 +19,8 @@ const STILL = 3; // the step shown as the still picture of a flow
         <li>
           <a href={page(`/flows/${flow.slug}/`)} data-lane={flow.scene.lane}>
             <div class="still drawing" data-wide-from="700" data-story>
-              <div class="for-wide"><SceneView scene={flow.scene} picture={flow.scene.steps[STILL]!} shape="wide" /></div>
-              <div class="for-phone"><SceneView scene={flow.scene} picture={flow.scene.steps[STILL]!} shape="phone" /></div>
+              <div class="for-wide"><SceneView scene={flow.scene} picture={flow.scene.steps[flow.still ?? STILL]!} shape="wide" /></div>
+              <div class="for-phone"><SceneView scene={flow.scene} picture={flow.scene.steps[flow.still ?? STILL]!} shape="phone" /></div>
             </div>
             <div>
               <h2>{flow.title}</h2>

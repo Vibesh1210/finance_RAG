@@ -7,6 +7,7 @@ import type { Layout, Picture, Point, Rect, Scene, SceneLine, SceneNode, Token }
 import { AsOfLine } from './flows/as-of/AsOfLine';
 import { TimeAxis } from './flows/as-of/TimeAxis';
 import { CompanyWeb } from './flows/graph/CompanyWeb';
+import { NodeArtView } from './flows/NodeArt';
 
 const NAME_SIZE = 16;
 const SMALL_SIZE = 15;
@@ -28,7 +29,8 @@ export const viewOf = (layout: Layout): Rect => layout.view ?? { x: 0, y: 0, w: 
 export function SceneView({ scene, picture, shape, mini = false }: Props) {
   const layout = scene[shape];
   const view = viewOf(layout);
-  const away = (act?: string, id?: string) => ((act && act !== picture.act) || (id && picture.absent?.includes(id)) ? ' away' : '');
+  const away = (act?: string | string[], id?: string) =>
+    ((act && ![act].flat().includes(picture.act ?? '')) || (id && picture.absent?.includes(id)) ? ' away' : '');
   const boxes = Object.values(layout.boxes);
   const isInside = (line: SceneLine) => Boolean(line.over) && runsInside(layout.lines[line.id]!, boxes);
   /** The lines that a line lies over: those before it in the list, if they can be seen together with it. */
@@ -59,8 +61,12 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
       ))}
       {linesOf(true)}
       {picture.tokens.map((token) => (
-        <Chip key={token.id} token={token} layout={layout} />
+        <Chip key={token.id} token={token} layout={layout} shape={shape} />
       ))}
+      {/* Further copies of a token that arrives from several places. They are seen only on the way. */}
+      {picture.tokens.flatMap((token) => (token.from ?? []).slice(1).map((_, i) => (
+        <Chip key={`${token.id}+${i + 1}`} token={token} layout={layout} shape={shape} copy={i + 1} />
+      )))}
     </svg>
   );
 }
@@ -112,7 +118,12 @@ function Box({ node, rect, active, notes, says, stopped, stoppedParts, shape, mi
       </g>
       {mini
         ? node.lane && <text class="letter" x={x + w / 2} y={y + h / 2 + 25}>{node.lane[0]!.toUpperCase()}</text>
-        : <BoxText node={says ? { ...node, line: says } : node} rect={rect} notes={notes} stoppedParts={stoppedParts} shape={shape} />}
+        : (
+          <>
+            {node.art?.kind !== 'stage' && <BoxText node={says ? { ...node, line: says } : node} rect={rect} notes={node.art ? undefined : notes} stoppedParts={stoppedParts} shape={shape} />}
+            {node.art && <NodeArtView art={node.art} name={node.name} rect={rect} notes={notes ?? []} shape={shape} />}
+          </>
+        )}
     </g>
   );
 }
@@ -122,7 +133,7 @@ function BoxText({ node, rect: { x, y, w, h }, notes, stoppedParts, shape }: { n
   const left = x + pad;
   const nameX = node.lane ? left + 30 : left;
   const beside = Boolean(node.parts && node.partsBeside && shape === 'wide');
-  const alone = !node.line && !node.parts && !(notes?.length && !node.notesBeside) && !node.look;
+  const alone = !node.line && !node.parts && !(notes?.length && !node.notesBeside) && !node.look && !node.art;
   // Notes beside a name stand in the middle of a flat box, and at the top of a tall one.
   const nameY = alone || (node.notesBeside && h < 72) ? y + h / 2 + 6 : y + (node.look === 'tray' ? 21 : 26);
   const nameWidth = textWidth(node.name, NAME_SIZE) * 1.05;
@@ -202,13 +213,21 @@ export function tokenPoint(token: Token, layout: Layout): Point {
 
 export const CHIP_HEIGHT = 30;
 
-function Chip({ token, layout }: { token: Token; layout: Layout }) {
+function Chip({ token, layout, shape, copy }: { token: Token; layout: Layout; shape: Shape; copy?: number }) {
   const [x, y] = tokenPoint(token, layout);
-  const [w, h] = layout.tokenSizes?.[token.id] ?? [textWidth(token.label, token.mono ? 14 : 15, token.mono) * 1.02 + 16, CHIP_HEIGHT];
+  const fixed = layout.tokenSizes?.[`${token.id}@${token.at}`] ?? layout.tokenSizes?.[token.id];
+  const detail = typeof token.detail === 'object' ? token.detail[shape] : token.detail;
+  const [w, h] = fixed ?? [textWidth(token.label, token.mono ? 14 : 15, token.mono) * 1.02 + 16, CHIP_HEIGHT];
   return (
-    <g class={`token ${token.tone ?? 'plain'}`} data-token={token.id} style={{ transform: `translate(${x}px, ${y}px)` }}>
-      <rect class="chip" x={-w / 2} y={-h / 2} width={w} height={h} rx={layout.tokenSizes?.[token.id] ? 2 : 6} />
-      {token.label && <text key={token.label} class={token.mono ? 'mono' : undefined} y={5}>{token.label}</text>}
+    <g class={`token ${token.tone ?? 'plain'}${copy ? ' copy' : ''}`} data-token={copy ? `${token.id}+${copy}` : token.id} style={{ transform: `translate(${x}px, ${y}px)` }}>
+      <rect class="chip" x={-w / 2} y={-h / 2} width={w} height={h} rx={detail !== undefined ? 4 : fixed ? 2 : 6} />
+      {token.tone === 'lens' && <path class="handle" d={`M${w / 2 - 3} ${h / 2 - 3}l11 11`} />}
+      {detail !== undefined && (
+        <text key={`${token.label} ${detail}`} class="in-row" x={-w / 2 + 7} y={5}>
+          <tspan class="mono">{token.label}</tspan>{detail && <tspan class="detail" dx={6}>{detail}</tspan>}
+        </text>
+      )}
+      {detail === undefined && token.label && <text key={token.label} class={token.mono ? 'mono' : undefined} y={5}>{token.label}</text>}
     </g>
   );
 }

@@ -142,7 +142,8 @@ const lookFor = (page: Page) => page.evaluate(() => {
       }
       hit.forEach((name) => problems.push(`the line ${line.closest('[data-line]')!.getAttribute('data-line')} crosses "${name}"`));
     }
-    const chips = [...svg.querySelectorAll('.token')].filter(seen).map((token) => ({ name: token.textContent, box: token.querySelector('.chip')!.getBoundingClientRect() }));
+    // Exception: a lens is an empty frame that lies around another chip on purpose.
+    const chips = [...svg.querySelectorAll('.token:not(.lens)')].filter(seen).map((token) => ({ name: token.textContent, box: token.querySelector('.chip')!.getBoundingClientRect() }));
     chips.forEach((chip, i) => {
       for (const other of chips.slice(i + 1)) if (cross(chip.box, other.box)) problems.push(`"${chip.name}" covers "${other.name}"`);
       for (const text of texts) if (!text.closest('.token') && cross(chip.box, text.getBoundingClientRect())) problems.push(`"${chip.name}" covers the text "${text.textContent}"`);

@@ -66,6 +66,16 @@ this file holds only the choices the plan left open, and how to add things.
 6. Run `npm run verify`. It steps through every flow at four widths and fails if a label leaves its box or two chips
    overlap. Then run `npm run shots` and look at the pictures.
 
+A box can hold more than plain notes. Give the node an `art` ([`node-art.ts`](../src/lib/node-art.ts)): a stage name,
+a ranked list (`rowSpot()` gives the place of each chip), a ruler, a budget bar, or text with `[[marked]]` words. The
+text flow and the checking flow use all of them.
+
+- A chip that stands in several lists gets one token per list. The token of the next list names the places it comes
+  `from`, and one copy travels from each.
+- `detail` is a second, quieter text in a chip; it can differ between the two drawings.
+- `recording` on a step names its own run, when several runs stand behind one flow.
+- A token with the tone `lens` is an empty frame around another token. Only a lens may cover something.
+
 Boxes never move between steps. If a step needs different boxes, start a new act.
 
 ## Add a page
