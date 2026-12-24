@@ -34,7 +34,12 @@ export type Layout = {
   sweep?: Rect & { above: NodeId };
   /** Many small points and links drawn inside a box. */
   webs?: Record<NodeId, Web>;
+  /** Small rectangles drawn inside a box, to scale: the squares of a grid, the pieces of a bar. */
+  tiles?: Record<NodeId, Tile[]>;
 };
+
+/** One path of rectangles that look the same. `look` is a CSS class, `turn` the place in a row of fades. */
+export type Tile = { d: string; look: string; turn?: number };
 
 /** Points as [x, y], and links as pairs of point numbers, in groups that are drawn one after the other. */
 export type Web = { points: Point[]; groups: [number, number][][] };
@@ -105,6 +110,8 @@ export type Token = {
   detail?: string | { wide: string; phone: string };
   /** A new token arrives from these places, one copy from each, when stepping forward. */
   from?: SpotId[];
+  /** Overrides the lane colour of the scene. */
+  lane?: Lane;
   /** Travel along this line instead of straight, when stepping forward. */
   via?: LineId;
 };

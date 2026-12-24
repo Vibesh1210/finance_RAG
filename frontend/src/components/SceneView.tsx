@@ -8,6 +8,7 @@ import { AsOfLine } from './flows/as-of/AsOfLine';
 import { TimeAxis } from './flows/as-of/TimeAxis';
 import { CompanyWeb } from './flows/graph/CompanyWeb';
 import { NodeArtView } from './flows/NodeArt';
+import { Tiles } from './flows/chunking/Tiles';
 
 const NAME_SIZE = 16;
 const SMALL_SIZE = 15;
@@ -53,6 +54,7 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
               ? <TimeAxis node={node} rect={layout.boxes[node.id]!} />
               : <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} says={picture.says?.[node.id]} stopped={picture.stopped?.includes(node.id)} stoppedParts={picture.stoppedParts?.[node.id]} shape={shape} mini={mini} />}
             {layout.webs?.[node.id] && <CompanyWeb web={layout.webs[node.id]!} active={picture.active.includes(node.id)} />}
+            {layout.tiles?.[node.id] && <Tiles tiles={layout.tiles[node.id]!} />}
           </g>
           {layout.sweep?.above === node.id && picture.asOf && (
             <AsOfLine id={`${scene.id}-${shape}`} frame={layout.sweep} x={layout.spots![picture.asOf]![0]} />
@@ -219,7 +221,7 @@ function Chip({ token, layout, shape, copy }: { token: Token; layout: Layout; sh
   const detail = typeof token.detail === 'object' ? token.detail[shape] : token.detail;
   const [w, h] = fixed ?? [textWidth(token.label, token.mono ? 14 : 15, token.mono) * 1.02 + 16, CHIP_HEIGHT];
   return (
-    <g class={`token ${token.tone ?? 'plain'}${copy ? ' copy' : ''}`} data-token={copy ? `${token.id}+${copy}` : token.id} style={{ transform: `translate(${x}px, ${y}px)` }}>
+    <g class={`token ${token.tone ?? 'plain'}${copy ? ' copy' : ''}`} data-token={copy ? `${token.id}+${copy}` : token.id} data-lane={token.lane} style={{ transform: `translate(${x}px, ${y}px)` }}>
       <rect class="chip" x={-w / 2} y={-h / 2} width={w} height={h} rx={detail !== undefined ? 4 : fixed ? 2 : 6} />
       {token.tone === 'lens' && <path class="handle" d={`M${w / 2 - 3} ${h / 2 - 3}l11 11`} />}
       {detail !== undefined && (

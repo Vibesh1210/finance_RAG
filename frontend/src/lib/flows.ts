@@ -4,8 +4,11 @@
  */
 import { agentFlow } from '../scenes/agent';
 import { asOfFlow } from '../scenes/as-of';
+import { chunkingFlow } from '../scenes/chunking';
 import { graphFlow } from '../scenes/graph';
+import { ingestionFlow } from '../scenes/ingestion';
 import { numbersFlow } from '../scenes/numbers';
+import { routerFlow } from '../scenes/router';
 import { checkingFlow } from '../scenes/checking';
 import { checkingItemsSchema } from '../scenes/checking-items';
 import { textFlow } from '../scenes/text';
@@ -14,7 +17,8 @@ import { dataFile, recording, story, terms } from './data';
 import { longDate } from './links';
 import { checkScene, resolveScene, type Panel, type Scene } from './scene';
 import {
-  agentItemsSchema, asOfItemsSchema, corpusSchema, graphItemsSchema, numbersItemsSchema, recordedInputsSchema, type Story,
+  agentItemsSchema, asOfItemsSchema, chunkingItemsSchema, corpusSchema, graphItemsSchema, ingestionItemsSchema, numbersItemsSchema,
+  recordedInputsSchema, routerItemsSchema, type Story,
 } from './schemas';
 
 export type Flow = {
@@ -31,6 +35,9 @@ function flow(slug: string, title: string, claim: string, from: Story, { scene, 
   return { slug, title, claim, scene: resolveScene(scene, values), panels, story: from, recordedOn: from.recorded_at && longDate(from.recorded_at) };
 }
 
+const ingestion = story('ingestion');
+const chunking = story('chunking');
+const router = story('router');
 const numbers = story('numbers');
 const numbersItems = numbersItemsSchema.parse(numbers.items);
 const [cashFlow] = recordedInputsSchema.parse(recording('aapl-cash-q3').response.trace).numbers[0]!.result.inputs;
@@ -58,6 +65,27 @@ export const textOffStep = resolveScene(textParts.offScene, textParts.values).st
 const checking = story('checking');
 
 export const flows: Flow[] = [
+  flow(
+    'ingestion',
+    'How a filing becomes facts and text',
+    'One annual report is downloaded once. Its tagged numbers go one way, its sentences go another.',
+    ingestion,
+    ingestionFlow(ingestion, ingestionItemsSchema.parse(ingestion.items)),
+  ),
+  flow(
+    'chunking',
+    'How a section becomes searchable',
+    'A long text is cut into pieces that repeat their edges. A model turns each piece into a list of numbers.',
+    chunking,
+    chunkingFlow(chunking, chunkingItemsSchema.parse(chunking.items)),
+  ),
+  flow(
+    'router',
+    'How a question finds its way',
+    'Every question falls through the same tests, in the same order. The first test that fits decides.',
+    router,
+    routerFlow(router, routerItemsSchema.parse(router.items)),
+  ),
   flow(
     'numbers',
     'How an exact figure is found',
