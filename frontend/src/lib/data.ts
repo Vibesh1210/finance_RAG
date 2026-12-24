@@ -6,7 +6,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { z } from 'zod';
 import { DATA_FOLDER, RECORDINGS_FOLDER } from '../../site.config';
-import { FILE_SCHEMAS, glossarySchema, recordingIndexSchema, recordingSchema, storySchema, type Glossary, type Recording, type Story } from './schemas';
+import {
+  DETAIL_SCHEMAS, FILE_SCHEMAS, glossaryDetailsSchema, glossarySchema, recordingIndexSchema, recordingSchema, scoreDetailsSchema, storySchema,
+  type Glossary, type GlossaryPart, type Recording, type ScoreDetails, type Story,
+} from './schemas';
+import type { ScoreTexts } from './scores';
 
 const problems: string[] = [];
 
@@ -31,6 +35,11 @@ function readAll(): Map<string, unknown> {
   for (const name of jsonFiles(join(data, 'stories'))) {
     files.set(`stories/${name.replace('.json', '')}`, read(join(data, 'stories', name), storySchema));
   }
+  for (const name of jsonFiles(join(data, 'details'))) {
+    const schema = DETAIL_SCHEMAS[name];
+    if (schema) files.set(`details/${name.replace('.json', '')}`, read(join(data, 'details', name), schema));
+    else problems.push(`details/${name}: no schema is known for this file`);
+  }
   const recordings = resolve(process.cwd(), RECORDINGS_FOLDER);
   for (const name of jsonFiles(recordings)) {
     files.set(`recordings/${name.replace('.json', '')}`, read(join(recordings, name), name === 'index.json' ? recordingIndexSchema : recordingSchema));
@@ -54,10 +63,26 @@ export const story = (flow: string) => dataFile(`stories/${flow}`) as Story;
 
 export const recording = (id: string) => dataFile(`recordings/${id}`) as Recording;
 
+/** The folder src/fixtures has no details; the pages then show what the older files hold. */
+const detailFile = (name: string) => (files.has(`details/${name}`) ? dataFile(`details/${name}`) : undefined);
+
+/** Places and counts behind the scores, by run. */
+export const scoreDetails: ScoreDetails | undefined = detailFile('scores') && scoreDetailsSchema.parse(detailFile('scores'));
+
+/** What each score is called and what it counts. An island gets the ones it needs as a prop. */
+export const scoreTexts: ScoreTexts = Object.fromEntries((scoreDetails?.scores ?? []).map(({ id, name, of, says }) => [id, { name, of, says }]));
+
+/** All terms of the glossary, by id. The meaning also comes in parts, of which some are links. */
 export const terms = new Map(glossaryTerms().map((entry) => [entry.id, entry]));
 
-function glossaryTerms(): Glossary['terms'] {
-  return glossarySchema.parse(dataFile('glossary')).terms;
+function glossaryTerms(): (Glossary['terms'][number] & { parts: GlossaryPart[] })[] {
+  const details = detailFile('glossary');
+  const partsOf = new Map(details ? glossaryDetailsSchema.parse(details).terms.map((entry) => [entry.id, entry.parts]) : []);
+  return glossarySchema.parse(dataFile('glossary')).terms.map((entry) => {
+    const parts = partsOf.get(entry.id) ?? [{ text: entry.meaning, target: null }];
+    // Read in one piece, the parts name their target in words, so the sentence also stands without the link.
+    return { ...entry, parts, meaning: parts.map((part) => part.text).join('') };
+  });
 }
 
 const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });

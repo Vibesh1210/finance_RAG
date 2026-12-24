@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { FILE_SCHEMAS, numbersItemsSchema, recordingIndexSchema, recordingSchema, storySchema, textItemsSchema } from '../src/lib/schemas';
+import { DETAIL_SCHEMAS, FILE_SCHEMAS, numbersItemsSchema, recordingIndexSchema, recordingSchema, storySchema, textItemsSchema } from '../src/lib/schemas';
 import { withoutReviewed } from '../scripts/numbers-match';
 import { mapPanels } from '../src/scenes/map-panels';
 import { mapFailures, mapViews } from '../src/scenes/map-views';
@@ -22,6 +22,7 @@ test('the exported data fits the Zod schemas', () => {
     for (const issue of result.error?.issues ?? []) problems.push(`${path}: ${issue.path.join('.')}: ${issue.message}`);
   };
   for (const name of list(EXPORT)) check(join(EXPORT, name), FILE_SCHEMAS[name]);
+  for (const name of list(join(EXPORT, 'details'))) check(join(EXPORT, 'details', name), DETAIL_SCHEMAS[name]);
   for (const name of list(join(EXPORT, 'stories'))) check(join(EXPORT, 'stories', name), storySchema);
   for (const name of list(RECORDINGS)) check(join(RECORDINGS, name), name === 'index.json' ? recordingIndexSchema : recordingSchema);
   for (const [flow, schema] of [['numbers', numbersItemsSchema], ['text', textItemsSchema]] as const) {

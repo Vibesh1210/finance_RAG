@@ -4,14 +4,16 @@
  * row or a new score appears without a change here.
  */
 import type { z } from 'zod';
-import type { configurationsSchema, resultsSchema } from './schemas';
-import { byScoreOrder, scoreText, words } from './scores';
+import type { configurationsSchema, resultsSchema, ScoreDetails } from './schemas';
+import { byScoreOrder, scoreText, words, type ScoreTexts } from './scores';
 
 export type Results = z.infer<typeof resultsSchema>;
 export type Configurations = z.infer<typeof configurationsSchema>['configurations'];
 export type ResultRow = Results['rows'][number];
 export type Question = Results['question_sets'][number]['questions'][number];
 export type Compared = { better: string[]; worse: string[]; same: number; verdict: string; chance: number };
+/** Where the first right filing section stood in the list. Null: none was found. No parent: the row has none. */
+export type Place = { own: number | null; parent?: number | null };
 
 export type BoardRow = {
   name: string;
@@ -25,9 +27,11 @@ export type BoardRow = {
   errors: number;
   scores: ResultRow['scores'];
   comparisons: Record<string, Compared>;
+  /** By question. Empty if the export does not hold the places of this run. */
+  places: Record<string, Place>;
 };
 export type Note = { title: string; text: string };
-export type Group = { id: string; label: string; scores: string[]; questions: Question[]; rows: BoardRow[]; notes: Note[] };
+export type Group = { id: string; label: string; scores: string[]; questions: Question[]; rows: BoardRow[]; notes: Note[]; /** What its scores are called and count. */ texts: ScoreTexts };
 
 const SETS: Record<string, string> = {
   golden_text: 'Questions about the text of filings',
@@ -43,6 +47,12 @@ export const measuredNames = (results: Results) => new Set(results.rows.filter(c
 export const counts = (n: number) => (n === 1 ? '1 question' : `${n} questions`);
 /** The label that stands beside every score. */
 export const beside = (provisional: boolean, n: number) => (provisional ? `provisional, ${counts(n)}` : counts(n));
+/** "found at place 1, with the parent at place 5" */
+export function placeInWords({ own, parent }: Place): string {
+  if (own === null && parent === null) return 'not found, and not found by the parent either';
+  const here = own === null ? 'not found' : `found at place ${own}`;
+  return parent === undefined ? here : `${here}, with the parent ${parent === null ? 'not found' : `at place ${parent}`}`;
+}
 export const passes = (comparison?: Compared) => comparison !== undefined && !['within noise', 'no difference'].includes(comparison.verdict);
 
 export function duration(ms: number): string {
@@ -53,7 +63,9 @@ const compared = (row: ResultRow): Record<string, Compared> => Object.fromEntrie
   .map(([score, { chance_by_luck: chance, ...rest }]) => [score, { ...rest, chance }]));
 
 /** One group for each question set that was used to measure search alone. The first one is shown first. */
-export function searchGroups(results: Results, configurations: Configurations): Group[] {
+export function searchGroups(results: Results, configurations: Configurations, texts: ScoreTexts, details?: ScoreDetails): Group[] {
+  const placesOf = (row: ResultRow) => Object.fromEntries((details?.rows.find((entry) => entry.run_id === row.run_id)?.questions ?? [])
+    .map(({ id, first_right_place: own, parent_first_right_place: parent }): [string, Place] => [id, { own, parent }]));
   const rows = results.rows.filter((row) => row.mode === 'search_only' && complete(row));
   const measured = measuredNames(results);
   return [...new Set(rows.map((row) => row.question_set))].map((set) => {
@@ -71,20 +83,21 @@ export function searchGroups(results: Results, configurations: Configurations): 
         errors: row?.errors ?? 0,
         scores: row?.scores ?? {},
         comparisons: row ? compared(row) : {},
+        places: row ? placesOf(row) : {},
       };
     });
     const scores = [...new Set([...inSet.values()].flatMap((row) => Object.keys(row.scores)))]
-      .filter((key) => scoreText(key, [...inSet.values()].find((row) => row.scores[key])!.scores[key]!.display).kind === 'share')
-      .sort(byScoreOrder);
+      .filter((key) => scoreText(key, texts, [...inSet.values()].find((row) => row.scores[key])!.scores[key]!.display).kind === 'share')
+      .sort(byScoreOrder(texts));
     const questions = results.question_sets.find((entry) => entry.name === set)?.questions.filter((question) => question.search_is_scored) ?? [];
-    return { id: set, label: setName(set), scores, questions, rows: board, notes: notesOf(inSet, board) };
+    return { id: set, label: setName(set), scores, questions, rows: board, notes: notesOf(inSet, board, texts), texts: Object.fromEntries(scores.flatMap((key) => (texts[key] ? [[key, texts[key]]] : []))) };
   });
 }
 
 /** The notes that must stand beside the plot (plan 2.4). They follow the rows, so they never outlive them. */
-function notesOf(rows: Map<string, ResultRow>, board: BoardRow[]): Note[] {
+function notesOf(rows: Map<string, ResultRow>, board: BoardRow[], texts: ScoreTexts): Note[] {
   const winners = board.flatMap((row) => Object.entries(row.comparisons).filter(([, comparison]) => passes(comparison))
-    .map(([score, { better, worse }]) => `${row.name} on ${scoreText(score).name}: ${better.length} won, ${worse.length} lost`));
+    .map(([score, { better, worse }]) => `${row.name} on ${scoreText(score, texts).name}: ${better.length} won, ${worse.length} lost`));
   const title = winners.length === 0 ? 'No difference passes the test for luck' : winners.length === 1 ? 'Only one difference passes the test for luck' : 'Some differences pass the test for luck';
   const luck = winners.length
     ? `${winners.join('. ')}. With this many comparisons, one can pass by luck alone, so it has to win again on other questions.`
@@ -105,7 +118,7 @@ function notesOf(rows: Map<string, ResultRow>, board: BoardRow[]): Note[] {
 
 /** The title of the plot: the finding, not the name of the axis. */
 export function finding(group: Group, score: string): string {
-  const { name } = scoreText(score);
+  const { name } = scoreText(score, group.texts);
   const rows = group.rows.filter((row) => row.comparisons[score]);
   if (!rows.length) return `${name}: shown, but not compared question by question`;
   const winners = rows.filter((row) => passes(row.comparisons[score]));
@@ -150,14 +163,21 @@ export function switchboard(results: Results, configurations: Configurations): {
   };
 }
 
-export type AnswerSet = { set: string; label: string; questions: number; rows: ResultRow[]; scores: string[] };
+export type Counted = NonNullable<ScoreDetails['rows'][number]['counts']>[string];
+export type AnswerSet = {
+  set: string; label: string; questions: number; rows: ResultRow[]; scores: string[];
+  /** "17 of 18", by run and score. A score that is only counted, such as the outcome, stands here alone. */
+  counted: Record<string, Record<string, Counted>>;
+};
 
 /** Whole answers: rows where the system went all the way to a reply. One table for each question set. */
-export function answerSets(results: Results): AnswerSet[] {
+export function answerSets(results: Results, texts: ScoreTexts, details?: ScoreDetails): AnswerSet[] {
   const rows = results.rows.filter((row) => row.mode !== 'search_only' && complete(row));
   return [...new Set(rows.map((row) => row.question_set))].map((set) => {
     const inSet = rows.filter((row) => row.question_set === set);
-    return { set, label: setName(set), questions: inSet[0]!.questions, rows: inSet, scores: [...new Set(inSet.flatMap((row) => Object.keys(row.scores)))].sort(byScoreOrder) };
+    const counted = Object.fromEntries(inSet.map((row) => [row.run_id, details?.rows.find((entry) => entry.run_id === row.run_id)?.counts ?? {}]));
+    const scores = [...new Set(inSet.flatMap((row) => [...Object.keys(row.scores), ...Object.keys(counted[row.run_id]!)]))].sort(byScoreOrder(texts));
+    return { set, label: setName(set), questions: inSet[0]!.questions, rows: inSet, scores, counted };
   });
 }
 

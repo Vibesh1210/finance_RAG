@@ -89,7 +89,8 @@ html:has(.results-banner) { scroll-padding-top: 64px; }
 .square.lost { background: var(--surface); border: 2.5px solid var(--lost); color: var(--lost); font-weight: 650; }
 .square:hover, .square:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 1; }
 i.square { display: inline-grid; width: 20px; height: 20px; font-style: normal; font-size: 15px; font-weight: 700; }
-.strip-detail { min-height: 3.2em; margin-top: var(--s3) !important; padding-top: var(--s3); border-top: 1px solid var(--line-strong); }
+.strip-place { display: block; }
+.strip-detail { min-height: 4.8em; margin-top: var(--s3) !important; padding-top: var(--s3); border-top: 1px solid var(--line-strong); }
 @media (min-width: 1100px) { .squares { grid-template-columns: repeat(auto-fit, minmax(24px, 1fr)); gap: 2px; } }
 @media (max-width: 759px) {
   .strip-row { grid-template-columns: minmax(0, 1fr); }
@@ -138,6 +139,7 @@ i.square { display: inline-grid; width: 20px; height: 20px; font-style: normal; 
 .answers thead th:first-child { width: 44%; font-weight: 620; }
 .answers tbody th { font-weight: 550; line-height: 1.4; }
 .answers tbody th span { display: block; font-weight: 400; max-width: 46ch; }
+.answer-count { margin-left: var(--s2); }
 .bar-svg { display: block; max-width: 300px; margin-bottom: 2px; }
 .bar-all { fill: var(--surface); stroke: var(--line-strong); }
 .bar-share { fill: var(--quiet); }
@@ -150,6 +152,7 @@ i.square { display: inline-grid; width: 20px; height: 20px; font-style: normal; 
   .answers :is(th, td) { padding: 0; border: 0; }
   .answers tbody th { grid-column: 1 / -1; }
   .answers td strong { display: block; line-height: 1.3; }
+  .answers .answer-count { display: block; margin-left: 0; font-size: 15px; line-height: 1.4; }
   .answers td::before { content: attr(data-label); display: block; font: 400 13px / 1.5 var(--mono); }
 }
 

@@ -5,6 +5,7 @@
  * Everything comes from stories/evaluation-run.json.
  */
 import { z } from 'zod';
+import { scoreTexts } from '../lib/data';
 import type { Story } from '../lib/schemas';
 import type { Layout, Panel, Point, Rect, Scene, Step, Token } from '../lib/scene';
 import { stageName } from '../lib/results';
@@ -120,7 +121,7 @@ export function evaluationRun(story: Story, items: EvaluationItems): { scene: Sc
   const values: Story['values'] = {
     ...story.values,
     ...Object.fromEntries(squares.map((square) => [`id_${square.id}`, square.id])),
-    score_name: scoreText(items.score).name,
+    score_name: scoreText(items.score, scoreTexts).name,
     from: words(String(changed.from)),
     to: words(String(changed.to)),
   };
@@ -218,7 +219,7 @@ export function evaluationRun(story: Story, items: EvaluationItems): { scene: Sc
       ],
     },
     squares: {
-      kind: 'table', caption: 'One divided by the place of the first right section, parent → row. Provisional, one question each',
+      kind: 'table', caption: 'One divided by the place of the first right filing section, parent → row. Provisional, one question each',
       rows: largest.map((square) => ({ label: square.id, value: `${square.parent} → ${square.changed}, ${square.outcome === 'better' ? 'won' : 'lost'}` })),
     },
     row: {

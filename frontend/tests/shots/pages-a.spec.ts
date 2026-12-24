@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { test } from '@playwright/test';
 
 const FOLDER = process.env.SHOTS_DIR ?? 'artifacts/shots';
-const CHARTS = ['scores', 'questions', 'switchboard', 'answers-golden_numbers', 'answers-relationships', 'worked-example', 'sign-test'];
+const CHARTS = ['scores', 'questions', 'switchboard', 'answers-golden_numbers', 'answers-golden_text', 'answers-relationships', 'worked-example', 'sign-test'];
 
 for (const width of [390, 1440]) {
   for (const scheme of ['light', 'dark'] as const) {
@@ -27,6 +27,9 @@ for (const width of [390, 1440]) {
         await page.waitForLoadState('networkidle');
         await figure.screenshot({ path: file(`chart-${chart}`), style: '.results-banner { position: static !important; }' });
       }
+      await page.locator('[data-cell="with_rerank F03"]').click();
+      await page.locator('[data-chart="questions"]').evaluate((strip) => strip.scrollIntoView({ block: 'end' }));
+      await page.screenshot({ path: file('results-square') });
       const row = page.locator('.plot-row[data-configuration="small_chunks"]');
       await row.locator('.plot-target').focus();
       await page.screenshot({ path: file('results-focus') });

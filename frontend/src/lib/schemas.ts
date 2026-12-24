@@ -10,6 +10,7 @@ const date = z.iso.date();
 const text = z.string().min(1);
 const maybeText = text.nullable();
 const count = z.number().int().nonnegative();
+const outcome = z.enum(['answered', 'abstained', 'refused', 'clarify']);
 const link = z.strictObject({ text, source: text });
 const filings = z.record(z.string(), z.strictObject({ ticker: text, company: text, form: text, public_at: text, url: z.url() }));
 
@@ -116,6 +117,30 @@ export const resultsSchema = z.strictObject({
   ),
 });
 
+const place = z.number().int().positive().nullable();
+
+/** details/scores.json: more about results.json. A row here has the run_id of a row there. */
+export const scoreDetailsSchema = z.strictObject({
+  ...header,
+  answer_keys: answerKeys,
+  /** What the code counts, in one sentence for each score. */
+  scores: z.array(z.strictObject({ id: text, name: text, of: text, says: text, source: text })),
+  rows: z.array(
+    z.strictObject({
+      configuration: text,
+      question_set: text,
+      mode: text,
+      run_id: text,
+      compared_with: maybeText,
+      compared_run_id: maybeText,
+      /** Search rows. A place counts filing sections; null: none was found; missing: the row has no parent. */
+      questions: z.array(z.strictObject({ id: text, first_right_place: place, parent_first_right_place: place.optional() })).optional(),
+      /** Rows of whole answers: "17 of 18". */
+      counts: z.record(z.string(), z.strictObject({ count, total: count, of: z.enum(['questions', 'companies']), display: text })).optional(),
+    }),
+  ),
+});
+
 /** Every story has the same frame. What `items` holds differs from flow to flow. */
 export const storySchema = z.strictObject({
   ...header,
@@ -204,6 +229,10 @@ export const asOfItemsSchema = z.object({
     passages: z.array(z.object({ passage_id: text, accession: text, section: text })).min(1),
   }),
   filter: text,
+  /** Why the figure was revised, in the words of the later report. */
+  reason: z.strictObject({ accession: text, heading: text, quote: text, separated_sales: z.strictObject({ value: z.number(), display: text }) }),
+  /** One recorded question, asked before and after a report was public. */
+  askable: z.array(z.strictObject({ question: text, as_of: date, recording: text, status: outcome, trace_id: text, answer: text })).min(1),
 });
 
 const argument = z.union([z.string(), z.number(), z.array(z.string())]);
@@ -225,6 +254,10 @@ export const graphItemsSchema = z.object({
   gate: z.array(text).length(4),
   questions: z.array(z.object({ question: text, links: z.array(count), answer: text })).length(2),
   text_lane: z.object({ question: text, run_id: text, code_version: text, llm: text, answer: text }),
+  /** The lane with no model at all, asked again at each export. */
+  without_embedder: z.strictObject({ question: text, models: z.array(text).length(0), status: outcome, route: text, answer: text }),
+  /** A recorded question that no stored link answers. */
+  no_link: z.strictObject({ question: text, as_of: date, recording: text, status: outcome, trace_id: text, answer: text }),
 });
 
 /** What the ingestion flow needs in `items` (storyboard 3.1). */
@@ -259,6 +292,15 @@ export const routerItemsSchema = z.object({
 export const glossarySchema = z.strictObject({
   ...header,
   terms: z.array(z.strictObject({ id: text, term: text, group: text, meaning: text, source: text })),
+});
+
+/** details/glossary.json: the same meanings in parts. A part with a target is a link into our documents. */
+export const glossaryDetailsSchema = z.strictObject({
+  ...header,
+  terms: z.array(z.strictObject({
+    id: text,
+    parts: z.array(z.strictObject({ text, target: z.strictObject({ document: text, section: maybeText, path: text }).nullable() })).min(1),
+  })),
 });
 
 export const decisionsSchema = z.strictObject({
@@ -326,8 +368,6 @@ export const statusSchema = z.strictObject({
   ),
 });
 
-const outcome = z.enum(['answered', 'abstained', 'refused', 'clarify']);
-
 export const recordingIndexSchema = z.strictObject({
   ...header,
   groups: z.array(z.strictObject({ id: text, title: text })),
@@ -389,6 +429,14 @@ export const FILE_SCHEMAS: Record<string, z.ZodType> = {
   'status.json': statusSchema,
 };
 
+/** The files in details/. They say more about entries of the files above, under the same ids. */
+export const DETAIL_SCHEMAS: Record<string, z.ZodType> = {
+  'scores.json': scoreDetailsSchema,
+  'glossary.json': glossaryDetailsSchema,
+};
+
+export type ScoreDetails = z.infer<typeof scoreDetailsSchema>;
+export type GlossaryPart = z.infer<typeof glossaryDetailsSchema>['terms'][number]['parts'][number];
 export type Story = z.infer<typeof storySchema>;
 export type NumbersItems = z.infer<typeof numbersItemsSchema>;
 export type Recording = z.infer<typeof recordingSchema>;

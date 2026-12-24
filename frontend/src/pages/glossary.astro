@@ -39,7 +39,7 @@ const more: Record<string, { label: string; href: string }> = {
           {all.filter((entry) => entry.group === group).map((entry) => (
             <div id={entry.id} data-term={`${entry.term} ${entry.meaning}`.toLowerCase()}>
               <dt><a href={`#${entry.id}`}>{entry.term}</a></dt>
-              <dd>{entry.meaning}.{more[entry.id] && <> <a href={page(more[entry.id]!.href)}>{more[entry.id]!.label}</a></>}</dd>
+              <dd>{entry.parts.map((part) => (part.target ? <a href={repositoryFile(part.target.path)}>{part.text}</a> : part.text))}.{more[entry.id] && <> <a href={page(more[entry.id]!.href)}>{more[entry.id]!.label}</a></>}</dd>
             </div>
           ))}
         </dl>

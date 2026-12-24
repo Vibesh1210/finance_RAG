@@ -1,6 +1,7 @@
 ---
 /** Both pictures of the board as tables: one for each score, with the questions won and lost by name. */
 import { beside, luckPercent, type Group } from '../../lib/results';
+import { scoreTexts } from '../../lib/data';
 import { scoreText } from '../../lib/scores';
 
 type Props = { groups: Group[] };
@@ -10,7 +11,7 @@ const { groups } = Astro.props;
   <summary>All scores as tables</summary>
   {groups.map((group) => group.scores.map((score) => (
     <table class="plain-table">
-      <caption><strong>{scoreText(score).name}</strong>, {group.label.toLowerCase()}. {scoreText(score).says}</caption>
+      <caption><strong>{scoreText(score, scoreTexts).name}</strong>, {group.label.toLowerCase()}. {scoreText(score, scoreTexts).says}</caption>
       <thead><tr><th scope="col">Configuration</th><th scope="col">Score</th><th scope="col">Against its parent</th></tr></thead>
       <tbody>
         {group.rows.map((row) => {

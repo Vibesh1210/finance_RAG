@@ -4,7 +4,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
-import { beside, counts, finding, luckPercent, passes, type BoardRow, type Group } from '../../lib/results';
+import { beside, counts, finding, luckPercent, passes, placeInWords, type BoardRow, type Group } from '../../lib/results';
 import { scoreText } from '../../lib/scores';
 import { Axis, Hatch, Strip } from './marks';
 
@@ -16,7 +16,7 @@ export default function MeasurementBoard({ groups, glossary }: Props) {
   const group = groups.find((entry) => entry.id === groupId);
   if (!group) return <p class="lead">Search has not been measured yet.</p>;
   const score = group.scores.includes(wanted) ? wanted : group.scores[0]!;
-  const { name, says } = scoreText(score);
+  const { name, says } = scoreText(score, group.texts);
   return (
     <div class="board" data-story>
       {groups.length > 1 && (
@@ -25,7 +25,7 @@ export default function MeasurementBoard({ groups, glossary }: Props) {
         </div>
       )}
       <div class="board-choice js-only" role="group" aria-label="Score">
-        {group.scores.map((key) => <button type="button" class="choice" key={key} aria-pressed={key === score} onClick={() => setWanted(key)}>{scoreText(key).name}</button>)}
+        {group.scores.map((key) => <button type="button" class="choice" key={key} aria-pressed={key === score} onClick={() => setWanted(key)}>{scoreText(key, group.texts).name}</button>)}
       </div>
       <p class="board-says"><strong>{name}:</strong> {says} <a href={glossary}>Glossary</a></p>
       <div class="board-main">
@@ -47,7 +47,7 @@ const outcome = (row: BoardRow, score: string) => {
 };
 
 function Plot({ group, score }: { group: Group; score: string }) {
-  const { name } = scoreText(score);
+  const { name } = scoreText(score, group.texts);
   const provisional = group.rows.some((row) => row.state === 'here' && row.provisional);
   return (
     <figure class="chart plot" data-chart="scores">
@@ -87,7 +87,7 @@ function PlotRow({ row, group, score }: { row: BoardRow; group: Group; score: st
   const comparison = row.comparisons[score];
   const kind = !row.parent ? 'base' : !passes(comparison) ? 'noise' : comparison!.better.length > comparison!.worse.length ? 'better' : 'worse';
   const label = beside(row.provisional, own.n);
-  const exact = `${scoreText(score).name}: ${+own.value.toFixed(4)}`;
+  const exact = `${scoreText(score, group.texts).name}: ${+own.value.toFixed(4)}`;
   const against = outcome(row, score);
   return (
     <li class="plot-row" data-configuration={row.name}>
@@ -113,11 +113,11 @@ type Cell = { row: string; question: string };
 function QuestionStrip({ group, score }: { group: Group; score: string }) {
   const rows = group.rows.filter((row) => row.comparisons[score]);
   const [cell, setCell] = useState<Cell>();
-  const { name } = scoreText(score);
+  const { name } = scoreText(score, group.texts);
   if (!rows.length) {
     return (
       <figure class="chart strip" data-chart="questions" id="questions">
-        <figcaption><h3>Question by question</h3><p class="quiet small">{name} was not compared question by question. Choose another score, for example MRR.</p></figcaption>
+        <figcaption><h3>Question by question</h3><p class="quiet small">{name} was not compared question by question. Choose another score.</p></figcaption>
       </figure>
     );
   }
@@ -140,6 +140,7 @@ function QuestionStrip({ group, score }: { group: Group; score: string }) {
   };
   const asked = group.questions.find((question) => question.id === at.question);
   const shown = rows.find((row) => row.name === at.row)!;
+  const place = shown.places[at.question];
   const most = rows.reduce((best, row) => (row.comparisons[score]!.same < best.comparisons[score]!.same ? row : best));
   const title = most.comparisons[score]!.better.length + most.comparisons[score]!.worse.length === 0
     ? `${name}, question by question: nothing changed`
@@ -182,7 +183,8 @@ function QuestionStrip({ group, score }: { group: Group; score: string }) {
       </div>
       {asked && (
         <p class="strip-detail" aria-live="polite">
-          <strong>{asked.id}: {result(shown, asked.id)} for {shown.name}.</strong> {asked.question} <span class="quiet">Kind: {asked.group.replaceAll('_', ' ')}.</span>
+          <strong>{asked.id}: {result(shown, asked.id)} for {shown.name}.</strong> {asked.question}
+          {place && <span class="strip-place">First right filing section: {placeInWords(place)}.</span>} <span class="quiet">Kind: {asked.group.replaceAll('_', ' ')}.</span>
         </p>
       )}
     </figure>

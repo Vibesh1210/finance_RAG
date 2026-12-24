@@ -2,11 +2,14 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import type { Results } from '../src/lib/results';
+import { placeInWords, type Results } from '../src/lib/results';
+import type { ScoreDetails } from '../src/lib/schemas';
 import { outOfHundred, signTest } from '../src/lib/sign-test';
 import { PAGES, read } from './pages';
 
 const results: Results = JSON.parse(readFileSync('src/data/results.json', 'utf8'));
+const details: ScoreDetails = JSON.parse(readFileSync('src/data/details/scores.json', 'utf8'));
+const scoreOf = (id: string) => details.scores.find((entry) => entry.id === id)!;
 const { configurations } = JSON.parse(readFileSync('src/data/configurations.json', 'utf8')) as { configurations: { name: string; needs: string | null }[] };
 const measured = new Set(results.rows.map((row) => row.configuration));
 const STEPS = 10;
@@ -63,15 +66,49 @@ test('the plot and the strip show what the data says', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'MRR', exact: true }).click();
   await expect(page.locator('.plot h3')).toHaveText('MRR: only small_chunks passes the test for luck');
-  for (const row of results.rows.filter((entry) => entry.mode === 'search_only' && entry.comparisons.mrr)) {
-    const line = page.locator(`.strip-row[data-configuration="${row.configuration}"]`);
-    const ids = (kind: string) => line.locator(`.square.${kind}`).evaluateAll((all) => all.map((square) => square.getAttribute('data-cell')!.split(' ')[1]));
-    expect(await ids('won')).toEqual(row.comparisons.mrr!.better);
-    expect(await ids('lost')).toEqual(row.comparisons.mrr!.worse);
-    expect(await ids('tied')).toHaveLength(row.comparisons.mrr!.same);
+  const searched = results.rows.filter((row) => row.mode === 'search_only');
+  const compared = [...new Set(searched.flatMap((row) => Object.keys(row.comparisons)))];
+  expect(compared.length).toBeGreaterThanOrEqual(6);
+  for (const score of compared) {
+    const { name, says } = scoreOf(score);
+    await page.getByRole('button', { name, exact: true }).first().click();
+    await expect(page.locator('.board-says')).toContainText(says);
+    const rows = searched.filter((row) => row.comparisons[score]);
+    await expect(page.locator('.strip-row')).toHaveCount(rows.length);
+    for (const row of rows) {
+      const line = page.locator(`.strip-row[data-configuration="${row.configuration}"]`);
+      const ids = (kind: string) => line.locator(`.square.${kind}`).evaluateAll((all) => all.map((square) => square.getAttribute('data-cell')!.split(' ')[1]));
+      expect((await ids('won')).sort()).toEqual([...row.comparisons[score]!.better].sort());
+      expect((await ids('lost')).sort()).toEqual([...row.comparisons[score]!.worse].sort());
+      expect(await ids('tied')).toHaveLength(row.comparisons[score]!.same);
+    }
   }
-  await page.getByRole('button', { name: 'nDCG@10' }).click();
-  await expect(page.locator('.strip')).toContainText('was not compared question by question');
+});
+
+test('a pressed square says where the first right section stood, here and for the parent', async ({ page }) => {
+  await open(page);
+  expect(placeInWords({ own: 1, parent: 5 })).toBe('found at place 1, with the parent at place 5');
+  expect(placeInWords({ own: null, parent: 3 })).toBe('not found, with the parent at place 3');
+  expect(placeInWords({ own: 4, parent: null })).toBe('found at place 4, with the parent not found');
+  for (const row of details.rows.filter((entry) => entry.questions && entry.compared_with)) {
+    for (const { id, first_right_place: own, parent_first_right_place: parent } of row.questions!) {
+      await page.locator(`[data-cell="${row.configuration} ${id}"]`).click();
+      await expect(page.locator('.strip-detail')).toContainText(`${id}: `);
+      await expect(page.locator('.strip-place')).toHaveText(`First right filing section: ${placeInWords({ own, parent })}.`);
+    }
+  }
+});
+
+test('whole answers: the count stands beside each share, and every score is explained by the export', async ({ page }) => {
+  await open(page);
+  for (const row of details.rows.filter((entry) => entry.counts)) {
+    for (const [score, count] of Object.entries(row.counts!)) {
+      const line = page.locator(`[data-chart="answers-${row.question_set}"] tr`, { has: page.getByRole('rowheader', { name: new RegExp(`^${scoreOf(score).name}`) }) });
+      await expect(line).toContainText(scoreOf(score).says);
+      await expect(line.locator(`td[data-label="${row.configuration}"]`)).toContainText(count.display + (count.of === 'questions' ? '' : ` ${count.of}`));
+    }
+  }
+  await expect(page.locator('main')).not.toContainText('has not been written yet');
 });
 
 test('charts by keyboard: exact values, the question strip, the worked example, the sliders', async ({ page }) => {
@@ -198,10 +235,28 @@ test('decisions: the filter, the record of each one, and what is not recorded', 
   await expect(page.locator('[data-filter-count]')).toContainText(`of ${all} decisions`);
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(left).toHaveCount(all);
+  const { decisions } = JSON.parse(read('src/data/decisions.json')) as { decisions: { id: string; title: string; choice: string; turned_down: string | null; would_change: string | null }[] };
+  for (const { id, title, choice, turned_down: down, would_change: change } of decisions) {
+    const entry = page.locator(`#${id}`);
+    await expect(entry.locator('.decision-choice')).toHaveText(title);
+    for (const words of [choice, down ?? 'Not recorded yet', change ?? 'Not recorded yet']) expect(await entry.locator('dl').textContent()).toContain(words);
+  }
   for (const entry of await page.locator('.decisions > li').all()) {
     await entry.locator('summary').click();
     await expect(entry.locator('dl')).toContainText('What would change it');
     await expect(entry.locator('dl a')).toHaveAttribute('href', /github\.com\/.+\/docs\//);
+  }
+});
+
+test('glossary: a reference is a link, and no entry points to "this document" or to a bare number', async ({ page }) => {
+  const { terms } = JSON.parse(read('src/data/details/glossary.json')) as { terms: { id: string; parts: { text: string; target: { path: string } | null }[] }[] };
+  await page.goto('glossary/');
+  for (const { id, parts } of terms) {
+    const meaning = page.locator(`[id="${id}"] dd`);
+    expect(await meaning.textContent()).toContain(parts.map((part) => part.text).join(''));
+    for (const { text, target } of parts) if (target) await expect(meaning.getByRole('link', { name: text })).toHaveAttribute('href', new RegExp(`/${target.path.replace(/[.#]/g, '\\$&')}$`));
+    const unlinked = await meaning.evaluate((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(' '));
+    expect(unlinked, id).not.toMatch(/this document|\b\d+\.\d+\b|section \d/i);
   }
 });
 

@@ -15,7 +15,7 @@ import Switchboard from '../components/results/Switchboard.astro';
 import WholeAnswers from '../components/results/WholeAnswers.astro';
 import Term from '../components/Term.astro';
 import Base from '../layouts/Base.astro';
-import { dataFile, story } from '../lib/data';
+import { dataFile, scoreDetails, scoreTexts, story } from '../lib/data';
 import { termsOf } from '../lib/flows';
 import { page, repositoryFile } from '../lib/links';
 import { workedExample } from '../lib/made-up';
@@ -28,7 +28,7 @@ import '../styles/results.css';
 
 const results = resultsSchema.parse(dataFile('results'));
 const { configurations } = configurationsSchema.parse(dataFile('configurations'));
-const groups = searchGroups(results, configurations);
+const groups = searchGroups(results, configurations, scoreTexts, scoreDetails);
 const notice = banner(results);
 
 const evaluation = story('evaluation-run');
@@ -38,7 +38,7 @@ const scene = resolveScene(run.scene, run.values);
 
 /** Real splits to try in the sign test come first, then the ones of the high-level design. */
 const real = (groups[0]?.rows ?? []).flatMap((row) => Object.entries(row.comparisons).filter(([, comparison]) => passes(comparison))
-  .map(([score, { better, worse }]) => ({ won: better.length, lost: worse.length, from: `${row.name}, ${scoreText(score).name}` })));
+  .map(([score, { better, worse }]) => ({ won: better.length, lost: worse.length, from: `${row.name}, ${scoreText(score, scoreTexts).name}` })));
 const splits = [...real.slice(0, 2), ...workedExample.splits];
 
 const remarks: Record<string, string> = {
@@ -84,7 +84,8 @@ const sections = [
     <section class="section" id="learn">
       <h2>Learn the scores</h2>
       <p class="prose">Finding the right section is easier than finding the right sentence. Press a score to see what it looks at.</p>
-      <LearnScores client:visible example={workedExample} />
+      <LearnScores client:visible example={workedExample}
+        texts={Object.fromEntries(workedExample.scores.flatMap(({ score }) => (scoreTexts[score] ? [[score, scoreTexts[score]]] : [])))} />
       <p class="after-chart">The third place looks like a success, and the answer is not in it. A writer who saw only the first five chunks could not answer.</p>
     </section>
 

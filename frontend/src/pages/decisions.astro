@@ -41,11 +41,12 @@ const record = (id: string | null) => adrs.find((entry) => entry.id === id);
               <li id={entry.id} data-group={entry.group}>
                 <details>
                   <summary>
-                    <span class="decision-choice">{entry.choice}</span>
+                    <span class="decision-choice">{entry.title}</span>
                     <span class="decision-reason">{entry.reason}</span>
                     <span class="decision-group quiet small">{GROUPS[entry.group]}</span>
                   </summary>
                   <dl>
+                    <div><dt>The choice</dt><dd>{entry.choice}.</dd></div>
                     <div><dt>Why</dt><dd>{entry.reason}.</dd></div>
                     <div><dt>Turned down</dt><dd>{entry.turned_down ?? <span class="quiet">Not recorded yet</span>}</dd></div>
                     <div><dt>What would change it</dt><dd>{entry.would_change ?? <span class="quiet">Not recorded yet</span>}</dd></div>

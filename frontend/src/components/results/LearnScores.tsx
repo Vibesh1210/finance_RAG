@@ -1,17 +1,18 @@
 /** The worked example: one made-up search result, and what each score sees in it. */
 import { useState } from 'preact/hooks';
 import type { WorkedExample } from '../../lib/made-up';
-import { scoreText } from '../../lib/scores';
+import { scoreText, type ScoreTexts } from '../../lib/scores';
 
-export default function LearnScores({ example }: { example: WorkedExample }) {
+export default function LearnScores({ example, texts }: { example: WorkedExample; texts: ScoreTexts }) {
   const [active, setActive] = useState(example.scores[0]!.score);
   const now = example.scores.find((entry) => entry.score === active)!;
-  const { name } = scoreText(active);
+  const { name, of, says } = scoreText(active, texts);
   return (
     <div class="learn" data-story data-made-up>
       <figure class="chart" data-chart="worked-example">
         <figcaption>
-          <h3>One question, ten chunks found: what {name} looks at</h3>
+          <h3>One question, ten chunks found: {name} counts {of}</h3>
+          <p class="learn-says">{says}</p>
           <p class="quiet small"><strong class="made-up">Made-up figures</strong> The key names two right sections, {example.key.join(' and ')}. Each holds one answering sentence.</p>
         </figcaption>
         <ol class="places">
@@ -30,7 +31,7 @@ export default function LearnScores({ example }: { example: WorkedExample }) {
         {example.scores.map((entry) => (
           <li key={entry.score}>
             <button type="button" aria-pressed={entry.score === active} onClick={() => setActive(entry.score)}>
-              <span class="working-name">{scoreText(entry.score).name}</span>
+              <span class="working-name">{scoreText(entry.score, texts).name}</span>
               <span class="working-value">{entry.value} <span class="quiet small">made up</span></span>
               <span class="working-text small">{entry.working}</span>
             </button>
