@@ -1,5 +1,5 @@
 /** Small, pure helpers for drawing: rounded lines, arrowheads, text widths. */
-import type { Point } from './scene';
+import type { Point, Rect } from './scene';
 
 const CORNER = 6;
 export const HEAD = 9;
@@ -54,6 +54,17 @@ export function bridges(points: Point[], others: Point[][]): string {
     }
   }
   return path;
+}
+
+/** True if a part of the line lies inside one of the boxes, and does not only touch its edge. */
+export function runsInside(points: Point[], boxes: Rect[]): boolean {
+  const EDGE = 2;
+  return points.slice(1).some((to, i) => {
+    const from = points[i]!;
+    const pieces = Math.ceil(length(from, to) / 4);
+    return Array.from({ length: pieces + 1 }, (_, piece) => before(from, to, (length(from, to) * piece) / pieces)).some(([x, y]) =>
+      boxes.some((box) => x > box.x + EDGE && x < box.x + box.w - EDGE && y > box.y + EDGE && y < box.y + box.h - EDGE));
+  });
 }
 
 /** Widths of Public Sans letters, as a share of the font size. Close enough to wrap and to size a chip. */

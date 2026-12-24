@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import { BASE } from './site.config';
 
-const PORT = 4322;
+/** Another port lets two copies of the repository run their checks at the same time. */
+const PORT = Number(process.env.SITE_PORT ?? 4322);
 
 /** One worker on purpose: the laptop has 8 GB of memory. */
 export default defineConfig({
@@ -9,6 +10,8 @@ export default defineConfig({
   testIgnore: '**/shots/**',
   fullyParallel: false,
   workers: 1,
+  // Some checks walk through every step of every flow.
+  timeout: 240_000,
   reporter: 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}${BASE}`,

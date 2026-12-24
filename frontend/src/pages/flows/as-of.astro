@@ -1,0 +1,57 @@
+---
+import AsOfPlayer from '../../components/flows/as-of/AsOfPlayer';
+import Fact from '../../components/Fact.astro';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug, termsOf } from '../../lib/flows';
+import { repositoryFile } from '../../lib/links';
+import { asOfItemsSchema } from '../../lib/schemas';
+import { asOfDrag } from '../../scenes/as-of';
+
+const flow = flowBySlug('as-of');
+const { story } = flow;
+const notAsked = story.missing.find((entry) => entry.what.startsWith('A recorded question'));
+if (!notAsked) throw new Error('stories/as-of no longer says why its first example has no recording: review this page');
+---
+<Flow flow={flow} recorded={`Stored figures, and one real question, recorded on ${flow.recordedOn}.`}>
+  <AsOfPlayer
+    slot="player" client:load
+    scene={flow.scene} panels={flow.panels} terms={termsOf(flow.scene)}
+    recording={`Run ${story.run_id}, code ${story.code_version}.`}
+    drag={asOfDrag(asOfItemsSchema.parse(story.items))}
+  />
+
+  <h2>Why two dates are kept</h2>
+  <p>Every row carries the period it describes and the moment it became public. An <Term id="as-of-date">as-of date</Term> is compared with the second one only. A row counts if it was public by then, and if nothing that replaces it was public by then.</p>
+  <p>Using later information by mistake is called <Term id="look-ahead">look-ahead</Term>. It makes a system look better in a test than it could ever have been on that day.</p>
+  <h3>Why the first example has no recording</h3>
+  <p>The figures of {story.filings['0000200406-23-000082']!.company} are read from the database, not from an answer of the system. <span data-story>{notAsked.why}.</span></p>
+  <p>The example still waits for a person: <strong data-story>{story.label!.toLowerCase()}</strong>.</p>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why are both answers right?</summary>
+      <p>Each one is what the world could know on its date. Asked as of <Fact id="stories/as-of.values.first_day" /> plus a few days, nobody could give the revised figure.</p>
+    </details>
+    <details>
+      <summary>Why is the old row not corrected?</summary>
+      <p>A corrected row would answer an old question with new knowledge. So rows are only added, and the old one gets a link to the one that replaces it.</p>
+    </details>
+    <details>
+      <summary>Which of the two dates does the red line cut?</summary>
+      <p>The second: when it became public. The period a figure is about never decides whether it may be seen.</p>
+    </details>
+    <details>
+      <summary>Why is the filter in the database query and not in the code after it?</summary>
+      <p>A search that returns too much and is cleaned up later can be forgotten in one place. A row that the database never returns cannot leak.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#104-two-clocks-the-as-of-rule')}>High-level design: two clocks</a></li>
+    <li><a href={repositoryFile('docs/lld/data_model.md#3-the-as-of-read-rule')}>Low-level design: the as-of read rule</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

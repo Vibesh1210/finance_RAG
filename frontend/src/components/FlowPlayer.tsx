@@ -3,9 +3,9 @@
  * things from the last picture to this one. So pause, back, replay and links need no extra code.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { TargetedKeyboardEvent } from 'preact';
+import type { ComponentChildren, TargetedKeyboardEvent } from 'preact';
 import { alongLine } from '../lib/geometry';
-import type { Layout, Panel, Picture, Point, Rect, Scene } from '../lib/scene';
+import type { Layout, Panel, Picture, Point, Rect, Scene, Step } from '../lib/scene';
 import { Icon } from './Icon';
 import { PanelView } from './PanelView';
 import { SceneView, tokenPoint, viewOf } from './SceneView';
@@ -27,6 +27,8 @@ type Props = {
   autoplay?: boolean;
   /** False if the page has a player among other things: then the step is not kept in the address and the list is folded. */
   main?: boolean;
+  /** Something of one flow's own to stand right under the picture, such as a slider. */
+  extra?: (step: Step) => ComponentChildren;
 };
 
 const TOKEN_MS = 700;
@@ -36,7 +38,7 @@ const MOVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const stayFor = (text: string) => 1200 + 55 * text.length;
 const movesLess = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function FlowPlayer({ scene, panels, terms, recording, arrange = 'beside', wideFrom = 700, autoplay = false, main = true }: Props) {
+export default function FlowPlayer({ scene, panels, terms, recording, arrange = 'beside', wideFrom = 700, autoplay = false, main = true, extra }: Props) {
   const last = scene.steps.length - 1;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -146,7 +148,8 @@ export default function FlowPlayer({ scene, panels, terms, recording, arrange = 
             <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
             <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
           </div>
-          <p class="player-recording quiet small">{recording}</p>
+          {extra?.(step)}
+          <p class="player-recording quiet small">{step.recording ?? recording}</p>
         </div>
 
         <div class="player-words">

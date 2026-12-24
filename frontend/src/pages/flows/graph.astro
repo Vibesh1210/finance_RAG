@@ -1,0 +1,51 @@
+---
+import Fact from '../../components/Fact.astro';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('graph');
+const { story } = flow;
+const gap = story.missing.find((entry) => entry.what.startsWith('A refused link'));
+if (!gap) throw new Error('stories/graph now holds a refused link: show it in the step about the checks');
+---
+<Flow flow={flow}>
+  <h2>When a graph helps</h2>
+  <p>A <Term id="graphrag">graph</Term> stores companies as points and relationships as lines. It suits questions about who is connected with whom, above all when several filings must be combined.</p>
+  <p>In these pictures an arrow goes from the company that filed to the company it names. That is what a filing can prove: whom it names, not who names it.</p>
+  <h3>How far to trust this lane</h3>
+  <p data-story>{story.label}</p>
+  <p>Only some companies have links yet, and no person has reviewed them. The checks prove that the sentence exists and holds the name. They do not prove that the model chose the right relation.</p>
+  <details>
+    <summary>Why there is no example of a refused link</summary>
+    <p data-story>{gap.why}. So the step about the checks says "not recorded yet".</p>
+  </details>
+
+  <Fragment slot="questions">
+    <details>
+      <summary>Why must every link carry its sentence?</summary>
+      <p>A model proposed the link, and a model can invent one. The sentence lets code check it and lets a reader see it.</p>
+    </details>
+    <details>
+      <summary>Where does a model work here, and where not?</summary>
+      <p>Only while building, once. A question is answered by following stored links, so the same question always gives the same answer.</p>
+    </details>
+    <details>
+      <summary><Fact id="stories/graph.values.names_costco" /> names Costco. Does Costco name it too?</summary>
+      <p>In this case yes, but in another filing and with another sentence. One link never proves the other.</p>
+    </details>
+    <details>
+      <summary>Why two ordinary tables and not a graph database?</summary>
+      <p>With <Fact id="corpus.counts.graph_links" /> links a second system would add work and no benefit.</p>
+    </details>
+  </Fragment>
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#87-graphrag-example')}>High-level design: GraphRAG example</a></li>
+    <li><a href={repositoryFile('docs/lld/graph_example.md')}>Low-level design: graph example</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

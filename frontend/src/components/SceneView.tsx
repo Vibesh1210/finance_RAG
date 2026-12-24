@@ -2,8 +2,11 @@
  * Draws one picture of a scene as SVG. The map, the small map and every flow use this one
  * component, so a box looks the same everywhere. It holds no state: same input, same picture.
  */
-import { bridges, headPath, linePath, textWidth, wrap } from '../lib/geometry';
+import { bridges, headPath, linePath, runsInside, textWidth, wrap } from '../lib/geometry';
 import type { Layout, Picture, Point, Rect, Scene, SceneLine, SceneNode, Token } from '../lib/scene';
+import { AsOfLine } from './flows/as-of/AsOfLine';
+import { TimeAxis } from './flows/as-of/TimeAxis';
+import { CompanyWeb } from './flows/graph/CompanyWeb';
 
 const NAME_SIZE = 16;
 const SMALL_SIZE = 15;
@@ -25,21 +28,36 @@ export const viewOf = (layout: Layout): Rect => layout.view ?? { x: 0, y: 0, w: 
 export function SceneView({ scene, picture, shape, mini = false }: Props) {
   const layout = scene[shape];
   const view = viewOf(layout);
-  const away = (act?: string) => (act && act !== picture.act ? ' away' : '');
+  const away = (act?: string, id?: string) => ((act && act !== picture.act) || (id && picture.absent?.includes(id)) ? ' away' : '');
+  const boxes = Object.values(layout.boxes);
+  const isInside = (line: SceneLine) => Boolean(line.over) && runsInside(layout.lines[line.id]!, boxes);
+  /** The lines that a line lies over: those before it in the list, if they can be seen together with it. */
+  const under = (line: SceneLine, i: number) => scene.lines.slice(0, i)
+    .filter((other) => !other.onlyActive && (!other.act || !line.act || other.act === line.act))
+    .map((other) => layout.lines[other.id]!);
+  // Two layers, so that a resting line never covers the lit part of a shared way.
+  const linesOf = (inside: boolean) => (['rest', 'drawn'] as const).map((layer) => scene.lines.map((line, i) => isInside(line) === inside && (
+    <g key={`${layer} ${line.id}`} class={`act${away(line.act)}`}>
+      <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} layer={layer} inside={inside} under={line.over ? under(line, i) : undefined} />
+    </g>
+  )));
   return (
     <svg class={`scene ${mini ? 'mini' : ''}`} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} aria-hidden="true" data-shape={shape}>
-      {/* Two layers, so that a resting line never covers the lit part of a shared way. */}
-      {(['rest', 'drawn'] as const).map((layer) => scene.lines.map((line, i) => (
-        <g key={`${layer} ${line.id}`} class={`act${away(line.act)}`}>
-          <Link line={line} points={layout.lines[line.id]!} active={picture.lines.includes(line.id)} mini={mini} layer={layer}
-            under={line.over ? scene.lines.slice(0, i).filter((other) => !other.onlyActive).map((other) => layout.lines[other.id]!) : undefined} />
-        </g>
-      )))}
+      {linesOf(false)}
       {scene.nodes.map((node) => (
-        <g key={node.id} class={`act${away(node.act)}`}>
-          <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} says={picture.says?.[node.id]} stopped={picture.stopped?.includes(node.id)} stoppedParts={picture.stoppedParts?.[node.id]} shape={shape} mini={mini} />
-        </g>
+        <>
+          <g key={node.id} class={`act${away(node.act, node.id)}${picture.muted?.includes(node.id) ? ' muted' : ''}`}>
+            {node.look === 'axis'
+              ? <TimeAxis node={node} rect={layout.boxes[node.id]!} />
+              : <Box node={node} rect={layout.boxes[node.id]!} active={picture.active.includes(node.id)} notes={picture.notes?.[node.id]} says={picture.says?.[node.id]} stopped={picture.stopped?.includes(node.id)} stoppedParts={picture.stoppedParts?.[node.id]} shape={shape} mini={mini} />}
+            {layout.webs?.[node.id] && <CompanyWeb web={layout.webs[node.id]!} active={picture.active.includes(node.id)} />}
+          </g>
+          {layout.sweep?.above === node.id && picture.asOf && (
+            <AsOfLine id={`${scene.id}-${shape}`} frame={layout.sweep} x={layout.spots![picture.asOf]![0]} />
+          )}
+        </>
       ))}
+      {linesOf(true)}
       {picture.tokens.map((token) => (
         <Chip key={token.id} token={token} layout={layout} />
       ))}
@@ -47,15 +65,15 @@ export function SceneView({ scene, picture, shape, mini = false }: Props) {
   );
 }
 
-type LinkProps = { line: SceneLine; points: Point[]; active: boolean; mini: boolean; layer: 'rest' | 'drawn'; under?: Point[][] };
+type LinkProps = { line: SceneLine; points: Point[]; active: boolean; mini: boolean; layer: 'rest' | 'drawn'; inside: boolean; under?: Point[][] };
 
-function Link({ line, points, active, mini, layer, under = [] }: LinkProps) {
+function Link({ line, points, active, mini, layer, inside, under = [] }: LinkProps) {
   if (mini) return null;
   const path = linePath(points, line.both);
   const heads = [headPath(points.at(-2)!, points.at(-1)!)];
   if (line.both) heads.push(headPath(points[1]!, points[0]!));
   return (
-    <g class={`link${active ? ' active' : ''}${line.onlyActive ? ' only-active' : ''}`} data-line={line.id}>
+    <g class={`link${active ? ' active' : ''}${line.onlyActive ? ' only-active' : ''}${inside ? ' inside' : ''}`} data-line={line.id} data-lane={line.lane}>
       {layer === 'rest'
         ? <>
           {under.length > 0 && <path class="bridge" d={bridges(points, under)} />}

@@ -192,6 +192,41 @@ const chunkItem = z.object({
 /** What the text flow needs in `items` (plan 5.3). */
 export const textItemsSchema = z.object({ chunks: z.array(chunkItem) });
 
+/** What the as-of flow needs in `items` (storyboard 3.8). */
+export const asOfItemsSchema = z.object({
+  period: z.strictObject({ ticker: text, start: date, end: date }),
+  figures: z.array(z.object({ id: z.enum(['original', 'superseding']), display: text, public_at: text, accession: text })).length(2),
+  stops: z.array(z.strictObject({ as_of: date, shows: z.enum(['original', 'superseding']).nullable(), display: text })).length(3),
+  text: z.object({
+    question: text,
+    as_of: date,
+    documents: z.array(z.object({ kind: z.enum(['press_release', 'report']), accession: text, form: text, public_at: text, visible: z.boolean() })).length(2),
+    passages: z.array(z.object({ passage_id: text, accession: text, section: text })).min(1),
+  }),
+  filter: text,
+});
+
+const argument = z.union([z.string(), z.number(), z.array(z.string())]);
+
+/** What the agent flow needs in `items` (storyboard 3.6). */
+export const agentItemsSchema = z.object({
+  steps: z.array(z.object({ step: count, action: text, arguments: z.record(z.string(), argument), reply: text, result_ids: z.array(text) })).length(3),
+  results: z.array(z.object({ id: text, label: text, display: text, computation: maybeText, citations: z.array(text) })).length(3),
+  answer: text,
+  tools: z.array(text).length(5),
+});
+
+/** What the graph flow needs in `items` (storyboard 3.7). */
+export const graphItemsSchema = z.object({
+  nodes: z.array(z.strictObject({ node_id: count, name: text, one_of_ours: z.boolean() })),
+  links: z.array(z.object({ link_id: count, source: count, relation: text, target: count, named_by: count, quote: text, accession: text, section: text, public_at: text })),
+  passage: z.object({ accession: text, section: text, text }),
+  proposed: z.array(z.strictObject({ relation: text, name: text, quote: text })),
+  gate: z.array(text).length(4),
+  questions: z.array(z.object({ question: text, links: z.array(count), answer: text })).length(2),
+  text_lane: z.object({ question: text, run_id: text, code_version: text, llm: text, answer: text }),
+});
+
 export const glossarySchema = z.strictObject({
   ...header,
   terms: z.array(z.strictObject({ id: text, term: text, group: text, meaning: text, source: text })),
@@ -328,4 +363,7 @@ export const FILE_SCHEMAS: Record<string, z.ZodType> = {
 export type Story = z.infer<typeof storySchema>;
 export type NumbersItems = z.infer<typeof numbersItemsSchema>;
 export type Recording = z.infer<typeof recordingSchema>;
+export type AsOfItems = z.infer<typeof asOfItemsSchema>;
+export type AgentItems = z.infer<typeof agentItemsSchema>;
+export type GraphItems = z.infer<typeof graphItemsSchema>;
 export type Glossary = z.infer<typeof glossarySchema>;

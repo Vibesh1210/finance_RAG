@@ -55,6 +55,7 @@
 /* Lines */
 .link path { fill: none; }
 .link .bridge { stroke: var(--page); stroke-width: 11; }
+.link.inside .bridge { stroke: var(--surface); }
 .link .rest { stroke: var(--line-strong); stroke-width: 1.5; }
 .link .rest-head { fill: var(--line-strong); }
 .link .drawn { stroke: var(--lane); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
