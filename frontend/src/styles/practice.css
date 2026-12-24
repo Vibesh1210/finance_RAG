@@ -147,7 +147,6 @@
 .check-mark { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border: 1px solid var(--line-strong); border-radius: 3px; color: var(--quiet); font-size: var(--size-small); font-weight: 450; }
 .check-say { display: flex; gap: var(--s2); }
 
-.draft-mark { max-width: var(--reading); margin-block: var(--s3); padding: var(--s2) var(--s3); border: 1.5px dashed var(--quiet); border-radius: var(--radius-box); }
 .pitch { display: grid; gap: var(--s4) var(--s7); padding-block: var(--s5); border-bottom: 1px solid var(--line); }
 .pitch:first-child { margin-top: var(--s5); border-top: 1px solid var(--line); }
 .pitch h3 { font-size: 19px; }

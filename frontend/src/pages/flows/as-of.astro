@@ -13,6 +13,8 @@ const flow = flowBySlug('as-of');
 const { story } = flow;
 const items = asOfItemsSchema.parse(story.items);
 const { reason, askable } = items;
+/** The export marks the example until its two figures have been checked a second time. */
+const checkedOnce = !(story.items as { countersigned?: boolean }).countersigned;
 const notAsked = story.missing.find((entry) => entry.what.startsWith('A recorded question'));
 if (!notAsked) throw new Error('stories/as-of no longer says why its first example has no recording: review this page');
 ---
@@ -29,7 +31,7 @@ if (!notAsked) throw new Error('stories/as-of no longer says why its first examp
   <p>Using later information by mistake is called <Term id="look-ahead">look-ahead</Term>. It makes a system look better in a test than it could ever have been on that day.</p>
   <h3>Why the first example has no recording</h3>
   <p>The figures of {story.filings['0000200406-23-000082']!.company} are read from the database, not from an answer of the system. <span data-story>{notAsked.why}.</span></p>
-  <p>The example still waits for a person: <strong data-story>{story.label!.toLowerCase()}</strong>.</p>
+  {checkedOnce && <p>An AI agent compared both figures with the filings. A second agent has not checked them yet.</p>}
   <h3>A question about the same company that can be asked</h3>
   <p data-story>“{askable[0]!.question}” was asked twice, before and after the report was public:</p>
   <ul data-story>

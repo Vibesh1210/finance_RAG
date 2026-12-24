@@ -3,8 +3,12 @@ import Fact from '../../components/Fact.astro';
 import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
+import { measuredRows } from '../../lib/data';
 import { flowBySlug } from '../../lib/flows';
+import { anyProvisional, keysInWords } from '../../lib/key-state';
 import { page, repositoryFile } from '../../lib/links';
+
+const rows = measuredRows('golden_numbers');
 ---
 <Flow flow={flowBySlug('numbers')}>
   <h2>Why no model is used here</h2>
@@ -12,7 +16,7 @@ import { page, repositoryFile } from '../../lib/links';
   <p>Three things must fit at the same time: the tag, the first and last day of the period, and the <Term id="as-of-date">as-of date</Term>. If one of them does not fit, there is no answer, and the lane says why.</p>
   <details>
     <summary>The honest miss: the calculated quarter counts as wrong in the evaluation</summary>
-    <p>The evaluation compares each figure with an answer key, and no person has confirmed these keys yet. So the count is <Term id="provisional">provisional</Term>. The draft answer key says <Fact id="stories/numbers.values.miss_key" />, a rounded figure from the press release. The system calculated <Fact id="stories/numbers.values.q4_answer_value" /> from four filings. <a href={`${page('/results/')}#whole-answers`}>See how whole answers were scored</a></p>
+    <p>The evaluation compares each figure with an answer key. {keysInWords(rows)}. {anyProvisional(rows) && <>So the count is <Term id="provisional">provisional</Term>. </>}Here the key says <Fact id="stories/numbers.values.miss_key" />, a rounded figure from the press release. The system calculated <Fact id="stories/numbers.values.q4_answer_value" /> from four filings. <a href={`${page('/results/')}#whole-answers`}>See how whole answers were scored</a></p>
   </details>
 
   <Questions slot="questions" of="numbers" />

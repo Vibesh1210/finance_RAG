@@ -2,8 +2,12 @@
 /** The versions of a stage that the main picture does not use: a still each, and what was measured. */
 import Fact from '../Fact.astro';
 import Term from '../Term.astro';
+import { measuredRows } from '../../lib/data';
+import { anyProvisional, keysInWords } from '../../lib/key-state';
 import { page } from '../../lib/links';
 
+const rows = measuredRows('golden_text');
+const provisional = (configuration: string) => anyProvisional(rows.filter((entry) => entry.configuration === configuration));
 const row = (configuration: string) => `results.rows.${configuration}.scores.answer_in_passages`;
 type Version = { id: string; name: string; text: string; row?: string; parent?: string };
 const measured: Version[] = [
@@ -18,7 +22,7 @@ const open: Version[] = [
 ---
 <section class="section">
   <h2>Other versions of a stage</h2>
-  <p class="versions-lead">Each stage can be exchanged alone. The score is the share of answer sentences that reached the passages. All scores are <Term id="provisional">provisional</Term>: no person has confirmed the answer key yet. <a href={page('/results/')}>See all measurements</a></p>
+  <p class="versions-lead">Each stage can be exchanged alone. The score is the share of answer sentences that reached the passages. {anyProvisional(rows) && <>These scores are <Term id="provisional">provisional</Term>. </>}{keysInWords(rows)}. <a href={page('/results/')}>See all measurements</a></p>
   <ul class="versions">
     {[...measured, ...open].map((version) => (
       <li>
@@ -33,7 +37,7 @@ const open: Version[] = [
           <h3>{version.name}</h3>
           <p>{version.text}</p>
           {version.row && version.parent
-            ? <p class="quiet small"><Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions, provisional.</p>
+            ? <p class="quiet small"><Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions{provisional(version.row) && ', provisional'}.</p>
             : <p class="quiet small">Not measured yet.</p>}
         </div>
       </li>

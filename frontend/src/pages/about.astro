@@ -4,7 +4,8 @@ import { NAVIGATION, REPOSITORY } from '../../site.config';
 import Fact from '../components/Fact.astro';
 import Term from '../components/Term.astro';
 import Base from '../layouts/Base.astro';
-import { dataFile } from '../lib/data';
+import { dataFile, measuredRows } from '../lib/data';
+import { anyProvisional, keysInWords } from '../lib/key-state';
 import { longDate, page, repositoryFile } from '../lib/links';
 import { recordingIndexSchema } from '../lib/schemas';
 import '../styles/reference.css';
@@ -13,6 +14,7 @@ const index = recordingIndexSchema.parse(dataFile('recordings/index'));
 const recorded = index.recordings.filter((entry) => entry.recorded);
 const days = [...new Set(recorded.map((entry) => entry.recorded_at!.slice(0, 10)))].sort();
 const written = recorded.filter((entry) => entry.llm);
+const measured = measuredRows();
 const exists = (path: string) => NAVIGATION.some((entry) => entry.path === path && entry.built);
 ---
 <Base title="About" description="What this project is, how it was built, what on this site is recorded, and what the system cannot do.">
@@ -34,10 +36,20 @@ const exists = (path: string) => NAVIGATION.some((entry) => entry.path === path 
       <h2>How it was built</h2>
       <ul>
         <li><strong>The system</strong> is plain Python with one PostgreSQL database for figures, text and vectors. No framework hides the steps.</li>
-        <li><strong>Each step was planned first</strong>, built, and closed by a <Term id="gate">gate</Term>: a script that proves that the step still works. AI coding agents wrote much of the code. The owner sets the direction and decides.</li>
+        <li><strong>Each step was planned first</strong>, built, and closed by a <Term id="gate">gate</Term>: a script that proves that the step still works.</li>
         <li><strong>Each larger choice has a record.</strong> {exists('/decisions/') && <a href={page('/decisions/')}>Read the decisions</a>}</li>
         <li><strong>This site</strong> is a set of static pages. Its figures come from data files that the system exports. Invented examples are marked.</li>
       </ul>
+    </section>
+
+    <section class="section" id="who-did-what">
+      <h2>Who did what</h2>
+      <dl class="real">
+        <div><dt>Design and code</dt><dd>The system was designed with AI coding agents and built by them, under the direction of the project's owner.</dd></div>
+        <div><dt>Questions</dt><dd>AI agents write the question sets and the answer key of each question.</dd></div>
+        <div><dt>Grades</dt><dd>Code scores search and figures. Written answers are graded by another AI agent, a Claude Code agent. It has to find mistakes that were planted on purpose before its grades count.</dd></div>
+        <div><dt>Checks</dt><dd>Three for each question set: code compares the keys with their sources, a second AI agent reads them, and a person reads a sample. Until a set has passed all three, its scores say “provisional”.</dd></div>
+      </dl>
     </section>
 
     <section class="section">
@@ -46,7 +58,7 @@ const exists = (path: string) => NAVIGATION.some((entry) => entry.path === path 
         <div><dt>Filings and figures</dt><dd><strong>Real.</strong> From the public archive of the SEC, the US stock-market regulator. Each answer links to its filing.</dd></div>
         <div><dt>Questions and answers</dt><dd><strong>Real, and recorded.</strong> <span data-story>{recorded.length} replies of the system, saved on {days.map(longDate).join(' and ')}, {written.length} of them with text written by a language model.</span> Nothing is asked live while you read.</dd></div>
         <div><dt>Flows</dt><dd><strong>Real runs, slowed down.</strong> The values in each step come from a recorded run or from the stored filings.</dd></div>
-        <div><dt>Scores</dt><dd><strong>Real measurements, still <Term id="provisional">provisional</Term>.</strong> An AI drafted the answer keys, and no person has confirmed them yet. {exists('/results/') && <a href={page('/results/')}>See the results</a>}</dd></div>
+        <div><dt>Scores</dt><dd><strong>Real measurements{anyProvisional(measured) && <>, still <Term id="provisional">provisional</Term></>}.</strong> {keysInWords(measured)}. {exists('/results/') && <a href={page('/results/')}>See the results</a>}</dd></div>
         <div><dt>Worked examples</dt><dd><strong>Made up.</strong> They teach how a score works and are marked where they stand.</dd></div>
         <div><dt>Version</dt><dd>Exported on <span data-story>{longDate(String(dataFile('results').exported_at))}</span> with code <span class="mono"><Fact id="results.code_version" /></span>. Each recording names its own version.</dd></div>
       </dl>

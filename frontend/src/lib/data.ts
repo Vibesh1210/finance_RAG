@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import type { z } from 'zod';
 import { DATA_FOLDER, RECORDINGS_FOLDER } from '../../site.config';
 import {
-  DETAIL_SCHEMAS, FILE_SCHEMAS, glossaryDetailsSchema, glossarySchema, recordingIndexSchema, recordingSchema, scoreDetailsSchema, storySchema,
+  DETAIL_SCHEMAS, FILE_SCHEMAS, glossaryDetailsSchema, glossarySchema, recordingIndexSchema, recordingSchema, resultsSchema, scoreDetailsSchema, storySchema,
   type Glossary, type GlossaryPart, type Recording, type ScoreDetails, type Story,
 } from './schemas';
 import type { ScoreTexts } from './scores';
@@ -65,6 +65,9 @@ export const recording = (id: string) => dataFile(`recordings/${id}`) as Recordi
 
 /** The folder src/fixtures has no details; the pages then show what the older files hold. */
 const detailFile = (name: string) => (files.has(`details/${name}`) ? dataFile(`details/${name}`) : undefined);
+
+/** The measured rows, of one question set or of all. The labels beside scores follow their answer keys (key-state.ts). */
+export const measuredRows = (set?: string) => resultsSchema.parse(dataFile('results')).rows.filter((row) => row.status === 'complete' && (!set || row.question_set === set));
 
 /** Places and counts behind the scores, by run. */
 export const scoreDetails: ScoreDetails | undefined = detailFile('scores') && scoreDetailsSchema.parse(detailFile('scores'));

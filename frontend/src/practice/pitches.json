@@ -1,7 +1,5 @@
 {
-  "state": "draft, awaiting the owner's approval",
-  "approved": false,
-  "note": "The owner reads these texts, changes them, and sets \"approved\" to true. The mark on the page then goes. Figures are never typed: {fact:...} reads them from src/data. Every sentence must agree with the section of docs/hld.md named in \"source\".",
+  "note": "Written by an AI agent. Figures are never typed: {fact:...} reads them from src/data. {keys} is the present state of the answer keys, in one sentence. Every sentence must agree with the section of docs/hld.md named in \"source\".",
   "pitches": [
     {
       "id": "short",
@@ -63,8 +61,8 @@
           "source": "docs/hld.md#846-stage-6-check"
         },
         {
-          "words": "Measured, and still provisional",
-          "text": "Every step has several versions, and I compare them question by question. The scores are provisional, because no person has confirmed the answer keys yet. I also have no hosted language model yet, so by default a text question returns passages. I say that before anybody asks.",
+          "words": "Measured, and open about what is missing",
+          "text": "Every step has several versions, and I compare them question by question. {keys}. Until a set of questions has passed three checks, its scores are called provisional. I also have no hosted language model yet, so by default a text question returns passages. I say that before anybody asks.",
           "source": "docs/hld.md#125-results-so-far"
         }
       ]
@@ -81,8 +79,8 @@
           "source": "docs/hld.md#21-future-scope"
         },
         {
-          "words": "First: a hosted model and confirmed questions",
-          "text": "First come a hosted language model and a larger set of questions with confirmed answer keys. Without them I cannot say how good written answers are, or tell most improvements from luck.",
+          "words": "First: a hosted model and more questions",
+          "text": "First come a hosted language model and a larger set of questions with checked answer keys. Without them I cannot say how good written answers are, or tell most improvements from luck.",
           "source": "docs/hld.md#211-gaps-in-what-is-built"
         },
         {

@@ -2,6 +2,7 @@
 /** Rows where the system went all the way to a reply: one table for each question set, a bar in each cell, and the count behind each share. */
 import { answerSets, beside, counts, duration, type Results } from '../../lib/results';
 import { scoreDetails, scoreTexts } from '../../lib/data';
+import { anyProvisional, isProvisional } from '../../lib/key-state';
 import { scoreText } from '../../lib/scores';
 
 type Props = { results: Results; /** A remark for a question set, by its name. */ remarks: Record<string, string> };
@@ -13,7 +14,7 @@ const grouped = new Intl.NumberFormat('en-US');
   {sets.map(({ set, label, questions, rows, scores, counted }) => (
     <figure class="chart" data-chart={`answers-${set}`}>
       <table class="answers" style={`--rows: ${rows.length}`}>
-        <caption><h3>{label}</h3><span class="quiet small">{counts(questions)}{rows.some((row) => row.answer_keys === 'draft') && ', provisional'}</span></caption>
+        <caption><h3>{label}</h3><span class="quiet small">{counts(questions)}{anyProvisional(rows) && ', provisional'}</span></caption>
         <thead><tr><th scope="col">Score</th>{rows.map((row) => <th scope="col" class="mono">{row.configuration}</th>)}</tr></thead>
         <tbody>
           {scores.map((score) => {
@@ -24,8 +25,8 @@ const grouped = new Intl.NumberFormat('en-US');
                 {rows.map((row) => {
                   const own = row.scores[score];
                   const count = counted[row.run_id]![score];
-                  const draft = row.answer_keys === 'draft';
-                  if (!own && count) return <td data-label={row.configuration}><strong>{count.display}</strong> <span class="quiet small">{beside(draft, count.total)}</span></td>;
+                  const provisional = isProvisional(row);
+                  if (!own && count) return <td data-label={row.configuration}><strong>{count.display}</strong> <span class="quiet small">{beside(provisional, count.total)}</span></td>;
                   if (!own || own.value === null) return <td class="quiet small" data-label={row.configuration}>Does not apply</td>;
                   return (
                     <td data-label={row.configuration}>
@@ -35,7 +36,7 @@ const grouped = new Intl.NumberFormat('en-US');
                           <rect class="bar-share" x="0" y="0" width={`${own.value * 100}%`} height="10" />
                         </svg>
                       )}
-                      <strong>{own.display}</strong>{count && <span class="answer-count">{count.display}{count.of !== 'questions' && ` ${count.of}`}</span>} <span class="quiet small">{beside(draft, own.n)}</span>
+                      <strong>{own.display}</strong>{count && <span class="answer-count">{count.display}{count.of !== 'questions' && ` ${count.of}`}</span>} <span class="quiet small">{beside(provisional, own.n)}</span>
                     </td>
                   );
                 })}

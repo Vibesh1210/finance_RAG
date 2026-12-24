@@ -174,7 +174,7 @@ export function asOfFlow(story: Story, items: AsOfItems): { scene: Scene; panels
   const company = story.filings[original.accession]!.company;
   const monthOf = (iso: string) => longDate(iso).split(' ').slice(1).join(' ');
   const sources = [...new Set(items.text.passages.map((passage) => passage.accession))];
-  const stored = `Stored rows, not a recorded question. ${story.label}.`;
+  const stored = 'Stored rows, not a recorded question.';
   const values: Story['values'] = {
     ...story.values,
     company,

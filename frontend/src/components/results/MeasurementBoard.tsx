@@ -76,7 +76,8 @@ const Mark = ({ kind }: { kind: 'base' | 'noise' | 'better' | 'worse' }) => (
 
 function PlotRow({ row, group, score }: { row: BoardRow; group: Group; score: string }) {
   const own = row.scores[score];
-  const parent = group.rows.find((entry) => entry.name === row.parent)?.scores[score];
+  const parentRow = group.rows.find((entry) => entry.name === row.parent);
+  const parent = parentRow?.scores[score];
   const name = <p class="plot-name"><span class="mono">{row.name}</span><span class="quiet small">{row.plain}</span></p>;
   if (row.state === 'none') {
     return <li class="plot-row unmeasured" data-configuration={row.name}>{name}<Hatch>Not measured yet. Needs: {row.needs}</Hatch></li>;
@@ -97,7 +98,7 @@ function PlotRow({ row, group, score }: { row: BoardRow; group: Group; score: st
         <button type="button" class="plot-target" aria-label={`${row.name}, ${exact}, ${label}. ${against}.`} />
         <p class="plot-tip small" aria-hidden="true" style={{ '--at': `${own.value * 100}%` }}>
           <strong>{exact}</strong>, {label}<br />
-          {parent && <>{row.parent}: {+parent.value!.toFixed(4)}, {label}<br /></>}
+          {parent && <>{row.parent}: {+parent.value!.toFixed(4)}, {beside(parentRow!.provisional, parent.n)}<br /></>}
           {against}{comparison && `. By luck alone: ${luckPercent(comparison.chance)}`}
           {row.errors > 0 && <><br />{counts(row.errors)} ended in an error and counts as zero</>}
         </p>

@@ -17,6 +17,7 @@ import Questions from '../components/practice/Questions.astro';
 import Term from '../components/Term.astro';
 import Base from '../layouts/Base.astro';
 import { dataFile, scoreDetails, scoreTexts, story } from '../lib/data';
+import { anyProvisional } from '../lib/key-state';
 import { termsOf } from '../lib/flows';
 import { page, repositoryFile } from '../lib/links';
 import { workedExample } from '../lib/made-up';
@@ -36,6 +37,7 @@ const evaluation = story('evaluation-run');
 const run = evaluationRun(evaluation, evaluationItemsSchema.parse(evaluation.items));
 checkScene(run.scene, run.panels, run.values);
 const scene = resolveScene(run.scene, run.values);
+const runIsProvisional = anyProvisional(results.rows.filter((row) => row.run_id === evaluation.run_id));
 
 /** Real splits to try in the sign test come first, then the ones of the high-level design. */
 const real = (groups[0]?.rows ?? []).flatMap((row) => Object.entries(row.comparisons).filter(([, comparison]) => passes(comparison))
@@ -43,7 +45,7 @@ const real = (groups[0]?.rows ?? []).flatMap((row) => Object.entries(row.compari
 const splits = [...real.slice(0, 2), ...workedExample.splits];
 
 const remarks: Record<string, string> = {
-  golden_numbers: `The one miss: the draft key says ${story('numbers').values.miss_key}, a rounded figure from a press release. The system calculated ${story('numbers').values.q4_answer_value} from four filings.`,
+  golden_numbers: `The one miss: the answer key says ${story('numbers').values.miss_key}, a rounded figure from a press release. The system calculated ${story('numbers').values.q4_answer_value} from four filings.`,
   golden_text: 'For these questions “answered” says only that passages were shown. Nobody has graded whether they answer the question.',
   relationships: 'These questions were chosen to fit the stored links. So they show that the graph lane works, not that a graph is better.',
 };
@@ -101,7 +103,7 @@ const sections = [
       <h2>One evaluation run, step by step</h2>
       <p class="prose">How a row on this page is made. The example is a real run.</p>
       <FlowPlayer client:visible scene={scene} panels={run.panels} terms={termsOf(scene)} main={false}
-        recording={`Run ${evaluation.run_id}. ${evaluation.label}. Playback is slowed down.`} />
+        recording={`Run ${evaluation.run_id}.${runIsProvisional ? ' Its scores are provisional.' : ''} Playback is slowed down.`} />
       <p class="remember-label quiet small">Picture to remember</p>
       <p class="remember">{scene.remember}</p>
     </section>

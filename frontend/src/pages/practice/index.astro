@@ -7,7 +7,7 @@ import PitchTimer from '../../components/practice/PitchTimer.tsx';
 import Term from '../../components/Term.astro';
 import Base from '../../layouts/Base.astro';
 import { page } from '../../lib/links';
-import { pitches, pitchState, practicePictures, questionGroups } from '../../lib/practice';
+import { pitches, practicePictures, questionGroups } from '../../lib/practice';
 
 const entries = practicePictures.map(({ id, title, href, redraw, next, pictures }) => ({ id, title, href, redraw, next, pictures }));
 const sections = [['#pictures', 'Redraw, and next step'], ['#questions', 'Check yourself'], ['#pitch', 'Pitch rehearsal'], ['#wall', 'Memory wall']];
@@ -40,8 +40,7 @@ const sections = [['#pictures', 'Redraw, and next step'], ['#questions', 'Check 
 
     <section class="section" id="pitch">
       <h2>Pitch rehearsal</h2>
-      {pitchState && <p class="draft-mark" data-draft><strong>{pitchState[0]!.toUpperCase() + pitchState.slice(1)}.</strong> The words may still change.</p>}
-      <p class="prose">Start the timer and speak aloud from the key words. The marked line shows where you should be by now. Open the full text only when you are stuck. A <Term id="lane">lane</Term> in these texts is one complete path from question to answer.</p>
+      <p class="prose">Start the timer and speak aloud from the key words. The marked line shows where you should be by now. Open the full text only when you are stuck. An AI agent wrote these texts from the design documents, so say them in your own words. A <Term id="lane">lane</Term> in these texts is one complete path from question to answer.</p>
       <PitchTimer client:visible pitches={pitches} />
     </section>
 

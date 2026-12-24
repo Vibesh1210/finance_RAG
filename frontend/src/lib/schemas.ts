@@ -5,6 +5,7 @@
  * or here, and must be noticed. `npm run verify` checks the export against these schemas.
  */
 import { z } from 'zod';
+import { KEY_STATES } from './key-state';
 
 const date = z.iso.date();
 const text = z.string().min(1);
@@ -77,6 +78,12 @@ export const configurationsSchema = z.strictObject({
 });
 
 const answerKeys = z.enum(['draft', 'confirmed']);
+const keyStates = z.enum(KEY_STATES);
+/** Who checked the answer keys of a set (docs/lld/site_export.md). */
+const keyChecks = z.strictObject({
+  state: keyStates,
+  checks: z.array(z.strictObject({ check: text, on: text, by: text, checked: count, failed: count, written_by: maybeText, sample_of: count.nullable() })),
+});
 const score = z.strictObject({ value: z.number().nullable(), n: count, display: text });
 
 export const resultsSchema = z.strictObject({
@@ -93,6 +100,10 @@ export const resultsSchema = z.strictObject({
       questions: count,
       errors: count,
       answer_keys: answerKeys,
+      /** These three are missing in older exports. `judge` and `judge_state` are empty if nobody graded. */
+      key_state: keyStates.optional(),
+      judge: z.string().nullable().optional(),
+      judge_state: z.enum(['tested', 'untested', '']).nullable().optional(),
       status: text,
       reason: z.string(),
       compared_with: maybeText,
@@ -112,6 +123,7 @@ export const resultsSchema = z.strictObject({
   question_sets: z.array(
     z.strictObject({
       name: text,
+      key_checks: keyChecks.optional(),
       questions: z.array(z.strictObject({ id: text, question: text, group: text, as_of: date, search_is_scored: z.boolean() })),
     }),
   ),

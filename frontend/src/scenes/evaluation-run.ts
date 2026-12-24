@@ -5,7 +5,8 @@
  * Everything comes from stories/evaluation-run.json.
  */
 import { z } from 'zod';
-import { scoreTexts } from '../lib/data';
+import { measuredRows, scoreTexts } from '../lib/data';
+import { anyProvisional } from '../lib/key-state';
 import type { Story } from '../lib/schemas';
 import type { Layout, Panel, Point, Rect, Scene, Step, Token } from '../lib/scene';
 import { stageName } from '../lib/results';
@@ -118,8 +119,10 @@ const phone: Layout = {
 
 export function evaluationRun(story: Story, items: EvaluationItems): { scene: Scene; panels: Record<string, Panel>; values: Story['values'] } {
   const { row, parent, changed, squares } = items;
+  const provisional = anyProvisional(measuredRows().filter((entry) => entry.run_id === row.run_id));
   const values: Story['values'] = {
     ...story.values,
+    beside: `${provisional ? 'provisional, ' : ''}${story.values.questions} questions`,
     ...Object.fromEntries(squares.map((square) => [`id_${square.id}`, square.id])),
     score_name: scoreText(items.score, scoreTexts).name,
     from: words(String(changed.from)),
@@ -146,7 +149,7 @@ export function evaluationRun(story: Story, items: EvaluationItems): { scene: Sc
     },
     {
       id: 'questions', act: RUN, title: 'Load the questions and their keys',
-      text: '{values.questions} questions come with the sentence that answers each of them. These keys are drafts.',
+      text: '{values.questions} questions come with the sentence that answers each of them. AI agents wrote these keys.',
       active: ['questions', 'runner'], lines: ['questions-runner'], tokens: asked(example.id), notes: named,
       panel: { kind: 'table', ref: 'question' }, term: 'golden-set', source: 'HLD 9.6, arrow 2',
     },
@@ -190,15 +193,15 @@ export function evaluationRun(story: Story, items: EvaluationItems): { scene: Sc
       id: 'luck', act: COMPARE, title: 'Could it be luck? Then add the row',
       text: 'For {values.won} against {values.lost} the chance is about {values.chance}, below the limit of {values.limit}. The row is added.',
       active: ['luck', 'row'], lines: ['lost-luck', 'luck-row'], tokens: sorted,
-      notes: { luck: ['By luck: about {values.chance}'], row: ['{values.score_name} {values.score}, provisional, {values.questions} questions'] },
+      notes: { luck: ['By luck: about {values.chance}'], row: ['{values.score_name} {values.score}, {values.beside}'] },
       panel: { kind: 'table', ref: 'row' }, term: 'sign-test', source: 'HLD 9.6, arrow 9; 12.2',
     },
     {
       id: 'report', act: COMPARE, title: 'Write the report again',
       text: 'The report is made from all rows. With {values.comparisons_made} comparisons one can pass by luck, so a second set of questions must confirm it.',
       active: ['row', 'report'], lines: ['row-report'], tokens: sorted,
-      notes: { luck: ['By luck: about {values.chance}'], row: ['{values.score_name} {values.score}, provisional, {values.questions} questions'] },
-      term: 'provisional', source: 'HLD 9.6, arrow 10',
+      notes: { luck: ['By luck: about {values.chance}'], row: ['{values.score_name} {values.score}, {values.beside}'] },
+      term: provisional ? 'provisional' : undefined, source: 'HLD 9.6, arrow 10',
     },
   ];
 
@@ -219,13 +222,13 @@ export function evaluationRun(story: Story, items: EvaluationItems): { scene: Sc
       ],
     },
     squares: {
-      kind: 'table', caption: 'One divided by the place of the first right filing section, parent → row. Provisional, one question each',
+      kind: 'table', caption: `One divided by the place of the first right filing section, parent → row. ${provisional ? 'Provisional, one' : 'One'} question each`,
       rows: largest.map((square) => ({ label: square.id, value: `${square.parent} → ${square.changed}, ${square.outcome === 'better' ? 'won' : 'lost'}` })),
     },
     row: {
-      kind: 'table', caption: 'The new row, provisional', rows: [
-        { label: values.score_name!, value: `${values.score}, provisional, ${values.questions} questions` },
-        { label: 'Parent', value: `${values.parent_score}, provisional, ${values.questions} questions` },
+      kind: 'table', caption: provisional ? 'The new row, provisional' : 'The new row', rows: [
+        { label: values.score_name!, value: `${values.score}, ${values.beside}` },
+        { label: 'Parent', value: `${values.parent_score}, ${values.beside}` },
         { label: 'Verdict', value: values.verdict ?? 'Not recorded yet' },
       ],
     },

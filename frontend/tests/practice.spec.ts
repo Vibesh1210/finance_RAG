@@ -20,7 +20,7 @@ const ALL: { path: string; hash: string; scene: Scene }[] = [
   { path: 'results/', hash: '#run', scene: resolveScene(run.scene, run.values) },
 ];
 const QUESTION_COUNT = Object.values(QUESTIONS).flat().length;
-const PITCHES: { approved: boolean; pitches: { id: string; seconds: number; parts: { words: string; text: string }[] }[] } = JSON.parse(readFileSync('src/practice/pitches.json', 'utf8'));
+const PITCHES: { pitches: { id: string; seconds: number; parts: { words: string; text: string }[] }[] } = JSON.parse(readFileSync('src/practice/pitches.json', 'utf8'));
 
 const nameOf = (scene: Scene, id: string) => scene.nodes.find((node) => node.id === id)!.name;
 const box = (page: Page, id: string) => page.locator(`.redraw-box[data-box="${id}"]:visible`);
@@ -260,7 +260,7 @@ test('pitch: key words first, the text on request, a timer that pauses and says 
   await page.clock.install();
   await page.goto('practice/#pitch', { waitUntil: 'networkidle' });
   await page.clock.runFor(500);
-  await expect(page.locator('[data-draft]')).toContainText("Draft, awaiting the owner's approval.");
+  await expect(page.locator('#pitch')).toContainText('An AI agent wrote these texts');
   await expect(page.locator('[data-pitch]')).toHaveCount(PITCHES.pitches.length);
   const pitch = page.locator('[data-pitch="short"]');
   await expect(pitch.locator('.pitch-words').first()).toBeVisible();
@@ -285,8 +285,7 @@ test('pitch: key words first, the text on request, a timer that pauses and says 
   await expect(pitch.locator('.pitch-text').first()).toBeVisible();
 });
 
-test('the pitch texts type no figure and are marked as a draft in their file', () => {
-  expect(PITCHES.approved).toBe(false);
+test('the pitch texts type no figure', () => {
   for (const { parts } of PITCHES.pitches) for (const part of parts) expect(`${part.words} ${part.text}`.replace(/\{[^}]*\}/g, '')).not.toMatch(/\d/);
 });
 
@@ -356,7 +355,6 @@ test('without JavaScript: the questions, the lines to remember, the pitch texts 
   await expect(page.locator('[data-question] p').first()).toBeVisible();
   for (const { scene } of ALL) await expect(page.locator('.wall-lines')).toContainText(scene.remember);
   for (const text of await page.locator('.pitch-text').all()) await expect(text).toBeVisible();
-  await expect(page.locator('[data-draft]')).toBeVisible();
   for (const only of ['.pitch-timer', '.check-filter', '.forget', '.practice-doors']) await expect(page.locator(only).first()).toBeHidden();
   await page.goto('practice/wall/');
   await expect(page.locator('.wall svg.scene:visible')).toHaveCount(ALL.length);

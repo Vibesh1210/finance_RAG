@@ -4,6 +4,7 @@
  * row or a new score appears without a change here.
  */
 import type { z } from 'zod';
+import { anyProvisional, isProvisional, keysInWords } from './key-state';
 import type { configurationsSchema, resultsSchema, ScoreDetails } from './schemas';
 import { byScoreOrder, scoreText, words, type ScoreTexts } from './scores';
 
@@ -79,7 +80,7 @@ export function searchGroups(results: Results, configurations: Configurations, t
         parent: row?.compared_with ?? configuration.based_on,
         state: row ? 'here' : measured.has(configuration.name) ? 'elsewhere' : 'none',
         needs: configuration.needs ?? (failed?.reason || 'Not recorded yet'),
-        provisional: row?.answer_keys !== 'confirmed',
+        provisional: !row || isProvisional(row),
         errors: row?.errors ?? 0,
         scores: row?.scores ?? {},
         comparisons: row ? compared(row) : {},
@@ -181,10 +182,15 @@ export function answerSets(results: Results, texts: ScoreTexts, details?: ScoreD
   });
 }
 
-/** What the banner says. It follows `answer_keys` and nothing else. */
-export function banner(results: Results): { state: 'draft' | 'confirmed'; lead: string; text: string } {
+/** What the banner says. It follows the answer keys of the rows and nothing else. `part`: some sets have passed all checks. */
+export function banner(results: Results): { state: 'draft' | 'part' | 'confirmed'; lead: string; text: string } {
+  const rows = results.rows.filter(complete);
   const scored = Math.max(0, ...results.question_sets.map((set) => set.questions.filter((question) => question.search_is_scored).length));
-  return results.answer_keys === 'confirmed'
-    ? { state: 'confirmed', lead: 'Answer keys confirmed.', text: `With ${scored} questions, small differences still cannot be told from luck.` }
-    : { state: 'draft', lead: 'Provisional.', text: `The answer keys are drafts, and ${scored} questions are few.` };
+  const text = `${keysInWords(rows)}. With ${scored} questions, small differences cannot be told from luck.`;
+  if (!anyProvisional(rows)) return { state: 'confirmed', lead: 'Answer keys checked.', text };
+  const sets = [...new Set(rows.map((row) => row.question_set))];
+  const done = sets.filter((set) => !anyProvisional(rows.filter((row) => row.question_set === set)));
+  if (!done.length) return { state: 'draft', lead: 'Provisional.', text };
+  const open = rows.filter((row) => !done.includes(row.question_set));
+  return { state: 'part', lead: `Provisional, except “${done.map(setName).join('” and “')}”.`, text: `For the other sets: ${keysInWords(open).replace('The', 'the')}.` };
 }

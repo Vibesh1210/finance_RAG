@@ -28,7 +28,7 @@ const terms = termsOf({ ...flow.scene, steps: [...flow.scene.steps, textOffStep]
   <p>Their scores cannot be compared, so <Term id="rrf">reciprocal rank fusion</Term> uses only the positions. A chunk that both lists place high rises above one that a single list places first.</p>
   <p>The <Term id="cross-encoder-reranker">reranker</Term> reads more carefully and is much slower. So it reads only the few chunks that search has already found.</p>
   <h3>An honest note on this example</h3>
-  <p>Search found the right section: it is number <Fact id="stories/text.values.right_section_rank" /> in the fused list. But neither of the two sentences in the draft answer key is among the <Fact id="stories/text.values.passages" /> passages. That is why sentences are scored as well as sections.</p>
+  <p>Search found the right section: it is number <Fact id="stories/text.values.right_section_rank" /> in the fused list. But neither of the two sentences in the answer key is among the <Fact id="stories/text.values.passages" /> passages. That is why sentences are scored as well as sections.</p>
   <details>
     <summary>The four recordings behind this picture</summary>
     <p>The question is the same in all of them. The passages differ in order, so the labels of the written answer belong only to its own run.</p>

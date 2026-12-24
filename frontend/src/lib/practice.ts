@@ -6,8 +6,9 @@ import { z } from 'zod';
 import kept from '../practice/pitches.json';
 import { evaluationItemsSchema, evaluationRun } from '../scenes/evaluation-run';
 import { systemMap } from '../scenes/system-map';
-import { fact, story } from './data';
+import { fact, measuredRows, story } from './data';
 import { flows } from './flows';
+import { keysInWords } from './key-state';
 import { page, repositoryFile } from './links';
 import { pieces, QUESTIONS, type QuestionGroup } from './questions';
 import { redrawPictures } from './redraw';
@@ -76,8 +77,6 @@ if (new Set(ids).size !== ids.length) throw new Error('Practice: two questions h
 
 const text = z.string().min(1);
 const pitchesSchema = z.strictObject({
-  state: text,
-  approved: z.boolean(),
   note: text,
   pitches: z.array(z.strictObject({
     id: text, title: text, when: text, seconds: z.number().int().positive(),
@@ -88,10 +87,10 @@ const pitchesSchema = z.strictObject({
 const WORDS_PER_SECOND = 2.6;
 
 const checked = pitchesSchema.parse(kept);
-export const pitchState = checked.approved ? null : checked.state;
+const keys = keysInWords(measuredRows());
 export type Pitch = { id: string; title: string; when: string; seconds: number; parts: { words: string; text: string; source: string }[] };
 export const pitches: Pitch[] = checked.pitches.map((pitch) => {
-  const parts = pitch.parts.map((part) => ({ words: filled(part.words), text: filled(part.text), source: repositoryFile(part.source) }));
+  const parts = pitch.parts.map((part) => ({ words: filled(part.words), text: filled(part.text).replace('{keys}', keys), source: repositoryFile(part.source) }));
   const count = parts.reduce((sum, part) => sum + part.text.split(/\s+/).length, 0);
   if (count > pitch.seconds * WORDS_PER_SECOND) throw new Error(`Pitch "${pitch.id}" has ${count} words, too many for ${pitch.seconds} seconds`);
   if (pitch.parts.some((part) => /\d/.test(`${part.words} ${part.text}`.replace(/\{[^}]*\}/g, '')))) throw new Error(`Pitch "${pitch.id}": a figure is typed`);

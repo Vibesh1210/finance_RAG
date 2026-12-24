@@ -9,7 +9,7 @@ export const coming: Coming[] = [
   {
     id: 'question-sets', title: 'Question sets', asks: 'Are there enough good questions to trust a score?', sketch: 'grid',
     charts: [{ name: 'What the sets contain', shows: 'Questions by company, by kind, and by who wrote them. Gaps become visible.' }],
-    waits: 'The owner confirms the answer keys. A model writes a larger set.', anchor: 'step-1-question-sets-that-can-be-trusted',
+    waits: 'Three checks of the present answer keys: by code, by a second AI agent, and a sample read by a person. Then AI agents write a larger set.', anchor: 'step-1-question-sets-that-can-be-trusted',
   },
   {
     id: 'search', title: 'Search', asks: 'What does each technique add, and where does the answer get lost?', sketch: 'stairs',
@@ -28,15 +28,16 @@ export const coming: Coming[] = [
   {
     id: 'answers', title: 'Answers', asks: 'Are written answers true to their sources, and does it say no at the right times?', sketch: 'groups',
     charts: [
-      { name: 'Answer quality', shows: 'Supported claims and relevance, with the agreement between the judge and a person beside them.' },
-      { name: 'Planted mistakes', shows: 'How many wrong answers the check stops, and how many right ones it refuses.' },
+      { name: 'The judge', shows: 'A Claude Code agent grades the answers. First it is tested: how many planted mistakes it finds, by kind, and how many good answers it fails.' },
+      { name: 'Answer quality', shows: 'Supported claims and relevance, graded by that judge.' },
+      { name: 'Wrong answers stopped', shows: 'How many wrong answers our own check stops, and how many right ones it refuses.' },
       { name: 'Refusing well', shows: 'Right refusals beside wrong refusals.' },
       { name: 'Plain RAG beside this system', shows: 'Right figures out of all, for both.' },
       { name: 'The agent', shows: 'Steps and success by kind of question.' },
       { name: 'The router', shows: 'A grid: where a question should have gone, and where it went.' },
       { name: 'Writers and prompts', shows: 'The same questions, written by two models or with two prompts.' },
     ],
-    waits: 'A language model with enough calls, and answers graded by a person.', anchor: 'step-3-answer-experiments',
+    waits: 'A language model with enough calls, and a judge that has passed its test.', anchor: 'step-3-answer-experiments',
   },
   {
     id: 'robustness', title: 'Robustness', asks: 'What happens with untidy or hostile input?', sketch: 'bars',
@@ -73,6 +74,6 @@ export const coming: Coming[] = [
   {
     id: 'outside', title: 'Outside proof', asks: 'Do the results hold on questions that we did not write?', sketch: 'pair',
     charts: [{ name: 'A public question set', shows: 'Our score on a public set over company filings, with the number of questions we could ask.' }],
-    waits: 'The owner decides whether to do it.', anchor: 'step-9-outside-proof-from-9-to-9',
+    waits: 'A look at whether a public set covers our companies and years.', anchor: 'step-9-outside-proof-from-9-to-9',
   },
 ];
