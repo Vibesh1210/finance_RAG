@@ -1,0 +1,140 @@
+---
+/**
+ * The measuring dashboard (plan 2.4). The page follows the rows of results.json: a new row, a first
+ * row and confirmed answer keys all appear without a change here (tests/growth.spec.ts).
+ * A new kind of chart gets a component in src/components/results and leaves the list in src/lib/coming.ts.
+ */
+import Fact from '../components/Fact.astro';
+import FlowPlayer from '../components/FlowPlayer.tsx';
+import Coming from '../components/results/Coming.astro';
+import LearnScores from '../components/results/LearnScores.tsx';
+import MeasurementBoard from '../components/results/MeasurementBoard.tsx';
+import ScoreTables from '../components/results/ScoreTables.astro';
+import SignTest from '../components/results/SignTest.tsx';
+import Switchboard from '../components/results/Switchboard.astro';
+import WholeAnswers from '../components/results/WholeAnswers.astro';
+import Term from '../components/Term.astro';
+import Base from '../layouts/Base.astro';
+import { dataFile, story } from '../lib/data';
+import { termsOf } from '../lib/flows';
+import { page, repositoryFile } from '../lib/links';
+import { workedExample } from '../lib/made-up';
+import { banner, measuredNames, passes, searchGroups } from '../lib/results';
+import { checkScene, resolveScene } from '../lib/scene';
+import { configurationsSchema, resultsSchema } from '../lib/schemas';
+import { scoreText } from '../lib/scores';
+import { evaluationItemsSchema, evaluationRun } from '../scenes/evaluation-run';
+import '../styles/results.css';
+
+const results = resultsSchema.parse(dataFile('results'));
+const { configurations } = configurationsSchema.parse(dataFile('configurations'));
+const groups = searchGroups(results, configurations);
+const notice = banner(results);
+
+const evaluation = story('evaluation-run');
+const run = evaluationRun(evaluation, evaluationItemsSchema.parse(evaluation.items));
+checkScene(run.scene, run.panels, run.values);
+const scene = resolveScene(run.scene, run.values);
+
+/** Real splits to try in the sign test come first, then the ones of the high-level design. */
+const real = (groups[0]?.rows ?? []).flatMap((row) => Object.entries(row.comparisons).filter(([, comparison]) => passes(comparison))
+  .map(([score, { better, worse }]) => ({ won: better.length, lost: worse.length, from: `${row.name}, ${scoreText(score).name}` })));
+const splits = [...real.slice(0, 2), ...workedExample.splits];
+
+const remarks: Record<string, string> = {
+  golden_numbers: `The one miss: the draft key says ${story('numbers').values.miss_key}, a rounded figure from a press release. The system calculated ${story('numbers').values.q4_answer_value} from four filings.`,
+  golden_text: 'For these questions “answered” says only that passages were shown. Nobody has graded whether they answer the question.',
+  relationships: 'These questions were chosen to fit the stored links. So they show that the graph lane works, not that a graph is better.',
+};
+const sections = [
+  ['#scores', 'Scores'], ['#switchboard', 'Configurations'], ['#whole-answers', 'Whole answers'], ['#learn', 'Learn the scores'],
+  ['#luck', 'Luck'], ['#run', 'One run'], ['#to-come', 'To come'],
+];
+---
+<Base title="Results" description="What was measured, configuration by configuration, and what the scores can and cannot prove.">
+  <div class="results-banner" data-state={notice.state} data-story role="note"><p class="wrap"><strong>{notice.lead}</strong> {notice.text}</p></div>
+  <div class="wrap results">
+    <div class="page-head">
+      <div>
+        <h1>What was measured, and what it can prove</h1>
+        <p class="lead">Every <Term id="configuration">configuration</Term> changes one thing. It answers the same questions as its parent, and the two are compared question by question.</p>
+        <p class="quiet small" data-story>{measuredNames(results).size} of {configurations.length} configurations have a result.</p>
+      </div>
+    </div>
+    <nav class="on-this-page" aria-label="On this page"><ul>{sections.map(([href, label]) => <li><a href={href}>{label}</a></li>)}</ul></nav>
+
+    <section class="section" id="scores">
+      <h2>Search: did a change help?</h2>
+      <MeasurementBoard client:load groups={groups} glossary={page('/glossary/#mrr-ndcg-recall10')} />
+      <ScoreTables groups={groups} />
+    </section>
+
+    <section class="section" id="switchboard">
+      <h2>What was changed</h2>
+      <p class="prose">Read a row from left to right: these are the versions of each stage. Exactly one cell differs from the parent, so a different score has one possible cause.</p>
+      <Switchboard results={results} configurations={configurations} />
+    </section>
+
+    <section class="section" id="whole-answers">
+      <h2>Whole answers</h2>
+      <p class="prose">The scores above look at search alone. Here the system went all the way to a reply. Code scored the replies; the quality of written text has not been graded yet.</p>
+      <WholeAnswers results={results} remarks={remarks} />
+    </section>
+
+    <section class="section" id="learn">
+      <h2>Learn the scores</h2>
+      <p class="prose">Finding the right section is easier than finding the right sentence. Press a score to see what it looks at.</p>
+      <LearnScores client:visible example={workedExample} />
+      <p class="after-chart">The third place looks like a success, and the answer is not in it. A writer who saw only the first five chunks could not answer.</p>
+    </section>
+
+    <section class="section" id="luck">
+      <h2>Could it be luck?</h2>
+      <p class="prose">Suppose a change did nothing. Then every question that differs is won or lost like the toss of a coin. The <Term id="sign-test">sign test</Term> asks how often a coin gives a split this uneven. Ties say nothing and are left out.</p>
+      <p class="quiet small">A toy for learning. It calculates in your browser. The verdicts on this page come from the evaluation program.</p>
+      <SignTest client:visible questions={Math.max(...groups.map((group) => group.questions.length), 20)} splits={splits} limit={evaluation.values.limit!} />
+    </section>
+
+    <section class="section" id="run">
+      <h2>One evaluation run, step by step</h2>
+      <p class="prose">How a row on this page is made. The example is a real run.</p>
+      <FlowPlayer client:visible scene={scene} panels={run.panels} terms={termsOf(scene)} main={false}
+        recording={`Run ${evaluation.run_id}. ${evaluation.label}. Playback is slowed down.`} />
+      <p class="remember-label quiet small">Picture to remember</p>
+      <p class="remember">{scene.remember}</p>
+    </section>
+
+    <section class="section" id="to-come">
+      <h2>Measurements to come</h2>
+      <p class="prose">These experiments are planned and have not been run. Each one starts with a written prediction and ends as a chart on this page. The small drawings show the form of a chart, not data.</p>
+      <Coming />
+    </section>
+
+    <section class="section prose">
+      <h2>Check yourself</h2>
+      <details>
+        <summary>A score went up. Why is that not enough to say that the change helped?</summary>
+        <p>One question more or less can move an average. Look at how many questions were won and lost, and ask how often luck alone gives such a split.</p>
+      </details>
+      <details>
+        <summary>Why is “within noise” not the same as “no effect”?</summary>
+        <p>There may be an effect that is too small to be seen with these few questions. More questions can show it.</p>
+      </details>
+      <details>
+        <summary>The right section was found. Why can the answer still be missing?</summary>
+        <p>A section is cut into many chunks. A chunk from the right section counts as found, even if the answering sentence stands in another one.</p>
+      </details>
+    </section>
+
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <ul>
+        <li><a href={repositoryFile('evaluation_results/report.md')}>The full report, written by the evaluation program</a></li>
+        <li><a href={repositoryFile('docs/hld.md#12-evaluation')}>High-level design: evaluation</a></li>
+        <li><a href={repositoryFile('docs/lld/testing_and_evaluation.md')}>Low-level design: testing and evaluation</a></li>
+        <li><a href={repositoryFile('docs/plans/EV1_evaluation_experiments.md')}>The plan of the experiments to come</a></li>
+      </ul>
+      <p class="quiet small">Exported with code <Fact id="results.code_version" />.</p>
+    </section>
+  </div>
+</Base>

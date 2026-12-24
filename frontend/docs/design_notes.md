@@ -79,6 +79,19 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 5. A new flow is linked from its map panel by itself: `FLOWS_OF` in `src/scenes/map-panels.ts` lists the names. The home
    page lists a page under "Where to go next" once its `NAVIGATION` entry is `built: true`.
 
+## The Results page
+
+- **A new row, a first row, a new score or question set, and confirmed keys need no code.** `src/lib/results.ts` arranges
+  whatever `results.json` holds. `tests/growth.spec.ts` builds the site from a copy with a made-up row and proves it.
+- **Every score stands beside `beside(provisional, n)`**, the label with the number of questions. Never show one without it.
+- **A score has a name and one sentence** in `src/lib/scores.ts`. An unknown one appears under its own key until it gets them.
+- **Won is blue with a plus, lost is amber with a minus.** The plan says green and red, but those two tokens are hard to tell
+  apart with colour blindness. In the plot the shape says it too.
+- **Charts** place marks by percent, so one drawing fits every width and all words stay HTML text (`results/marks.tsx`).
+  Each has a title with the finding, and a table.
+- **A chart of EV1** gets a component in `src/components/results/` and leaves the list in `src/lib/coming.ts`.
+- **Invented figures** stand in `src/made-up/` and are shown with the words "made up".
+
 ## Show a reply of the system
 
 `<RecordingView reply={recording('aapl-q3')} raw={page('/recordings/aapl-q3.json')} />` works in a page and in an island.

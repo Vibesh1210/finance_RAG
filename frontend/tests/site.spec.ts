@@ -194,6 +194,7 @@ for (const width of WIDTHS) {
 }
 
 test('axe finds no serious problem', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000); // every page, in both schemes
   const serious: string[] = [];
   for (const colorScheme of SCHEMES) {
     const context = await browser.newContext({ baseURL, colorScheme, reducedMotion: 'reduce' });

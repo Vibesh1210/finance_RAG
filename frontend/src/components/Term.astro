@@ -4,6 +4,7 @@
  * after that it is plain text. Usage: <Term id="as-of-date">as-of date</Term>
  */
 import { terms } from '../lib/data';
+import { page } from '../lib/links';
 
 type Props = { id: string };
 const { id } = Astro.props;
@@ -16,5 +17,5 @@ seen.add(id);
 const target = `term-${id}`;
 ---
 {first
-  ? <><button type="button" class="term" popovertarget={target}><slot /></button><span popover="auto" id={target} class="term-meaning" role="note" data-story><strong>{entry.term}</strong>{entry.meaning}</span></>
+  ? <><button type="button" class="term" popovertarget={target}><slot /></button><span popover="auto" id={target} class="term-meaning" role="note" data-story><strong>{entry.term}</strong>{entry.meaning} <a href={page(`/glossary/#${id}`)}>Glossary</a></span></>
   : <slot />}

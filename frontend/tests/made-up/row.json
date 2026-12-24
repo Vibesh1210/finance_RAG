@@ -1,0 +1,30 @@
+{
+  "made_up": true,
+  "why": "An invented result for a configuration that has none. Only tests/growth.spec.ts uses it, in a copy of the data.",
+  "row": {
+    "configuration": "with_hyde",
+    "question_set": "golden_text",
+    "mode": "search_only",
+    "run_id": "MADE_UP_with_hyde_golden_text",
+    "code_version": "made-up",
+    "finished_at": "2099-01-01T00:00:00+00:00",
+    "questions": 26,
+    "errors": 0,
+    "answer_keys": "draft",
+    "status": "complete",
+    "reason": "",
+    "compared_with": "today",
+    "compared_run_id": "MADE_UP_today",
+    "scores": {
+      "recall_at_10": { "value": 0.8123, "n": 26, "display": "0.81" },
+      "made_up_score": { "value": 0.4321, "n": 26, "display": "0.43" }
+    },
+    "comparisons": {
+      "recall_at_10": { "better": ["F01", "F02", "F03", "F04", "F05", "F06", "F07"], "worse": [], "same": 19, "verdict": "better", "chance_by_luck": 0.0156 }
+    },
+    "latency_ms": { "total": { "p50": 100, "p95": 200 } },
+    "tokens": { "prompt": 0, "completion": 0 },
+    "by_group": {},
+    "notes": "made up"
+  }
+}

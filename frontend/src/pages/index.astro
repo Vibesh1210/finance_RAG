@@ -23,6 +23,7 @@ const entries = [
   { path: '/flows/', title: 'Flows', text: 'One real question or filing at a time, step by step.' },
   { path: '/results/', title: 'Results', text: 'What was measured, what got better, and what did not.' },
   { path: '/future/', title: 'What comes next', text: 'Larger additions, and why each of them has to wait.' },
+  { path: '/decisions/', title: 'Decisions', text: 'What was chosen, what was turned down, and what would change it.' },
   { path: '/map/', title: 'The map', text: 'What each part does. Switch one off and see what still works.' },
 ].filter((entry) => NAVIGATION.some((known) => known.path === entry.path && known.built));
 ---
@@ -107,6 +108,7 @@ const entries = [
         <div><dt>texts from the future found in all measured runs</dt><dd><Fact id="status.entries.lookahead_leaks.display" /></dd></div>
         <div><dt><Term id="configuration">configurations</Term> measured. Their scores are provisional, because no person has confirmed the answer keys yet</dt><dd><Fact id="status.entries.configurations_measured.display" /></dd></div>
       </dl>
+      <p><a href={page('/results/')}>See what was measured, and what it can prove</a></p>
       <p class="quiet small">State of <span data-story>{longDate(String(dataFile('status').last_updated))}</span>.</p>
     </section>
 

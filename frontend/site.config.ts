@@ -4,7 +4,7 @@
  * To switch from the test data to the real export, change DATA_FOLDER to 'src/data'
  * and RECORDINGS_FOLDER to 'public/recordings'. Nothing else has to change.
  */
-export const DATA_FOLDER: string = 'src/data';
+export const DATA_FOLDER: string = globalThis.process?.env?.SITE_DATA_FOLDER ?? 'src/data'; // the variable is for tests/growth.spec.ts
 export const RECORDINGS_FOLDER: string = 'public/recordings';
 
 /** GitHub Pages serves the site below the name of the repository. */
@@ -21,9 +21,9 @@ export const REPOSITORY = 'https://github.com/Vibesh1210/finance_RAG';
 export const NAVIGATION: { label: string; path: string; built: boolean }[] = [
   { label: 'Map', path: '/map/', built: true },
   { label: 'Flows', path: '/flows/', built: true },
-  { label: 'Results', path: '/results/', built: false },
+  { label: 'Results', path: '/results/', built: true },
   { label: 'Ask', path: '/ask/', built: false },
-  { label: 'Decisions', path: '/decisions/', built: false },
+  { label: 'Decisions', path: '/decisions/', built: true },
   { label: 'Future', path: '/future/', built: false },
   { label: 'Practice', path: '/practice/', built: false },
 ];

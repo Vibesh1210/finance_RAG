@@ -4,4 +4,5 @@ dist/
 test-results/
 playwright-report/
 artifacts/
+tests/made-up/copy/
 .DS_Store

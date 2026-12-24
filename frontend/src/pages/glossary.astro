@@ -1,0 +1,73 @@
+---
+/** All terms (plan 2.9). Every term has an anchor: /glossary/#as-of-date. The search only hides entries. */
+import Base from '../layouts/Base.astro';
+import { terms } from '../lib/data';
+import { page, repositoryFile } from '../lib/links';
+import '../styles/reference.css';
+
+const all = [...terms.values()];
+const groups = [...new Set(all.map((entry) => entry.group))];
+/** Where a page shows more than the sentence. */
+const more: Record<string, { label: string; href: string }> = {
+  'mrr-ndcg-recall10': { label: 'See them on a worked example', href: '/results/#learn' },
+  'sign-test': { label: 'Try the sign test', href: '/results/#luck' },
+  configuration: { label: 'See all configurations', href: '/results/#switchboard' },
+  adr: { label: 'See the decisions', href: '/decisions/' },
+  fact: { label: 'See how a fact is found', href: '/flows/numbers/' },
+};
+---
+<Base title="Glossary" description="Every term this site uses, each in one plain sentence.">
+  <div class="wrap glossary">
+    <div class="page-head">
+      <div>
+        <h1>Glossary</h1>
+        <p class="lead">Every term this site uses, each in one plain sentence.</p>
+      </div>
+    </div>
+
+    <search class="glossary-search js-only">
+      <label for="find">Find a term</label>
+      <input id="find" type="search" autocomplete="off" spellcheck="false" />
+      <p class="quiet small" aria-live="polite" data-count data-story>{all.length} terms</p>
+    </search>
+    <p class="lead glossary-none" hidden data-none>No term fits. Try a shorter word.</p>
+
+    {groups.map((group) => (
+      <section class="section glossary-group">
+        <h2>{group}</h2>
+        <dl data-story>
+          {all.filter((entry) => entry.group === group).map((entry) => (
+            <div id={entry.id} data-term={`${entry.term} ${entry.meaning}`.toLowerCase()}>
+              <dt><a href={`#${entry.id}`}>{entry.term}</a></dt>
+              <dd>{entry.meaning}.{more[entry.id] && <> <a href={page(more[entry.id]!.href)}>{more[entry.id]!.label}</a></>}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+
+    <section class="section prose">
+      <h2>Where this comes from</h2>
+      <ul><li><a href={repositoryFile('docs/hld.md#24-glossary')}>High-level design: glossary</a></li></ul>
+    </section>
+  </div>
+
+  <script>
+    const field = document.querySelector<HTMLInputElement>('#find')!;
+    const entries = [...document.querySelectorAll<HTMLElement>('[data-term]')];
+    const count = document.querySelector<HTMLElement>('[data-count]')!;
+    const none = document.querySelector<HTMLElement>('[data-none]')!;
+    const find = () => {
+      const wanted = field.value.toLowerCase().split(/\s+/).filter(Boolean);
+      for (const entry of entries) entry.hidden = !wanted.every((word) => entry.dataset.term!.includes(word));
+      const left = entries.filter((entry) => !entry.hidden).length;
+      for (const group of document.querySelectorAll<HTMLElement>('.glossary-group')) group.hidden = !group.querySelector('[data-term]:not([hidden])');
+      count.textContent = wanted.length ? `${left} of ${entries.length} terms` : `${entries.length} terms`;
+      none.hidden = left > 0;
+    };
+    field.addEventListener('input', find);
+    // A link to a term must lead to it, also while a search hides it.
+    window.addEventListener('hashchange', () => { field.value = ''; find(); document.getElementById(location.hash.slice(1))?.scrollIntoView(); });
+    if (field.value) find(); // the browser may bring back an earlier search
+  </script>
+</Base>

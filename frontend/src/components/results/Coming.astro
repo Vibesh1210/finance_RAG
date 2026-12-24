@@ -1,0 +1,27 @@
+---
+/** Places that wait for the measurements of step EV1. The sketches show a form and never a value. */
+import { coming, type Sketch } from '../../lib/coming';
+import { repositoryFile } from '../../lib/links';
+
+const SKETCHES: Record<Sketch, string> = {
+  grid: 'M10 14h20v14H10zM34 14h20v14H34zM58 14h20v14H58zM82 14h20v14H82zM10 32h20v14H10zM34 32h20v14H34zM82 32h20v14H82zM10 50h20v14H10zM58 50h20v14H58zM82 50h20v14H82z',
+  stairs: 'M8 64h18V54h18V46h18V32h18V26h18V14h14',
+  groups: 'M10 66V34h10v32M22 66V22h10v44M48 66V26h10v40M60 66V40h10v26M86 66V18h10v48M98 66V30h10v36',
+  bars: 'M8 14h84v8H8zM8 28h62v8H8zM8 42h92v8H8zM8 56h44v8H8z',
+  stack: 'M8 16h30v12H8zM38 16h46v12H38zM84 16h12v12H84zM8 38h20v12H8zM28 38h28v12H28zM56 38h50v12H56z',
+  causes: 'M8 12h100v10H8zM8 28h70v10H8zM8 44h38v10H8zM8 60h16v6H8z',
+  pair: 'M26 66V20h22v46M66 66V38h22v28',
+};
+---
+<ul class="coming">
+  {coming.map((group) => (
+    <li id={`coming-${group.id}`}>
+      <svg class="sketch" viewBox="0 0 116 76" width="116" height="76" aria-hidden="true"><path class="sketch-axis" d="M4 6v64h108" /><path d={SKETCHES[group.sketch]} /></svg>
+      <h3>{group.title}</h3>
+      <p class="hatch small"><span>Not measured yet</span></p>
+      <p class="coming-asks">{group.asks}</p>
+      <dl>{group.charts.map((chart) => <div><dt>{chart.name}</dt><dd>{chart.shows}</dd></div>)}</dl>
+      <p class="small quiet">Waits for: {group.waits} <a href={repositoryFile(`docs/plans/EV1_evaluation_experiments.md#${group.anchor}`)}>The plan for {group.title.toLowerCase()}</a></p>
+    </li>
+  ))}
+</ul>

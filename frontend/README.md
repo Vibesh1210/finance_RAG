@@ -9,10 +9,11 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 | Built | Not built yet |
 |---|---|
 | Design system, light and dark | Eight of the nine flows |
-| Home page, with a replay of one recorded question | The pages Results, Ask, Decisions, Future, Practice, Glossary, About |
+| Home page, with a replay of one recorded question | The pages Ask, Future, Practice |
 | The system map: all panels, four views, "break something" | Live mode |
 | The player for flows, and the numbers flow, `/flows/numbers/` | The GitHub job that builds and publishes |
 | The display of a recorded reply, `/ask/recorded/` (five recordings; the Ask page will list all) | |
+| Results, the measuring dashboard, `/results/`; Decisions, Glossary, About | The charts of step EV1, listed on Results as "not measured yet" |
 | Checks: `npm run verify` | |
 
 **The site is built from the real export** (`src/data/` and `public/recordings/`), which the backend writes. Never edit

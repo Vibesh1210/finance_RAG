@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import { BASE } from './site.config';
 
-const PORT = 4322;
+/** Set SITE_PORT if another copy of the site is tested on this machine at the same time. */
+const PORT = Number(process.env.SITE_PORT ?? 4322);
 
 /** One worker on purpose: the laptop has 8 GB of memory. */
 export default defineConfig({
