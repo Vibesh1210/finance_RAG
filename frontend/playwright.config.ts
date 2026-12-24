@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import { BASE } from './site.config';
 
-const PORT = 4322;
+/** Set PORT to run the checks of several copies of the repository at the same time. */
+const PORT = Number(process.env.PORT ?? 4322);
 
 /** One worker on purpose: the laptop has 8 GB of memory. */
 export default defineConfig({

@@ -1,0 +1,53 @@
+/* Drawings inside a box: stages, ranked lists, the ruler, the budget bar, marked text.
+   Colour is never the only sign: a followed chip is also filled, a refused word is also struck. */
+
+.node .stage-name { font-size: 15px; font-weight: 620; text-anchor: middle; }
+.node .stage-version { font-size: 14px; fill: var(--quiet); text-anchor: middle; }
+.node .stage-rule { stroke: var(--line-strong); stroke-width: 1.5; }
+.node.active .stage-rule { stroke: var(--lane); stroke-width: 4; }
+.node.active .stage-name { fill: var(--lane); }
+.for-phone .node .stage-name { font-size: 14px; }
+/* A stage has no box of its own. */
+.node:has(> .stage) > .shape { fill: none; stroke: none; }
+.node:has(> .stage) > .lit { display: none; }
+
+.node .art-line { font-size: 14px; fill: var(--quiet); }
+.node .place { font-size: 14px; font-weight: 550; fill: var(--quiet); }
+.node .remark { font-size: 14px; }
+
+.node .axis { fill: none; stroke: var(--quiet); stroke-width: 1.5; }
+.node .tick { stroke: var(--line-strong); stroke-width: 1.5; }
+.node .tick.named { stroke: var(--lane); stroke-width: 2.5; }
+.node .leader { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+
+.node .bar { fill: var(--page); stroke: var(--line-strong); stroke-width: 1; }
+.node .bar-part { fill: var(--lane); opacity: 0.4; }
+.node .bar-part.followed { opacity: 1; }
+
+.node .prose-line { font-size: inherit; font-weight: 450; }
+.node .marked { font-weight: 650; fill: var(--lane); }
+.node .marked.bad { fill: var(--ink); text-decoration: underline wavy var(--ink) 1.5px; text-underline-offset: 3px; }
+
+/* A chip in a list: its number, then a quieter word about it. */
+.token text.in-row { text-anchor: start; font-size: 14px; }
+.token .in-row .mono { font-family: var(--mono); font-weight: 500; }
+.token .in-row .detail { font-weight: 450; fill: var(--quiet); }
+.token.solid .in-row .detail { fill: var(--on-lane); }
+
+/* The lens lies around another token and lets it be read. */
+.token.lens .chip { fill: none; stroke: var(--ink); stroke-width: 2.5; rx: 16px; }
+.token.lens .handle { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+
+/* The further copies of a chip that arrives from two lists: seen only while they travel. */
+.token.copy { opacity: 0; }
+.moves .token.copy { animation: none; }
+
+.moves .art-line, .moves .place, .moves .remark, .moves .prose-line, .moves .stage-version { animation: appear var(--time-light) linear; }
+
+/* The switch above the text flow. The word and the place of the knob say its state. */
+.llm-switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.llm-switch .knob { position: relative; width: 36px; height: 20px; border: 1.5px solid var(--quiet); border-radius: 10px; }
+.llm-switch .knob::before { content: ''; position: absolute; left: 3px; top: 2.5px; width: 12px; height: 12px; border-radius: 50%; background: var(--quiet); }
+.llm-switch [aria-checked='true'] .knob { background: var(--ink); border-color: var(--ink); }
+.llm-switch [aria-checked='true'] .knob::before { left: 18px; background: var(--page); }
+.runs-label { margin-bottom: var(--s4); max-width: var(--reading); }

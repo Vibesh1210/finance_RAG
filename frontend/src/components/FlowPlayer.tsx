@@ -23,6 +23,9 @@ type Props = {
 
 const TOKEN_MS = 700;
 const OPENING_MS = 900;
+/** Chips that reorder (plan 4, Motion). */
+const REORDER_MS = 600;
+const REORDER_GAP_MS = 25;
 const MOVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 /** Reading time (plan 3.0): 1.2 seconds and 55 ms for each character. */
 const stayFor = (text: string) => 1200 + 55 * text.length;
@@ -116,7 +119,7 @@ export default function FlowPlayer({ scene, panels, terms, recording }: Props) {
             <div class="for-wide"><SceneView scene={scene} picture={picture} shape="wide" /></div>
             <div class="for-phone"><SceneView scene={scene} picture={picture} shape="phone" /></div>
           </div>
-          <p class="player-recording quiet small">{recording}</p>
+          <p class="player-recording quiet small">{step.recording ?? recording}</p>
         </div>
 
         <div class="player-words">
@@ -185,7 +188,17 @@ function useTravel(root: { current: HTMLElement | null }, scene: Scene, picture:
     const running: Animation[] = [];
     for (const shape of ['wide', 'phone'] as const) {
       const layout = scene[shape];
+      let order = 0;
       for (const token of picture.tokens) {
+        if (token.from && !from.picture.tokens.some((entry) => entry.id === token.id)) {
+          const delay = REORDER_GAP_MS * order++;
+          token.from.forEach((spot, i) => {
+            const copy = root.current?.querySelector(`[data-shape="${shape}"] [data-token="${token.id}${i ? `+${i}` : ''}"]`);
+            const way = [layout.spots![spot]!, tokenPoint(token, layout)].map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)`, opacity: 1 }));
+            if (copy) running.push(copy.animate(way, { duration: REORDER_MS, delay, easing: MOVE, fill: 'backwards' }));
+          });
+          continue;
+        }
         if (!token.via) continue;
         const earlier = from.picture.tokens.find((entry) => entry.id === token.id);
         if (earlier?.at === token.at) continue; // it already stands there

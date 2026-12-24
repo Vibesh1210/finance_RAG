@@ -131,7 +131,8 @@ const lookFor = (page: Page) => page.evaluate(() => {
       const frame = text.closest('.node, .token')!.querySelector('.shape, .chip')!.getBoundingClientRect();
       if (!inside(text.getBoundingClientRect(), frame, 1)) problems.push(`"${text.textContent}" leaves its box`);
     }
-    const chips = [...svg.querySelectorAll('.token')].filter(seen).map((token) => ({ name: token.textContent, box: token.querySelector('.chip')!.getBoundingClientRect() }));
+    // A lens is an empty frame that lies around another chip on purpose.
+    const chips = [...svg.querySelectorAll('.token:not(.lens)')].filter(seen).map((token) => ({ name: token.textContent, box: token.querySelector('.chip')!.getBoundingClientRect() }));
     chips.forEach((chip, i) => {
       for (const other of chips.slice(i + 1)) if (cross(chip.box, other.box)) problems.push(`"${chip.name}" covers "${other.name}"`);
       for (const text of texts) if (!text.closest('.token') && cross(chip.box, text.getBoundingClientRect())) problems.push(`"${chip.name}" covers the text "${text.textContent}"`);
