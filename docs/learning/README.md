@@ -4,6 +4,8 @@ A learning note explains one idea of the field, such as how a search is scored, 
 
 - **Each note has** the idea in plain language, one picture to remember, and a few check-yourself questions with
   hidden answers.
+- **Good practice boxes.** A block quote that opens with `**Good practice.**` names a practice of the field, what goes
+  wrong without it, and how to say it in an interview.
 - **No figures or facts of this project.** For those, a note links to the
   [high-level design](../hld.md) or to its [results](../hld.md#125-results-so-far).
 - **A lesson from one experiment** goes on that experiment's card instead. The

@@ -37,7 +37,12 @@ repairs. So we score the search and the answer separately.
 > search first.
 
 There is also a hidden case: the text was not found, and the answer is still right. The model knew it from
-its training, or guessed. Do not count on that. Next time it may guess wrong.
+its training, or guessed. Do not count on that.
+
+> **Good practice.** *Score the search by itself first.* It needs questions and code, but no language model, so it is
+> cheap and gives the same result every time.
+>
+> In an interview: "I score the search first: no model can use a text it never got."
 
 ---
 
@@ -63,8 +68,8 @@ Every score starts from questions with confirmed answers: the **golden set**.
 > ```
 
 **Who writes the cards?** Best are people who know the subject, using questions that real users asked. A
-language model can also write cards. Such a set is called **synthetic**. It is quick to make, and a person
-should confirm at least a sample of it.
+language model can also write cards: a **synthetic** set. It is quick to make, and a person should confirm at
+least a sample.
 
 **Why is a synthetic set easier?** The model reads a passage and then writes a question about it, so the
 question often repeats the words of the passage. Real users do not know those words. They are vague, make
@@ -72,10 +77,16 @@ typing mistakes, and ask for things that stand in several places or nowhere. Exp
 questions, and report the two sets separately.
 
 **Why keep a sealed pile?** If you try twenty settings and keep the best one, part of its lead is luck on
-those questions. It is like a student who has seen the exam. The sealed pile is the exam nobody has seen.
+those questions. The sealed pile is an unseen exam.
 
 A good set also holds easy and hard questions, each kind of question that users ask, and some questions that
 the documents cannot answer.
+
+> **Good practice.** *Store the evidence as a quote, not as a chunk ID.* A **chunk** is a piece of a document, the unit
+> that search returns. Cut the text differently, and the IDs change; the sentence with the answer stays. So one set of
+> cards fits every chunk size.
+>
+> In an interview: "My answer keys are sentences, so they survive a new chunk size."
 
 ---
 
@@ -194,6 +205,61 @@ citations. **Correctness**: right facts ÷ facts asked for. **Relevance**: a gra
 
 The first claim is faithful and still wrong, because its source is wrong. **Faithful means "the passages say
 so". Correct means "it is so".** You need both scores.
+
+---
+
+## With and without the passages
+
+A right answer does not prove that the search helped. The model may have known it. So ask the same model the same
+questions twice, as in two kinds of exam. **Closed-book**: the question alone. **Open-book**: the question and the
+passages.
+
+> **Picture to remember.** One set of questions, two exams, one marking.
+>
+> ```text
+>                  CLOSED BOOK: from memory
+>               ┌──────────────────────► model ───► answer ──┐
+> ┌───────────┐ │                                            │   ┌───────────┐
+> │   same    ├─┤                                            ├──►│ same key, │
+> │ questions │ │                                            │   │same grader│
+> └───────────┘ │                                            │   └───────────┘
+>               └──► search ──► passages ──► model ──► answer┘
+>                  OPEN BOOK: from the sources
+> ```
+
+> **Worked example.** 100 questions. Both times the model may say "I do not know".
+>
+> | | Right | "I do not know" | Wrong, and sure of it |
+> |---|---|---|---|
+> | Closed-book | 30 | 25 | 45 |
+> | Open-book | 75 | 15 | 10 |
+>
+> - **What the passages are worth:** 75 − 30 = **45** more right answers.
+> - **What they prevent:** 45 − 10 = **35** fewer answers that sound certain and are wrong.
+
+**Split the questions by age.** A model learns from texts up to some date, the end of its training. It cannot know what
+was published later. Say 50 of the questions are older than that date and 50 are newer:
+
+| | Right, older questions | Right, newer questions |
+|---|---|---|
+| Closed-book | 28 of 50 | 2 of 50 |
+| Open-book | 38 of 50 | 37 of 50 |
+| **Gap** | **10** | **35** |
+
+On the older questions, memory did much of the work. The newer ones show what the search does.
+
+> **Good practice.** *Count the confident wrong answers, not only the right ones.* A user can handle "I do not know".
+> A wrong answer that sounds certain gets used. Give both exams the same permission to say "I do not know", or the
+> comparison is not fair.
+>
+> In an interview: "I ran the questions with and without passages. The gap in right answers is what retrieval is worth,
+> and the drop in confident errors is why I need it."
+
+> **Good practice.** *Grade blind.* Hide from the grader, person or model, which version wrote an answer, and mix the
+> order. Here that means removing the source labels too. A grader who knows which one is "the improved version" tends to
+> be kinder to it, without noticing.
+>
+> In an interview: "My graders never see which version they are grading."
 
 ---
 
@@ -525,6 +591,19 @@ It is a hint. Ten fair coins fall that unevenly in 11% of tries. Test more quest
 <summary><b>9.</b> The average time is fine, but users complain. What do you check?</summary>
 
 p95, the slow tail. The average hides the few answers that take very long.
+</details>
+
+<details>
+<summary><b>10.</b> You cut the documents into smaller chunks. Must you write new answer keys?</summary>
+
+Not if the evidence is a quote. Code finds the chunk that holds the sentence now. With chunk IDs as keys, yes.
+</details>
+
+<details>
+<summary><b>11.</b> The answers are 75% right with passages. How much of that is due to the search?</summary>
+
+You cannot tell from this number. Ask the same questions without passages and compare, best on questions that are
+newer than the model's training.
 </details>
 
 **Where to go next.** Now draw the map on an empty sheet. Then compare it with this project: its results are in

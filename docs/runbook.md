@@ -248,7 +248,7 @@ make eval-report                                          # show the results tab
 ```
 
 - Question sets: `golden_text`, `golden_numbers`, `multi_step`, `relationships` (4 questions for `with_graph`),
-  `generated` (does not exist yet).
+  `generated` (does not exist yet; how to make it is below).
 - `MODE=search_only` (the default) scores search without a written answer. `MODE=full` asks for
   answers.
 - **A full run may call Gemini without you asking for it.** `LLM_PROVIDER` in `.env.dev` decides which LLM
@@ -261,27 +261,76 @@ make eval-report                                          # show the results tab
   stops the run and prints the `RESUME` value.
 - Run the parent first or in the same command, or the row has nothing to be compared with.
 
-**Grading written answers** needs a Gemini key and a finished `full` run:
+### Grade a run
+
+A Claude Code agent grades the written answers
+([why](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)). No command here calls a model: a program writes tasks to
+files, agents reply in files, the program checks the replies. You need a finished `full` run and a Claude Code session in
+this repository.
+
+**First test the judge,** once for each grading model. You grade before the agent does:
 
 ```bash
-make judge SHEET=<run id>        # 1. write about 20 answers into golden/graded_answers_v0.yaml
-                                 # 2. you fill in the grades, before seeing the judge's
-make judge CALIBRATE=1           # 3. the judge grades the same answers
-make judge RUN=<run id>          # 4. grade the whole run
+make judge SHEET=<run id>            # 1. about 20 answers go into golden/graded_answers_v0.yaml
+                                     # 2. you fill in the grades in that file
+make judge-tasks CALIBRATE=1         # 3. the same answers as tasks; prints the files and the next command
+                                     # 4. agents grade them (below)
+make judge-take HANDOVER=<id> JUDGE=claude-code:<model id>    # 5. check and save the replies
+make judge CALIBRATE=1               # 6. agreement with you, and Cohen's kappa
 ```
 
-`DRY_RUN=1` shows how many calls a job needs. `MAX_CALLS` limits them (20 by default). A job that
-stops continues when you repeat it.
-
-**Generated questions** need an LLM:
+**Then grade the run:**
 
 ```bash
-make questions DRY_RUN=1         # how many calls
-make questions MAX_CALLS=30      # repeat until all are written
-make questions FREEZE=1          # filter and save golden/generated_v1.yaml; no calls
+make judge-tasks RUN=<run id>        # 1. blind tasks: they do not say which version wrote an answer
+                                     # 2. agents grade them (below)
+make judge-take HANDOVER=<id> JUDGE=claude-code:<model id>    # 3. check and save the replies
+make judge RUN=<run id>              # 4. add the grades to the run's row
+make eval-report                     # 5. show the table
 ```
 
-A frozen file is never overwritten.
+**How to let agents grade.** `make judge-tasks` prints two or more files. Each one is a whole brief. In the Claude Code
+session, ask for **one fresh subagent for each file** and give it only this sentence:
+
+> Read `<path of part_1.md>` to its last line and do exactly what it says. Open no other file.
+
+- Do not tell the subagent which run or configuration it is grading. The tasks are blind so that it cannot favour a
+  version.
+- Do not give two parts to one agent. Repeated tasks lie in different parts, to test whether the grader agrees with
+  itself.
+- `JUDGE` is `claude-code:` and the ID of the model that graded, for example `claude-code:claude-opus-5-6`. Ask the
+  session which model its subagents used. Code cannot check this, and it is stored with every grade. Use the same model
+  for the calibration and for the runs.
+
+**What `make judge-take` tells you.** How many grades it took in, how often the grader agreed with itself on the
+repeated tasks, and each reply that is missing or unusable, with its file. In that case let an agent write the missing
+lines into the same replies file, and run the command again. It adds only what is new. `make judge RUN=…` works only when no grade
+is missing.
+
+`DRY_RUN=1` only counts. `REPEAT=0.2` repeats one task in five (one in ten by default). `JUDGE=gemini` on `make judge`
+is the older second way: it sends the answers to Google and is not the plan.
+
+### Write a question set
+
+Agents write the questions in the same way. The passages are sampled once and kept in
+`evaluation_results/runs/generate_seed1_per20/`. If that folder is there, only the last step needs the database.
+
+```bash
+make questions DRY_RUN=1             # how many tasks
+make questions                       # 1. one task for each passage; prints the files and the next command
+                                     # 2. one fresh subagent for each file, with the sentence above
+make questions-take HANDOVER=<id> WRITER=claude-code:<model id>    # 3. check and save the questions
+make questions FREEZE=1              # 4. filter and save golden/generated_v1.yaml; needs `make up`
+make check-quotes SET=generated      # 5. every quote again, against the stored text
+```
+
+- Step 3 names each unusable reply, and shows how many questions the filters refuse so far. The most important filter: the
+  quote must stand word for word in the passage. Refused questions are kept with their reason.
+- `make questions` again writes tasks only for passages that have no question yet.
+- Then read the questions listed under `spot_check` in the frozen file. If more than 3 of 30 are bad, the set is made
+  again. Every key stays a draft until you write `status: confirmed`.
+- A frozen file is never overwritten.
+- `make questions LLM=1 MAX_CALLS=30` asks the working LLM instead. This is not the plan.
 
 ## 7. Graph extraction
 
@@ -367,7 +416,8 @@ only on a machine with enough memory. Models on a server do not need it.
 | `verify-live` | One live call: compare our company list with the SEC's |
 | `index`, `token-counts` | Build a chunk set; count its tokens (section 5) |
 | `serve-models` | Start our own model server: embedder and reranker over HTTP (section 2) |
-| `eval`, `check-quotes`, `eval-report`, `judge`, `questions` | Evaluation (section 6) |
+| `eval`, `check-quotes`, `eval-report` | Evaluation (section 6) |
+| `judge`, `judge-tasks`, `judge-take`, `questions`, `questions-take` | Grading, and writing questions, with Claude Code agents (section 6) |
 | `graph-extract` | Fill the graph (section 7) |
 | `serve`, `mcp` | Start the API; start the MCP server |
 | `docs-pdf` | Build every PDF from its Markdown page (list below). Downloads its own tools the first time |
@@ -390,8 +440,9 @@ change them. After pulling new code, run `make sync` once.
 
 It stops with an error if text is missing from a PDF, a link leads nowhere, something runs past the margin, or a
 heading stands alone at the foot of a page. A new ADR or learning note is found by itself. A new LLD page has to be
-added to the list in the `Makefile`. How to write the boxes, page breaks and hidden answers of a learning note stands
-at the top of `docs/tools/build_pdf.py`.
+added to the list in the `Makefile`. A block quote that opens with `**Good practice.**` becomes a green box in
+every document. How to write the other boxes, the page breaks and the hidden answers of a learning note stands at the
+top of `docs/tools/build_pdf.py`.
 
 ## 11. When something is wrong
 

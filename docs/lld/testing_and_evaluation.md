@@ -23,8 +23,9 @@ Code: `backend/tests/`, `backend/gates/`, `backend/src/us_rag/eval/`.
 | `runner.py` | Runs, saves, continues |
 | `scoring.py` | Scores and the comparison |
 | `results.py` | `results.jsonl` and `report.md` |
-| `judge.py` | Grades written answers with an LLM (large language model) |
-| `generate_questions.py` | Writes a larger question set |
+| `judge.py` | The judge: tasks for the grader, its grades, the calibration |
+| `generate_questions.py` | A larger question set: tasks for the writer, the filters, the freezing |
+| `handover.py` | Hands both kinds of work to a Claude Code agent, and reads its replies |
 | `golden.py`, `harness.py`, `metrics.py`, `lookahead.py` | The older evaluation, still used by gate 5 |
 
 ## 1. Tests
@@ -126,7 +127,7 @@ Gates 2 to 5 need the loaded filings, so they run on the laptop only.
 | `golden_numbers` | 20 | Exact figures | Values |
 | `multi_step` | 14 | Growth, margins, reasons | Values and quotes |
 | `relationships` | 4 | Suppliers and competitors that the stored graph links can show | Names of companies |
-| `generated` | None yet | Search, on a larger scale; written by an LLM from a passage | Quotes |
+| `generated` | None yet | Search, on a larger scale; written by a Claude Code agent from passages | Quotes |
 
 There is also `execution_v0.yaml`: 25 direct lookups for the numbers engine, used by gate 4.
 
@@ -204,6 +205,9 @@ have no digits, stay valid, also for `RESUME=`.
 | `row.json` | The scores of the whole run |
 | `judgements.jsonl` | The judge's grades, if any |
 
+Three more kinds of folder stand beside the runs: `handover/` and `handover_keys/` (section 7), and
+`generate_seed<seed>_per<n>/` with the sampled passages and the written questions (section 8).
+
 Exit codes: 0 done, 2 wrong request or not ready, 3 stopped and can be continued. The commands are in the
 [runbook](../runbook.md#6-evaluation).
 
@@ -250,35 +254,90 @@ noise". The idea and examples are in [section 12.2 of the HLD](../hld.md#122-com
 
 ## 7. The judge (`judge.py`)
 
-Code can check a number, but not whether a sentence is a fair summary. For that, a second LLM (Gemini) reads each
-written answer with its passages, counts the claims that are supported (faithfulness), and says whether the
-question was answered (relevance). The writer is planned to be a different model (Gemma), because a model tends
-to be lenient with its own work.
+Code can check a number, but not whether a sentence is a fair summary. For that, a Claude Code agent reads each
+written answer with its passages, lists the claims and marks those that a passage supports (faithfulness), and says
+whether the question was answered (relevance). The writer is planned to be a different model (Gemma), because a model
+tends to be lenient with its own work. The reasons and limits are in
+[ADR-0031](../adr/ADR-0031-claude-code-as-judge-and-question-writer.md); the commands are in the
+[runbook](../runbook.md#6-evaluation).
+
+**The handover (`handover.py`).** An agent is not an address that a program can call, so the work goes out and comes
+back by files:
+
+```text
+ saved answers ─1─► prepare_tasks ─2─► part_1.md, part_2.md ─3─► AGENT (one per file)
+                         │ 4                                        │ 5
+                         ▼                                          ▼
+                     key file ───6───► take_judgements ◄───6── replies_1.jsonl, ...
+                                             │ 7
+                                             ▼
+                         judgements.jsonl ─8─► judge_run, calibration
+```
+
+Arrows: 1 question, passages and answer; 2 the brief, the rubric and shuffled tasks; 3 a person hands a file to a
+fresh agent; 4 what each task ID stands for; 5 one line of JSON for each task; 6 check and match; 7 good grades only;
+8 the same code as for the grades of an LLM.
+
+| File in `evaluation_results/runs/` | Holds |
+|---|---|
+| `handover/<id>/part_<n>.md` | A whole brief: how to work, the rubric, up to about 60,000 characters of tasks, the path for the replies |
+| `handover/<id>/replies_<n>.jsonl` | Written by the agent |
+| `handover_keys/<id>.json` | Task ID, answer, "is it a repeat?". Outside the agent's folder on purpose |
+
+| Rule | Why |
+|---|---|
+| **Blind grading:** random task IDs, shuffled order, no run, configuration, question ID or model in the file | The grader cannot favour a version |
+| One task in ten comes twice (`REPEAT=0.1`), under two IDs and never in the same part | Gives the **self-agreement**: how often the grader gives the same answer the same grade. Compared are "every claim supported?" and the relevance |
+| The first copy counts for the score, the second only for the self-agreement | A repeated answer must not weigh double |
+| A reply passes `parse_judgement`, the same function as for an LLM | One set of rules |
+| A bad, missing, unknown or contradictory reply is listed and not taken in (exit code 3) | Correct it and take in again; only what is new is added |
+| `SavedGrades` stands in the place of the LLM. An answer without a grade stops the row | A row from a part of the answers would mislead |
+| Refused: tasks written with another version of the rubric or brief, a changed answer, one handover under two model names | Grades must belong to what they claim to grade |
+
+Each line of `judgements.jsonl` records the grader (`claude-code:<model id>`, as typed by the person), the date it was
+taken in, and the versions of the rubric (`prompts/judge.txt`) and of the brief (`prompts/judge_agent.txt`). A new version of
+either means grading again.
 
 **A judge must be tested first.** A person grades about 20 answers without seeing the judge's grades;
-then the judge grades the same ones and the agreement is recorded. With fewer than 10 graded answers its
+then the judge grades the same ones and the agreement is recorded. `cohens_kappa` adds **Cohen's kappa** on "is every
+claim supported?": the agreement after taking away what chance alone would give (1 is perfect, 0 is no better than
+chance; a worked example is in [the EV1 plan, step 3.1](../plans/EV1_evaluation_experiments.md#31-test-the-judge-first)).
+It is not defined if all grades are the same. With fewer than 10 graded answers the judge's
 scores are kept apart, as `uncalibrated_scores`, shown as `UNCALIBRATED`, and must not be quoted. The hand grades
-go into `golden/graded_answers_v0.yaml`, which is empty today.
+go into `golden/graded_answers_v0.yaml`, which is empty today. Agreement, kappa and self-agreement stand in the note
+of the run's row. The calibration belongs to one grader: another model ID needs its own.
 
-`CappedLLM` stops at `MAX_CALLS` (20 by default), so a mistake cannot use up a quota.
+**The second way.** `JUDGE=gemini` sends the answers through the [model gateway](model_gateway.md). `CappedLLM` then stops at
+`MAX_CALLS` (20 by default), so a mistake cannot use up a quota.
 
 ## 8. Generated questions (`generate_questions.py`)
 
-An LLM writes questions about chosen passages; code filters them:
+A Claude Code agent writes one question about each sampled passage, through the same handover as in section 7.
+`prepare_questions` writes the tasks: the passage, company, form, section, period and the date it became public.
+`take_questions` checks the replies and saves them. The brief is `prompts/write_question_agent.txt`, around the rules in
+`prompts/write_question.txt`. The agent also names the kind of each question: `reason`, `risk`, `segment`, `event` or
+`figure`. A reply of the wrong shape, or with the filing of another task, is listed and can be corrected.
 
-- the answer quote must stand in the passage and have at least five words;
+Every other question is saved, and code filters it. Taking in shows the result at once. Freezing runs the filters
+again with the database, which adds other filings that hold the same sentence:
+
+- the answer quote must stand word for word in the passage and have at least five words;
 - the question must not contain its own answer, nor repeat another question;
 - at most 12 per company, so that one long filing does not dominate.
 
-Three per company are marked for a person to look at. A frozen file is never overwritten. A known bias:
+Refused questions stay in the frozen file, each with its reason. Three per company are marked for a person to look
+at. Every question is a draft until a person confirms it. A frozen file is never overwritten, and all its
+questions must come from one writer and one version of the brief. The second way is `LLM=1`, which asks the
+working LLM. A known bias:
 the questions come from single chunks and use their words, so they are easier than real ones and favour
 keyword search. They are never mixed with the hand-written ones. Compare configurations with them; do not quote
 the score alone.
 
 ## 9. Tests that pin this
 
-`test_question_sets.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
-`test_lookahead.py`, and gate R1. They use stand-in models and the small corpus.
+`test_question_sets.py`, `test_handover.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
+`test_lookahead.py`, and gate R1. `test_handover.py` needs no database, and its agent is a function that writes replies.
+They use stand-in models and the small corpus.
 
 ## 10. Results and the report (`results.py`)
 
@@ -312,6 +371,8 @@ How these will be worked on is planned, and not yet built, in step EV1:
 [the evaluation experiments](../plans/EV1_evaluation_experiments.md). The general limits of the evidence (few
 questions, draft keys, nothing graded) are in [section 22.3 of the HLD](../hld.md#223-limits-of-the-evidence).
 
+- The judge is an agent. It cannot be pinned like a call to a model, its rules are requests, and its name is what a person
+  typed. The limits are listed in [ADR-0031](../adr/ADR-0031-claude-code-as-judge-and-question-writer.md#consequences).
 - The number keys come from the same database that is being tested. They find mistakes in the
   machinery, not wrong source data.
 - Route labels in gate 5 come from the gate itself, not from a person.

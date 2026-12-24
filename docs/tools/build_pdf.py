@@ -15,6 +15,8 @@ the first page, and three things in the Markdown have a meaning of their own:
     <details><summary>...</summary>     a hidden answer. All answers are printed on a last page,
                                         "Answers". The summary is the question, or just "Answer"
                                         if the question stands in the paragraph before
+In every style, `> **Good practice.** ...` makes a green box: a practice of the field, what goes
+wrong without it, and how to say it in an interview.
 The packages above live in uv's own cache; the project's environment and lock file are not used.
 The pages are laid out by the Chromium that Playwright installs (`playwright install chromium`).
 The build fails if a link inside the document has no target, if text of the source is missing from
@@ -48,7 +50,7 @@ CODE_COLUMNS, TIGHT_COLUMNS = 92, 104  # at the normal and the smaller size of c
 READING_FONT = 10.0  # the largest size of a diagram in a learning note
 READING_COLUMNS = 78, 90
 BOX_WIDTH = WIDTH - 15 * MM  # room for a diagram inside a box of a learning note
-BOXES = {"picture to remember": "picture", "worked example": "example"}
+BOXES = {"picture to remember": "picture", "worked example": "example", "good practice": "practice"}
 DETAILS = re.compile(
     r"(?P<code>^(?P<mark>`{3,}|~{3,})[^\n]*\n.*?^(?P=mark)[ \t]*$)"  # code is left as it is
     r"|^(?P<pad>[ \t]*)<details>\s*<summary>(?P<summary>.*?)</summary>(?P<answer>.*?)</details>[ \t]*$",
@@ -312,7 +314,7 @@ class Book:
                 t.attrSet("class", "note")
                 first = next((c.content for c in tokens[i + 2].children or [] if c.content), "")
                 box = BOXES.get(first.strip().rstrip(".:").lower())
-                if self.reading and box:
+                if box and (self.reading or box == "practice"):
                     t.attrSet("class", f"box {box}")
                     env["box"] = True
             elif t.type == "blockquote_close":

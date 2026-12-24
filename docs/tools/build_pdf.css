@@ -91,6 +91,13 @@ pre .wrap { color: var(--accent); font-weight: 700; }
 .note { margin: 3.4mm 0 4.4mm; padding: 2.6mm 4mm; border-left: 1mm solid var(--accent); background: var(--tint); break-inside: avoid; max-width: 152mm; }
 .note p:last-child { margin-bottom: 0; }
 
+/* a good practice of the field: a closed green frame, so that it differs from a call-out in print too */
+.practice { margin: 4mm 0 5mm; padding: 2.8mm 4mm 3mm; border: .3mm solid #3f7a5c; border-radius: 1.2mm;
+  background: #f3f8f5; break-inside: avoid; max-width: 152mm; }
+.practice p { margin-bottom: 1.4mm; }
+.practice p:last-child { margin-bottom: 0; }
+.practice p:first-child > strong:first-child { color: #2b6246; }
+
 /* diagrams */
 figure { margin: 3.4mm 0 4.4mm; break-inside: avoid; }
 figure.keep { break-after: avoid; }
@@ -178,6 +185,11 @@ figure.snug, pre.snug { margin-top: 2mm; margin-bottom: 2.6mm; }
 .reading .picture figure { margin: 4mm 0; }
 .reading .picture svg { margin: 0 auto; }
 .reading .example { background: var(--tint); }
+.reading .practice { max-width: none; margin: 4mm 0 5mm; padding: 3.6mm 5mm 4mm; font-size: 11.2pt; line-height: 1.5; }
+.reading .practice:has(+ .turn) { margin-bottom: 0; } /* or a full page is followed by an empty one */
+.reading .practice p { max-width: none; margin-bottom: 1.8mm; }
+.reading .practice p:last-child { margin-bottom: 0; }
+.reading .practice p:first-child > strong:first-child { color: #2b6246; }
 .reading .example th { background: #dde4eb; }
 
 /* stamped page header and footer */

@@ -10,7 +10,7 @@
 | **Rule** | If this document and the code disagree, the code is right and this document has to be corrected |
 | **More detail** | One low-level design (LLD) per component, in [`lld/`](lld/README.md): exact rules, function names and tables |
 
-**How to read it.** Sections 2, 6 and 7 give the picture in ten minutes. Section 8 explains every part, section 9 follows real questions step by step, and section 11 gives the reasons for each technology. Section 12 is about measuring. Section 22 lists the limits. Section 24 explains every term in one line.
+**How to read it.** Sections 2, 6 and 7 give the picture in ten minutes. Section 8 explains every part, section 9 follows real questions step by step, and section 11 gives the reasons for each technology. Section 12 is about measuring. Section 22 lists the limits. Section 24 explains every term in one line. A box headed **Good practice** names a practice of the field that a choice here follows, what goes wrong without it, and one sentence for an interview.
 
 **How to read the diagrams.** Boxes are parts. Arrows show what is passed from one part to another. Every arrow has a number, and the list below the diagram explains the numbers in order. `◄──►` means a request goes out and an answer comes back.
 
@@ -250,12 +250,16 @@ Breaking one of these fails a gate.
 | Polite downloading | The SEC client always identifies itself and stays below the permitted rate of ten requests per second | `ingest/edgar.py`; gate 2 |
 | Automatic tests use stored examples only | They never call an outside service, so they give the same result every time | All gates and tests |
 
+> **Good practice.** *Abstention.* Give the system a way to say no, and use it whenever the sources do not carry an answer. Without it, a language model tends to fill the gap with a guess, and a guessed figure looks exactly like a right one. Measure the other side too: how often it refuses a question that it could have answered.
+>
+> In an interview: "My system may say that it does not know, and I test both the right refusals and the wrong ones."
+
 ### 5.4 Environment
 
 | Constraint | Effect on the design |
 |---|---|
 | Development on a laptop with 8 GB of memory | Only one process may hold a real model at a time |
-| Zero cost for software and models | Open models, and Gemini's free tier for grading |
+| Zero cost for software and models | Open models, and no price per call: a Claude Code agent grades answers (11.5) |
 | The project's GPU server has not been connected yet | Every model sits behind an interface, and can run here or there |
 | One person builds and reviews | Few moving parts: one database, plain Python, files for records |
 
@@ -288,7 +292,7 @@ This diagram treats the system as one box and shows who talks to it.
                                  │    API and MCP server   │
 ┌───────────────────────┐        │          router         │      ┌────────────────────────┐
 │ Other LLM application │        │       numbers lane      │      │         Gemini         │
-│    (uses our tools)   │◄─ 2 ──►│        text lane        │◄ 5 ─►│ (judge; also the LLM,  │
+│    (uses our tools)   │◄─ 2 ──►│        text lane        │◄ 5 ─►│ (can be the LLM, only  │
 │                       │        │        agent lane       │      │if the settings say so) │
 └───────────────────────┘        │      model gateway      │      └────────────────────────┘
                                  │          traces         │
@@ -313,9 +317,9 @@ This diagram treats the system as one box and shows who talks to it.
 
 1. A person or a program sends a question with an as-of date, through the API or directly from Python. An answer with sources comes back.
 2. Another LLM application, such as a desktop assistant, uses our tools through the MCP server (8.6).
-3. The owner starts downloads, builds chunk sets and runs evaluations with `make` commands. Results come back as files.
+3. The owner starts downloads, builds chunk sets and runs evaluations with `make` commands. Results come back as files. Written answers are graded by an agent that the owner starts, also through files (12.4).
 4. The system can send texts to model servers and receive vectors, scores or written text. The connections are built and tested against stand-ins; no server has been connected so far. Until then the embedder and the reranker run inside our own process.
-5. Gemini, Google's hosted model, has two possible roles: judge during evaluation, and working LLM if the settings select it. Texts sent there leave our machines.
+5. Gemini, Google's hosted model, can be the working LLM if the settings select it. Texts sent there leave our machines.
 6. Filings come from EDGAR, the SEC's public archive. This happens only while loading data, never while answering.
 7. PostgreSQL holds everything that is searched. Answering only reads from it.
 8. Raw filings, traces and evaluation results are ordinary files.
@@ -384,6 +388,10 @@ This diagram opens the box for one question.
 11. The gateway sends each request to the model that the settings name, in this process or over HTTP. No other code talks to a model.
 12. The numbers lane reads facts, calendars and the metric registry.
 13. The text lane reads chunks and vectors.
+
+> **Good practice.** *Evaluate the path that users take.* The API and the evaluation should run the same code. A separate script for testing slowly drifts away from the real system, and then its scores describe something that nobody uses.
+>
+> In an interview: "My evaluation runs the same code as my API, so a score belongs to the product and not to a copy of it."
 
 **The four outcomes.** Every question ends with exactly one status:
 
@@ -527,6 +535,10 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 
 **Choice: rules, with a model router as an option.** Rules cost nothing, take no time, and every decision can be read. Their weakness is wording that nobody foresaw. The second version, `model`, lets an LLM name the lane. Companies are still found by code, the two guards for number questions still apply, and an unusable reply falls back to the rules. It needs an LLM and has not been measured. See [ADR-0014](adr/ADR-0014-rule-based-router.md). Details: LLD, [Answering](lld/answering.md).
 
+> **Good practice.** *Rules before a model.* Start with the simplest method that can be read and tested, and bring in a model when measurements show where it fails. Starting with the model adds cost and waiting time to every question, and there is no baseline that shows whether it earns them.
+>
+> In an interview: "My router uses rules. A model router is built as an option, and it has to beat the rules in a measurement before it becomes the default."
+
 ### 8.3 Numbers lane
 
 **What it is for.** It answers "What was X's revenue in fiscal 2025?" with the exact figure and its filing. No model takes part at any point.
@@ -574,6 +586,10 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 - **A quarter of cash flow is calculated from two filed totals.** Companies report operating cash flow and capital expenditure as totals since the start of the fiscal year. The third quarter is therefore nine months minus six months. The answer says "calculated, not filed", shows both totals and cites both ([ADR-0026](adr/ADR-0026-quarterly-cash-flow-by-subtraction.md)). For Apple's third quarter of fiscal 2025, operating cash flow is $81,754 million minus $53,887 million, which is $27,867 million. If a filing gives the quarter alone, that figure is used. If only one of the two totals was later restated, the lane declines, because the difference would mix two bases.
 
 **Alternative turned down: let an LLM write the database query (text-to-SQL).** It is flexible, but a query that is slightly wrong still returns a figure. Fixed lookups can answer less, and what they answer is right. Details: LLD, [Numbers engine](lld/numbers_engine.md).
+
+> **Good practice.** *Structured questions go to structured data.* A language model predicts likely text; it does not look a figure up. A wrong figure therefore reads as fluently as a right one. Where a table holds the figure, a query that can be repeated should fetch it, and plain RAG over text should not.
+>
+> In an interview: "A question about a reported figure is a database lookup in my system, with the filing as its source. No model takes part."
 
 ### 8.4 Text lane
 
@@ -661,7 +677,11 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 | `hyde` | Lets an LLM write an imagined answer, and searches by meaning with that too. An answer often resembles the wanted passage more than a question does. HyDE stands for hypothetical document embeddings | Yes |
 | `decompose` | Runs one search for each company named, when there are two or more | No |
 
-The imagined answer is used only as a search text. It is never shown and never counts as a source. The risk of rewriting is drift: a new wording can ask something slightly different. That is why the original question is always searched too, except in `decompose`, where one question per company replaces it.
+The imagined answer is used only as a search text. It is never shown and never counts as a source. The original question is always searched too, except in `decompose`, where one question per company replaces it.
+
+> **Good practice.** *Keep the original question in the search.* A new wording can ask something slightly different, which is called **query drift**. The search then answers the wrong question very well. With the original in the list, a bad rewrite adds noise but cannot replace the question.
+>
+> In an interview: "Wordings that a model writes are added to the original question and never replace it, so a bad one can do only limited harm."
 
 `decompose` works without an LLM because the router already knows the companies. In a joint search, one company can fill the whole list; separate searches give each company its places.
 
@@ -724,7 +744,11 @@ The imagined answer is used only as a search text. It is never shown and never c
 
 B wins, because two different methods agree on it. The constant 60 keeps the first place from dominating.
 
-**Filters belong inside the query.** The as-of date and the companies are conditions of the SQL query itself, in every search. Filtering afterwards would be dangerous (a future chunk could slip through) and wasteful (the 50 places could be filled by the wrong companies).
+**Filters belong inside the query.** The as-of date and the companies are conditions of the SQL query itself, in every search.
+
+> **Good practice.** *Filter in the search, not afterwards.* Filtering the finished list, called **post-filtering**, is dangerous, because a future chunk could slip through. It is also wasteful: chunks of the wrong companies can fill the 50 places, and few or none are left when they are removed.
+>
+> In an interview: "Date and company are conditions of the search itself. So the places go to the right companies, and nothing from the future can enter."
 
 **A trap we met: a vector index and a filter.** The index type **HNSW** links each vector to its neighbours and walks along these links, which is much faster than comparing with every vector. But it applies filters after the walk. Forced to use the index with an Apple-only filter, it returned 0 to 5 of the 50 wanted chunks. Two settings fix this: a wider walk (`ef_search = 200`) and a walk that continues until enough rows are found (`iterative_scan`). With them all 50 came back. At today's size the database usually chooses to compare with every vector anyway, which is exact.
 
@@ -733,6 +757,10 @@ B wins, because two different methods agree on it. The constant 60 keeps the fir
 **The problem.** Search compares a question and a chunk that were turned into numbers separately. Fine differences get lost.
 
 **How it works.** A **cross-encoder** reads the question and one chunk together, and gives the pair a score. This is more careful and much slower, so it is applied only to the 20 candidates that search already found. All 20 are returned in the new order. It always scores against the original question, not a rewritten one.
+
+> **Good practice.** *Retrieve, then rerank.* The first search is fast and should miss nothing; the slow model then only has to sort a short list. Reading every chunk with the slow model would take far too long. And a reranker cannot rescue a chunk that the first search missed, so look at the first search before you blame the reranker.
+>
+> In an interview: "I search wide with a cheap method and rerank narrow with an expensive one: first recall, then precision."
 
 **A detail that matters.** A pair longer than 2,048 tokens is an error, never cut in silence. A cut chunk would be judged on its first part only, and nobody would notice.
 
@@ -750,13 +778,21 @@ B wins, because two different methods agree on it. The constant 60 keeps the fir
 
 **Why chunks are never cut.** M0 kept only the first 1,500 characters of each passage. The sentence with the answer could be in the missing part.
 
+> **Good practice.** *A token budget for the context.* Hand over a few good passages within a fixed size, not everything that the model can read. More text costs more and takes longer. Models also tend to overlook facts in the middle of a long input, an effect known as **lost in the middle**.
+>
+> In an interview: "I give the writer at most eight passages, and I measure whether the answering sentence is among them."
+
 **Why `dedup` also looks at the numbers.** Two years of the same table share nearly all their words and differ in the figures. A chunk is therefore dropped only if at least 80% of its word sequences **and** every one of its numbers occur in a chosen chunk of the same company. By words alone, 20,539 pairs of chunks would count as repeats; with the condition on numbers it is 4,545.
 
 #### 8.4.5 Stage 5: Generate
 
 **What it does.** The LLM receives the question, the numbered passages and strict instructions: use only these passages, name the passage after each statement, write at most six sentences, and reply `NOT_IN_SOURCES` if the answer is not there.
 
-**Citations are the writer's own.** The LLM writes labels such as `[p2]`, and code replaces them by the real filing and section. The LLM never types a filing number, so it cannot invent one.
+**Citations are the writer's own.** The LLM writes labels such as `[p2]`, and code replaces them by the real filing and section.
+
+> **Good practice.** *Cite by label, and let code write the source.* A model that types a filing number itself can invent one, and an invented number looks real. A label is either on the list of supplied passages or it is not, and code can tell.
+>
+> In an interview: "The model never types a filing number. It points at a passage, and code turns that into the filing and section."
 
 **Without an LLM,** or with the version `passages`, the three best passages are shown with their sources, and the reason says so. This is less convenient, and still honest.
 
@@ -778,6 +814,10 @@ On failure, the LLM gets the reasons and one more try. If it fails again, the la
 **What it cannot see.** The code does not know what a figure refers to, which of the cited passages it comes from, or whether something rose or fell. "Net income was 416,161 million" passes if a cited passage contains that figure, although it is revenue. For this there is a second version, `with_groundedness`: after the code check has passed, an LLM is asked whether the passages support each claim. It can only make the result stricter. If it fails to reply, the code check stands and the answer is marked `groundedness_not_checked`.
 
 **How often is the check itself wrong?** Two tests were made with sentences and tables from the loaded filings. When 24,093 sentences were checked against the passage they came from, 3 were wrongly rejected. Scale words are harder: many chunks were cut from a table without its note "(in millions)". At first a correct scale word was rejected in 27.8% of the cases for the `standard` chunks and 52.1% for the `small` ones. Since the check looks above the chunk, as described next, it is 2.8% and 2.9%. A wrong scale word was accepted in 0.5% of the cases, measured before that change.
+
+> **Good practice.** *Test the guard in both directions.* A check can fail in two ways: it stops a right answer (a **false reject**), or it lets a wrong one through (a **false accept**). If only the second is counted, a check that refuses nearly everything looks perfect.
+>
+> In an interview: "I measured my number check on text that I knew to be right as well as on wrong scale words, and I quote both rates."
 
 **Looking for the note above the chunk.** If a cited passage holds the figure without a scale, the check reads the text above it in the same section of the same filing. It accepts "million" if the note of the same table says so, or if the section states one scale for all its amounts. The search ends where the table can no longer be the same one. Rows that count things, such as employees or stores, are never read as money. One gap is known: a percentage in a table of money can pass as an amount, so a cell of 40 percent could support "$40 million".
 
@@ -852,6 +892,10 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 - **The company, period and metric must fit.** If the sentence says "Microsoft" and the figure is Apple's, the draft is refused; the same holds for the wrong year or the wrong metric. The check compares what the sentence names with what the result is about. It reads patterns of words, not meaning: a sentence that names no company gives it nothing to compare.
 - **A question back to the user holds no figures** except years and periods. A figure there would look confirmed by us.
 
+> **Good practice.** *Bound the agent.* Give it few tools, check each argument in code, and limit its steps. An agent without limits can run in circles and spend money, or feed an invented number into a correct calculation, and the final text shows neither.
+>
+> In an interview: "The model chooses the next step. Code owns the date, the numbers and the number of steps."
+
 **What has been tried.** The loop is tested with scripted replies. It has met a real LLM, Gemini, in a few trials. In the first, the calculated growth of NVIDIA's revenue, 114.2%, was right, and our own check refused the answer twice. The rule about calculations above is the correction. With it, the same question was answered, with sources, in three steps and 4.7 seconds. That was before the rule about company, period and metric and the newest version of the instructions; no real LLM has met those two. There is no results row for the agent.
 
 **Choice: our own loop and our own JSON format,** instead of a framework or the tool-calling feature of a provider. See 11.12. Details: LLD, [Agent lane](lld/agent_lane.md).
@@ -865,6 +909,10 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 - Results are not remembered between calls. `calculate` therefore takes two complete lookups instead of names such as `r1`.
 - Each call leaves a trace.
 - It runs as a program on the same machine and talks over standard input and output, without a network port.
+
+> **Good practice.** *No default for a critical input.* If forgetting an input would give a wrong answer without any sign, make the input required. A tool that quietly used today's date would answer questions about the past with hindsight, and no error would show it.
+>
+> In an interview: "The as-of date has no default in my tools. Forgetting it gives an error, not a wrong answer."
 
 **Why it is useful.** Each new client of the API needs its own code. An MCP application can use the tools at once. Nothing inside the system depends on it. Details: LLD, [API and MCP](lld/api_and_mcp.md).
 
@@ -906,7 +954,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 ┌──────────────────────────┐    ┌──────────────────────────┐    ┌──────────────────────────┐
 │       Search stage       │    │       Rerank stage       │    │Rewrite, generate, check, │
 │    and index building    │    │                          │    │   agent, model router,   │
-│                          │    │                          │    │ judge, graph extraction  │
+│                          │    │                          │    │     graph extraction     │
 └──────────────────────────┘    └──────────────────────────┘    └──────────────────────────┘
              ▲                               ▲                               ▲
              │ 1                             │ 2                             │ 3
@@ -937,7 +985,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 4. The settings decide where the embedder runs. By default it is this process.
 5. The same holds for the reranker. By default there is none; it is switched on by the settings and a configuration.
 6. An LLM on a server is reached in the format OpenAI made common. Most server programs understand it. No server has been connected so far.
-7. Gemini is reached through Google's interface. It is always the judge. It becomes the working LLM only if the settings say so.
+7. Gemini is reached through Google's interface. It becomes the working LLM only if the settings say so. The judge does not pass through the gateway: it is an agent that works on files (12.4).
 
 **The rules**
 
@@ -947,6 +995,10 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 - **Too long is an error.** Our own server refuses a long text instead of cutting it.
 - **One real model process at a time** on the laptop with 8 GB. A lock file stops a second one.
 - **A Gemini key alone never makes Gemini the working LLM.** That would send texts to an outside service without anyone having chosen it.
+
+> **Good practice.** *One gateway for all models.* Models change often, so one place in the code should know their names, addresses and formats. If calls are spread through the code, each change means a hunt through many files, and most tests need a real model.
+>
+> In an interview: "I change a model in the settings, not in the code, and my automatic tests run on stand-ins behind the same interface."
 
 **Our own model server.** `make serve-models` offers the embedder and the reranker over HTTP, for a machine with a graphics processor. It also delivers the word weights for `learned_sparse`, which common server programs do not all offer. It is tested with stand-ins and has not yet run on such a machine. Details: LLD, [Model gateway](lld/model_gateway.md).
 
@@ -1005,6 +1057,10 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 
 **A worked example.** `parent_child` differs from `today` in two ways: smaller chunks, and larger passages handed on. Compared directly, nobody could say which one mattered. The step in between, `child_chunks`, separates them.
 
+> **Good practice.** *Ablation study.* This is the usual name for adding or removing one part at a time and measuring after each step. If two things change together, a gain cannot be credited to either, and one of them may hide the harm that the other does.
+>
+> In an interview: "Each configuration differs from its parent in exactly one setting, and a test enforces that."
+
 **Contradictions stop the start.** A URL for a model server together with a setting that says "no server" is an error, not a silent guess. Details: LLD, [Configurations and tracing](lld/configurations_and_tracing.md).
 
 ### 8.10 Tracing
@@ -1025,6 +1081,10 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 
 Keys are never recorded. Traces go to `traces/`, one file per day. Those of an evaluation go to the folder of its run.
 
+> **Good practice.** *Trace from the first day.* Record inputs, versions and the result of each stage while the question is being answered. Later it is too late: ask again, and the data, the model or its wording may have changed, so the failure cannot be explained.
+>
+> In an interview: "For any answer I can show what was searched, found, kept, written and checked, and with which versions."
+
 ### 8.11 Storage
 
 One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. The extension **pgvector** adds a column type for vectors and the search by closeness. Section 10 describes the data, section 11.1 the choice.
@@ -1042,6 +1102,10 @@ One PostgreSQL 16 database holds filings, facts, chunks, vectors and the graph. 
 **Why these sizes.** A small chunk matches a question precisely, but may lose the context. A large chunk keeps the context, but its vector mixes several topics. Three sizes make the trade-off visible. The parent size of 1,000 is close to a standard chunk, so the comparison is fair, and six of them fit the budget. The **overlap** repeats the end of one chunk at the start of the next, so that a sentence at the border is not lost.
 
 **Why `standard` says "about".** It dates from M0, which estimated tokens as characters divided by four. Its overlap repeats whole paragraphs until at least 100 of these estimated tokens are reached, so it is often longer. The two newer sets count exactly, and their overlap is never longer than the number in the table.
+
+> **Good practice.** *Cut along the structure of the document.* Chunks that stay inside one section keep to one topic and can be cited by section. Text that is cut blindly after every so many characters mixes topics, and a sentence can fall apart between two chunks, so that no chunk holds the answer.
+>
+> In an interview: "I cut within sections and let neighbouring chunks overlap, and I count how many answering sentences were cut apart."
 
 ```text
 ┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
@@ -1519,6 +1583,10 @@ This is what happens today by default.
 9. One row is added to the results.
 10. The report is written again from all rows.
 
+> **Good practice.** *No silent fallback in a measurement.* In daily use a smaller answer is better than none. In a test, a fallback puts the score of one system under the name of another. The row then looks valid, and a wrong decision follows from it.
+>
+> In an interview: "In my evaluation a fallback is an error. If the reranker is missing, its row says 'not run' and never shows the scores without it."
+
 ---
 
 ## 10. Data design
@@ -1565,13 +1633,25 @@ This is what happens today by default.
 
 The two graph tables stand alone. Each link names its filing. Tables for share prices exist and are empty.
 
+> **Good practice.** *Append-only data.* Store a correction as a new row and keep the old one. If the old figure is overwritten, nobody can explain last year's answer any more, and a test about the past quietly uses the corrected figure.
+>
+> In an interview: "I never change a stored fact. I add a row that replaces it, and the old row still answers questions about the past."
+
 ### 10.2 Chunk sets
 
 Each set has its own table and its own vector index. A shared index would find neighbours from the wrong set and then discard them. The register stores the pair of set name and embedder identity, so the same set can exist for two embedders side by side.
 
+> **Good practice.** *An index belongs to one embedder.* Vectors of two models cannot be compared, even if they have the same length. If the model changes and the index is not rebuilt, the search still returns results, only meaningless ones, and no error appears.
+>
+> In an interview: "I store the identity of the embedder with the index. A new embedder gets a new index beside the old one, so the two can be compared before a switch."
+
 ### 10.3 Answer keys never use chunk IDs
 
-An answer key names the filing, the section and a short quote, never a chunk. Chunk IDs change whenever text is cut differently. With quotes, one key can score every chunk set fairly.
+An answer key names the filing, the section and a short quote, never a chunk.
+
+> **Good practice.** *Store the key as a quote, not as a chunk ID.* A set of "question + expected chunk IDs" breaks as soon as the chunk size changes, because the text is cut elsewhere and the IDs change. The sentence that holds the answer stays the same. Code checks which chunk contains it, so one question set scores every chunk size fairly.
+>
+> In an interview: "My answer keys are sentences, not chunk numbers, so I can change the chunking and keep the same questions."
 
 ### 10.4 Two clocks: the as-of rule
 
@@ -1602,11 +1682,19 @@ Every fact and every chunk carries two times: the period it describes, and the m
 
 **Why it matters.** Using later information by mistake is called **look-ahead**. It makes a system look better in tests than it could ever have been, because it answers with hindsight. The evaluation counts such leaks, and the number must be 0.
 
+> **Good practice.** *Point-in-time data.* Finance calls the mistake **look-ahead bias**; in machine learning it is a form of **data leakage**. The dates of the periods do not protect you: a figure about 2023 may have been published in 2024. You also need the moment when it became public.
+>
+> In an interview: "Every row carries the moment it became public, every query filters on it, and my evaluation counts leaks."
+
 ### 10.5 Where records are kept
 
 Traces and evaluation results are plain files. The answering side logs in to the database with a role that can only read, and writing traces into the database would break that.
 
 Raw filings stay on disk, so every table can be built again without the SEC. Details: LLD, [Data model](lld/data_model.md).
+
+> **Good practice.** *Keep the raw source.* Store what was downloaded unchanged, and derive everything else from it. A better parser or another chunk size then needs only a rebuild. Without the raw files it needs a new download, and the source may have changed since.
+>
+> In an interview: "I keep the raw files, so every table can be rebuilt from them."
 
 ---
 
@@ -1633,6 +1721,10 @@ For each main choice: what was chosen, why, what was turned down, and what would
 
 The others are stronger at keyword search and at very large scale. We would pay for that on every filing: each one would have to be written to two systems and kept equal, and one mistake there could break the as-of rule. With 7,037 chunks there is almost nothing to gain.
 
+> **Good practice.** *One truth, one store.* Writing each item to two systems is known as the **dual-write problem**: one write can succeed while the other fails, and the two then disagree without an error. Add a second store when a measured need outweighs that risk, not because tutorials use one.
+>
+> In an interview: "At this size, one database holds text, vectors and dates together. I know which signs would make me move to a separate vector database."
+
 **The index: HNSW or IVFFlat.** **IVFFlat** sorts vectors into groups and searches the nearest groups. **HNSW** links each vector to its neighbours. By pgvector's documentation, HNSW balances speed and accuracy better, and IVFFlat builds faster and needs less memory. Our data is small, so building time does not matter. HNSW it is.
 
 ### 11.2 Embedder: bge-m3
@@ -1650,6 +1742,10 @@ The others are stronger at keyword search and at very large scale. We would pay 
 | OpenAI `text-embedding-3-large` | Nothing to run | Costs money per text, and every question would leave our machine |
 
 **Why the input limit is 2,048.** On the 8 GB laptop, very long inputs once used up the memory ([ADR-0011](adr/ADR-0011-embedding-memory-bounded.md)). The longest chunk has 1,632 tokens, so nothing is cut.
+
+> **Good practice.** *Compare chunk length with the model's input limit.* Every embedder has a longest input, and some programs cut longer text without a warning. The end of each long chunk is then missing from the index, and the search simply never finds it.
+>
+> In an interview: "I know the length of my longest chunk in tokens. Text that is too long is an error, not a silent cut."
 
 ### 11.3 Reranker: bge-reranker-v2-m3
 
@@ -1672,7 +1768,7 @@ The others are stronger at keyword search and at very large scale. We would pay 
 |---|---|
 | **Choice** | Gemma, an open model, on the owner's own server. **The version and size are not decided, and nothing is hosted.** Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
 | **Why** | No daily limit and no price per call, which matters for an agent that calls the model several times per question. Filing texts stay on our machines |
-| **Tasks** | Writes answers, rewrites questions, runs the agent, can choose the lane, drafts test questions |
+| **Tasks** | Writes answers, rewrites questions, runs the agent, can choose the lane |
 | **What would change it** | A model that cannot keep to the JSON format, or whose drafts fail the check too often |
 
 | Option | Strength | Why not first |
@@ -1680,20 +1776,24 @@ The others are stronger at keyword search and at very large scale. We would pay 
 | Qwen3, for example 8B | Its publisher stresses tool use | The first to try if Gemma struggles with the action format |
 | Mistral Small | Its publisher stresses function calling | Large: about 55 GB of graphics memory by its page |
 | Llama 3.1 8B | 128,000-token input | Its own licence, and no clear advantage on paper |
-| Gemini, free tier | Nothing to run | Its daily limit is small, and texts go to an outside service. Kept as the judge |
+| Gemini, free tier | Nothing to run | Its daily limit is small, and texts go to an outside service |
 
 This is a practical preference, not the result of a test.
 
-### 11.5 Judge: Gemini
+### 11.5 Judge: a Claude Code agent
 
 | | |
 |---|---|
-| **Choice** | Gemini's free tier, used to grade written answers |
-| **Why** | A model tends to be lenient with its own writing. The judge should therefore be a different model from the writer |
-| **Limitation** | Gemma and Gemini both come from Google, so they may share blind spots. If the settings select Gemini as the writer too, the judge grades its own family. The safeguard is a comparison with grades given by a person (12.4) |
-| **What would change it** | Poor agreement with those grades, or a daily limit that blocks the work |
+| **Choice** | An agent in Claude Code, Anthropic's coding assistant. It grades written answers from files, with a fixed brief. Such agents also write the test questions |
+| **Why** | A model tends to be lenient with its own writing, so the judge should be a different model from the writer. Gemma comes from Google and Claude from Anthropic, so they do not share a publisher. There is no price per call and no limit of about 20 calls a day |
+| **Limitation** | An agent cannot be pinned like a call to a fixed model, so it is less repeatable. A person has to start it. The same family writes the questions and grades the answers. The safeguards: tasks that do not say which version wrote an answer, a measured agreement of the grader with itself, and a comparison with grades given by a person (12.4) |
+| **What would change it** | Poor agreement with those grades or with itself, a writer from Anthropic, or the need to grade without a person |
 
-Turned down: the writer judging itself (no independence); a self-hosted Qwen or Mistral (good independence, needs more hardware, the best alternative); a paid model (costs); people only (best, but too slow for many configurations).
+Turned down: Gemini, the first choice (same publisher as Gemma, and its free quota ended after about 21 calls); the writer judging itself (no independence); a self-hosted Qwen or Mistral (good independence, needs more hardware, the best alternative); a paid model (costs); people only (best, but too slow for many configurations). The full record: [ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md).
+
+> **Good practice.** *A judge from another model family.* Models tend to rate their own writing higher, which is called **self-preference bias**. A judge that is the writer, or a close relative of it, may also share its blind spots, so both miss the same mistake.
+>
+> In an interview: "The writer and the judge come from different publishers, and the judge itself is tested before its scores count."
 
 ### 11.6 Combining lists: reciprocal rank fusion
 
@@ -1703,6 +1803,10 @@ Turned down: the writer judging itself (no independence); a self-hosted Qwen or 
 | **Why** | It uses positions only. Nothing has to be scaled or tuned, and it takes any number of lists |
 | **Turned down** | **Weighted score fusion**: bring both scores to one scale and add them with weights. It can do better, but the weights must be tuned. Tuning on 26 questions would fit those questions and nothing else |
 | **What would change it** | A question set large enough to tune on one half and test on the other |
+
+> **Good practice.** *Join lists by rank, not by score.* A cosine distance and a word score live on different scales. Added up, the one with the larger numbers wins for no good reason. Positions need no common scale. Weights that are tuned on a few questions fit only those questions, which is called **overfitting**.
+>
+> In an interview: "I use reciprocal rank fusion because it needs no tuning, and I do not have enough questions to tune weights honestly."
 
 ### 11.7 Keyword search
 
@@ -1715,6 +1819,10 @@ Turned down: the writer judging itself (no independence); a self-hosted Qwen or 
 | A separate search engine | Turned down | A second system to keep equal |
 
 PostgreSQL's own ranking does not weigh how rare a word is in the whole collection. That is its main weakness against BM25.
+
+> **Good practice.** *Keep a word search beside the vectors.* Vectors are weak on names, codes and rare terms, and word search is weak when the wording differs. A system with vectors only does well on full sentences in a demonstration, and then fails on a product name.
+>
+> In an interview: "I use hybrid search, and I keep a row with search by meaning alone, so I can show what the word search adds."
 
 ### 11.8 Models behind an interface, here or over HTTP
 
@@ -1764,6 +1872,10 @@ One connection serves many LLM applications. The alternatives are an API only, w
 | Semantic chunking: cut where the meaning changes | Turned down | More work, harder to repeat exactly |
 | Whole sections | Turned down | Far too long for a precise search |
 
+> **Good practice.** *Search small, read large.* This is parent-child retrieval, also called **small-to-big**. A small piece matches a question precisely but lacks context; a large one has context but matches vaguely. One size for both jobs is a compromise, and no size is best for all documents.
+>
+> In an interview: "The unit I search and the unit the model reads need not be the same. I measure chunk sizes on my own documents instead of copying a number."
+
 ### 11.15 Software that serves the models
 
 A **model server** is a program that loads a model and answers requests over the network.
@@ -1801,7 +1913,7 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
              │ 3                             │ 4                             │
              ▼                               ▼                               ▼
 ┌──────────────────────────┐    ┌──────────────────────────────────────────────────────────┐
-│      Scores by code      │    │                      Judge (Gemini)                      │
+│      Scores by code      │    │               Judge (a Claude Code agent)                │
 │  search, exact numbers,  │    │      are the claims of a written answer supported?       │
 │  outcomes, leaks, times  │    │              built; has graded nothing yet               │
 └──────────────────────────┘    └──────────────────────────────────────────────────────────┘
@@ -1818,7 +1930,7 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 1. A question set goes to the runner: questions, as-of dates and answer keys.
 2. A configuration says which versions to run.
 3. Everything that can be scored exactly is scored by code.
-4. Written answers and their passages go to the judge.
+4. Written answers and their passages go to the judge, in files that do not name the configuration.
 5. Grades given by a person show whether the judge can be trusted.
 6. The exact scores become part of the row.
 7. Grades of the judge join the row, marked as uncalibrated until the comparison with a person exists.
@@ -1837,16 +1949,20 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 
 **Draft means:** the keys were written by an AI, and the owner has not confirmed them. Every score is therefore **provisional**.
 
-**Bigger question set by machine.** The program for the set `generated` is built and has not been run, because it needs many LLM calls. It works in six steps:
+**Bigger question set by machine.** The program for the set `generated` is built and has not been run. Claude Code agents write the questions; the program hands them the work in files and checks what comes back. It works in six steps:
 
 1. **Sample.** Code picks passages at random, spread over companies and kinds of filing.
-2. **Write.** An LLM writes one question for each passage and copies the sentence that answers it.
+2. **Write.** An agent writes one question for each passage and copies the sentence that answers it.
 3. **Date.** Code sets the as-of date to the day after the filing became public.
 4. **Filter.** Code rejects a question whose quote is not in the passage or has fewer than five words, which gives away its answer, or which repeats another. At most 12 questions per company are kept.
 5. **Spot check.** Three questions per company are marked for a person.
 6. **Freeze.** The set is saved and not changed again. Rejected questions are kept with their reason.
 
 Machine-written questions borrow words from the passage, so they are easier than real ones. They are reported separately and serve to compare versions, not to claim quality.
+
+> **Good practice.** *Freeze the question set.* Fix questions and keys before a comparison, give the set a version, and keep the rejected questions with their reasons. If questions are repaired after a bad score, the set slowly bends towards the system, and old and new scores can no longer be compared.
+>
+> In an interview: "A generated set is frozen before I compare anything with it. A correction means a new set, and both systems run again."
 
 ### 12.2 Comparing question by question
 
@@ -1861,6 +1977,10 @@ With 26 questions, one question moves a score by about 0.04. An average alone ca
 | 5 – 2 | 45% | Within noise |
 
 The limit is 5%. Ties say nothing and are left out. With many rows, about one in twenty passes by luck alone, so a winner has to be confirmed on another question set.
+
+> **Good practice.** *Paired comparison.* Both versions answer the same questions, and only those with a different result count. Two averages hide how little lies behind them: a recall of 0.73 against 0.67 looks like progress and can be two questions that went well by luck.
+>
+> In an interview: "I count wins and losses question by question and run a sign test before I call a change an improvement."
 
 ### 12.3 Metrics
 
@@ -1903,16 +2023,29 @@ The limit is 5%. Ties say nothing and are left out. With many rows, about one in
 
 Position 3 looks like a success, and the answer is not in it. A writer who saw only the first five chunks could not answer.
 
+> **Good practice.** *Score the search by itself first.* It needs questions, keys and code, but no LLM, so it is cheap and repeatable. If only the final answer is graded, a wrong answer does not tell whether the search missed the text or the writer misused it.
+>
+> In an interview: "I evaluate retrieval and generation separately. I look at retrieval first, because the writer cannot use a passage that it never received."
+
 ### 12.4 The judge and its calibration
 
-An **LLM-as-judge** grades the answers of another model. It splits an answer into claims and decides for each whether a passage supports it. It never grades figures; code does that exactly.
+An **LLM-as-judge** grades the answers of another model. Here it is a Claude Code agent (11.5). It splits an answer into claims and decides for each whether a passage supports it. It never grades figures; code does that exactly.
+
+**Grading by files.** No program calls the agent. One command writes the tasks, the owner lets fresh agents work on them, and a second command checks the replies and saves the grades. Two rules keep it honest:
+
+- **Blind grading.** A task holds a question, its passages and the answer. It never says which configuration or model wrote the answer, so the grader cannot favour one.
+- **Self-agreement.** One task in ten is given twice, without telling the grader. How often both grades are the same shows how far the judge can be repeated.
 
 A judge can be wrong, so it must be tested first. This is **calibration**:
 
 1. The system writes about 20 answers.
 2. A person grades each, without seeing the judge's grades.
 3. The judge grades the same answers.
-4. The agreement is recorded. At least 10 graded answers are needed before the program reports one.
+4. The agreement is recorded, and with it **Cohen's kappa**: the agreement after taking away what chance alone would give. 1 is perfect, 0 is no better than chance. At least 10 graded answers are needed before the program reports them.
+
+> **Good practice.** *Test the judge before you trust it.* A judge that nobody has tested gives precise numbers of unknown worth. A plain percentage of agreement flatters it: if nearly all answers are good, a judge that always says "good" agrees nearly always. Kappa takes that luck away.
+>
+> In an interview: "My judge grades blind, and its scores do not count until the judge itself has been tested."
 
 **State:** the program is built. No answer has been graded, by the judge or by a person. There are therefore no scores for the quality of written answers.
 
@@ -1963,6 +2096,10 @@ The full record is [`evaluation_results/report.md`](../evaluation_results/report
 
 **What we decided from this.** `today` stays the default. The evidence for `small_chunks` is interesting and too thin to act on.
 
+> **Good practice.** *Say how sure you are.* Put the number of questions beside each score, and call it provisional while the keys are unconfirmed. A bare score invites a decision that 26 questions cannot carry. "Within noise" means "not shown"; it does not mean "no effect".
+>
+> In an interview: "One configuration looked better on 26 questions. I kept the baseline and planned a larger set, because one question moves the score by 0.04."
+
 ### 12.6 What runs where
 
 | Check | Where | Real models? |
@@ -1970,7 +2107,7 @@ The full record is [`evaluation_results/report.md`](../evaluation_results/report
 | Unit and database tests | Laptop and CI | No |
 | Gate R1: every lane on stand-in models | Laptop; in CI without the checks that need the loaded data | No |
 | Results rows | Laptop | Yes |
-| Judge | Laptop | Gemini |
+| Judge | A Claude Code session that a person starts | Yes, a Claude model |
 
 **CI**, continuous integration, runs the checks automatically for each change that is pushed. Details: LLD, [Testing and evaluation](lld/testing_and_evaluation.md).
 
@@ -2046,7 +2183,7 @@ There is no dashboard, no alarm and no live monitoring.
 1. A browser, script or MCP application on the same machine talks to our process.
 2. The process reads filings when it builds an index, and writes traces and results.
 3. It talks to PostgreSQL, which runs in **Docker**, a tool that runs programs in closed packages. Its port is open to this machine only.
-4. Gemini is called if the settings select it as writer, or when the judge runs.
+4. Gemini is called if the settings select it as writer.
 5. Model servers would be reached through an **SSH tunnel**, an encrypted connection that makes a distant port look local. One address can offer both the embedder and the reranker.
 
 The API can also run as a container beside the database. That image holds no model (8.1).
@@ -2078,6 +2215,10 @@ A **guardrail** is a protection that holds even if another part goes wrong. The 
 
 **Prompt injection** is text that tries to give a model orders, such as "ignore your instructions". It is unlikely in official filings, but the design does not rely on that. The real protection is that the model has nothing harmful to call.
 
+> **Good practice.** *Least privilege.* Give each part only the rights that its job needs. A rule in a prompt can be talked away by a clever text; a right that does not exist cannot be used.
+>
+> In an interview: "Even if a planted instruction fooled my model, its tools can only read, and the database login cannot write."
+
 **Not advice.** Written and exact answers end with a sentence saying that this is sourced information for decision support, not investment advice.
 
 **What is not protected.** The API has no login. The database passwords are defaults and stand in the repository. Both are acceptable only because everything listens on this machine alone.
@@ -2108,6 +2249,10 @@ The rule is: do less, say so, and never pretend. A **fallback** is a smaller ans
 
 **In evaluation every fallback is an error** (9.6).
 
+> **Good practice.** *Degrade gracefully, and say so.* Plan a smaller answer for each part that can fail, and label it. An unlabelled fallback can be worse than an error: the answers look normal, they are weaker, and nobody searches for the cause.
+>
+> In an interview: "Without the LLM, my system shows the passages and says why. Without the embedder it reports an error, because the fallback would be too poor to be honest."
+
 ---
 
 ## 18. Scalability
@@ -2135,6 +2280,10 @@ The estimate takes 88 chunks per report (7,037 divided by 80) and 4 KB per vecto
 | 5 | Loading by hand, in one process | A queue and several workers, started by new filings |
 
 The API keeps nothing between two requests, so several copies could run side by side.
+
+> **Good practice.** *Steps that can be repeated safely.* The technical word is **idempotent**: running a step again does not store anything twice. With a queue and several workers, a job can stop halfway or arrive twice. Without this property, each such case leaves gaps or duplicates that somebody has to clean up by hand.
+>
+> In an interview: "My indexing job can be stopped at any time and continues where it was, and search refuses an unfinished set. So it could move to a queue."
 
 ---
 
@@ -2192,6 +2341,10 @@ The project had two designs before this document. This table records where the b
 - **Stand-ins make failures repeatable.** A fake LLM can lie on command. A real one cannot be relied on to do so.
 - **Independent review.** Work written by one agent is checked by another.
 
+> **Good practice.** *Test doubles.* This is the general name for stand-ins. A test with a real model is slow, can change from day to day, and seldom shows the failure you fear. A stand-in proves that the machinery works. It says nothing about quality, which only an evaluation can show.
+>
+> In an interview: "My tests use a fake model that lies on command. So I can check on every run that an invented figure is stopped."
+
 ### 20.3 State of the gates
 
 Gates 0, 1, 4, 5 and R1 are fully green. Gates 2 and 3 are red only on checks that wait for the owner: in gate 2, checks by a person and a missing key for share prices; in gate 3, a baseline that a person must confirm. The counts of the last run are on the [status page](status.md#what-is-built-and-what-shows-that-it-works).
@@ -2213,7 +2366,7 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 | Topic | What it is | Why not now | What would bring it in |
 |---|---|---|---|
 | Hosted LLM | Written answers and the agent, without a daily limit | No model and no server has been chosen | The GPU server is connected. This also unlocks five missing results rows |
-| Larger, confirmed question set | Differences that 26 questions cannot show | It needs the owner's time and many LLM calls | **Planned: [EV1](plans/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
+| Larger, confirmed question set | Differences that 26 questions cannot show | It needs the owner's time. Claude Code agents write it | **Planned: [EV1](plans/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
 | Exact segment figures | Tagged figures of business units, from the tags inside each filing (design §3.2) | A new, error-prone loading step and checks by hand ([ADR-0013](adr/ADR-0013-segment-sql-deferred.md)) | Segment questions need exact values, not passages |
 | Share prices | Answers from daily prices, corrected for splits (design §3.5). The tables and the loader exist | No key for Tiingo, a free price service | The key is there |
 | Press-release figures for all ten companies | Today 63 figures from three companies wait for the owner's check | Gemini's free quota ran out | Questions about first-announced figures matter |
@@ -2287,6 +2440,8 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 | No answer key is confirmed by a person | All scores are provisional |
 | 26 questions for search | Most differences cannot be told from luck |
 | No answer has been graded | Nothing is known about the quality of written answers |
+| The judge is an agent, not a pinned model | Two gradings of one answer can differ. Self-agreement and calibration measure it (12.4) |
+| One model family writes the questions and grades the answers | Its habits can shape both. Answer keys are quotes that code checks and a person confirms |
 | The agent met a real LLM in a few trials only | One question answered; its behaviour is hardly known |
 | No real model server or GPU was used | Times come from a laptop and say little about a server |
 
@@ -2299,6 +2454,10 @@ Defects that somebody has to correct, and things that wait for somebody, are on 
 ### 22.5 Open questions
 
 **Should `small_chunks` or `keyword_any_words` become the default?** A larger, confirmed question set has to decide that (step EV1).
+
+> **Good practice.** *Hold out a test set.* Choose a setting on one part of the questions and confirm it on a part that played no role in the choice. The best of many settings owes part of its lead to luck on the questions it was chosen with. The split is planned in EV1, step 1.3, and not built yet.
+>
+> In an interview: "I would choose settings on a tuning half and quote only the score of the final half, which had no say in the choice."
 
 Which LLM is used, where the models run in a cloud, and whether fiscal 2023 is loaded are decisions of the owner. They are listed with the [open points on the status page](status.md#waiting-for-the-owner).
 
@@ -2323,7 +2482,7 @@ Which LLM is used, where the models run in a cloud, and whether fiscal 2023 is l
 | 13 | One trace per question | Every failure can be explained |
 | 14 | A judge different from the writer, calibrated by a person | A model forgives its own mistakes |
 
-The reasons in full are in section 11 and in [ADR-0025](adr/ADR-0025-staged-text-lane-and-agent-lane.md).
+The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-lane-and-agent-lane.md) and, for the judge, in [ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md).
 
 ---
 
@@ -2391,7 +2550,9 @@ The reasons in full are in section 11 and in [ADR-0025](adr/ADR-0025-staged-text
 | Term | Meaning |
 |---|---|
 | **Baseline** | The plain version that others are compared with |
+| **Blind grading** | Grading without knowing which version wrote the answer |
 | **Calibration** | Testing the judge against grades given by a person |
+| **Cohen's kappa** | Agreement of two graders after taking away what chance alone would give |
 | **Faithfulness** | The share of claims that the sources support |
 | **Frozen** | Confirmed and not changed any more, said of a question set or a baseline |
 | **Golden set** | Questions with known answers |
@@ -2399,6 +2560,7 @@ The reasons in full are in section 11 and in [ADR-0025](adr/ADR-0025-staged-text
 | **MRR, nDCG, Recall@10** | Scores for search, explained in 12.3 |
 | **p50, p95** | The middle value; the value that 95% of cases stay under |
 | **Provisional** | Measured with an answer key that no person has confirmed |
+| **Self-agreement** | How often a grader gives the same answer the same grade twice |
 | **Sign test** | How likely a won-lost split is by luck |
 
 ### Project

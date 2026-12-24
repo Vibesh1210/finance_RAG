@@ -273,9 +273,9 @@ decisions:
     asked_often: false
     adr: ADR-0025
     turned_down: The writer judging itself, a self-hosted second model, a paid model, and people only.
-    turned_down_source: docs/hld.md#115-judge-gemini
+    turned_down_source: docs/hld.md#115-judge-a-claude-code-agent
     would_change: Poor agreement with the grades given by a person, or a daily limit that blocks the work.
-    would_change_source: docs/hld.md#115-judge-gemini
+    would_change_source: docs/hld.md#115-judge-a-claude-code-agent
 
 future:
   # [text, source]; `part` is the box of the HLD's architecture diagram (section 7) it plugs into

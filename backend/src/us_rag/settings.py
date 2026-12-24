@@ -56,7 +56,7 @@ class Settings:
     # USD per million tokens, for the cost of an evaluation run; None = not known
     llm_price_prompt: float | None = None
     llm_price_completion: float | None = None
-    # judge (grades answers; always Gemini)
+    # judge: used only with JUDGE=gemini; by default a Claude Code agent grades (ADR-0031)
     judge_model: str = DEFAULT_GEMINI_MODEL
     gemini_api_key: str | None = field(default=None, repr=False)
     # behaviour that depends on the machine or the model, not on the experiment

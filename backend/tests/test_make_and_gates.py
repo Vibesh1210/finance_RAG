@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import runpy
 import shutil
 import subprocess
+import sys
+import types
 
 import pytest
 
@@ -71,3 +74,32 @@ def test_a_learning_note_becomes_a_pdf_without_editing_the_makefile(tmp_path):
     for name in ("chunking", "recall_at_k"):
         assert f"--style reading --out docs/learning/{name}.pdf docs/learning/{name}.md" in shown
     assert "docs/learning/README" not in shown
+
+
+@pytest.fixture
+def build_pdf(monkeypatch):
+    """The program that builds the PDFs. The browser and the PDF library are its own, not ours."""
+    pytest.importorskip("markdown_it")
+    for name in ("pymupdf", "playwright", "playwright.sync_api"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    sys.modules["pymupdf"].Document = object
+    sys.modules["playwright.sync_api"].sync_playwright = None
+    tools = repo_root() / "docs/tools"
+    monkeypatch.syspath_prepend(str(tools))
+    spec = importlib.util.spec_from_file_location("build_pdf", tools / "build_pdf.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("style", ["book", "records", "reading"])
+def test_good_practice_is_a_box_of_its_own_in_every_style(build_pdf, tmp_path, style):
+    page = tmp_path / "page.md"
+    page.write_text("# Title\n\n## Part\n\n> **Good practice.** Store a quote.\n>\n> Second line.\n\n"
+                    "> **Note.** Something else.\n\n> **Worked example.** One of two.\n")
+    book = build_pdf.Book([page], style)
+    assert not book.problems
+    assert book.body.count('<blockquote class="box practice">') == 1
+    assert book.body.count('<blockquote class="note">') == (1 if style == "reading" else 2)
+    assert 'class="box practice">\n<p><strong>Good practice.</strong> Store a quote.' in book.body
+    assert "\n.practice {" in (repo_root() / "docs/tools/build_pdf.css").read_text()

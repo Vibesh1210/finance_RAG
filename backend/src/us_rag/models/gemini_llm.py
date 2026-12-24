@@ -1,5 +1,5 @@
-"""Gemini through the google-genai library. Used as the judge, and as the working LLM while the
-GPU server is unreachable."""
+"""Gemini through the google-genai library. It is the working LLM only if the settings select it,
+and a second way to grade answers (`JUDGE=gemini`); by default a Claude Code agent grades."""
 
 from __future__ import annotations
 
