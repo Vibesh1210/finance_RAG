@@ -1,0 +1,67 @@
+name: site
+
+# The showcase site in frontend/ (frontend/docs/showcase_site_plan.md §6, ADR-0029).
+# A pull request that touches the site builds and checks it. A push to main also publishes it
+# to GitHub Pages. The site is built from committed files only: no database, model or key.
+
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:        # run by hand from the Actions tab
+
+# the token each job gets can read the code and nothing else; only `publish` gets more
+permissions:
+  contents: read
+
+# a newer push to the same branch cancels the older run, but a publish is never cut off halfway
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # types and data shapes
+      - run: npm run check
+      # builds dist/, then the browser checks: links, phone widths, accessibility, no backend,
+      # no JavaScript. They use the Chrome that the runner already has.
+      - run: npm run verify
+      # every digit on a built page comes from the exported data
+      - run: npm run numbers
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: frontend/dist
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write          # hand the built files to GitHub Pages
+      id-token: write       # prove to Pages that this run made them
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
