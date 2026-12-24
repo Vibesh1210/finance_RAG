@@ -90,19 +90,19 @@ baseline.
 
 ## Where to look
 
-The two designs are also PDFs, made for reading: [hld.pdf](docs/hld.pdf) (the whole system) and
-[lld.pdf](docs/lld.pdf) (each part in detail).
+The PDFs are made for reading. Each is built from the Markdown page beside it, which is what programs and AI agents
+read.
 
 | You want to… | Open |
 |---|---|
-| Understand the project | [High-level design](docs/hld.md) (HLD): sections 2, 6 and 7 give the picture in ten minutes. [PDF](docs/hld.pdf) |
-| Look up how one part is built | [Low-level design](docs/lld/README.md) (LLD), one page per part. [PDF](docs/lld.pdf) |
-| Know why it is built this way | [Decision records](docs/adr/README.md) (ADRs) |
-| Know what is done, open and next | [Status](docs/status.md) |
+| Understand the project | [High-level design, PDF](docs/hld.pdf) (HLD): sections 2, 6 and 7 give the picture in ten minutes. [Markdown](docs/hld.md) |
+| Look up how one part is built | [Low-level design, PDF](docs/lld.pdf) (LLD), one chapter per part. [Markdown](docs/lld/README.md) |
+| Know why it is built this way | [Decision records, PDF](docs/adr.pdf) (ADRs). [Markdown](docs/adr/README.md) |
+| Know what is done, open and next | [Status, PDF](docs/status.pdf). [Markdown](docs/status.md) |
 | See the results | [Section 12.5 of the HLD](docs/hld.md#125-results-so-far), then the [full report](evaluation_results/report.md) |
 | See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
-| Run it, load data, repair it | [Runbook](docs/runbook.md) |
-| Read the plans of work not built yet | [Evaluation experiments](docs/plans/EV1_evaluation_experiments.md), [showcase website](frontend/docs/showcase_site_plan.md) |
+| Run it, load data, repair it | [Runbook, PDF](docs/runbook.pdf). [Markdown](docs/runbook.md) |
+| Read the plans of work not built yet | [Evaluation experiments, PDF](docs/plans/EV1_evaluation_experiments.pdf) ([Markdown](docs/plans/EV1_evaluation_experiments.md)); [showcase website, PDF](frontend/docs/showcase_site_plan.pdf) ([Markdown](frontend/docs/showcase_site_plan.md)) |
 | Do the owner's sign-off checks | [Checklist](docs/plans/m0_signoff_checklist.md) |
 | See ideas for later | [Section 21 of the HLD](docs/hld.md#21-future-scope) |
 | Look up a term | [Glossary](docs/hld.md#24-glossary) |

@@ -25,7 +25,9 @@ words: "pdf for us and md files for agent", and there were many documents "which
    plan's content moves into the high-level design (HLD) and the low-level design (LLD), and the plan is deleted.
 
 **Markdown is the single source,** for agents and for the PDF build. People read the PDFs. A PDF is never edited;
-`make docs-pdf` builds it again. A document written for the owner is also built as a PDF.
+`make docs-pdf` builds it again. A document written for the owner is also built as a PDF: the HLD, the LLD, the
+decision records, the status, the runbook, the plan of the evaluation experiments, the plan of the website, and each
+learning note.
 
 **The layout**
 
@@ -66,6 +68,6 @@ To read one as it was: `git show b3de050:docs/implementation/roadmap.md`. `b3de0
   code changes the matching page in the same step.
 - The section numbers 1 to 24 of the HLD do not change, because comments in the code cite them. The files in
   `docs/archive/` do not change for the same reason.
-- After a change to the HLD or an LLD page, `make docs-pdf` has to be run, or the PDF is out of date.
+- After a change to a page that has a PDF, `make docs-pdf` has to be run, or the PDF is out of date.
 - The plan of a finished step can only be read in git.
 - Gate 0 checks that the main documents exist at these paths.

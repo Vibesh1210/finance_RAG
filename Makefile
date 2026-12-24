@@ -109,16 +109,38 @@ serve:
 mcp:
 	@uv run --no-sync python -m us_rag.serve.mcp_server
 
-# Builds the two design PDFs from the Markdown pages. The script has its own environment; the
+# Builds the PDFs for people from the Markdown pages. The script has its own environment; the
 # project's packages are not touched. It stops if text is missing or a link leads nowhere.
+# Every docs/learning/<name>.md becomes a <name>.pdf beside it; a new note needs no change here.
+BUILD_PDF = uv run --script docs/tools/build_pdf.py
+LEARNING_NOTES = $(filter-out docs/learning/README.md,$(wildcard docs/learning/*.md))
 .PHONY: docs-pdf
 docs-pdf:
-	uv run --script docs/tools/build_pdf.py --out docs/hld.pdf \
+	$(BUILD_PDF) --out docs/hld.pdf \
 		--title "High-level design: a question-answering system for US company filings" \
 		--subtitle "Questions about ten US companies, answered from their SEC filings: the parts of the system, how a question travels through them, and why." \
 		docs/hld.md
-	uv run --script docs/tools/build_pdf.py --out docs/lld.pdf \
+	$(BUILD_PDF) --out docs/lld.pdf \
 		--title "Low-level design: a question-answering system for US company filings" \
 		--subtitle "Each part in detail: tables, functions, rules, and what happens when something fails." \
 		$(patsubst %,docs/lld/%.md,README data_model ingestion numbers_engine retrieval model_gateway \
 		answering agent_lane graph_example api_and_mcp configurations_and_tracing testing_and_evaluation)
+	$(BUILD_PDF) --style records --out docs/adr.pdf \
+		--title "Decision records: why the system is built this way" --status "Decisions in force" \
+		--subtitle "One short record for each decision: the situation, what was decided, and what follows from it." \
+		docs/adr/README.md $(sort $(wildcard docs/adr/ADR-*.md))
+	$(BUILD_PDF) --out docs/status.pdf \
+		--title "Status: where the project is right now" --status "Changes with every step" \
+		--subtitle "What is built, what comes next, what is broken, and what waits for the owner." docs/status.md
+	$(BUILD_PDF) --out docs/runbook.pdf \
+		--title "Runbook: set it up, run it, repair it" \
+		--subtitle "The commands for daily work, and what to do when something is wrong." docs/runbook.md
+	$(BUILD_PDF) --out docs/plans/EV1_evaluation_experiments.pdf \
+		--title "EV1: the evaluation experiments, step by step" --status "Plan" \
+		--subtitle "How we find out how good the system is: each experiment with its question, its score and its chart." \
+		docs/plans/EV1_evaluation_experiments.md
+	$(BUILD_PDF) --out frontend/docs/showcase_site_plan.pdf \
+		--title "Showcase website: the plan" --status "Plan" \
+		--subtitle "A site that shows how the filings system works, with pictures, animations and real recorded answers." \
+		frontend/docs/showcase_site_plan.md
+	$(if $(LEARNING_NOTES),$(foreach note,$(LEARNING_NOTES),$(BUILD_PDF) --style reading --out $(note:.md=.pdf) $(note) &&) true)

@@ -7,6 +7,14 @@
     uv run --script docs/tools/build_pdf.py --out book.pdf --title "..." one.md two.md
 
 One file: its `##` sections run on. Several files: each file becomes a chapter on a new page.
+`--style records` is for the decision records: each keeps its own number and has no chapter number.
+`--style reading` is for a learning note. The title, the opening paragraphs and the contents share
+the first page, and three things in the Markdown have a meaning of their own:
+    ---                                 the next idea starts on a new page
+    > **Picture to remember.** ...      a box; `> **Worked example.** ...` makes the other kind
+    <details><summary>...</summary>     a hidden answer. All answers are printed on a last page,
+                                        "Answers". The summary is the question, or just "Answer"
+                                        if the question stands in the paragraph before
 The packages above live in uv's own cache; the project's environment and lock file are not used.
 The pages are laid out by the Chromium that Playwright installs (`playwright install chromium`).
 The build fails if a link inside the document has no target, if text of the source is missing from
@@ -19,6 +27,7 @@ import html
 import re
 import sys
 import tempfile
+import textwrap
 from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote
@@ -36,6 +45,15 @@ WIDTH_LAND, HEIGHT_LAND = 253 * MM, 170 * MM
 TALLEST = HEIGHT - 40 * MM  # leaves room for a heading, one paragraph and the caption
 SMALLEST_FONT = 6.2  # a diagram that would be smaller than this goes on a landscape page
 CODE_COLUMNS, TIGHT_COLUMNS = 92, 104  # at the normal and the smaller size of code
+READING_FONT = 10.0  # the largest size of a diagram in a learning note
+READING_COLUMNS = 78, 90
+BOX_WIDTH = WIDTH - 15 * MM  # room for a diagram inside a box of a learning note
+BOXES = {"picture to remember": "picture", "worked example": "example"}
+DETAILS = re.compile(
+    r"(?P<code>^(?P<mark>`{3,}|~{3,})[^\n]*\n.*?^(?P=mark)[ \t]*$)"  # code is left as it is
+    r"|^(?P<pad>[ \t]*)<details>\s*<summary>(?P<summary>.*?)</summary>(?P<answer>.*?)</details>[ \t]*$",
+    re.S | re.M,
+)
 CALLOUT = re.compile(r"(Note|Limits?|Decision|Warning)\b", re.I)
 WRAP = "»"
 
@@ -66,8 +84,32 @@ def wrap_code(line: str, columns: int) -> str:
     return f'\n  <span class="wrap">{WRAP}</span> '.join(html.escape(p) for p in parts)
 
 
+def collect_answers(text: str) -> str:
+    """Take the hidden answers out of a learning note and put them under a last heading, "Answers"."""
+    answers = []
+
+    def replace(m):
+        if m["code"]:
+            return m["code"]
+        number = len(answers) + 1
+        question = re.sub(r"<[^>]+>|\*\*", "", m["summary"])
+        in_text = re.fullmatch(r"\s*((show|see|the|my) )*(answers?|solution)\W*", question, re.I)
+        if in_text:  # the question is the list item or the paragraph before
+            before = re.split(r"</details>|\n[ \t]*\n", text[: m.start()].rstrip())[-1]
+            question = re.split(r"^[ \t]*(?:[-*]|\d+[.)])[ \t]+", before, flags=re.M)[-1].replace("**", "")
+        question = re.sub(r"^\d+[.)]\s*", "", " ".join(question.split()))
+        answers.append(f"**{number}. {question}**\n\n{textwrap.dedent(m['answer']).strip()}\n")
+        link = f"[Answer {number}](#answers)"
+        return f"\n{m['pad']}{link}\n" if in_text else f"{m['pad']}**{number}.** {question} {link}\n"
+
+    text = DETAILS.sub(replace, text)
+    return text + "\n\n## Answers\n\n" + "\n".join(answers) if answers else text
+
+
 class Book:
-    def __init__(self, files: list[Path]):
+    def __init__(self, files: list[Path], style: str = "book"):
+        self.style = style
+        self.reading = style == "reading"
         self.files = [f.resolve() for f in files]
         self.many = len(files) > 1
         self.heads = []  # (level, text shown, id, html shown)
@@ -82,6 +124,10 @@ class Book:
         self.md.renderer.rules.update(rules)
         self.title = None
         self.body = "".join(self._chapter(n, f) for n, f in enumerate(self.files, 1))
+        self.intro = ""
+        if self.reading and "<h2 " in self.body:  # what stands before the first section goes on page 1
+            cut = self.body.index("<h2 ")
+            self.intro, self.body = self.body[:cut], self.body[cut:]
 
     def _text(self, toks, idx, _options, _env):
         # short hyphenated words such as "as-of" and "10-K" stay on one line
@@ -109,14 +155,21 @@ class Book:
             self.problems.append(f"{env['file']}: Mermaid diagram at line {tok.map[0] + 1}")
         if not is_diagram(tok.content):
             lines = tok.content.rstrip("\n").split("\n")
-            tight = CODE_COLUMNS < max(map(len, lines)) + 5 * tok.level <= TIGHT_COLUMNS
-            room = (TIGHT_COLUMNS if tight else CODE_COLUMNS) - 5 * tok.level
+            normal, small = READING_COLUMNS if self.reading else (CODE_COLUMNS, TIGHT_COLUMNS)
+            taken = 5 * tok.level + 4 * env["box"]
+            tight = normal < max(map(len, lines)) + taken <= small
+            room = (small if tight else normal) - taken
             shown = "\n".join(wrap_code(x, room) for x in lines)
             cls = ("long " if len(lines) > 34 else "") + ("tight" if tight else "")
             return f'<pre class="{cls}">{shown}</pre>\n'
-        self.figures += 1
         drawing = Diagram(tok.content)
         name = env["head"]
+        self.figures += 1
+        if self.reading:  # a note has one drawing for each idea, under its heading: no captions
+            font = drawing.font_for(BOX_WIDTH if env["box"] else WIDTH, TALLEST, READING_FONT)
+            if font < SMALLEST_FONT:
+                self.problems.append(f"{env['file']}: the diagram {name!r} is too large for a learning note")
+            return f"<figure>{drawing.svg(font, name)}</figure>\n"
         caption = f"<figcaption><b>Figure {self.figures}.</b> {html.escape(name)}</figcaption>"
         font, cls = drawing.font_for(WIDTH, TALLEST), ""
         if font < SMALLEST_FONT:
@@ -152,8 +205,9 @@ class Book:
         for before, c in zip([None, *inline.children], inline.children, strict=False):
             if self.many and before and before.type == "link_open" and c.content.endswith(".md"):
                 m = re.match(r"#c(\d+)", before.attrGet("href"))
-                if m:  # a file name helps nobody in a book; name the chapter
-                    c.type, c.tag, c.content = "text", "", f"chapter {m[1]}"
+                if m:  # a file name helps nobody in a book; name the chapter or the record
+                    record = re.match(r"ADR-\d+", self.files[int(m[1]) - 1].name)
+                    c.type, c.tag, c.content = "text", "", record[0] if record else f"chapter {m[1]}"
             if c.type == "link_open":
                 open_links.append(self._link(c, chapter, file))
                 if not open_links[-1]:
@@ -166,9 +220,16 @@ class Book:
         inline.children = kept
 
     def _chapter(self, number: int, file: Path) -> str:
-        tokens = self.md.parse(file.read_text(encoding="utf8"))
+        text = file.read_text(encoding="utf8")
+        if self.reading:
+            if re.search(r"^## Answers\s*$", text, re.M) and "<details>" in text:
+                self.problems.append(f"{file.name}: the build writes the section Answers; rename yours")
+            text = collect_answers(text)
+        tokens = self.md.parse(text)
+        if any(t.type == "inline" and re.match(r"</?(details|summary)\b", t.content) for t in tokens):
+            self.problems.append(f"{file.name}: <details> needs --style reading, a <summary> and an end")
         seen, out, i = Counter(), [], 0
-        env = {"file": file.name, "head": ""}
+        env = {"file": file.name, "head": "", "box": False}
         skip_list = False
         parts = []
         while i < len(tokens):
@@ -182,9 +243,15 @@ class Book:
                 skip_list = False
                 continue
             if t.type == "hr":  # a rule between sections; the heading does this job
+                if self.reading and i + 1 < len(tokens) and self.heads:
+                    out.append(self._raw('<div class="turn"></div>'))
                 i += 1
                 continue
             if t.type == "inline":
+                task = re.match(r"\[[ xX]\] ", t.content)
+                if task and tokens[i - 2].type == "list_item_open":  # a box to tick
+                    tokens[i - 2].attrSet("class", "task open" if task[0] == "[ ] " else "task done")
+                    t.children[0].content = t.children[0].content[4:]
                 self._inline(t, number, file)
                 self.units.append(plain(t))
             if t.type == "heading_open":
@@ -207,9 +274,13 @@ class Book:
                         self.title = self.title or text
                         i += 3
                         continue
-                    self.units.append(text)
-                    self.heads.append((1, f"{number}. {text}", f"c{number}", f"{number}. {html.escape(text)}"))
-                    out.append(self._raw(f'<h1 id="c{number}"><span class="kick">Chapter {number}</span>{html.escape(text)}</h1>'))
+                    kick, name, full = f"Chapter {number}", text, f"{number}. {text}"
+                    if self.style == "records":  # "ADR-0002: title", or the index, which has no number
+                        kick, name = text.split(": ", 1) if text.startswith("ADR-") else ("", text)
+                        full = text
+                    self.units.append(name)
+                    self.heads.append((1, full, f"c{number}", html.escape(full)))
+                    out.append(self._raw(f'<h1 id="c{number}"><span class="kick">{kick}</span>{html.escape(name)}</h1>'))
                     i += 3
                     continue
                 shown = self.md.renderer.renderInline(nxt.children, self.md.options, env)
@@ -239,6 +310,13 @@ class Book:
                     t.attrSet("class", "lead")
             elif t.type == "blockquote_open":
                 t.attrSet("class", "note")
+                first = next((c.content for c in tokens[i + 2].children or [] if c.content), "")
+                box = BOXES.get(first.strip().rstrip(".:").lower())
+                if self.reading and box:
+                    t.attrSet("class", f"box {box}")
+                    env["box"] = True
+            elif t.type == "blockquote_close":
+                env["box"] = False
             elif t.type == "table_open":
                 j, rows, names = i, 0, []
                 while tokens[j].type != "table_close":
@@ -247,7 +325,8 @@ class Book:
                         names.append(tokens[j + 1].content)
                     j += 1
                 cls = [] if any(names) else ["nohead"]
-                t.attrSet("class", " ".join(cls + (["short"] if rows <= 6 else [])))
+                # a table without a header row is a card of facts, which is read as one piece
+                t.attrSet("class", " ".join(cls + (["short"] if rows <= (13 if cls else 6) else [])))
             elif t.type in ("fence", "code_block"):
                 parts.append(self.md.renderer.render(out, self.md.options, env))
                 self.units.append(t)
@@ -267,7 +346,7 @@ class Book:
 
 def body_html(book, args, pages, new_page, snug=()) -> str:
     esc = html.escape
-    deep = 2 if book.many else 3
+    deep = 1 if book.style == "records" else 2 if book.many or book.reading else 3
     entries = [h for h in book.heads if h[0] <= deep]
     top = 1 if book.many else 2
     flat = " flat" if all(h[0] == top for h in entries) else ""
@@ -287,10 +366,17 @@ def body_html(book, args, pages, new_page, snug=()) -> str:
         body = re.sub(rf'(<h[23]) id="{re.escape(ident)}"', rf'\1 class="newpage" id="{ident}"', body)
     for ident in snug:
         body = body.replace(f'<h1 id="{ident}">', f'<h1 class="snug" id="{ident}">')
+    # Chromium remembers the place of an element only if something links to it, hence this link
+    title = f'<a class="ct" href="#start">{title}</a>'
+    if book.reading:
+        return (
+            f'<section class="cover"><div class="kind">Learning note</div>{title}<div class="bar"></div>{book.intro}'
+            f'<nav class="toc"><h2>In this note</h2>{toc}</nav></section><main id="start">{body}</main>'
+        )
     return (
-        f'<section class="cover"><div class="bar"></div><div class="ct">{title}</div>'
+        f'<section class="cover"><div class="bar"></div>{title}'
         f'<div class="cs">{esc(args.subtitle)}</div><dl>{facts}</dl></section>'
-        f'<nav class="toc{flat}"><h2>Contents</h2>{toc}</nav><main>{body}</main>'
+        f'<nav class="toc{flat}"><h2>Contents</h2>{toc}</nav><main id="start">{body}</main>'
     )
 
 
@@ -357,8 +443,16 @@ GROUP = """([limit, full]) => {
 }"""
 
 
+# A contents list that is only a few lines too long for its page is set a little tighter.
+FIT_CONTENTS = """full => {
+  const toc = document.querySelector('body:not(.reading) nav.toc'), h = toc?.getBoundingClientRect().height;
+  if (h > full && h < 1.17 * full) toc.classList.add('tight');
+}"""
+
+
 class Printer:
-    def __init__(self, browser, folder: Path, title: str):
+    def __init__(self, browser, folder: Path, title: str, style: str):
+        self.style = style
         self.page = browser.new_page(viewport={"width": round(WIDTH / 0.75), "height": 1000})
         self.folder, self.title = folder, title
         self.css = (HERE / "build_pdf.css").read_text(encoding="utf8")
@@ -367,12 +461,13 @@ class Printer:
         source = self.folder / f"{name}.html"
         source.write_text(
             f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{html.escape(self.title)}'
-            f"</title><style>{self.css}{extra_css}</style></head><body>{body}</body></html>",
+            f"</title><style>{self.css}{extra_css}</style></head><body class={self.style}>{body}</body></html>",
             encoding="utf8",
         )
         self.page.goto(source.as_uri())
         self.page.evaluate("document.fonts.ready")
         self.page.evaluate(FIT_TABLES)
+        self.page.evaluate(FIT_CONTENTS, 0.985 * HEIGHT / 0.75)
         self.page.evaluate(GROUP, [0.8 * HEIGHT / 0.75, 0.985 * HEIGHT / 0.75])
         out = self.folder / f"{name}.pdf"
         self.page.pdf(path=str(out), prefer_css_page_size=True, print_background=True, outline=True, tagged=True)
@@ -401,10 +496,10 @@ def filled(page) -> float:
 
 
 def places(doc, book):
-    """id -> (page number from 1, distance from the top) of every heading."""
+    """id -> (page number from 1, distance from the top) of the start and of every heading."""
     names = doc.resolve_names()
     found = {}
-    for _, _, ident, _ in book.heads:
+    for ident in ["start", *(h[2] for h in book.heads)]:
         if ident in names:  # Chromium names only the headings that some link points to
             n = names[ident]["page"]
             found[ident] = (n + 1, doc[n].rect.height - names[ident]["to"][1])
@@ -413,8 +508,9 @@ def places(doc, book):
 
 def layout(printer, book, args):
     """Print until the page numbers in the table of contents are the real ones."""
-    pages, new_page, snug = {}, set(), set()
-    for _ in range(12):
+    pages, new_page, snug = {}, {"c1-answers"} if book.reading else set(), set()
+    in_flow = set()  # sections that were moved to a new page and left the page before nearly empty
+    for _ in range(20):
         doc = printer.print(body_html(book, args, pages, new_page, snug), "body")
         where = places(doc, book)
         now = {ident: p for ident, (p, _) in where.items()}
@@ -430,8 +526,13 @@ def layout(printer, book, args):
             parted = after and after[0] == 3 and where.get(after[2], (page, 0))[0] > page
             if y > 0.66 * height or (parted and y > 0.45 * height):
                 late.add(ident)
-        late -= new_page
+        late -= new_page | in_flow
         if now == pages and not late:
+            wasted = {i for i in new_page - {"c1-answers"} if filled(doc[now[i] - 2]) < 0.3}
+            if wasted:
+                new_page -= wasted
+                in_flow |= wasted
+                continue
             # A chapter that ends with a few lines on a page of their own is set a little tighter.
             starts = [(ident, now[ident]) for lvl, _, ident, _ in book.heads if lvl == 1] if book.many else []
             ends = [p - 1 for _, p in starts[1:]] + [len(doc)] * bool(starts)
@@ -448,12 +549,12 @@ def stamp(printer, doc, book, args, pages):
     """Add the running header and the page number."""
     top = 1 if book.many else 2
     mains = [(pages[i], text) for lvl, text, i, _ in book.heads if lvl == top]
-    first = mains[0][0]
+    first = pages["start"]
     boxes = []
     for n, page in enumerate(doc, 1):
         starts = [text for p, text in mains if p == n]
         before = [text for p, text in mains if p < n]
-        section = "Contents" if n < first else starts[0] if starts else before[-1]
+        section = "Contents" if n < first else starts[0] if starts else before[-1] if before else "Introduction"
         inner = "" if n == 1 else (
             f'<div class="top"><span>{html.escape(args.title.partition(": ")[0])}</span><b>{html.escape(section)}</b></div>'
             f'<div class="bot"><span>{html.escape(args.status)} · {html.escape(args.date)}</span><b>{n}</b></div>'
@@ -476,9 +577,9 @@ def check(doc, book, pages) -> tuple[list[str], list[str]]:
     ids = {ident for _, _, ident, _ in book.heads} | {"c1"}
     errors += [f"{f}: link to a heading that does not exist: #{i}" for f, i in book.links if i not in ids]
 
-    first = min(pages.values()) - 1
+    first = pages["start"] - 1
     texts = []
-    for page in doc.pages(first):
+    for page in doc.pages(0 if book.reading else first):
         clip = pymupdf.Rect(0, 17 * MM, page.rect.width, page.rect.height - 14.5 * MM)
         texts.append(squeeze(page.get_text(clip=clip)))
     whole = "".join(texts)
@@ -508,6 +609,7 @@ def check(doc, book, pages) -> tuple[list[str], list[str]]:
         errors.append("a diagram or code block has lost characters")
 
     wanted = {squeeze(text) for _, text, _, _ in book.heads}
+    body_size = 12.3 if book.reading else 10.5  # a heading is larger; a table may use the same words
     for n, page in enumerate(doc, 1):
         limit = page.rect.width - 22 * MM + 1.5
         lines = text_lines(page)
@@ -521,10 +623,10 @@ def check(doc, book, pages) -> tuple[list[str], list[str]]:
         if n <= first or not lines:
             continue
         last = lines[-1]
-        if squeeze(last[3]) in wanted:
+        if last[2] > body_size and squeeze(last[3]) in wanted:
             errors.append(f"page {n}: heading alone at the foot: {last[3]!r}")
         used = filled(page)
-        if used < 0.55:
+        if used < 0.55 and not book.reading:
             remarks.append(f"page {n} is {used:.0%} full")
         for link in page.get_links():
             if link["kind"] == pymupdf.LINK_URI and link["uri"].startswith("file:"):
@@ -542,6 +644,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", type=Path, help="Markdown files, in reading order")
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--style", choices=["book", "records", "reading"], default="book")
     ap.add_argument("--title", help="default: the first heading of a single file")
     ap.add_argument("--subtitle", default="")
     ap.add_argument("--status", default="As built")
@@ -549,11 +652,15 @@ def main():
     ap.add_argument("--images", type=Path, help="also save every page as a picture in this folder")
     args = ap.parse_args()
 
-    book = Book(args.files)
+    book = Book(args.files, args.style)
+    if not book.heads or (book.reading and (book.many or "<h2 " not in book.body)):
+        sys.exit(f"{args.files[0]}: a document needs a ## heading, and --style reading takes one file")
+    if book.reading:
+        args.status = "Learning note"
     args.title = args.title or book.title or args.files[0].stem
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         browser = p.chromium.launch(executable_path=find_browser(p.chromium.executable_path))
-        printer = Printer(browser, Path(tmp), args.title)
+        printer = Printer(browser, Path(tmp), args.title, args.style)
         doc, pages = layout(printer, book, args)
         stamp(printer, doc, book, args, pages)
         browser.close()

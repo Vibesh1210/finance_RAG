@@ -139,7 +139,7 @@ What each existing score means is explained in
 commands used below:
 
 ```bash
-make eval SET=golden_text CONFIG="today with_rerank"             # search only; writes rows and the report
+make eval SET=golden_text CONFIG="today with_rerank"   # search only; writes rows and the report
 make eval SET=golden_text CONFIG=today MODE=full MAX_CALLS=100   # whole answers
 make judge SHEET=<run id>        # about 20 answers for the owner to grade
 make judge CALIBRATE=1           # the judge grades the same ones

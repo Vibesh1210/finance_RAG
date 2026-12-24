@@ -2,6 +2,7 @@
 
 The characters keep their place on the grid. Lines and arrow heads become real strokes, so they
 join cleanly at any size, and rows that hold only vertical lines are made shorter to save height.
+A run of full blocks, as in a small bar chart, becomes one solid bar.
 """
 
 import html
@@ -20,7 +21,8 @@ SIDES = {
 }  # fmt: skip
 HEADS = {"►": "R", "◄": "L", "▲": "U", "▼": "D", "▶": "R", "◀": "L"}
 DASH = "┄"
-DRAWN = set(SIDES) | set(HEADS) | {DASH}
+BAR = "█"
+DRAWN = set(SIDES) | set(HEADS) | {DASH, BAR}
 OPPOSITE = {"L": (0, -1, "R"), "R": (0, 1, "L"), "U": (-1, 0, "D"), "D": (1, 0, "U")}
 
 
@@ -39,9 +41,9 @@ class Diagram:
         spacer = LIFELINE_ROW if self._lifelines() else SPACER_ROW
         self.heights = [spacer if set(r) <= set("│ ") else ROW for r in self.rows]
 
-    def font_for(self, width: float, height: float) -> float:
+    def font_for(self, width: float, height: float, largest: float = MAX_FONT) -> float:
         """The largest font size (points) at which the diagram fits the given space."""
-        return min(MAX_FONT, width / (self.cols * ADVANCE), height / sum(self.heights))
+        return min(largest, width / (self.cols * ADVANCE), height / sum(self.heights))
 
     def _at(self, r: int, c: int) -> str:
         return self.rows[r][c] if 0 <= r < len(self.rows) and 0 <= c < len(self.rows[r]) else " "
@@ -127,6 +129,11 @@ class Diagram:
         across, upright, dashed = {}, {}, {}
         heads, halos = [], []
         for r, row in enumerate(self.rows):
+            for m in re.finditer(f"{BAR}+", row):
+                out.append(
+                    f'<rect class="bar" x="{m.start() * adv:.2f}" y="{mid(r) - 0.4 * font:.2f}" '
+                    f'width="{len(m.group()) * adv:.2f}" height="{0.8 * font:.2f}"/>'
+                )
             for c, char in enumerate(row):
                 x, y = cx(c), mid(r)
                 for side in SIDES.get(char, ""):

@@ -9,6 +9,7 @@ A learning note explains one idea of the field, such as how a search is scored, 
 - **A lesson from one experiment** goes on that experiment's card instead. The
   [template](../plans/EV1_evaluation_experiments.md#template-for-the-experiment-card) is in the plan of EV1, the
   evaluation experiments.
+- Each note is built as a PDF, `<name>.pdf` beside `<name>.md`, by `make docs-pdf`.
 - Notes are written one at a time, and each is reviewed with the owner before the next (ADR-0006).
 
 `exercises/` holds five small optional Python exercises. No note has been written yet.

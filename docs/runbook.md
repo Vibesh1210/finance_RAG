@@ -228,7 +228,8 @@ EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard SPAR
 ### The state of the sets
 
 ```bash
-docker exec us_rag_db psql -U usrag -d usrag -c "select name, status, has_sparse, chunk_count from chunk_sets"
+docker exec us_rag_db psql -U usrag -d usrag \
+  -c "select name, status, has_sparse, chunk_count from chunk_sets"
 ```
 
 ## 6. Evaluation
@@ -237,13 +238,13 @@ A configuration is a named choice of versions (`configurations.yaml`). One run a
 configuration. How to read the result: [Testing and evaluation](lld/testing_and_evaluation.md#10-results-and-the-report-resultspy).
 
 ```bash
-make eval SET=golden_text                                       # the baseline, search only
-make eval SET=golden_text CONFIG="today with_rerank"            # two configurations
-make eval SET=multi_step CONFIG=with_agent MODE=full MAX_CALLS=100   # whole answers, with an LLM
-make eval SET=golden_text LIMIT=3                               # a trial; adds no row
-make eval SET=golden_text CONFIG=today RESUME=<run id>          # continue a stopped run; old IDs work too
-make check-quotes SET=golden_text                               # are all expected quotes in the filings?
-make eval-report                                                # show the results table again
+make eval SET=golden_text                                 # the baseline, search only
+make eval SET=golden_text CONFIG="today with_rerank"      # two configurations
+make eval SET=multi_step CONFIG=with_agent MODE=full MAX_CALLS=100  # whole answers, with an LLM
+make eval SET=golden_text LIMIT=3                         # a trial; adds no row
+make eval SET=golden_text CONFIG=today RESUME=<run id>    # continue a stopped run; old IDs work too
+make check-quotes SET=golden_text                         # are all expected quotes in the filings?
+make eval-report                                          # show the results table again
 ```
 
 - Question sets: `golden_text`, `golden_numbers`, `multi_step`, `relationships` (4 questions for `with_graph`),
@@ -369,10 +370,28 @@ only on a machine with enough memory. Models on a server do not need it.
 | `eval`, `check-quotes`, `eval-report`, `judge`, `questions` | Evaluation (section 6) |
 | `graph-extract` | Fill the graph (section 7) |
 | `serve`, `mcp` | Start the API; start the MCP server |
-| `docs-pdf` | Build `docs/hld.pdf` and `docs/lld.pdf` from the Markdown pages. Downloads its own tools the first time |
+| `docs-pdf` | Build every PDF from its Markdown page (list below). Downloads its own tools the first time |
 
 The targets from `index` down, and the gates, use the installed packages as they are and never
 change them. After pulling new code, run `make sync` once.
+
+**`make docs-pdf`** builds the documents for people. Run it after changing one of these pages, and never edit a PDF:
+
+| Source | PDF |
+|---|---|
+| `docs/hld.md` | `docs/hld.pdf` |
+| `docs/lld/`, all pages | `docs/lld.pdf` |
+| `docs/adr/`, the index and every record | `docs/adr.pdf` |
+| `docs/status.md` | `docs/status.pdf` |
+| `docs/runbook.md` | `docs/runbook.pdf` |
+| `docs/plans/EV1_evaluation_experiments.md` | The same name with `.pdf`, beside it |
+| `frontend/docs/showcase_site_plan.md` | The same name with `.pdf`, beside it |
+| `docs/learning/<name>.md`, each note | `docs/learning/<name>.pdf` |
+
+It stops with an error if text is missing from a PDF, a link leads nowhere, something runs past the margin, or a
+heading stands alone at the foot of a page. A new ADR or learning note is found by itself. A new LLD page has to be
+added to the list in the `Makefile`. How to write the boxes, page breaks and hidden answers of a learning note stands
+at the top of `docs/tools/build_pdf.py`.
 
 ## 11. When something is wrong
 

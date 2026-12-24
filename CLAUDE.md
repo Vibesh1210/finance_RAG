@@ -18,8 +18,9 @@ one place and other documents link to it; plans are temporary. The layout:
 - evaluation_results/report.md — written by a program; never edit it.
 
 Markdown is the source, for agents and for the PDF build. The owner reads PDFs, so anything
-written for the owner is also built as a PDF. Run `make docs-pdf` after changing the HLD or an
-LLD page; it writes docs/hld.pdf and docs/lld.pdf. Never edit a PDF.
+written for the owner is also built as a PDF. Run `make docs-pdf` after changing the HLD, an
+LLD page, an ADR, status.md, the runbook, the EV1 plan, the website plan or a learning note; it
+builds the PDF of each (list: docs/runbook.md §10). Never edit a PDF.
 
 Code is separated into backend/ (Python source, database definitions, tests, gates,
 scripts) and frontend/ (UI documentation and future browser application). Frontend-specific
