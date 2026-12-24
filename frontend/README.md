@@ -8,10 +8,10 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 
 | Built | Not built yet |
 |---|---|
-| Design system, light and dark | Eight of the nine flows |
+| Design system, light and dark | Three of the nine flows: router, ingestion, chunking |
 | Home page, with a replay of one recorded question | The pages Results, Ask, Decisions, Future, Practice, Glossary, About |
 | The system map: all panels, four views, "break something" | Live mode |
-| The player for flows, and the numbers flow, `/flows/numbers/` | The GitHub job that builds and publishes |
+| Six flows in `/flows/`: numbers, text, checking, as-of, agent, graph | The GitHub job that builds and publishes |
 | The display of a recorded reply, `/ask/recorded/` (five recordings; the Ask page will list all) | |
 | Checks: `npm run verify` | |
 
@@ -36,7 +36,10 @@ npm run shots       # pictures of the pages, into artifacts/shots
 
 `npm run verify` checks data shapes, links with the base path, that every number comes from the data, private data,
 weight, four screen widths in light and dark, labels, lines and overlaps on every step, that a phone shows picture, words
-and controls together, accessibility, keyboard use, reduced motion, and the pages without JavaScript.
+and controls together in every flow, accessibility, keyboard use, reduced motion, and the pages without JavaScript.
+
+The checks use port 4322. Set `SITE_PORT` to run them in two copies of the repository at the same time, and `SHOTS_DIR` to
+save the pictures elsewhere.
 
 ## Documents
 

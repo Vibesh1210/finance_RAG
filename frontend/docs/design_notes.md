@@ -16,6 +16,8 @@ this file holds only the choices the plan left open, and how to add things.
 | `src/scenes/` | One file per picture. `system-map.ts` is the map; do not move its boxes |
 | `src/lib/recording.ts` | Reads a recorded or live reply: answer, citations, passages, trace |
 | `scripts/numbers-match.ts` | The check of all digits, with the short reviewed list of names such as bge-m3 |
+| `src/components/flows/` | What only some flows need: drawings inside a box, the as-of line, the switch "LLM off" |
+| `src/lib/node-art.ts` | The kinds of drawings a box can hold |
 | `src/components/` | `RecordingView` shows a reply, `SceneView` draws, `FlowPlayer` steps, `MapExplorer` opens panels, `PanelView` shows data, `YouAreHere` is the small map, `Fact` and `Term` stand in text |
 | `src/layouts/` | `Base` is every page, `Flow` is the page of one flow |
 
@@ -40,13 +42,21 @@ this file holds only the choices the plan left open, and how to add things.
   a table from the start; a lookup only changes how they look: the row that fits becomes `solid`, the others `faint`.
   A number arrives where it is used, and nothing else moves in that step.
 - **Lines may cross lines, never labels.** The line on top has `over: true` and is drawn with a small gap, like a
-  bridge. List it after the lines it crosses. `npm run verify` fails if a line crosses a label.
+  bridge. List it after the lines it crosses. If a part of it runs inside a box, it is also drawn above the boxes; all
+  other lines lie below them. Resting lines always lie below lit ones. `npm run verify` fails if a line crosses a label,
+  also the label of a chip: put a chip beside its line, not on it.
 - **On a phone** the step text and the controls are one bar at the lower edge, and the data panel stands between picture
   and bar. If the bar hides the lit boxes, the player scrolls the page just far enough (`useFollow`). It does so only
   after the reader has pressed something, and stops when the reader scrolls. So: light only the boxes of the present
-  step, and list the box where the step ends last in `active`.
+  step, and list the box where the step ends last in `active`. A box taller than the free space is shown from its top. A
+  slider under the picture (`extra`) counts as lit. A change inside a step, such as a dragged date, never moves the page.
 - **The home replay** uses the player with `arrange="stacked"`, `wideFrom={960}`, `autoplay` and `main={false}`. It is the
   only one that starts by itself, once, and never with reduced motion.
+- **A step can name its own recording.** `recording` on a step replaces the line under the picture. It is written with
+  `{values.x}`, like every text of a step.
+- **A flow with its own player** (a switch, a slider) puts it into the slot `player` of the layout `Flow`. It wraps
+  `FlowPlayer` and hands it another scene; `extra` puts something right under the picture. The slot `more` stands below
+  the explanation, and `recorded` replaces the sentence "Real questions, recorded on …".
 - **The numbers flow has nine steps.** The storyboard's last step does two things, taking three quarters away and
   naming the rest, so it is shown as two pictures.
 - **The map's views and failures** are in `src/scenes/map-views.ts`. A state replaces the short line in a box (`says`),
@@ -62,9 +72,17 @@ this file holds only the choices the plan left open, and how to add things.
    units or more, so that they stay above 12 px.
 3. Write step texts with `{values.x}`. A typed digit stops the build, and so does a text over 160 characters.
 4. If the flow reads special `items`, add a schema for them in `src/lib/schemas.ts`.
-5. Add an entry to `src/lib/flows.ts` and a page in `src/pages/flows/` that uses the layout `Flow`.
+5. Add an entry to `src/lib/flows.ts` and a page in `src/pages/flows/` that uses the layout `Flow`. The home page, the list
+   of flows and the map panels then link to it by themselves. `still` in the entry picks the step for the list.
 6. Run `npm run verify`. It steps through every flow at four widths and fails if a label leaves its box or two chips
-   overlap. Then run `npm run shots` and look at the pictures.
+   overlap, and on a phone if the lit box is hidden. Then run `npm run shots` and look at the pictures.
+
+What a step can do besides lighting boxes and lines:
+
+- `absent` takes boxes out of the picture, `muted` shows them as not used (dashed, quiet text).
+- `asOf` names the spot of the as-of line. The layout needs a `sweep`, the area that the line shades to its right.
+- A node with the look `axis` is a time line with `ticks`. A layout with `webs` draws many points and links in a box.
+- A line can have its own `lane` colour. A node can belong to several acts: `act: ['lists', 'context']`.
 
 A box can hold more than plain notes. Give the node an `art` ([`node-art.ts`](../src/lib/node-art.ts)): a stage name,
 a ranked list (`rowSpot()` gives the place of each chip), a ruler, a budget bar, or text with `[[marked]]` words. The
@@ -73,8 +91,10 @@ text flow and the checking flow use all of them.
 - A chip that stands in several lists gets one token per list. The token of the next list names the places it comes
   `from`, and one copy travels from each.
 - `detail` is a second, quieter text in a chip; it can differ between the two drawings.
-- `recording` on a step names its own run, when several runs stand behind one flow.
 - A token with the tone `lens` is an empty frame around another token. Only a lens may cover something.
+
+Every style sheet is loaded on every flow page. A rule for one flow starts with its lane or its own class, because another
+flow may use the same box name.
 
 Boxes never move between steps. If a step needs different boxes, start a new act.
 
