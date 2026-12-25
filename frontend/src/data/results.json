@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:35+00:00",
- "code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-25T00:52:42+00:00",
+ "code_version": "90e0dc1",
  "sources": [
   {
    "path": "configurations.yaml",
@@ -75,6 +75,9 @@
  "answer_keys": "draft",
  "rows": [
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "today",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -330,6 +333,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "meaning_only",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -643,6 +649,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "keyword_any_words",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -994,6 +1003,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "with_rerank",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -1342,6 +1354,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "with_decompose",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -1655,6 +1670,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "small_chunks",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -2011,6 +2029,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "child_chunks",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -2378,6 +2399,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "parent_child",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -2681,6 +2705,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "with_dedup",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -2979,6 +3006,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "passages_only",
    "question_set": "golden_text",
    "mode": "full",
@@ -3179,6 +3209,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "today",
    "question_set": "golden_numbers",
    "mode": "full",
@@ -3284,6 +3317,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "passages_only",
    "question_set": "golden_numbers",
    "mode": "full",
@@ -3397,6 +3433,9 @@
    "notes": ""
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "today",
    "question_set": "relationships",
    "mode": "full",
@@ -3558,6 +3597,9 @@
    "notes": "cost not known: set LLM_PRICE_PROMPT_PER_MILLION and LLM_PRICE_COMPLETION_PER_MILLION"
   },
   {
+   "key_state": "draft",
+   "judge": null,
+   "judge_state": null,
    "configuration": "with_graph",
    "question_set": "relationships",
    "mode": "full",
@@ -3802,6 +3844,10 @@
  "question_sets": [
   {
    "name": "golden_text",
+   "key_checks": {
+    "state": "draft",
+    "checks": []
+   },
    "questions": [
     {
      "id": "F01",
@@ -4087,6 +4133,10 @@
   },
   {
    "name": "golden_numbers",
+   "key_checks": {
+    "state": "draft",
+    "checks": []
+   },
    "questions": [
     {
      "id": "Q01",
@@ -4232,6 +4282,10 @@
   },
   {
    "name": "relationships",
+   "key_checks": {
+    "state": "draft",
+    "checks": []
+   },
    "questions": [
     {
      "id": "R01",

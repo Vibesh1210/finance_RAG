@@ -102,7 +102,8 @@ read.
 | See the results | [Section 12.5 of the HLD](docs/hld.md#125-results-so-far), then the [full report](evaluation_results/report.md) |
 | See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
 | Run it, load data, repair it | [Runbook, PDF](docs/runbook.pdf). [Markdown](docs/runbook.md) |
-| Read the plans of work not built yet | [Evaluation experiments, PDF](docs/plans/EV1_evaluation_experiments.pdf) ([Markdown](docs/plans/EV1_evaluation_experiments.md)); [showcase website, PDF](frontend/docs/showcase_site_plan.pdf) ([Markdown](frontend/docs/showcase_site_plan.md)) |
+| See it explained in pictures | The showcase website: animated flows, the results as a dashboard, recorded answers, a practice page. Built, not published yet. [How to run it](frontend/README.md); [its plan, PDF](frontend/docs/showcase_site_plan.pdf) ([Markdown](frontend/docs/showcase_site_plan.md)) |
+| Read the plans of work not built yet | [Evaluation experiments, PDF](docs/plans/EV1_evaluation_experiments.pdf) ([Markdown](docs/plans/EV1_evaluation_experiments.md)) |
 | Check answer keys, or read the random sample | [Runbook, section 6](docs/runbook.md#check-the-answer-keys-of-a-set) |
 | See ideas for later | [Section 21 of the HLD](docs/hld.md#21-future-scope) |
 | Look up a term | [Glossary](docs/hld.md#24-glossary) |
@@ -111,7 +112,7 @@ read.
 
 ```text
 backend/              Python source, database definitions, tests, gates, scripts
-frontend/             the plan of a user interface; none is built yet
+frontend/             the showcase website (static pages) and its plan
 docs/                 hld and lld (the design), adr (decisions), runbook, status,
                       plans (not built yet), learning (notes), archive (the original designs)
 golden/               test questions and answer keys

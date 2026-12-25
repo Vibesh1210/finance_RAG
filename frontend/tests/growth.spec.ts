@@ -66,7 +66,8 @@ test('a made-up row fills the hatched place, and without it the hatching is back
   const back = await build(browser, (data) => {
     data.rows = data.rows.filter((entry) => entry.configuration !== NAME);
     data.answer_keys = 'confirmed';
-    for (const entry of data.rows) entry.answer_keys = 'confirmed';
+    // An older export knows only `answer_keys`: without `key_state`, that field must still decide.
+    for (const entry of data.rows) { entry.answer_keys = 'confirmed'; delete entry.key_state; }
   });
   const empty = back.locator(`.plot-row[data-configuration="${NAME}"]`);
   await expect(empty.locator('.hatch')).toHaveText('Not measured yet. Needs: An LLM with enough calls');
