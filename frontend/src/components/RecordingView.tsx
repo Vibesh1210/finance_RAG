@@ -164,10 +164,15 @@ function TraceStep({ row, longest }: { row: TraceRow; longest: number }) {
 
 function AnswerText({ answer, anchor }: { answer: Answer; anchor: string }) {
   const reference = (source: number) => <a class="reply-ref" href={`#${anchor}-source-${source + 1}`} aria-label={`Source ${source + 1}`}>{source + 1}</a>;
+  const { pieces } = answer;
+  /** The full stop or comma after a source mark stays on the line of the mark. */
+  const stop = (i: number) => { const piece = pieces[i]; return piece && 'text' in piece ? piece.text.match(/^[.,;:)]+/)?.[0] ?? '' : ''; };
   return (
     <>
       <p class="reply-text">
-        {answer.pieces.map((piece, i) => ('text' in piece ? <span key={i}>{piece.text}</span> : <span key={i}>{reference(piece.source)}</span>))}
+        {pieces.map((piece, i) => ('text' in piece
+          ? <span key={i}>{i > 0 && !('text' in pieces[i - 1]!) ? piece.text.slice(stop(i).length) : piece.text}</span>
+          : <span key={i} class="reply-mark">{reference(piece.source)}{stop(i + 1)}</span>))}
       </p>
       {answer.quoted.map((quote, i) => (
         <figure key={i} class="reply-passage">

@@ -18,6 +18,7 @@
 .reply-ref { display: inline-block; min-width: 24px; margin-inline: 2px; padding: 0 5px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); font-size: 14px; font-weight: 600; line-height: 22px; text-align: center; text-decoration: none; vertical-align: 1px; position: relative; }
 .reply-ref::after { content: ''; position: absolute; inset: -10px -4px; } /* a larger place to press */
 .reply-ref:hover { border-color: var(--ink); }
+.reply-mark { white-space: nowrap; }
 
 .reply-sources { margin-top: var(--s2); padding: 0; list-style: none; counter-reset: source; border-top: 1px solid var(--line); }
 .reply-sources li { counter-increment: source; position: relative; padding: var(--s3) 0 var(--s3) 36px; border-bottom: 1px solid var(--line); }
