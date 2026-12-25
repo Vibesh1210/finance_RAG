@@ -277,6 +277,31 @@
      },
      "notes": {
       "type": "string"
+     },
+     "key_state": {
+      "description": "How far the answer keys of this row's question set are checked (ADR-0032). A score is provisional until this is \"confirmed\".",
+      "enum": [
+       "draft",
+       "source_checked",
+       "agent_checked",
+       "confirmed"
+      ]
+     },
+     "judge": {
+      "description": "Who graded the written answers, for example claude-code:<model id>. Null if nobody did.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "judge_state": {
+      "description": "\"tested\" once the judge has found the mistakes planted on purpose. Null if nobody graded.",
+      "enum": [
+       "tested",
+       "untested",
+       "",
+       null
+      ]
      }
     }
    }
@@ -355,6 +380,76 @@
         "search_is_scored": {
          "description": "Search is scored on the questions with an answer key in the text",
          "type": "boolean"
+        }
+       }
+      }
+     },
+     "key_checks": {
+      "description": "The state of the set and the checks its answer keys have had, in order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "state",
+       "checks"
+      ],
+      "properties": {
+       "state": {
+        "enum": [
+         "draft",
+         "source_checked",
+         "agent_checked",
+         "confirmed"
+        ]
+       },
+       "checks": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "check",
+          "on",
+          "by",
+          "checked",
+          "failed",
+          "written_by",
+          "sample_of"
+         ],
+         "properties": {
+          "check": {
+           "type": "string",
+           "minLength": 1
+          },
+          "on": {
+           "type": "string",
+           "minLength": 1
+          },
+          "by": {
+           "type": "string",
+           "minLength": 1
+          },
+          "checked": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "failed": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "written_by": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "sample_of": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0
+          }
+         }
         }
        }
       }

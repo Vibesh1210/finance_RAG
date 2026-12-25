@@ -27,7 +27,8 @@ record of one decision). Last updated: **2026-12-25**.
   - **EV1** (evaluation, step 1): [every evaluation experiment](plans/EV1_evaluation_experiments.md), step by
     step, each ending in a chart ([ADR-0028](adr/ADR-0028-evaluation-experiments.md)). No experiment has been run;
   - **UI1** (user interface, step 1): [a showcase website](../frontend/docs/showcase_site_plan.md) with animated
-    flows and the results as a dashboard ([ADR-0029](adr/ADR-0029-showcase-site.md)). It is being built.
+    flows and the results as a dashboard ([ADR-0029](adr/ADR-0029-showcase-site.md)). **It is built** on the branch and
+    passes its own checks. It is not published yet: that needs the merge into `main` and one setting on GitHub.
 - **Next, to get EV1 going:**
   1. Start our model server on the GPU machine and connect to it
      ([commands](runbook.md#with-a-gpu-machine)). EV1 starts then; its question sets and new
@@ -91,10 +92,10 @@ This table is the order of the work. What a step must deliver stands in its plan
 | | **E1** | Branches, pull requests and four automatic checks (CI) | Merged (PR #1, #2) | |
 | | **I1** | Better section boundaries in the filings | Merged (PR #3) | |
 | 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built** | A pull request into `main`, together with UI1 |
-| 2 | **UI1**, phases 1 to 3 | The [showcase website](../frontend/docs/showcase_site_plan.md): data export, skeleton and map, home and one flow. Before or beside the cloud step | Being built on `ui1/showcase-site` | Nothing. The points of section 8 of its plan are settled |
+| 2 | **UI1**, phases 1 to 3 | The [showcase website](../frontend/docs/showcase_site_plan.md): data export, skeleton and map, home and one flow. Before or beside the cloud step | **Built** on `ui1/showcase-site` | Nothing. The points of section 8 of its plan are settled |
 | 3 | **Cloud step** | Move the system to the cloud gradually | From the night of 26 December 2026 | Its own ADR, and the [open points](#open-points-of-the-cloud-step) below |
 | 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Started: the checks of the keys and the test of the judge are built. 11 of 17 configurations have a row from before | The model server on the GPU machine; for answers, the LLM. Question sets and new scores can be prepared before |
-| 5 | **UI1**, phases 4 to 8 | The other flows, results, recorded answers, future and practice, publishing | Being built on the same branch | For publishing: the merge into `main`, and the setting on GitHub |
+| 5 | **UI1**, phases 4 to 8 | The other flows, results, recorded answers, future and practice, publishing | **Built** on the same branch. Its data is exported once more when the question sets are checked | For publishing: the merge into `main`, and the setting on GitHub |
 | | **E3** | A version tag produces a container image ([ADR-0021](adr/ADR-0021-engineering-track-and-ci.md)) | After EV1, unless the owner says otherwise | |
 
 ### Open points of the cloud step
@@ -209,6 +210,8 @@ Only what an agent cannot do:
 
 ## Recent changes
 
+- **2026-12-25**: the showcase website is built: home, map, ten flows, results, recorded answers, decisions, glossary,
+  future scope and a practice page. It is not published yet.
 - **2026-12-25**: no step waits for a manual check by the owner ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md)). Answer keys pass three checks, the judge is
   tested with planted mistakes, and a second agent checks the figures that gate 2 left to a person. The checklist of 159 items is
   removed.
