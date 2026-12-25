@@ -12,7 +12,7 @@ one place and other documents link to it; plans are temporary. The layout:
 - docs/adr/ — decision records (ADRs), one page per decision, with an index.
 - docs/runbook.md — how to run and repair it.
 - docs/status.md — where we are, the order of the steps, open defects, what waits for the owner.
-- docs/plans/ — only work that is decided and not built yet, and the M0 sign-off checklist.
+- docs/plans/ — only work that is decided and not built yet.
 - docs/learning/ — what the owner has understood (general knowledge, no project facts).
 - docs/archive/ — the original designs, unchanged; comments in the code cite them.
 - evaluation_results/report.md — written by a program; never edit it.
