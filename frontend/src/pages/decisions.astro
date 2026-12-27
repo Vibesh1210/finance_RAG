@@ -1,8 +1,13 @@
 ---
-/** Decisions with their reasons (plan 2.6). Without JavaScript all are listed and the filter is absent. */
-import Term from '../components/Term.astro';
+/**
+ * Decisions as forks of one road (plan 2.6): the solid line is the way that was taken, a dashed line
+ * a way that was turned down. The reason is in the note of a box, the whole record in its fold.
+ * Without JavaScript all are listed and the filter is absent.
+ */
+import Note from '../components/Note.tsx';
 import Base from '../layouts/Base.astro';
 import { dataFile } from '../lib/data';
+import { waysNotTaken } from '../lib/decisions';
 import { repositoryFile } from '../lib/links';
 import { decisionsSchema } from '../lib/schemas';
 import '../styles/reference.css';
@@ -14,14 +19,20 @@ const parts = [
   { title: 'Asked most often', entries: decisions.filter((entry) => entry.asked_often) },
   { title: 'The others', entries: decisions.filter((entry) => !entry.asked_often) },
 ];
-const record = (id: string | null) => adrs.find((entry) => entry.id === id);
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+const record = (entry: (typeof decisions)[number]) => {
+  const adr = adrs.find(({ id }) => id === entry.adr);
+  return adr
+    ? { href: repositoryFile(adr.path), label: `${adr.id}: ${adr.title}`, short: `Read the record ${adr.id}` }
+    : { href: repositoryFile(entry.source), label: `High-level design: the decision on ${lower(entry.choice)}`, short: 'Read the high-level design' };
+};
 ---
 <Base title="Decisions" description="What was chosen in this system, why, what was turned down, and what would change it.">
   <div class="wrap">
     <div class="page-head">
       <div>
         <h1>Why it is built this way</h1>
-        <p class="lead">Every choice has a reason and a price. Open one to see what was turned down and what would change the decision.</p>
+        <p class="lead">The solid line is the way that was taken. A dashed line is a way that was turned down. Open a choice to see why, and what would change it.</p>
       </div>
     </div>
 
@@ -32,32 +43,34 @@ const record = (id: string | null) => adrs.find((entry) => entry.id === id);
     </div>
 
     {parts.map(({ title, entries }) => (
-      <section class="section decision-part">
+      <section class="decision-part">
         <h2>{title}</h2>
         <ul class="decisions" data-story>
           {entries.map((entry) => {
-            const adr = record(entry.adr);
+            const ways = waysNotTaken(entry);
+            const source = record(entry);
             return (
-              <li id={entry.id} data-group={entry.group}>
+              <li id={entry.id} class="noted" data-group={entry.group}>
                 <details>
                   <summary>
                     <span class="decision-choice">{entry.title}</span>
-                    <span class="decision-reason">{entry.reason}</span>
-                    <span class="decision-group quiet small">{GROUPS[entry.group]}</span>
+                    <svg class="way-off" viewBox="0 0 404 66" width="404" height="66" aria-hidden="true"><path d="M3 6Q5 18 17 18H362Q376 18 376 32V50Q376 64 390 64H404" /></svg>
+                    <span class="ways">
+                      <span class="visually-hidden">. Turned down: </span>
+                      {ways.length > 0
+                        ? ways.map(({ name, but }) => <span class="way">{name}{but && <span class="quiet">, {but}</span>}</span>)
+                        : <span class="way none quiet">Not recorded yet</span>}
+                    </span>
                   </summary>
                   <dl>
                     <div><dt>The choice</dt><dd>{entry.choice}.</dd></div>
                     <div><dt>Why</dt><dd>{entry.reason}.</dd></div>
                     <div><dt>Turned down</dt><dd>{entry.turned_down ?? <span class="quiet">Not recorded yet</span>}</dd></div>
                     <div><dt>What would change it</dt><dd>{entry.would_change ?? <span class="quiet">Not recorded yet</span>}</dd></div>
-                    <div>
-                      <dt>Record</dt>
-                      <dd>{adr
-                        ? <a href={repositoryFile(adr.path)}>{adr.id}: {adr.title}</a>
-                        : <a href={repositoryFile(entry.source)}>High-level design: the decision on {entry.choice.charAt(0).toLowerCase() + entry.choice.slice(1)}</a>}</dd>
-                    </div>
+                    <div><dt>Record</dt><dd><a href={source.href}>{source.label}</a></dd></div>
                   </dl>
                 </details>
+                <Note id={entry.id} press="corner" title={entry.reason} about={entry.title} link={{ href: source.href, label: source.short }}>The choice: {lower(entry.choice)}.</Note>
               </li>
             );
           })}
@@ -65,13 +78,13 @@ const record = (id: string | null) => adrs.find((entry) => entry.id === id);
       </section>
     ))}
 
-    <section class="section">
-      <h2>All decision records</h2>
-      <p class="prose">An <Term id="adr">ADR</Term> is written when the decision is made, so the reason is kept as it was then.</p>
+    <details class="section all-records">
+      <summary>All decision records</summary>
+      <p class="prose">An ADR, an architecture decision record, is written when the decision is made, so the reason is kept as it was then.</p>
       <ul class="records" data-story>
         {adrs.map((entry) => <li><a href={repositoryFile(entry.path)}><span class="mono">{entry.id}</span> <span>{entry.title}</span></a><span class="quiet small">{entry.type}</span></li>)}
       </ul>
-    </section>
+    </details>
 
     <section class="section prose">
       <h2>Where this comes from</h2>
@@ -94,5 +107,13 @@ const record = (id: string | null) => adrs.find((entry) => entry.id === id);
       count.textContent = group ? `${left} of ${entries.length} decisions` : `${left} decisions`;
       for (const part of document.querySelectorAll<HTMLElement>('.decision-part')) part.hidden = !part.querySelector('[data-group]:not([hidden])');
     });
+
+    // A link to one decision wants its whole record.
+    const openTarget = () => {
+      const fold = entries.find((entry) => `#${entry.id}` === location.hash)?.querySelector('details');
+      if (fold) fold.open = true;
+    };
+    window.addEventListener('hashchange', openTarget);
+    openTarget();
   </script>
 </Base>

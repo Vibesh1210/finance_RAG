@@ -393,17 +393,39 @@ test('decisions: the filter, the record of each one, and what is not recorded', 
   await expect(page.locator('[data-filter-count]')).toContainText(`of ${all} decisions`);
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(left).toHaveCount(all);
-  const { decisions } = JSON.parse(read('src/data/decisions.json')) as { decisions: { id: string; title: string; choice: string; turned_down: string | null; would_change: string | null }[] };
-  for (const { id, title, choice, turned_down: down, would_change: change } of decisions) {
+  const { decisions } = JSON.parse(read('src/data/decisions.json')) as { decisions: { id: string; title: string; choice: string; reason: string; turned_down: string | null; would_change: string | null }[] };
+  for (const { id, title, choice, reason, turned_down: down, would_change: change } of decisions) {
     const entry = page.locator(`#${id}`);
     await expect(entry.locator('.decision-choice')).toHaveText(title);
     for (const words of [choice, down ?? 'Not recorded yet', change ?? 'Not recorded yet']) expect(await entry.locator('dl').textContent()).toContain(words);
+    // The fork: the reason is in the note, and each dashed way is a piece of what the record says was turned down.
+    await expect(page.locator(`#note-${id} strong`)).toHaveText(reason);
+    await expect(page.locator(`#note-${id} a`)).toHaveAttribute('href', /github\.com\/.+\/docs\//);
+    const ways = await entry.locator('.way').allTextContents();
+    expect(ways.length, id).toBeGreaterThan(0);
+    for (const way of ways) for (const piece of way.split(', ')) expect((down ?? 'Not recorded yet').toLowerCase()).toContain(piece.toLowerCase());
   }
   for (const entry of await page.locator('.decisions > li').all()) {
     await entry.locator('summary').click();
     await expect(entry.locator('dl')).toContainText('What would change it');
     await expect(entry.locator('dl a')).toHaveAttribute('href', /github\.com\/.+\/docs\//);
   }
+});
+
+test('decisions: a link to one decision opens its record, and every decision record can be reached', async ({ page }) => {
+  const { adrs, decisions } = JSON.parse(read('src/data/decisions.json')) as { adrs: { path: string }[]; decisions: { id: string }[] };
+  const last = decisions.at(-1)!.id;
+  await page.goto(`decisions/#${last}`);
+  await expect(page.locator(`#${last} dl`)).toBeVisible();
+  await expect(page.locator(`#${last}`)).toBeInViewport();
+  await expect(page.locator('.decisions dl:visible')).toHaveCount(1);
+  // An open record says what the note says, so pointing at it opens nothing.
+  await page.locator(`#${last} dl`).hover();
+  await page.waitForTimeout(400);
+  await expect(page.locator(`#note-${last}`)).toBeHidden();
+  await page.getByText('All decision records').click();
+  await expect(page.locator('.records a:visible')).toHaveCount(adrs.length);
+  for (const { path } of adrs) await expect(page.locator(`.records a[href$="/${path}"]`)).toHaveCount(1);
 });
 
 test('glossary: a reference is a link, and no entry points to "this document" or to a bare number', async ({ page }) => {

@@ -15,7 +15,7 @@ const FLOW_PICTURES: [string, number][] = [
   ['flows/graph/', 4], ['flows/graph/?step=4', 3], ['flows/graph/?step=5', 3], ['flows/graph/?step=8', 3],
 ];
 const OTHER_FLOWS = [...new Set(FLOW_PICTURES.map(([path]) => path.split('?')[0]!))];
-const REDONE = ['', FLOW, 'results/', 'future/', 'map/', 'ask/', 'flows/', ...OTHER_FLOWS];
+const REDONE = ['', FLOW, 'results/', 'future/', 'map/', 'ask/', 'flows/', 'decisions/', 'practice/', 'about/', ...OTHER_FLOWS];
 const openNotes = (page: Page) => page.locator('.cell-note:popover-open');
 const noteOf = async (page: Page, trigger: Locator) => page.locator(`#${await trigger.getAttribute('popovertarget')}`);
 const triggers = (page: Page) => page.locator('[data-note]:visible');
@@ -81,7 +81,7 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
     const page = await browser.newPage({ baseURL, viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name === 'phone' });
     const problems: string[] = [];
     // The least number of boxes with a note that each picture has to show.
-    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9], ['future/', 25], ['ask/', 10], ['ask/#graph', 6], ['flows/', 9], ...FLOW_PICTURES] as const) {
+    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9], ['future/', 25], ['ask/', 10], ['ask/#graph', 6], ['flows/', 9], ['decisions/', 14], ['practice/', 13], ['practice/#questions', 1], ['practice/#pitch', 2], ['practice/#wall', 1], ['about/', 20], ...FLOW_PICTURES] as const) {
       await page.goto(path, { waitUntil: 'networkidle' });
       const all = await triggers(page).all();
       expect(all.length, path).toBeGreaterThanOrEqual(least);
@@ -175,7 +175,7 @@ test('an open note stops a picture that plays, and a new step closes it', async 
 test('without JavaScript a press opens a note, on HTML boxes, in pictures and in running text', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const [path, selector] of [['', '.collection .note-press'], ['', '.for-wide .note-press'], [FLOW, '.for-wide .note-press'], ['about/', '.term'], ['results/', '.change-verdict .term'], ['future/', '.for-wide .future-button'], ['map/', '.for-wide .map-button']] as const) {
+  for (const [path, selector] of [['', '.collection .note-press'], ['', '.for-wide .note-press'], [FLOW, '.for-wide .note-press'], ['about/', '.term'], ['results/', '.change-verdict .term'], ['future/', '.for-wide .future-button'], ['map/', '.for-wide .map-button'], ['decisions/', '.decisions .note-press'], ['practice/', '.practice-list .note-press'], ['about/', '.sheet .note-press']] as const) {
     await page.goto(path);
     const trigger = page.locator(selector).first();
     const note = await noteOf(page, trigger);
@@ -196,11 +196,11 @@ test('"Show notes" lays every note and every folded explanation open, and is rem
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  for (const path of [FLOW, '', 'about/', 'results/', 'future/', 'map/', 'ask/', 'flows/', ...OTHER_FLOWS]) {
+  for (const path of [FLOW, '', 'about/', 'results/', 'future/', 'map/', 'ask/', 'flows/', 'decisions/', 'practice/', ...OTHER_FLOWS]) {
     if (path !== FLOW) await page.goto(path, { waitUntil: 'networkidle' });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await inEveryTab(page, async (tab) => {
-      const all = page.locator(['results/', 'ask/'].includes(path) ? '.tab-panel[data-open] .cell-note' : '.cell-note');
+      const all = page.locator(['results/', 'ask/', 'practice/'].includes(path) ? '.tab-panel[data-open] .cell-note' : '.cell-note');
       expect(await all.count(), `${path}${tab}`).toBeGreaterThan(0);
       for (const note of await all.all()) await expect(note).toBeVisible();
     });
@@ -230,7 +230,7 @@ test('phone: with all notes shown the page keeps its width, and the words of the
   const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   await page.goto('', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Show notes' }).click();
-  for (const path of [...REDONE, 'about/']) {
+  for (const path of REDONE) {
     await page.goto(path, { waitUntil: 'networkidle' });
     await inEveryTab(page, async (tab) => {
       await expect(page.locator('.cell-note:visible').first()).toBeVisible();

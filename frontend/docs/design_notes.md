@@ -23,6 +23,7 @@ this file holds only the choices the plan left open, and how to add things.
 | `src/components/flows/` | What only some flows need: drawings inside a box, tiles, the as-of line, the switch "LLM off" |
 | `src/components/results/` | The charts and tables of the Results page |
 | `src/lib/node-art.ts` | The kinds of drawings a box can hold |
+| `src/lib/decisions.ts` | The ways not taken on the Decisions page, in a few words each |
 | `src/components/Note.tsx`, `src/components/PictureNotes.tsx`, `src/scripts/notes.ts`, `src/styles/notes.css` | The cell note: on a box of the page, on a box of a picture, its behaviour, its look |
 | `src/components/home/` | The living picture, the squares of the evidence, the doors |
 | `src/components/` | `RecordingView` shows a reply, `SceneView` draws, `FlowPlayer` steps, `MapExplorer` opens panels, `PanelView` shows data, `YouAreHere` is the small map, `Fact` and `Term` stand in text |
@@ -77,8 +78,13 @@ this file holds only the choices the plan left open, and how to add things.
 - **A step can name its own recording.** `recording` on a step replaces the line under the picture. It is written with
   `{values.x}`, like every text of a step.
 - **A flow with its own player** (a switch, a slider) puts it into the slot `player` of the layout `Flow`. It wraps
-  `FlowPlayer` and hands it another scene; `extra` puts something right under the picture. The slot `more` stands below
-  the explanation, and `recorded` replaces the sentence "Real questions, recorded on …".
+  `FlowPlayer` and hands it another scene; `extra` puts something right under the picture.
+- **The page of a flow is its picture.** Title, one sentence, player, folds, the picture to remember, check yourself, sources. The
+  explanation stands in the notes of the boxes. What does not fit a note, such as a list of recordings or a long quote, is a fold
+  (`<details data-explains>`) in the default slot of `Flow`, right below "All steps in words". The slot `more` stands below the
+  folds. `recorded` replaces the sentence "Real questions" in the note of the recording.
+- **What a reader must know before trusting a picture stays in sight.** The agent and the graph have hardly been measured, so the
+  label of their story is the line `trust` under the title, not a note.
 - **The numbers flow has nine steps.** The storyboard's last step does two things, taking three quarters away and
   naming the rest, so it is shown as two pictures.
 - **The map's views and failures** are in `src/scenes/map-views.ts`. A state replaces the short line in a box (`says`),
@@ -106,10 +112,13 @@ of the whole site. A page shows few words, and its notes hold the rest.
   Escape or a press elsewhere, and keeps one open at a time, also without JavaScript. `scripts/notes.ts` only adds the opening on
   hover, the place on a phone and the switch.
 - **On a box of a page:** `<Note id="…" title="…" about="…">text</Note>` inside an element with the class `noted`. If the box is a link
-  already, use `press="corner"`: only the corner opens the note.
+  already, or opens a fold, use `press="corner"`: only the corner opens the note. While the fold of a `noted` box is open, pointing
+  at it opens no note, because the fold says the same and more.
 - **On a box of a picture:** give the node `explain: { title, text, link? }`. The player lays a button over the box in both drawings.
   The text may use `{values.x}`, and a typed digit stops the build.
-- **Colour:** the triangle takes the lane of its box, or is grey. It is never red, because red is time.
+- **Colour:** the triangle takes the lane of its box, or is grey. It is never red, because red is time. A box of the graph lane has round
+  corners, so its triangle stands a little further in.
+- **The as-of line can be dragged across boxes that have notes.** On that one step only the corner of a box opens its note.
 - **On a phone** the note lies at the lower edge, above the bar of the player, or at the upper edge if the box would be covered.
 - **Chrome tries only five other places for a note.** A longer list in `position-try-fallbacks` is cut without a word.
 - **A page that moves below a resting pointer opens nothing.** `scripts/notes.ts` counts only a pointer that moved itself.
@@ -125,8 +134,7 @@ of the whole site. A page shows few words, and its notes hold the rest.
 ## How many words a page shows
 
 `tests/words.spec.ts` counts the visible words of every page and fails above its limit. Not counted: words inside pictures, closed
-notes and closed folds. The list `NOT_YET` names the pages that are still to be redone. A page that fits its limit has to leave
-the list. If a text does not fit, it goes into a note, a step or a fold. A page is never made longer by raising its limit.
+notes and closed folds. If a text does not fit, it goes into a note, a step or a fold. A page is never made longer by raising its limit.
 On a page with tabs the limit holds for every tab, and the test opens each one.
 
 **A shortened quote never loses a condition, a "not" or a date.** Cut where a statement is complete, and add "…".
@@ -172,8 +180,8 @@ On a page with tabs the limit holds for every tab, and the test opens each one.
    The pages of the recordings are in that list by themselves.
 7. Run `npm run verify`. It steps through every flow at four widths and fails if a label leaves its box or two chips
    overlap, and on a phone if the lit box is hidden. Then run `npm run shots` and look at the pictures.
-8. Give each box an `explain`, and leave the page itself with the questions and the sources, as `numbers.astro` does. Text in the
-   default slot of `Flow` still appears below the picture, for the flows that are not redone yet.
+8. Give each box that needs one an `explain`, and leave the page itself with the questions, the sources and a fold or two, as
+   `router.astro` does. Then add each picture of the flow to `FLOW_PICTURES` in `tests/notes.spec.ts`, with its number of notes.
 
 What a step can do besides lighting boxes and lines:
 
@@ -247,8 +255,20 @@ below the other. A test that looks at a page with tabs uses `inEveryTab()` from 
 - **A chart of EV1** gets a component in `src/components/results/` and leaves the list in `src/lib/coming.ts`.
 - **Invented figures** stand in `src/made-up/` and are shown with the words "made up".
 
+## Decisions and About
+
+- **Decisions are forks of one road.** The solid line runs through every choice, and a dashed line leaves it for what was turned down.
+  The note of a box holds the reason, its fold the whole record. An address such as `/decisions/#decision-6` opens that fold.
+- **A dashed way is a piece of the record, word for word** (`SHORT` in `src/lib/decisions.ts`). The build stops if the record no longer
+  holds it. A condition stands beside it (`but`), as in "built as an option". A new decision needs no code: it shows its whole text
+  until it gets a short form.
+- **About is a sheet:** a row for each question, a cell for each answer, a note in every cell. In the row "What you see here" the edge
+  of a cell says how a thing came about: solid is real, double is recorded, dashed is made up.
+
 ## The practice tools
 
+- **One tab for each tool.** The first shows all pictures without their words, as the exercise does, and the note of a picture is
+  its line to remember. The questions are one fold for each flow, with a dot for each question: empty, half ("again") or full ("knew it").
 - **Redraw mode and "What happens next?" live in the player**, in `src/components/practice/`. `usePractice()` in
   `src/lib/practice-mode.ts` loads them when they are first needed. `?practice=redraw` and `?practice=next` open them from a link.
   Every new flow gets both without extra code, and `src/lib/practice.ts` puts it on the Practice page and the wall.

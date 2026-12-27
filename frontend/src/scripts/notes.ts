@@ -19,8 +19,11 @@ let hovered: HTMLElement | null = null;
 let timer = 0;
 
 const noteOf = (trigger: HTMLElement) => document.getElementById(trigger.getAttribute('popovertarget') ?? '');
-const triggerAt = (target: Element): HTMLElement | null =>
-  target.closest<HTMLElement>('[data-note]') ?? target.closest('.noted')?.querySelector<HTMLElement>('[data-note]') ?? null;
+function triggerAt(target: Element): HTMLElement | null {
+  const box = target.closest('.noted');
+  // A box whose fold is open says already what its note says.
+  return target.closest<HTMLElement>('[data-note]') ?? (box?.querySelector(':scope > details[open]') ? null : box?.querySelector<HTMLElement>('[data-note]')) ?? null;
+}
 
 function show(trigger: HTMLElement) {
   const note = noteOf(trigger);

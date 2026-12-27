@@ -25,11 +25,6 @@ const LIMITS: Record<string, number> = {
 /** Pages whose content is a list to look things up in, or a recorded reply. They have no limit. */
 const WITHOUT_LIMIT = (path: string) => ['404.html', 'glossary/', 'practice/wall/'].includes(path) || /^ask\/.+/.test(path);
 
-/** Still to be redone. The test fails when a page on this list fits its limit, so the list can only get shorter. */
-const NOT_YET = new Set([
-  'decisions/', 'practice/', 'about/',
-]);
-
 const visibleWords = (page: Page) => page.evaluate(() => {
   const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
   let words = 0;
@@ -44,7 +39,6 @@ const visibleWords = (page: Page) => page.evaluate(() => {
 
 test('every page has a word limit, or a reason to have none', () => {
   expect(PAGES.filter((path) => !(path in LIMITS) && !WITHOUT_LIMIT(path))).toEqual([]);
-  expect([...NOT_YET].filter((path) => !(path in LIMITS))).toEqual([]);
 });
 
 test('no page shows more words than its limit, and no tab of a page does', async ({ browser, baseURL }) => {
@@ -55,12 +49,10 @@ test('no page shows more words than its limit, and no tab of a page does', async
     // Tabs would only hide the words from this test, so each of them is opened and counted.
     const counted: [name: string, words: number][] = [];
     await inEveryTab(page, async (tab) => counted.push([`${path || '(home)'}${tab}`, await visibleWords(page)]));
-    const late = NOT_YET.has(path);
     for (const [name, words] of counted) {
-      console.log(`    ${name}: ${words} of ${limit}${late ? ', not yet done' : ''}`);
-      if (!late && words > limit) problems.push(`${name} shows ${words} words, the limit is ${limit}`);
+      console.log(`    ${name}: ${words} of ${limit}`);
+      if (words > limit) problems.push(`${name} shows ${words} words, the limit is ${limit}`);
     }
-    if (late && counted.every(([, words]) => words <= limit)) problems.push(`${path} fits its limit now: take it off the list NOT_YET`);
   }
   await page.close();
   expect(problems).toEqual([]);
