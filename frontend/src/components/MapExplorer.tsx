@@ -1,7 +1,8 @@
 /**
- * The system map with boxes that open a panel, four ways to look at it, and "break something".
- * The drawing is SceneView; real buttons lie over its boxes, so that keyboard and screen reader
- * work as on any page.
+ * The system map. Pointing at a box shows its cell note, and pressing it opens its panel. There are
+ * four ways to look at the map, and "break something". The drawing is SceneView; real buttons lie over
+ * its boxes, so that keyboard and screen reader work as on any page. Without JavaScript a press opens
+ * the note.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { usePractice } from '../lib/practice-mode';
@@ -9,6 +10,7 @@ import type { Picture, Scene } from '../lib/scene';
 import type { MapPanel } from '../scenes/map-panels';
 import type { MapState } from '../scenes/map-views';
 import { Icon } from './Icon';
+import { NoteBody } from './Note';
 import { SceneView, viewOf } from './SceneView';
 
 type Props = { scene: Scene; panels: Record<string, MapPanel>; views?: MapState[]; failures?: MapState[] };
@@ -57,16 +59,16 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
     <div class="map" onKeyDown={(event) => { if (event.key === 'Escape' && open) close(); }}>
       {(views.length > 0 || failures.length > 0) && (
         <div class="map-choices js-only">
-          {!practice.mode && <div role="group" aria-labelledby="map-look"><span id="map-look" class="choice-label">Look at</span>{choose(views)}</div>}
+          {!practice.mode && <div class="map-looks" role="group" aria-labelledby="map-look"><span id="map-look" class="choice-label">Look at</span>{choose(views)}</div>}
           {!practice.mode && <div role="group" aria-labelledby="map-break"><span id="map-break" class="choice-label">Break something</span>{choose(failures)}</div>}
-          <div role="group" aria-labelledby="map-practise"><span id="map-practise" class="choice-label">Practise</span>
-            <button type="button" class="practice-toggle" ref={toggle} aria-pressed={practice.mode === 'redraw'} onClick={() => { setOpen(null); setState(null); if (practice.mode) practice.stop(); else practice.open('redraw'); }}>Hide labels</button>
-          </div>
           {!practice.mode && <p class="map-result" aria-live="polite" data-broken={broken || undefined}>
             {state
               ? <><strong>{broken ? `Without the ${state.label === 'LLM' ? 'LLM' : state.label.toLowerCase()}.` : `${state.label}.`}</strong> {state.result} {state.link && <a href={state.link.href}>{state.link.label}</a>}</>
-              : 'Press a box to see what it does. Or switch a part off, and see what still works.'}
+              : <><span class="by-pointer">Point at a box for a note, or press it for the details.</span><span class="by-touch">Tap a box to see what it does.</span> Or break a part, and see what still works.</>}
           </p>}
+          <div class="map-practise">
+            <button type="button" class="practice-toggle" ref={toggle} aria-pressed={practice.mode === 'redraw'} onClick={() => { setOpen(null); setState(null); if (practice.mode) practice.stop(); else practice.open('redraw'); }}>Hide labels</button>
+          </div>
         </div>
       )}
 
@@ -76,11 +78,11 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
           {(['wide', 'phone'] as const).map((shape) => {
             const layout = scene[shape];
             const view = viewOf(layout);
-            const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
+            const share = (part: number, whole: number) => `${+((part / whole) * 100).toFixed(3)}%`;
             return (
               <div key={shape} class={`for-${shape}`}>
                 <SceneView scene={scene} picture={picture} shape={shape} still={!ready} />
-                <div class="js-only">
+                <div>
                   {scene.nodes.map((entry) => {
                     const { x, y, w, h } = layout.boxes[entry.id]!;
                     const says = state?.says?.[entry.id];
@@ -88,10 +90,14 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
                       <button
                         key={entry.id}
                         type="button"
-                        class="map-button"
-                        style={{ left: share(x - view.x, view.w), top: share(y - view.y, view.h), width: share(w, view.w), height: share(h, view.h) }}
+                        class="note-press over map-button"
+                        data-note={open ? undefined : 'hover'}
+                        data-lane={entry.lane}
+                        popovertarget={`note-map-${entry.id}`}
+                        style={`anchor-name:--note-map-${entry.id};left:${share(x - view.x, view.w)};top:${share(y - view.y, view.h)};width:${share(w, view.w)};height:${share(h, view.h)}`}
                         aria-expanded={open === entry.id}
                         onClick={(event) => {
+                          event.preventDefault(); // the panel opens, and not the note
                           opener.current = event.currentTarget;
                           setOpen(open === entry.id ? null : entry.id);
                         }}
@@ -121,6 +127,12 @@ export default function MapExplorer({ scene, panels, views = [], failures = [] }
           </section>
         )}
       </div>}
+      {/* Not while practising: the notes would give the names away. */}
+      {!practice.mode && (
+        <div class="picture-notes">
+          {scene.nodes.map((entry) => <NoteBody key={entry.id} id={`note-map-${entry.id}`} title={entry.name} link={panels[entry.id]!.flows?.[0]} lane={entry.lane}>{panels[entry.id]!.does}</NoteBody>)}
+        </div>
+      )}
     </div>
   );
 }

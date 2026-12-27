@@ -2,14 +2,17 @@
 
 .map-picture { position: relative; }
 
-/* Two rows of choices: ways to look at the map, and parts that can break. */
-.map-choices { display: grid; gap: var(--s2); padding-bottom: var(--s4); }
+.map-head { padding-bottom: var(--s4); }
+
+/* The choices in one row: ways to look at the map, and parts that can break. Below them the result, and a practice tool. */
+.map-choices { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s5); padding-bottom: var(--s4); }
+.map-choices .choice { padding-inline: var(--s3); }
 .map-choices > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.choice-label { flex: 0 0 9.2em; font-weight: 620; }
+.choice-label { padding-right: var(--s1); font-weight: 620; }
 .choice { min-height: 44px; padding: var(--s1) var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); cursor: pointer; }
 .choice:hover { border-color: var(--ink); }
 .choice[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 550; }
-.map-result { min-height: 3.2em; margin-top: var(--s2); max-width: 78ch; }
+.map-result { flex: 1 1 60%; min-height: 3em; align-content: center; line-height: 1.5; }
 @media (max-width: 759px) {
   .choice-label { flex-basis: 100%; }
   .choice { padding-inline: var(--s3); }
@@ -19,6 +22,8 @@
   .map-result { position: sticky; top: 0; z-index: 4; min-height: 5.6em; margin: 0 calc(-1 * var(--edge)) var(--s3); padding: var(--s3) var(--edge); background: var(--page); border-block: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
 }
 .map-button { position: absolute; padding: 0; border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; }
+/* The corner of this lane is round, so its triangle stands a little further in. */
+.map-button[data-lane='graph']::after { top: 5px; right: 5px; }
 .map-button:hover { box-shadow: 0 0 0 2px var(--quiet); }
 .map-button:focus-visible { outline-offset: 3px; }
 
@@ -49,7 +54,11 @@
 .map-facts dt { color: var(--quiet); }
 .map-tables > div { padding-block: var(--s2); border-bottom: 1px solid var(--line); }
 
-.map-words { margin-top: var(--s4); border-top: 1px solid var(--line); }
+/* The same words as in the panels, for readers without the picture. */
+.map-fold { margin-top: var(--s5); }
+.map-fold + .map-fold { margin-top: 0; }
+.map-fold > summary h2 { display: inline; font-size: inherit; font-weight: inherit; line-height: inherit; letter-spacing: 0; }
+.map-words { margin-top: var(--s2); border-top: 1px solid var(--line); }
 .map-words > details { max-width: none; border-bottom: 1px solid var(--line); }
 .map-words > details > *:not(summary) { max-width: var(--reading); }
 .map-words h3 { margin-bottom: var(--s1); }

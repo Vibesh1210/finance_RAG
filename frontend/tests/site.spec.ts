@@ -245,7 +245,7 @@ for (const colorScheme of SCHEMES) {
     await page.locator('[data-note]:visible').first().click();
     await scan('(home) with an open note');
     await page.getByRole('button', { name: 'Show notes' }).click();
-    for (const path of ['', 'flows/numbers/', 'results/', 'about/']) {
+    for (const path of ['', 'flows/numbers/', 'results/', 'future/', 'map/', 'about/']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       await expect(page.locator('html')).toHaveAttribute('data-notes', 'shown');
       await inEveryTab(page, (tab) => scan(`${path || '(home)'}${tab} with all notes shown`));
@@ -274,8 +274,8 @@ test('without JavaScript every flow shows a still picture and its steps, and the
   await expect(page.locator('.player-words-only li')).toHaveCount(10);
   await page.goto('map/');
   await expect(page.locator('.map svg.scene[data-shape="wide"]')).toBeVisible();
-  await expect(page.locator('.map-button').first()).toBeHidden();
   await expect(page.locator('.map-choices')).toBeHidden();
+  await page.locator('.map-fold > summary', { hasText: 'The map in words' }).click();
   await page.locator('.map-words summary', { hasText: 'Text lane' }).click();
   await expect(page.locator('.map-words details[open]')).toContainText('Why it is built this way');
   await context.close();

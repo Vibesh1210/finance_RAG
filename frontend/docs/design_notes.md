@@ -39,6 +39,8 @@ this file holds only the choices the plan left open, and how to add things.
 - **`--line-strong`** is a colour between "line" and "quiet text", with 3 to 1 contrast, for resting lines and boxes.
 - **Two drawings.** A flow changes to its phone drawing below 700 px of frame width, the map below 960 px. The frame
   decides, not the window.
+- **On the map, pointing and pressing differ.** Pointing at a box shows its note, and a press opens its panel. The button has
+  `data-note="hover"`, so `scripts/notes.ts` leaves the press to the map. Without JavaScript the press opens the note.
 - **The map panel** opens on the side away from the pressed box. On a small screen it is a sheet at the lower edge.
 - **Keys** work only while the focus is inside the player, so they never take a key from the page.
 - **Theme.** Two states. Choosing the one the system has forgets the choice, and the page follows the system again.

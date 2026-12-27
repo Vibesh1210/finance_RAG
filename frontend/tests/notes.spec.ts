@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { inEveryTab } from './pages';
 
 const FLOW = 'flows/numbers/';
-const REDONE = ['', FLOW, 'results/'];
+const REDONE = ['', FLOW, 'results/', 'future/', 'map/'];
 const openNotes = (page: Page) => page.locator('.cell-note:popover-open');
 const noteOf = async (page: Page, trigger: Locator) => page.locator(`#${await trigger.getAttribute('popovertarget')}`);
 const triggers = (page: Page) => page.locator('[data-note]:visible');
@@ -69,7 +69,7 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
     const page = await browser.newPage({ baseURL, viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name === 'phone' });
     const problems: string[] = [];
     // The least number of boxes with a note that each picture has to show.
-    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9]] as const) {
+    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9], ['future/', 25]] as const) {
       await page.goto(path, { waitUntil: 'networkidle' });
       const all = await triggers(page).all();
       expect(all.length, path).toBeGreaterThanOrEqual(least);
@@ -100,6 +100,32 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
     await page.close();
   });
 }
+
+test('map: pointing at a box shows its note beside it, and a press opens the panel instead', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto('map/', { waitUntil: 'networkidle' });
+  const boxes = await page.locator('.for-wide .map-button').all();
+  expect(boxes).toHaveLength(11);
+  for (const box of boxes) {
+    await box.hover();
+    const note = await noteOf(page, box);
+    await expect(note).toBeVisible();
+    const [a, b] = [(await box.boundingBox())!, (await note.boundingBox())!];
+    expect(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1, await box.innerText()).toBe(false);
+    expect((await note.locator('> span').first().innerText()).split(/\s+/).length).toBeLessThanOrEqual(40);
+    await box.click();
+    await expect(page.locator('.map-panel')).toBeVisible();
+    await expect(openNotes(page)).toHaveCount(0);
+    // While the panel is open, the other boxes keep their notes to themselves.
+    await page.mouse.move(700, 5);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.map-panel')).toHaveCount(0);
+  }
+  // Practising asks for the names, so no note gives one away.
+  await page.getByRole('button', { name: 'Hide labels' }).click();
+  await expect(page.locator('.redraw-box:visible').first()).toBeVisible();
+  await expect(page.locator('.map .cell-note')).toHaveCount(0);
+});
 
 test('phone: a tap opens the note at the lower edge, above the bar of the player', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
@@ -136,7 +162,7 @@ test('an open note stops a picture that plays, and a new step closes it', async 
 test('without JavaScript a press opens a note, on HTML boxes, in pictures and in running text', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const [path, selector] of [['', '.collection .note-press'], ['', '.for-wide .note-press'], [FLOW, '.for-wide .note-press'], ['about/', '.term'], ['results/', '.change-verdict .term']] as const) {
+  for (const [path, selector] of [['', '.collection .note-press'], ['', '.for-wide .note-press'], [FLOW, '.for-wide .note-press'], ['about/', '.term'], ['results/', '.change-verdict .term'], ['future/', '.for-wide .future-button'], ['map/', '.for-wide .map-button']] as const) {
     await page.goto(path);
     const trigger = page.locator(selector).first();
     const note = await noteOf(page, trigger);
@@ -157,7 +183,7 @@ test('"Show notes" lays every note and every folded explanation open, and is rem
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  for (const path of [FLOW, '', 'about/', 'results/']) {
+  for (const path of [FLOW, '', 'about/', 'results/', 'future/', 'map/']) {
     if (path !== FLOW) await page.goto(path, { waitUntil: 'networkidle' });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await inEveryTab(page, async (tab) => {
