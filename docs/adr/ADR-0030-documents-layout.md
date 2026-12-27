@@ -44,7 +44,8 @@ learning note.
 | `docs/plans/` | Work that is decided and not built. Plans for the user interface are in `frontend/docs/` (ADR-0022) | Agents, owner |
 | `docs/learning/` | What the owner has understood: general knowledge without project facts (ADR-0006) | Owner |
 | `docs/archive/` | The original designs, kept because comments in the code cite them | Agents |
-| `docs/tools/` | The scripts that build the PDFs | The build |
+| `docs/readme/` | The pictures of `README.md`, light and dark, drawn by a script. Added on 27 December 2026 | Visitors |
+| `docs/tools/` | The scripts that build the PDFs and the pictures of the README | The build |
 | `evaluation_results/report.md` | The full results, written by a program | Owner, agents |
 
 **What became of the earlier documents** (on 24 December 2026)

@@ -212,6 +212,8 @@ Only what an agent cannot do:
 
 ## Recent changes
 
+- **2026-12-27**: the README is now the front page for visitors: a recorded answer, the design, examples and the
+  measurements as pictures drawn from the data (`make readme-pictures`). A test holds its figures and links to the data.
 - **2026-12-27**: the steps for the GPU machine are written ([docs/GPU](GPU/README.md)), with a check of the model
   servers that uses our own clients (`make models-check`). Neither has run on a GPU yet.
 - **2026-12-25**: the showcase website is built: home, map, ten flows, results, recorded answers, decisions, glossary,

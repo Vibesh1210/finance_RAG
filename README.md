@@ -73,7 +73,7 @@ strict. It was corrected, and the question is now answered.
 
 | 17&nbsp;of&nbsp;18 | 0 | 60&nbsp;of&nbsp;60 | 11&nbsp;of&nbsp;17 |
 |:-:|:-:|:-:|:-:|
-| exact figures right | texts from the future | questions in the right lane | set-ups measured |
+| exact figures right | texts from the future | text and figure questions in the right lane | set-ups measured |
 
 > [!NOTE]
 > **All scores are provisional.** AI agents wrote the answer keys, and the keys have not passed their
@@ -86,6 +86,9 @@ alone would split them this way.
 
 **The result:** one change passes, smaller chunks (the pieces of text that are searched), with 11 won, 2 lost and 13 tied.
 Among several comparisons one can pass by luck, so it must win again on new questions before it becomes the default.
+
+**What the default gets wrong:** questions about suppliers and competitors. They need the graph lane, which is off by
+default, so none of the four reached the right lane. With the graph on, all four did.
 
 Read more: [all results, and how to read them](docs/hld.md#125-results-so-far), [the full report](evaluation_results/report.md),
 [the next experiments](docs/plans/EV1_evaluation_experiments.md).

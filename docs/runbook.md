@@ -502,6 +502,7 @@ only on a machine with enough memory. Models on a server do not need it.
 | `graph-extract` | Fill the graph (section 7) |
 | `serve`, `mcp` | Start the API; start the MCP server |
 | `docs-pdf` | Build every PDF from its Markdown page (list below). Downloads its own tools the first time |
+| `readme-pictures` | Draw the pictures of the front page (`docs/readme/`) from the data in `frontend/src/data/`. Run it after `site-data` or `site-results`; a test fails if a figure on the page no longer agrees |
 
 The targets from `index` down, and the gates, use the installed packages as they are and never
 change them. After pulling new code, run `make sync` once.
