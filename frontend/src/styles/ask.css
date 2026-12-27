@@ -33,7 +33,7 @@
 .ask-list li { border-top: 1px solid var(--line); }
 .ask-list li:first-child { border-top: 0; }
 .ask-entry { display: grid; gap: var(--s1) var(--s5); align-items: baseline; padding: var(--s4) 44px var(--s4) var(--s3); text-decoration: none; line-height: 1.4; }
-.ask-list li:hover .ask-entry { background: var(--surface); }
+.ask-list li:hover .ask-entry { background: var(--lit, var(--surface)); }
 .ask-entry > * { min-width: 0; }
 .ask-entry-question { font-size: 18px; font-weight: 620; text-wrap: balance; }
 .ask-list li:hover .ask-entry-question { text-decoration: underline; text-underline-offset: 0.2em; }
@@ -49,7 +49,14 @@
 @media (min-width: 900px) {
   .ask-entry { grid-template-columns: minmax(0, 1fr) 7em 21em; }
   .ask-list .again { border-top: 0; }
-  .again .ask-entry::before { content: ''; grid-column: 2 / -1; height: 1px; margin: calc(-1 * var(--s4)) -44px var(--s3) 0; background: var(--line); }
+  .ask-entry-question { grid-area: 1 / 1; }
+  .ask-entry-outcome { grid-area: 1 / 2; }
+  .ask-entry-shows { grid-area: 1 / 3; }
+  /* One question, several replies: its line and its light reach only over the part of the row that is this reply. */
+  .again .ask-entry { --lit: none; }
+  .again .ask-entry::before { content: ''; grid-area: 1 / 2 / 2 / -1; align-self: stretch; margin: calc(-1 * var(--s4)) -44px calc(-1 * var(--s4)) calc(-1 * var(--s3)); border-top: 1px solid var(--line); }
+  .ask-list .again:hover .ask-entry::before { background: var(--surface); }
+  .ask-list .again:hover .ask-entry-shows { text-decoration: underline; text-underline-offset: 0.2em; }
   :root[data-notes='shown'] .ask-list .cell-note { max-width: none; }
 }
 @media (max-width: 899px) {

@@ -46,7 +46,7 @@ export default function SignTest({ questions, splits, limit }: Props) {
       <figure class="chart" data-chart="sign-test">
         <figcaption aria-live="polite">
           <h3>{even ? 'No question differs, so there is nothing to test' : `${won} won and ${lost} lost: luck alone does this in ${outOfHundred(chance)}`}</h3>
-          <p><Mark kind={!counts ? 'noise' : won > lost ? 'better' : 'worse'} /> {counts ? `Below the limit of ${limit}: more than luck.` : `Not below the limit of ${limit}: could be luck.`}</p>
+          <p><Mark kind={!counts ? 'noise' : won > lost ? 'better' : 'worse'} /> {counts ? `Below ${limit}: more than luck.` : `Not below ${limit}: could be luck.`}</p>
         </figcaption>
         <svg class="toss-svg" width="100%" height="150" aria-hidden="true">
           {tosses.map((toss) => {

@@ -1,12 +1,12 @@
 /**
  * "Did a change help?" as one picture: a row for each change, a square for each question. The squares
  * of a row are sorted into lost, tied and won, so the row leans to the side that has more. Colour
- * appears only where a change passes the test for luck. Without JavaScript the first score is shown,
- * and the tables hold the rest.
+ * appears only where a change passes the test for luck. It opens on a score where that happens. Without
+ * JavaScript that score is shown, and the tables hold the rest.
  */
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
-import { answerInWords, beside, counts, finding, luckPercent, passes, placeInWords, stageName, type BoardRow, type Compared, type Group } from '../../lib/results';
+import { answerInWords, beside, counts, finding, firstScore, luckPercent, passes, placeInWords, stageName, type BoardRow, type Compared, type Group } from '../../lib/results';
 import { scoreText } from '../../lib/scores';
 import { NoteBody, NoteButton } from '../Note';
 import { Mark, type Kind } from './marks';
@@ -20,10 +20,10 @@ const VERDICT: Record<Kind, string> = { base: 'The baseline', noise: 'Could be l
 
 export default function MeasurementBoard({ groups }: Props) {
   const [groupId, setGroupId] = useState(groups[0]?.id);
-  const [wanted, setWanted] = useState('recall_at_10');
+  const [wanted, setWanted] = useState<string>();
   const group = groups.find((entry) => entry.id === groupId);
   if (!group) return <p class="lead">Search has not been measured yet.</p>;
-  const score = group.scores.includes(wanted) ? wanted : group.scores[0]!;
+  const score = wanted && group.scores.includes(wanted) ? wanted : firstScore(group);
   const winsOn = (key: string) => group.rows.some((row) => passes(row.comparisons[key]));
   const anyWinner = group.scores.some(winsOn);
   return (
@@ -134,6 +134,7 @@ function Changes({ group, score }: { group: Group; score: string }) {
                 <div class="change-verdict">
                   <Mark kind={kind} />
                   <NoteButton id={`verdict-${row.name}`} class="term">{comparison.better.length + comparison.worse.length === 0 ? 'No difference' : VERDICT[kind]}</NoteButton>
+                  {row.otherPartner && <span class="change-against small quiet">against “{row.partner}”</span>}
                 </div>
               )}
               <p class="change-value"><strong>{row.scores[score]?.display ?? 'Not taken'}</strong> {row.scores[score] && <span class="quiet small">{beside(row.provisional, row.scores[score]!.n)}</span>}</p>
@@ -172,7 +173,7 @@ function Notes({ group, score }: { group: Group; score: string }) {
         return (
           <NoteBody key={`verdict ${row.name}`} id={`verdict-${row.name}`} title={`${row.name}: ${better.length} won, ${worse.length} lost, ${same} tied`} link={{ href: '#luck', label: 'Try the test for luck' }}>
             {scoreText(score, group.texts).name}: {+own.value!.toFixed(4)}, {beside(row.provisional, own.n)}.{' '}
-            {parent && <>Compared with {row.parent}: {+parent.value!.toFixed(4)}. </>}
+            {parent && <>Compared with “{row.partner}” ({row.parent}): {+parent.value!.toFixed(4)}. </>}
             Verdict: {verdict}{better.length + worse.length > 0 && <>, by luck alone {luckPercent(chance)}</>}.
             {row.errors > 0 && <> {counts(row.errors)} ended in an error and counts as zero.</>}
           </NoteBody>

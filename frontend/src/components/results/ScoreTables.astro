@@ -19,10 +19,10 @@ const { groups } = Astro.props;
           const comparison = row.comparisons[score];
           return (
             <tr>
-              <th scope="row" class="mono">{row.name}</th>
+              <th scope="row">{row.plain} <span class="ids mono">{row.name}</span></th>
               <td>{own ? <><strong>{own.display}</strong> <span class="quiet">{beside(row.provisional, own.n)}</span></> : row.state === 'none' ? 'Not measured yet' : 'Measured with other questions'}</td>
               <td>{comparison
-                ? <>{comparison.better.length} won, {comparison.worse.length} lost, {comparison.same} tied against {row.parent}: {comparison.verdict}, by luck {luckPercent(comparison.chance)}
+                ? <>{comparison.better.length} won, {comparison.worse.length} lost, {comparison.same} tied against “{row.partner}” ({row.parent}): {comparison.verdict}, by luck {luckPercent(comparison.chance)}
                     {comparison.better.length > 0 && <span class="ids">Won: {comparison.better.join(', ')}</span>}
                     {comparison.worse.length > 0 && <span class="ids">Lost: {comparison.worse.join(', ')}</span>}</>
                 : own ? (row.parent ? 'Not compared' : 'The baseline') : ''}</td>

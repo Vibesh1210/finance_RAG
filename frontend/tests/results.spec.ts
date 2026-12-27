@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { passes, placeInWords, type Results } from '../src/lib/results';
+import { firstScore, passes, placeInWords, searchGroups, type Configurations, type Results } from '../src/lib/results';
 import type { ScoreDetails } from '../src/lib/schemas';
 import { outOfHundred, signTest } from '../src/lib/sign-test';
 import { inEveryTab, PAGES, read } from './pages';
@@ -10,7 +10,7 @@ import { inEveryTab, PAGES, read } from './pages';
 const results: Results = JSON.parse(readFileSync('src/data/results.json', 'utf8'));
 const details: ScoreDetails = JSON.parse(readFileSync('src/data/details/scores.json', 'utf8'));
 const scoreOf = (id: string) => details.scores.find((entry) => entry.id === id)!;
-const { configurations } = JSON.parse(readFileSync('src/data/configurations.json', 'utf8')) as { configurations: { name: string; needs: string | null }[] };
+const { configurations } = JSON.parse(readFileSync('src/data/configurations.json', 'utf8')) as { configurations: Configurations };
 const measured = new Set(results.rows.map((row) => row.configuration));
 const STEPS = 10;
 const step = (page: Page, n: number) => expect(page.locator('.player-step')).toContainText(`Step ${n} of ${STEPS}`);
@@ -133,8 +133,7 @@ test('all configurations are in the picture and in the switchboard, and the unme
 test('the picture shows what the data says, and only a change that passes the test for luck has colour', async ({ page }) => {
   await open(page);
   await expect(page.locator('.board-answer')).toContainText('Only one change is more than luck: “Smaller chunks”, better on MRR and nDCG@10.');
-  await page.getByRole('button', { name: 'MRR', exact: true }).click();
-  await expect(page.locator('.changes h3')).toHaveText('MRR: only “Smaller chunks” is more than luck');
+  await expect(page.locator('.changes h3')).toHaveText('MRR: “Smaller chunks” is more than luck');
   const compared = [...new Set(searched.flatMap((row) => Object.keys(row.comparisons)))];
   expect(compared.length).toBeGreaterThanOrEqual(6);
   const fills = { luck: new Set<string>(), more: new Set<string>() };
@@ -154,7 +153,7 @@ test('the picture shows what the data says, and only a change that passes the te
       expect(ids('tied')).toHaveLength(same);
       expect(squares.map((square) => square.how)).toEqual([...worse.map(() => 'lost'), ...Array.from({ length: same }, () => 'tied'), ...better.map(() => 'won')]);
       const more = passes({ better, worse, same, verdict, chance });
-      await expect(line.locator('.change-verdict')).toHaveText(more ? (better.length > worse.length ? 'Better' : 'Worse') : better.length + worse.length ? 'Could be luck' : 'No difference');
+      await expect(line.locator('.change-verdict > .term')).toHaveText(more ? (better.length > worse.length ? 'Better' : 'Worse') : better.length + worse.length ? 'Could be luck' : 'No difference');
       await expect(line.locator(more ? '.mark-better, .mark-worse' : '.mark-noise')).toHaveCount(1);
       for (const { how, fill } of squares) if (how === 'won') fills[more ? 'more' : 'luck'].add(fill);
       await expect(page.locator(`#verdict-${row.configuration}`)).toContainText(verdict);
@@ -163,6 +162,50 @@ test('the picture shows what the data says, and only a change that passes the te
   expect(fills.more.size).toBe(1);
   expect(fills.luck.size).toBe(1);
   expect([...fills.more]).not.toEqual([...fills.luck]);
+});
+
+test('a row whose partner is not the baseline names it in the picture, in its note and in the tables', async ({ page }) => {
+  await open(page);
+  const plain = (name: string) => configurations.find((entry) => entry.name === name)!.plain_name;
+  const baseline = configurations.find((entry) => entry.based_on === null)!.name;
+  const compared = searched.filter((row) => row.compared_with);
+  expect(compared.some((row) => row.compared_with !== baseline)).toBe(true);
+  await expect(page.locator('.change-against')).toHaveCount(compared.filter((row) => row.compared_with !== baseline).length);
+  for (const { configuration, compared_with: partner } of compared) {
+    const line = page.locator(`.change-row[data-configuration="${configuration}"] .change-against`);
+    if (partner === baseline) await expect(line).toHaveCount(0);
+    else {
+      await expect(line).toHaveText(`against “${plain(partner!)}”`);
+      await expect(line).toBeVisible();
+    }
+    await expect(page.locator(`#verdict-${configuration}`)).toContainText(`Compared with “${plain(partner!)}” (${partner})`);
+  }
+  const lines = page.locator('.score-tables tbody tr', { hasText: ' tied against ' });
+  const names = await lines.locator('th .mono').allTextContents();
+  expect(names.length).toBeGreaterThan(compared.length);
+  for (const [i, line] of (await lines.all()).entries()) {
+    const partner = searched.find((row) => row.configuration === names[i])!.compared_with!;
+    await expect(line).toContainText(` tied against “${plain(partner)}” (${partner}): `);
+  }
+});
+
+test('the picture opens on a score where a change is more than luck, with and without JavaScript', async ({ page, browser, baseURL }) => {
+  const [group] = searchGroups(results, configurations, Object.fromEntries(details.scores.map((score) => [score.id, score])), details);
+  const winsOn = (score: string) => searched.some((row) => row.comparisons[score] && passes({ ...row.comparisons[score]!, chance: 0 }));
+  const first = group!.scores.find(winsOn)!;
+  expect(firstScore(group!)).toBe(first);
+  // Where every change could be luck, there is no such score, and the page opens on Recall@10.
+  const noise = { ...group!, rows: group!.rows.map((row) => ({ ...row, comparisons: Object.fromEntries(Object.entries(row.comparisons).map(([score, entry]) => [score, { ...entry, verdict: 'within noise' }])) })) };
+  expect(firstScore(noise)).toBe('recall_at_10');
+
+  await open(page);
+  await expect(page.locator('.board-choice [aria-pressed="true"]')).toHaveText(scoreOf(first).name);
+  await expect(page.locator('.change-row:is(.better, .worse)')).not.toHaveCount(0);
+  const plain = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  await plain.goto('results/');
+  await expect(plain.locator('.changes h3')).toContainText(`${scoreOf(first).name}: `);
+  await expect(plain.locator('.change-value').first()).toHaveText(await page.locator('.change-value').first().innerText());
+  await plain.close();
 });
 
 test('a pressed square says where the first right section stood, here and for the parent, and marks its question in every row', async ({ page }) => {
@@ -218,6 +261,7 @@ test('a kind of question that failed stands beside the others: every lane figure
 
 test('charts by keyboard: exact values, the squares, the worked example, the sliders', async ({ page }) => {
   await open(page);
+  await page.getByRole('button', { name: 'Recall@10', exact: true }).click();
   const verdict = page.locator('.change-row[data-configuration="small_chunks"] .change-verdict button');
   await verdict.focus();
   await page.keyboard.press('Enter');
@@ -327,7 +371,8 @@ test('axe: the board on a phone, with another score and all tables open', async 
     const page = await context.newPage();
     for (const path of ['results/', 'decisions/']) {
       await page.goto(path, { waitUntil: 'networkidle' });
-      if (path === 'results/') await page.getByRole('button', { name: 'MRR', exact: true }).click();
+      // Another score than the first one, and also one with a coloured row.
+      if (path === 'results/') await page.getByRole('button', { name: 'nDCG@10', exact: true }).click();
       await page.locator('main details').evaluateAll((all) => all.forEach((entry) => { (entry as HTMLDetailsElement).open = true; }));
       await inEveryTab(page, async (tab) => {
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();

@@ -137,7 +137,8 @@ On a page with tabs the limit holds for every tab, and the test opens each one.
   ends in `#map` starts the replay. `/ask/` shows the questions by kind, in tabs. A new file in
   `public/recordings/` that the index lists gets its page and its row by itself.
 - **A row is a cell with a note.** It shows the question, how it ended and what the recording teaches. The start of the answer stands
-  in the note, cut by `answerStart()` at the end of a sentence. A question asked several times in a row stands there once. The
+  in the note, cut by `answerStart()` at the end of a sentence. A question asked several times in a row stands there once,
+  and pointing at a further reply lights only its own part of the row. The
   usual as-of date is named once at the top, and a row shows its own date only if it is another one.
 - **One box filters and asks.** It searches all kinds while the reader types, and the tabs are away for that time. If nothing fits, or the reader presses the button and the
   question is not recorded, the page names the three nearest questions: those that share the most words, each wording once.
@@ -218,6 +219,10 @@ below the other. A test that looks at a page with tabs uses `inEveryTab()` from 
 - **Four tabs, one question each:** did a change help (`#scores`), whole answers, learn the scores, how a run works.
 - **One vocabulary for luck:** "could be luck", "more than luck", "no difference". A change that is more than luck has filled,
   coloured squares and a triangle. One that could be luck stays grey with an empty circle, so nobody needs a note to tell them apart.
+- **The picture opens where there is something to see:** on the first score on which a change is more than luck, else on Recall@10
+  (`firstScore()`). The data decides, and the page without JavaScript shows the same score.
+- **A row says what it is compared with, if that is not the first row.** Such a row shows "against" and the plain name of its
+  partner, and so do its note and its table. Without it, a small change on a weak partner looks like a bad result.
 - **Never one total over all kinds of questions.** `WholeAnswers.astro` has a column for each kind, and a kind that failed stands in
   the same row as the others. Runs with the same figures share a column.
 - **A new row, a first row, a new score or question set, and confirmed keys need no code.** `src/lib/results.ts` arranges

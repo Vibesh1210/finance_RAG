@@ -14,6 +14,10 @@ const { row, made_up: madeUp } = JSON.parse(readFileSync('tests/made-up/row.json
 type Row = { configuration: string; question_set: string; answer_keys: string; key_state?: string; judge?: string; judge_state?: string };
 type Data = { fixture?: true; answer_keys: string; rows: Row[]; question_sets: { name: string; key_checks?: object }[] };
 
+/** What today's default scored in the search alone, as the page shows it. The picture opens on a score where a change is more than luck. */
+const todayOn = (score: string): string => (JSON.parse(readFileSync('src/data/results.json', 'utf8')) as { rows: (Row & { mode: string; scores: Record<string, { display: string }> })[] })
+  .rows.find((entry) => entry.mode === 'search_only' && entry.configuration === 'today')!.scores[score]!.display;
+
 /** A built page without scripts or styles. */
 async function open(browser: Browser, path: string): Promise<Page> {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
@@ -54,6 +58,7 @@ test('a made-up row fills the hatched place, and without it the hatching is back
   const filled = grown.locator(`.change-row[data-configuration="${NAME}"]`);
   await expect(grown.locator(`.hatch[data-configuration="${NAME}"]`)).toHaveCount(0);
   await expect(filled.locator('.change-value')).toHaveText('0.81 provisional, 26 questions');
+  await expect(grown.locator('.changes h3')).toHaveText('Recall@10: “Search with an imagined answer” is more than luck');
   await expect(filled.locator('.mark-better')).toHaveCount(1);
   await expect(filled.locator('.square.won')).toHaveCount(7);
   await expect(grown.locator(`.switchboard tr[data-configuration="${NAME}"] .state`)).toHaveText('Measured');
@@ -76,7 +81,8 @@ test('a made-up row fills the hatched place, and without it the hatching is back
   await expect(back.locator(`.switchboard tr[data-configuration="${NAME}"] .state .hatch`)).toHaveCount(1);
   await expect(back.locator('.results-banner')).toHaveAttribute('data-state', 'confirmed');
   await expect(back.locator('.results-banner')).toContainText('Answer keys checked. The answer keys were written and checked by AI agents, and a person has read a sample.');
-  await expect(back.locator('.change-row[data-configuration="today"] .change-value')).toHaveText('0.67 26 questions');
+  await expect(back.locator('.changes h3')).toContainText('MRR: ');
+  await expect(back.locator('.change-row[data-configuration="today"] .change-value')).toHaveText(`${todayOn('mrr')} 26 questions`);
 });
 
 test('a score is provisional exactly as long as its own question set is not confirmed', async ({ browser }) => {
@@ -101,7 +107,7 @@ test('a score is provisional exactly as long as its own question set is not conf
 
   const textDone = await build(browser, withStates({ golden_text: 'confirmed', golden_numbers: 'source_checked' }));
   await expect(textDone.locator('.results-banner')).toContainText('Provisional, except “Questions about the text of filings”. For the other sets: the answer keys were written by AI agents, and not all of them have passed their checks yet.');
-  await expect(textDone.locator('.change-row[data-configuration="today"] .change-value')).toHaveText('0.67 26 questions');
+  await expect(textDone.locator('.change-row[data-configuration="today"] .change-value')).toHaveText(`${todayOn('mrr')} 26 questions`);
   for (const cell of await textDone.locator('.score-tables td:has(strong)').allTextContents()) expect(cell).not.toContain('provisional');
   for (const cell of await cells(textDone, 'golden_numbers')) expect(cell.trim()).toMatch(labelled);
   expect(await textDone.locator('#run').innerHTML()).not.toMatch(/provisional, \d/);

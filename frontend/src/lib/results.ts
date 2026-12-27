@@ -24,6 +24,10 @@ export type BoardRow = {
   /** The one stage that differs from the parent. The baseline has none. */
   change: Change | null;
   parent: string | null;
+  /** The plain name of the row it is compared with. Empty for the baseline. */
+  partner: string;
+  /** True if that row is not the baseline. The page then has to name it, because every reader compares with the first row. */
+  otherPartner: boolean;
   /** `here`: a row in this group. `elsewhere`: measured, but with other questions. `none`: hatched. */
   state: 'here' | 'elsewhere' | 'none';
   /** What an unmeasured configuration waits for. */
@@ -79,17 +83,21 @@ export function searchGroups(results: Results, configurations: Configurations, t
   const rows = results.rows.filter((row) => row.mode === 'search_only' && complete(row));
   const measured = measuredNames(results);
   const { stages, rows: switches } = switchboard(results, configurations);
+  const byName = new Map(configurations.map((entry) => [entry.name, entry]));
   return [...new Set(rows.map((row) => row.question_set))].map((set) => {
     const inSet = new Map(rows.filter((row) => row.question_set === set).map((row) => [row.configuration, row]));
     const board = configurations.map((configuration): BoardRow => {
       const row = inSet.get(configuration.name);
       const failed = results.rows.find((entry) => entry.configuration === configuration.name && !complete(entry));
+      const parent = row?.compared_with ?? configuration.based_on;
       return {
         name: configuration.name,
         plain: configuration.plain_name,
         purpose: configuration.purpose,
         change: switches.find((entry) => entry.name === configuration.name)!.change,
-        parent: row?.compared_with ?? configuration.based_on,
+        parent,
+        partner: parent ? byName.get(parent)?.plain_name ?? parent : '',
+        otherPartner: parent !== null && byName.get(parent)?.based_on !== null,
         state: row ? 'here' : measured.has(configuration.name) ? 'elsewhere' : 'none',
         needs: configuration.needs ?? (failed?.reason || 'Not recorded yet'),
         provisional: !row || isProvisional(row),
@@ -131,13 +139,19 @@ export function answerInWords(group: Group): string {
   return `${winners.length === 1 ? 'Only one change is' : `${winners.length} changes are`} more than luck: ${winners.join('; ')}.`;
 }
 
+/** The score that the picture opens on: the first one on which a change is more than luck, so that the headline and the picture say the same. */
+export function firstScore(group: Group): string {
+  const winner = group.scores.find((score) => group.rows.some((row) => passes(row.comparisons[score])));
+  return winner ?? (group.scores.includes('recall_at_10') ? 'recall_at_10' : group.scores[0]!);
+}
+
 /** What the picture of one score shows, after the name of the score. */
 export function finding(group: Group, score: string): string {
   const rows = group.rows.filter((row) => row.comparisons[score]);
   if (!rows.length) return 'shown, but not compared question by question';
   const winners = rows.filter((row) => passes(row.comparisons[score]));
   if (!winners.length) return 'every change could be luck';
-  return `only ${listed(winners.map((row) => `“${row.plain}”`))} ${winners.length === 1 ? 'is' : 'are'} more than luck`;
+  return `${listed(winners.map((row) => `“${row.plain}”`))} ${winners.length === 1 ? 'is' : 'are'} more than luck`;
 }
 
 export const luckPercent = (chance: number) => `${Math.round(chance * 100)}%`;
