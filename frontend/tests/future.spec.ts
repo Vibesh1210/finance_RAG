@@ -103,8 +103,9 @@ for (const [shape, width] of [['wide', 1440], ['phone', 390]] as const) {
       const link = page.locator(`#${card.id} [data-show-part]`);
       await link.click();
       await expect(page.locator('.future-map .cell-note:popover-open')).toHaveAttribute('id', `note-future-${card.id}`);
-      expect(await lit(page, shape), card.id).toEqual(card.part ? [BOXES[card.part]] : []);
+      // The note opens at once, and the picture is drawn right after it. Its box and its outline come together.
       await expect(page.locator(`svg.future-parts[data-shape="${shape}"] .chosen`)).toHaveAttribute('data-part', card.id);
+      expect(await lit(page, shape), card.id).toEqual(card.part ? [BOXES[card.part]] : []);
       const button = page.locator(`.for-${shape} [popovertarget="note-future-${card.id}"]`);
       await expect(button).toBeInViewport();
       await expect(button).toBeFocused();
