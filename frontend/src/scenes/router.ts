@@ -22,6 +22,26 @@ const GOALS: Record<Goal, { name: string; lane?: Lane; line?: string }> = {
   numbers: { name: 'Numbers lane', lane: 'numbers' },
 };
 
+/** What each lane is, on the first exit that leads to it. */
+const ABOUT_LANES: Partial<Record<Goal, SceneNode['explain']>> = {
+  agent: {
+    title: 'Off by default', text: 'The agent and the graph are switched off in the normal setting. These pictures show the router with the agent on. The data beside a step says where the question goes without it.',
+    link: { href: page('/flows/agent/'), label: 'See the agent at work' },
+  },
+  text: {
+    title: 'The lane for words', text: 'It searches the text of the filings and names a passage for every statement.',
+    link: { href: page('/flows/text/'), label: 'See how passages are found' },
+  },
+  graph: {
+    title: 'The lane for links between companies', text: 'It answers who supplies whom and who competes with whom. It is off by default. Without it, such a question is refused.',
+    link: { href: page('/flows/graph/'), label: 'See how a link is proved' },
+  },
+  numbers: {
+    title: 'The lane for exact figures', text: 'It looks one figure up in tables. No model takes part.',
+    link: { href: page('/flows/numbers/'), label: 'See how a figure is found' },
+  },
+};
+
 /** The storyboard's seven steps, in the order of the story, with the word that is caught. */
 const CAUGHT: { id: string; word: RegExp; title: string; text: string }[] = [
   { id: 'refuse', word: /CUSIP/, title: 'Caught by the first test', text: 'Out of scope: this kind of number is not stored. Refusing is a correct result.' },
@@ -102,8 +122,14 @@ export function routerFlow(story: Story, items: RouterItems): { scene: Scene; pa
     return `${test.number}. ${test.title}`;
   };
 
+  // The story says why this question names a year. The note on its test tells it in plain words.
+  const product = caught.find((entry) => entry.id === 'product')!;
+  const itsPeriod = product.question.match(/in fiscal \d{4}/)?.[0];
+  if (!itsPeriod || !story.missing.some((entry) => entry.what.includes('iPhone'))) throw new Error('stories/router no longer says why the iPhone question names a year: review its note');
+
   const values: Story['values'] = {
     ...story.values,
+    product_period: itsPeriod,
     ...Object.fromEntries(items.questions.flatMap((entry, i) => [[`question_${i}`, entry.question], [`ticker_${i}`, entry.tickers.join(', ')]])),
     ...Object.fromEntries(caught.map((entry, i) => [`word_${i}`, entry.word])),
     origin: `Decided by the router's own code on ${longDate(story.exported_at)}, code ${story.export_code_version}.`,
@@ -161,14 +187,28 @@ export function routerFlow(story: Story, items: RouterItems): { scene: Scene; pa
     })),
   };
 
+  const lastTest = items.tests.at(-1)!.number;
+  const aboutTests: Record<number, SceneNode['explain']> = {
+    1: { title: 'Why this order', text: 'The tests that stop a wrong answer stand above the one that gives an exact figure. A question reaches the numbers lane only after every reason to stop it has been checked.' },
+    [product.test]: { title: 'Why the question names a year', text: 'Without a year it is already stopped by the test above, because its period is not clear. With “{values.product_period}” it reaches this test, so that wording is shown.' },
+    [lastTest]: { title: 'And if no test fits?', text: 'Then the question goes to the text lane, which can search for anything, or to the agent if that is switched on.' },
+  };
+  const firstExit = (goal: Goal) => items.tests.find((test) => test.leads_to === goal)!.number;
+
   const words = caught.map(({ word, test }) => ({ word, test }));
   const nodes: SceneNode[] = [
     ...items.questions.map((_, i): SceneNode => ({ id: `ask-${i}`, name: '', look: 'frame', act: NAMES })),
-    { id: 'capitals', name: '', look: 'box', act: NAMES },
-    { id: 'question', name: '', look: 'frame', act: FALL },
+    {
+      id: 'capitals', name: '', look: 'box', act: NAMES,
+      explain: { title: 'Why this comes first', text: 'Every later search looks only at filings of the companies found here. Names are found in any spelling. Tickers, the short names on the stock exchange, count only in capitals.' },
+    },
+    {
+      id: 'question', name: '', look: 'frame', act: FALL,
+      explain: { title: 'Why rules decide here', text: 'Rules are patterns of words, tried one after the other. They cost nothing, take no time, and every decision can be read. Their weakness is wording that nobody foresaw.' },
+    },
     ...items.tests.flatMap((test): SceneNode[] => [
-      { id: `test-${test.number}`, name: titleOf(test.number), notesBeside: true, look: 'box', act: FALL },
-      { id: `exit-${test.number}`, ...GOALS[test.leads_to], act: FALL },
+      { id: `test-${test.number}`, name: titleOf(test.number), notesBeside: true, look: 'box', act: FALL, explain: aboutTests[test.number] },
+      { id: `exit-${test.number}`, ...GOALS[test.leads_to], act: FALL, explain: firstExit(test.leads_to) === test.number ? ABOUT_LANES[test.leads_to] : undefined },
     ]),
   ];
   const scene: Scene = {

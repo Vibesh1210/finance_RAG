@@ -5,9 +5,9 @@
  * "embed" one chunk and its real vector; "store" the row, the group of 16 and the complete set.
  * Every value comes from stories/chunking.json.
  */
-import { longDate, shortDate } from '../lib/links';
+import { longDate, page, shortDate } from '../lib/links';
 import type { ChunkingItems, Story } from '../lib/schemas';
-import type { Layout, Panel, Point, Rect, Scene, Step, Tile, Token } from '../lib/scene';
+import type { Layout, Panel, Point, Rect, Scene, SceneNode, Step, Tile, Token } from '../lib/scene';
 import { rectPath, vectorGrid, vectorKey } from './tiles';
 
 const CUT = 'cut';
@@ -224,6 +224,16 @@ function layoutOf(shape: Shape, items: ChunkingItems, paragraphs: Paragraph[], b
   return { width: isWide ? 760 : 360, height: isWide ? Math.max(508, bottom(last) + 12) : 700, boxes, lines, spots, tokenSizes, tiles };
 }
 
+/** What each way of cutting is good and bad at. A new set needs a line here, or its box has no note. */
+const ABOUT_SETS: Record<string, SceneNode['explain']> = {
+  standard: { title: 'Large pieces', text: 'A large chunk keeps the context of a sentence, but its vector mixes several topics.' },
+  small: { title: 'Small pieces', text: 'A small chunk matches a question precisely, but it may lose its context.' },
+  parent_child: {
+    title: 'Search small, read large', text: 'A small piece is found, and the larger one around it is read. Three sets exist so that the choice can be measured and not guessed.',
+    link: { href: `${page('/results/')}#scores`, label: 'See what was measured' },
+  },
+};
+
 const minus = (value: number) => value.toFixed(4).replace('-', '−');
 const count = new Intl.NumberFormat('en-US');
 
@@ -418,10 +428,22 @@ export function chunkingFlow(story: Story, items: ChunkingItems): { scene: Scene
     wide: layoutOf('wide', items, paragraphs, Number(value('batch'))),
     phone: layoutOf('phone', items, paragraphs, Number(value('batch'))),
     nodes: [
-      { id: 'section', name: items.section.section, look: 'box', act: CUT },
-      { id: 'page', name: 'Paragraphs', look: 'frame', act: CUT },
-      { id: 'first', name: `Chunk ${first.chunk_id}`, look: 'box', act: CUT },
-      { id: 'second', name: `Chunk ${second.chunk_id}`, look: 'box', act: CUT },
+      {
+        id: 'section', name: items.section.section, look: 'box', act: CUT,
+        explain: { title: 'Why it is cut at all', text: 'A chunk is a piece of a filing, small enough to be compared with a question and large enough to make sense alone.' },
+      },
+      {
+        id: 'page', name: 'Paragraphs', look: 'frame', act: CUT,
+        explain: { title: 'Drawn to scale', text: 'The longer a paragraph, the taller its block. Each letter stands for one paragraph, and the words beside it are how the paragraph begins.' },
+      },
+      {
+        id: 'first', name: `Chunk ${first.chunk_id}`, look: 'box', act: CUT,
+        explain: { title: 'How a chunk is filled', text: 'Whole paragraphs go in, until the next one would pass the line. The length is only estimated here, as characters divided by four.' },
+      },
+      {
+        id: 'second', name: `Chunk ${second.chunk_id}`, look: 'box', act: CUT,
+        explain: { title: 'Why it reaches past the line', text: 'After the repeated paragraphs, one paragraph is always added, even if it passes the line. So the target of {values.target_tokens} is an “about”. The two newer sets count tokens exactly.' },
+      },
       ...lettered.map((id) => ({ id, name: '', look: 'frame' as const, notesBeside: true, act: CUT })),
       { id: 'ghost', name: '', look: 'tray', act: CUT },
       { id: 'limit', name: '', look: 'frame', act: CUT },
@@ -429,28 +451,55 @@ export function chunkingFlow(story: Story, items: ChunkingItems): { scene: Scene
       { id: 'ending', name: `Chunk ${first.chunk_id}, near its end`, look: 'box', act: OVERLAP },
       { id: 'before-text', name: '', look: 'frame', act: OVERLAP },
       { id: 'same-first', name: '', look: 'box', act: OVERLAP },
-      { id: 'beginning', name: `Chunk ${second.chunk_id}, its start`, look: 'box', act: OVERLAP },
+      {
+        id: 'beginning', name: `Chunk ${second.chunk_id}, its start`, look: 'box', act: OVERLAP,
+        explain: { title: 'What the overlap is good for', text: 'The overlap is text that stands in two neighbours. It costs some space. In return, a sentence near the border keeps its neighbours in at least one of them.' },
+      },
       { id: 'same-second', name: '', look: 'box', act: OVERLAP },
       { id: 'after-text', name: '', look: 'frame', act: OVERLAP },
-      { id: 'measure', name: 'The overlap', look: 'frame', act: OVERLAP },
+      {
+        id: 'measure', name: 'The overlap', look: 'frame', act: OVERLAP,
+        explain: { title: 'How much is repeated', text: 'Whole paragraphs from the end, until at least {values.overlap_tokens} tokens stand in both. Here it is more, because one of the paragraphs is long.' },
+      },
       { id: 'risks', name: `${items.section.section}, ${items.section.title}`, look: 'box', act: BORDER },
       { id: 'wall', name: '', look: 'box', act: BORDER },
-      { id: 'next', name: items.border.next_section, line: 'the next section that is kept', look: 'box', act: BORDER },
-      { id: 'citation', name: 'A citation names', look: 'box', act: BORDER },
+      {
+        id: 'next', name: items.border.next_section, line: 'the next section that is kept', look: 'box', act: BORDER,
+        explain: { title: 'Not every section is kept', text: 'What stands between the two was left out when the report was loaded.', link: { href: page('/flows/ingestion/'), label: 'See what is kept' } },
+      },
+      {
+        id: 'citation', name: 'A citation names', look: 'box', act: BORDER,
+        explain: { title: 'What a reader can check', text: 'Filings are public. With the filing ID and the section, anybody can open the report at the SEC and find the words again.' },
+      },
       { id: 'stretch', name: '', look: 'frame', act: SETS },
-      ...items.chunk_sets.map((set, i) => ({ id: `set-${i}`, name: set.name.replace('_', ', '), look: 'box' as const, act: SETS })),
+      ...items.chunk_sets.map((set, i) => ({ id: `set-${i}`, name: set.name.replace('_', ', '), look: 'box' as const, act: SETS, explain: ABOUT_SETS[set.name] })),
       { id: 'text', name: `Chunk ${first.chunk_id}`, look: 'box', act: EMBED },
-      { id: 'embedder', name: 'Embedder', act: EMBED },
-      { id: 'vector', name: `Its vector: ${value('vector_length')} numbers`, look: 'box', act: EMBED },
+      {
+        id: 'embedder', name: 'Embedder', act: EMBED,
+        explain: { title: 'A model that writes nothing', text: 'It reads a text and gives numbers. A question goes through the same model later, so that the two lists can be compared.' },
+      },
+      {
+        id: 'vector', name: `Its vector: ${value('vector_length')} numbers`, look: 'box', act: EMBED,
+        explain: { title: 'Meaning, as a list of numbers', text: 'Texts with a similar meaning get similar lists, so a search can compare meaning by comparing numbers. No single number means anything by itself.' },
+      },
       { id: 'row', name: `Chunk ${first.chunk_id} as one row`, look: 'frame', act: STORE },
       { id: 'field-text', name: 'Text', look: 'box', act: STORE },
       { id: 'field-filing', name: 'Filing', look: 'box', act: STORE },
       { id: 'field-section', name: 'Section', look: 'box', act: STORE },
       { id: 'field-public', name: 'Public since', look: 'box', act: STORE },
       { id: 'field-vector', name: 'Vector', look: 'box', act: STORE },
-      { id: 'group', name: `Saved in groups of ${value('batch')}`, look: 'box', act: STORE },
-      { id: 'set', name: 'The set “standard”', look: 'box', act: STORE },
-      { id: 'search', name: 'Search', look: 'box', act: STORE },
+      {
+        id: 'group', name: `Saved in groups of ${value('batch')}`, look: 'box', act: STORE,
+        explain: { title: 'If the work is interrupted', text: 'Every group is saved before the next one starts. So a stop loses one group at most, and the next run goes on from there.' },
+      },
+      {
+        id: 'set', name: 'The set “standard”', look: 'box', act: STORE,
+        explain: { title: 'An index of its own', text: 'The index finds similar vectors without comparing the question with every single one.', link: { href: page('/glossary/#hnsw'), label: 'The index in the glossary' } },
+      },
+      {
+        id: 'search', name: 'Search', look: 'box', act: STORE,
+        explain: { title: 'What happens with the chunks', text: 'This is the end of the preparation. From here on, a question is compared with the stored chunks.', link: { href: page('/flows/text/'), label: 'See how the chunks are searched' } },
+      },
       { id: 'unfinished', name: 'A set that is still growing', look: 'box', act: STORE },
     ],
     lines: [

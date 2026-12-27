@@ -22,8 +22,6 @@
   .map-result { position: sticky; top: 0; z-index: 4; min-height: 5.6em; margin: 0 calc(-1 * var(--edge)) var(--s3); padding: var(--s3) var(--edge); background: var(--page); border-block: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
 }
 .map-button { position: absolute; padding: 0; border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; }
-/* The corner of this lane is round, so its triangle stands a little further in. */
-.map-button[data-lane='graph']::after { top: 5px; right: 5px; }
 .map-button:hover { box-shadow: 0 0 0 2px var(--quiet); }
 .map-button:focus-visible { outline-offset: 3px; }
 

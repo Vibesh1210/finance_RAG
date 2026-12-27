@@ -46,13 +46,17 @@
 .flow-page .page-head .lead { margin-top: var(--s2); max-width: none; font-size: 18px; line-height: 1.45; }
 @media (max-width: 759px) { .flow-page .page-head { padding-block: var(--s4) var(--s3); } .flow-page .page-head .lead { font-size: 17px; } }
 
-/* The picture to remember is one large line. Running text, where a flow still has it, stands beside it. */
-.after-picture { display: grid; gap: var(--s6) var(--s7); padding-top: var(--s8); }
+/* What does not fit a note: folds, one below the other, in one row of folds with the steps in words. */
+.flow-folds > details > :not(summary) { max-width: var(--reading); }
+.flow-folds ul { padding: 0; list-style: none; }
+.flow-folds li { padding-block: var(--s2); border-top: 1px solid var(--line); }
+.flow-folds blockquote { margin: 0; padding-left: var(--s4); border-left: 2px solid var(--line-strong); }
+.flow-folds > details[open] > * + * + * { margin-top: var(--s3); }
+.flow-trust { margin-top: var(--s2); }
+
+/* The picture to remember is one large line. */
+.after-picture { padding-top: var(--s8); }
 .remember { font-size: clamp(24px, 2.9vw, 40px); font-weight: 640; line-height: 1.2; letter-spacing: -0.012em; text-wrap: balance; }
-@media (min-width: 1000px) {
-  .after-picture:has(.prose) { grid-template-columns: minmax(0, var(--reading)) minmax(0, 1fr); }
-  .after-picture:has(.prose) .remember { font-size: var(--size-section); }
-}
 .flow-end { display: grid; gap: var(--s6) var(--s8); padding-top: var(--s8); }
 .flow-end h2 { margin-bottom: var(--s2); font-size: 20px; }
 .flow-end summary { font-weight: 500; }

@@ -144,12 +144,15 @@ test('router: every question leads to its recorded reply, and the panel says wha
     const address = new RegExp(`/ask/${recording}/$`);
     await page.locator('.panel summary').click();
     await expect(page.locator('.panel').getByRole('link', { name: 'Open the recorded reply' })).toHaveAttribute('href', address);
-    await expect(page.locator('.prose').first().getByRole('link', { name: question })).toHaveAttribute('href', address);
+    await expect(page.locator('.flow-folds a', { hasText: question })).toHaveAttribute('href', address);
   }
   await page.locator('.panel').getByRole('link', { name: 'Open the recorded reply' }).click();
   await expect(page.locator('h1')).toHaveText(router.items.questions.at(-1).question);
   await open(page, 'router', 4);
   await expect(page.locator('.panel')).toContainText('Agent off');
   await expect(page.locator('.panel')).toContainText('Numbers lane');
-  await expect(page.locator('.prose').first()).toContainText(router.missing[0].why);
+  // The story says why the iPhone question names a year. The note on the test that catches it tells the reader.
+  expect(router.missing[0].what).toContain('iPhone');
+  const { question, agent_on: { test: number } } = (router.items.questions as { question: string; agent_on: { test: number } }[]).find((entry) => entry.question.includes('iPhone'))!;
+  await expect(page.locator(`#note-router-test-${number}`)).toContainText(`With “${question.match(/in fiscal \d{4}/)![0]}” it reaches this test`);
 });

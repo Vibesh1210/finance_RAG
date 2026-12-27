@@ -4,7 +4,7 @@
  * Every value comes from stories/ingestion.json.
  */
 import { textWidth } from '../lib/geometry';
-import { longDate, shortDate } from '../lib/links';
+import { longDate, page, shortDate } from '../lib/links';
 import type { IngestionItems, Story } from '../lib/schemas';
 import type { Layout, Panel, Point, Rect, Scene, Step, Tile, Token } from '../lib/scene';
 import { rectPath } from './tiles';
@@ -265,14 +265,32 @@ export function ingestionFlow(story: Story, items: IngestionItems): { scene: Sce
     wide: withCards(wide, items, labels),
     phone: withCards(phone, items, labels),
     nodes: [
-      { id: 'program', name: 'Our program', look: 'box' },
-      { id: 'sec', name: 'SEC' },
-      { id: 'raw', name: 'Raw files', look: 'tray' },
-      { id: 'facts', name: 'Numbers', look: 'box', lane: 'numbers', mono: true },
-      { id: 'text', name: 'Text', look: 'box', lane: 'text' },
+      {
+        id: 'program', name: 'Our program', look: 'box',
+        explain: { title: 'A polite guest', text: 'The SEC allows {values.requests_allowed} requests a second, and our program stays below that. It sends a name and an address with each request. They are private and not shown here.' },
+      },
+      {
+        id: 'sec', name: 'SEC',
+        explain: { title: 'Where filings come from', text: 'The SEC watches over the US stock market. Companies must file their reports there, and its public archive, EDGAR, gives them to anybody.', link: { href: page('/glossary/#edgar-sec'), label: 'EDGAR and SEC in the glossary' } },
+      },
+      {
+        id: 'raw', name: 'Raw files', look: 'tray',
+        explain: { title: 'Kept unchanged', text: 'If a rule for reading the file turns out to be wrong, the file is read again from our own disk, and the SEC is not asked twice.' },
+      },
+      {
+        id: 'facts', name: 'Numbers', look: 'box', lane: 'numbers', mono: true,
+        explain: { title: 'A figure must be exact', text: 'So it is stored as a fact, one figure with its tag and its dates. Only the numbers lane reads these.', link: { href: page('/flows/numbers/'), label: 'See how a figure is found' } },
+      },
+      {
+        id: 'text', name: 'Text', look: 'box', lane: 'text',
+        explain: { title: 'A sentence is found by its meaning', text: 'So it is stored as text. Of {values.sections_all} sections, {values.sections_kept} are kept. The notes to the financial statements are not searchable today. That is a known limit, not an oversight.' },
+      },
       { id: 'bar-whole', name: '', look: 'frame' },
       { id: 'bar-kept', name: '', look: 'frame' },
-      { id: 'database', name: 'Database', look: 'box' },
+      {
+        id: 'database', name: 'Database', look: 'box',
+        explain: { title: 'What the stamp is for', text: 'Everything taken from a filing inherits the moment it became public. A question with an as-of date sees only what is older than that date. Without the stamp, an answer could use hindsight.', link: { href: page('/flows/as-of/'), label: 'See the date at work' } },
+      },
     ],
     lines: [
       { id: 'program-sec', from: 'program', to: 'sec' },

@@ -106,7 +106,7 @@ export const flows: Flow[] = [
     'text',
     'How the right passages are found',
     'Two searches become one list.',
-    'A question about words is answered from filing text: two searches, one list, a second reading, then a checked draft.',
+    'A question about words is answered from the text of filings.',
     text,
     textParts,
     7,

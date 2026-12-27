@@ -17,6 +17,8 @@
   transition: transform var(--time-light) var(--move);
 }
 .note-press[data-lane]::after { background: var(--lane); }
+/* In a drawing the corner of the graph lane is round, so its triangle stands a little further in. */
+.note-press.over[data-lane='graph']::after, .map-button[data-lane='graph']::after { top: 5px; right: 5px; }
 .note-press:hover::after, .noted:hover > .note-press::after, .note-press:focus-visible::after, .note-press:has(+ .cell-note:popover-open)::after { transform: scale(1.55); }
 @media (max-width: 759px) { .note-press.over::after { width: 11px; height: 11px; } }
 
