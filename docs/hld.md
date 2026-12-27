@@ -1786,7 +1786,7 @@ The others are stronger at keyword search and at very large scale. We would pay 
 
 | | |
 |---|---|
-| **Choice** | Gemma, an open model, on the owner's own server. **The version and size are not decided, and nothing is hosted.** Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
+| **Choice** | Gemma, an open model, on the owner's own server. [The steps for that server](GPU/README.md#71-choose-the-size) install a Gemma 4, in the size that fits its memory. **The size is not decided, and nothing is hosted.** Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
 | **Family** | **Gemma**, the open models of Google. The newest generation is Gemma 4, in five sizes from about 2 to 31 billion parameters. Its licence is Apache 2.0, and it can be downloaded without an account; Gemma 3 has Google's own terms and asks for one |
 | **Why** | No daily limit and no price per call, which matters for an agent that calls the model several times per question. Filing texts stay on our machines. By its page, Gemma 4 supports system instructions and function calling (asking a program to run a function) |
 | **Tasks** | Writes answers, rewrites questions, runs the agent, can choose the lane |
@@ -2421,7 +2421,7 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 
 | Topic | What it is | Why not now | What would bring it in |
 |---|---|---|---|
-| Hosted LLM | Written answers and the agent, without a daily limit | No model and no server has been chosen | The GPU server is connected. This also unlocks five missing results rows |
+| Hosted LLM | Written answers and the agent, without a daily limit | The GPU server is not connected yet, and the size of the model depends on its memory | The GPU server is connected. This also unlocks five missing results rows |
 | Larger, confirmed question set | Differences that 26 questions cannot show | It has not been written yet. Claude Code agents write and check it; the owner spot-checks about 25 keys | **Planned: [EV1](plans/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
 | Exact segment figures | Tagged figures of business units, from the tags inside each filing (design §3.2) | A new, error-prone loading step, whose results need checks of their own ([ADR-0013](adr/ADR-0013-segment-sql-deferred.md)) | Segment questions need exact values, not passages |
 | Share prices | Answers from daily prices, corrected for splits (design §3.5). The tables and the loader exist | No key for Tiingo, a free price service | The key is there |

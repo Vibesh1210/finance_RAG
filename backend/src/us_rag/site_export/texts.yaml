@@ -302,7 +302,7 @@ future:
       one_breath: ["Written answers and the agent, without a daily limit.", docs/hld.md#211-gaps-in-what-is-built]
       today: ["Without an LLM, a text question gets the best passages with their sources. Gemini has written a few answers.", docs/status.md#what-is-built-and-what-shows-that-it-works]
       next: ["An open model on the owner's own server writes the answers and runs the agent. Gemma is preferred.", docs/hld.md#114-working-llm-gemma-preferred-none-hosted]
-      why_not_yet: ["No model and no server has been chosen.", docs/hld.md#211-gaps-in-what-is-built]
+      why_not_yet: ["The GPU server is not connected yet, and the size of the model depends on its memory.", docs/hld.md#211-gaps-in-what-is-built]
       brings_it_in: ["The GPU server is connected.", docs/hld.md#211-gaps-in-what-is-built]
       room_left: ["The gateway already speaks the OpenAI-style format, which many model servers offer.", docs/hld.md#114-working-llm-gemma-preferred-none-hosted]
     - id: missing-rows
