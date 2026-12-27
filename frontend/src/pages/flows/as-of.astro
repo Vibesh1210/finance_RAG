@@ -1,7 +1,7 @@
 ---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/as-of.ts. */
 import AsOfPlayer from '../../components/flows/as-of/AsOfPlayer';
 import Questions from '../../components/practice/Questions.astro';
-import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug, termsOf } from '../../lib/flows';
 import { longDate, page, repositoryFile } from '../../lib/links';
@@ -13,33 +13,27 @@ const flow = flowBySlug('as-of');
 const { story } = flow;
 const items = asOfItemsSchema.parse(story.items);
 const { reason, askable } = items;
-/** The export marks the example until its two figures have been checked a second time. */
-const checkedOnce = !(story.items as { countersigned?: boolean }).countersigned;
-const notAsked = story.missing.find((entry) => entry.what.startsWith('A recorded question'));
-if (!notAsked) throw new Error('stories/as-of no longer says why its first example has no recording: review this page');
 ---
-<Flow flow={flow} recorded={`Stored figures, and one real question, recorded on ${flow.recordedOn}.`}>
+<Flow flow={flow}>
   <AsOfPlayer
     slot="player" client:load
     scene={flow.scene} panels={flow.panels} terms={termsOf(flow.scene)}
-    recording={`Run ${story.run_id}, code ${story.code_version}.`}
+    recording={`One real question, recorded on ${flow.recordedOn}. Run ${story.run_id}, code ${story.code_version}.`}
     drag={asOfDrag(items)}
   />
 
-  <h2>Why two dates are kept</h2>
-  <p>Every row carries the period it describes and the moment it became public. An <Term id="as-of-date">as-of date</Term> is compared with the second one only. A row counts if it was public by then, and if nothing that replaces it was public by then.</p>
-  <p>Using later information by mistake is called <Term id="look-ahead">look-ahead</Term>. It makes a system look better in a test than it could ever have been on that day.</p>
-  <h3>Why the first example has no recording</h3>
-  <p>The figures of {story.filings['0000200406-23-000082']!.company} are read from the database, not from an answer of the system. <span data-story>{notAsked.why}.</span></p>
-  {checkedOnce && <p>An AI agent compared both figures with the filings. A second agent has not checked them yet.</p>}
-  <h3>A question about the same company that can be asked</h3>
-  <p data-story>“{askable[0]!.question}” was asked twice, before and after the report was public:</p>
-  <ul data-story>
-    {askable.map((entry) => <li>As of {longDate(entry.as_of)}: {OUTCOMES[entry.status].word.toLowerCase()}. <a href={page(`/ask/${entry.recording}/`)}>Open the reply as of {longDate(entry.as_of)}</a></li>)}
-  </ul>
-  <h3>Why the figure was revised</h3>
-  <p data-story>The report of the revision says so itself, under “{reason.heading}”. The sales taken out of the earlier period were {reason.separated_sales.display}.</p>
-  <blockquote data-story>{reason.quote}</blockquote>
+  <details data-explains>
+    <summary>One question, asked on two dates</summary>
+    <p data-story>“{askable[0]!.question}” was asked twice, before and after the report was public:</p>
+    <ul data-story>
+      {askable.map((entry) => <li>As of {longDate(entry.as_of)}: {OUTCOMES[entry.status].word.toLowerCase()}. <a href={page(`/ask/${entry.recording}/`)}>Open the reply as of {longDate(entry.as_of)}</a></li>)}
+    </ul>
+  </details>
+  <details data-explains>
+    <summary>Why the figure was revised</summary>
+    <p data-story>The report of the revision says so itself, under “{reason.heading}”. The sales taken out of the earlier period were {reason.separated_sales.display}.</p>
+    <blockquote data-story>{reason.quote}</blockquote>
+  </details>
 
   <Questions slot="questions" of="as-of" />
 

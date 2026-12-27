@@ -1,6 +1,6 @@
 ---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/agent.ts. */
 import Questions from '../../components/practice/Questions.astro';
-import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
 import { repositoryFile } from '../../lib/links';
@@ -8,17 +8,7 @@ import { repositoryFile } from '../../lib/links';
 const flow = flowBySlug('agent');
 const { story } = flow;
 ---
-<Flow flow={flow} recorded={`One real question, recorded on ${flow.recordedOn}.`}>
-  <h2>What the model may do, and what it may not</h2>
-  <p>An <Term id="agent">agent</Term> is useful when one lookup is not enough. Here the <Term id="llm">LLM</Term> only chooses the next step and writes the last sentence. It cannot move the date, type a number into a calculation, or go on for ever.</p>
-  <p>The last sentence is not trusted either. Each figure in it must match a result that is cited in the same sentence. If one does not, the model gets one more try. After that there is no answer, and the reason is given.</p>
-  <h3>How far to trust this lane</h3>
-  <p data-story>{story.label}</p>
-  <details>
-    <summary>What the first try with a real model taught</summary>
-    <p>The growth was right, and our own check refused it twice: the sentence cited only the calculation, not the two revenues in it. Now a cited calculation also stands for its inputs. A check tuned on prepared replies fits the replies its author imagined.</p>
-  </details>
-
+<Flow flow={flow} recorded={`One real question, recorded on ${flow.recordedOn}.`} trust={story.label}>
   <Questions slot="questions" of="agent" />
 
   <ul slot="sources">

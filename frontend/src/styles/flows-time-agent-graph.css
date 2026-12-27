@@ -45,3 +45,5 @@
 [data-lane='graph'] .node[data-node='after'] .note { fill: var(--quiet); font-weight: 400; }
 /* Companies in the answer of the text lane carry its colour. */
 .node[data-node='text-costco'], .node[data-node^='rival-'] { --lane: var(--text); }
+/* While the date can be dragged, a note is opened at the corner of its box only. Else its button would lie over the line. */
+.as-of-player:has(.date-slider) .note-press.over:not(:focus-visible) { clip-path: inset(0 0 calc(100% - 30px) calc(100% - 30px)); }

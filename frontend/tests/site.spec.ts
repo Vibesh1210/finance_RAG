@@ -245,7 +245,7 @@ for (const colorScheme of SCHEMES) {
     await page.locator('[data-note]:visible').first().click();
     await scan('(home) with an open note');
     await page.getByRole('button', { name: 'Show notes' }).click();
-    for (const path of ['', 'flows/numbers/', 'results/', 'future/', 'map/', 'ask/', 'about/']) {
+    for (const path of ['', ...FLOWS, 'results/', 'future/', 'map/', 'ask/', 'about/']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       await expect(page.locator('html')).toHaveAttribute('data-notes', 'shown');
       await inEveryTab(page, (tab) => scan(`${path || '(home)'}${tab} with all notes shown`));

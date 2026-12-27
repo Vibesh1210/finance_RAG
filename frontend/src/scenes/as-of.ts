@@ -3,7 +3,7 @@
  * and its revision, act "text" two documents of Caterpillar, act "query" the filter in the database.
  * Every place on a time line is calculated from the dates in stories/as-of.json.
  */
-import { longDate, shortDate } from '../lib/links';
+import { longDate, page, shortDate } from '../lib/links';
 import type { AsOfItems, Story } from '../lib/schemas';
 import type { Layout, Panel, Point, Scene, Step, Tick, Token } from '../lib/scene';
 import { cardsOn, DAY, LINE, placeOf, share, STAMP, type Drag, type Track } from './as-of-date';
@@ -175,6 +175,10 @@ export function asOfFlow(story: Story, items: AsOfItems): { scene: Scene; panels
   const monthOf = (iso: string) => longDate(iso).split(' ').slice(1).join(' ');
   const sources = [...new Set(items.text.passages.map((passage) => passage.accession))];
   const stored = 'Stored rows, not a recorded question.';
+  const notAskable = story.missing.find((entry) => entry.what.startsWith('A recorded question'));
+  if (!notAskable) throw new Error('stories/as-of no longer says why its first example has no recording: review the note on the first report');
+  /** The export marks the example until its two figures have been checked a second time. Then this note goes by itself. */
+  const checkedOnce = !(story.items as { countersigned?: boolean }).countersigned;
   const values: Story['values'] = {
     ...story.values,
     company,
@@ -191,6 +195,7 @@ export function asOfFlow(story: Story, items: AsOfItems): { scene: Scene; panels
     source_second: sources[1]!,
     filter: items.filter,
     stored,
+    not_askable: `${notAskable.why}.`,
   };
   const value = (key: string): string => {
     const found = values[key];
@@ -325,23 +330,41 @@ export function asOfFlow(story: Story, items: AsOfItems): { scene: Scene; panels
     wide: withDates(wide, 'wide', items),
     phone: withDates(phone, 'phone', items),
     nodes: [
-      { id: 'about', name: 'What it is about', look: 'box', act: CLOCKS },
+      {
+        id: 'about', name: 'What it is about', look: 'box', act: CLOCKS,
+        explain: { title: 'The first date', text: 'Every row carries the period it describes. A later figure about the same period gets a row of its own, with the same two days.' },
+      },
       { id: 'about-axis', name: '', look: 'axis', ticks: years, act: CLOCKS },
       { id: 'text-question', name: 'Second case: a question to the text lane', look: 'box', act: TEXT },
-      { id: 'known', name: 'When it became public', look: 'box' },
+      {
+        id: 'known', name: 'When it became public', look: 'box',
+        explain: { title: 'The date that decides', text: 'Every row also carries the moment it became public. An as-of date is compared with this one only. A row counts if it was public by then, and if nothing that replaces it was public by then.' },
+      },
       { id: 'known-axis', name: '', look: 'axis', ticks: years, act: CLOCKS },
       { id: 'text-axis', name: '', look: 'axis', ticks: days, act: TEXT },
-      { id: 'first', name: 'First report', look: 'box', act: CLOCKS },
-      { id: 'second', name: 'Revision', look: 'box', act: CLOCKS },
+      {
+        id: 'first', name: 'First report', look: 'box', act: CLOCKS,
+        explain: { title: 'Why there is no recorded question', text: 'These figures are read from the database, not from an answer of the system. {values.not_askable}' },
+      },
+      {
+        id: 'second', name: 'Revision', look: 'box', act: CLOCKS,
+        ...(checkedOnce && { explain: { title: 'Who checked the two figures', text: 'An AI agent compared both figures with the filings. A second agent has not checked them yet.' } }),
+      },
       { id: 'press', name: 'Press release', look: 'box', act: TEXT },
       { id: 'report', name: 'Report', look: 'box', act: TEXT },
-      { id: 'answer', name: 'Answer', look: 'box', notesBeside: true, act: CLOCKS },
+      {
+        id: 'answer', name: 'Answer', look: 'box', notesBeside: true, act: CLOCKS,
+        explain: { title: 'The mistake is called look-ahead', text: 'That is using later information by mistake. It makes a system look better in a test than it could ever have been on that day.' },
+      },
       { id: 'text-answer', name: 'Passages come from', look: 'box', notesBeside: true, act: TEXT },
       { id: 'lane-numbers', name: 'Numbers lane', lane: 'numbers', act: QUERY },
       { id: 'lane-text', name: 'Text lane', lane: 'text', act: QUERY },
       { id: 'lane-graph', name: 'Graph lane', lane: 'graph', act: QUERY },
       { id: 'query', name: 'Every query', line: 'The database compares, not the caller.', look: 'box', mono: true, act: QUERY },
-      { id: 'rows', name: 'Only what was public by then', line: 'Facts, passages and links', look: 'box', act: QUERY },
+      {
+        id: 'rows', name: 'Only what was public by then', line: 'Facts, passages and links', look: 'box', act: QUERY,
+        explain: { title: 'Figures need one thing more', text: 'A passage or a link must have been public by the as-of date. For a figure, nothing that replaces it may have been public by then either.', link: { href: page('/flows/'), label: 'See the lanes at work' } },
+      },
     ],
     lines: [
       { id: 'public-first', from: 'known-axis', to: 'first', over: true, onlyActive: true, act: CLOCKS },

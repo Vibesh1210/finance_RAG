@@ -177,6 +177,9 @@ export function graphFlow(story: Story, items: GraphItems): { scene: Scene; pane
   const listed = items.text_lane.answer.match(/^(.*?) are among/)?.[1]?.split(/, and |, | and /);
   if (!listed) throw new Error('stories/graph: the answer of the text lane is built differently');
 
+  const noRefusal = story.missing.find((entry) => entry.what.startsWith('A refused link'));
+  if (!noRefusal) throw new Error('stories/graph now holds a refused link: show it in the step about the checks');
+
   const hubs = new Map(items.links.map((link) => [link.named_by, names.get(link.named_by)!]));
   const kinds = (relation: string) => String(items.links.filter((link) => link.relation === relation).length);
   const values: Story['values'] = {
@@ -200,6 +203,7 @@ export function graphFlow(story: Story, items: GraphItems): { scene: Scene; pane
     text_code: items.text_lane.code_version,
     graph_run: `${story.run_id}, code ${story.code_version}`,
     label: story.label!,
+    no_refusal: `${noRefusal.why}.`,
   };
 
   const supplierIds = supplyLinks.map((link) => `supplier-${link.link_id}`);
@@ -328,23 +332,44 @@ export function graphFlow(story: Story, items: GraphItems): { scene: Scene; pane
     wide: withData(wide, 'wide', placed),
     phone: withData(phone, 'phone', placed),
     nodes: [
-      { id: 'once', name: 'Built once, by hand', look: 'box', notesBeside: true },
-      { id: 'always', name: 'For every question', look: 'box', notesBeside: true },
+      {
+        id: 'once', name: 'Built once, by hand', look: 'box', notesBeside: true,
+        explain: { title: 'The model works only here', text: 'An LLM reads the filings while the graph is built. When a question comes, code follows the stored links, and no model is needed.' },
+      },
+      {
+        id: 'always', name: 'For every question', look: 'box', notesBeside: true,
+        explain: { title: 'When a graph helps', text: 'A graph stores companies as points and relationships as lines. It suits questions about who is connected with whom, above all when several filings must be combined.' },
+      },
       { id: 'passage', name: 'A passage of an annual report', look: 'frame', act: BUILD },
       { id: 'sentence', name: '', look: 'tray', notesBeside: true, act: BUILD },
       { id: 'after', name: '', look: 'frame', notesBeside: true, act: BUILD },
       { id: 'llm', name: 'LLM', act: BUILD },
       { id: 'link-first', name: shortName(proposals[0]!.name), look: 'box', act: BUILD },
       { id: 'link-second', name: shortName(proposals[1]!.name), look: 'box', act: BUILD },
-      { id: 'gate', name: 'Checks by code', look: 'box', act: BUILD },
-      { id: 'refused', name: 'A refused link', look: 'tray', act: BUILD },
-      { id: 'web', name: 'The stored links', look: 'frame', act: STORED },
+      {
+        id: 'gate', name: 'Checks by code', look: 'box', act: BUILD,
+        explain: { title: 'What the checks prove', text: 'They prove that the sentence exists and holds the name. They do not prove that the model chose the right relation.' },
+      },
+      {
+        id: 'refused', name: 'A refused link', look: 'tray', act: BUILD,
+        explain: { title: 'Why this box stays empty', text: 'A refused link cannot be shown. {values.no_refusal}' },
+      },
+      {
+        id: 'web', name: 'The stored links', look: 'frame', act: STORED,
+        explain: { title: 'Not reviewed yet', text: 'Only some companies have links yet, and no person has reviewed them.' },
+      },
       { id: 'suppliers-question', name: '', look: 'frame', notesBeside: true, act: SUPPLIERS },
-      { id: 'nvidia', name: `${filer} names`, act: SUPPLIERS },
+      {
+        id: 'nvidia', name: `${filer} names`, act: SUPPLIERS,
+        explain: { title: 'Only what a filing says by name', text: 'The graph holds what the filings read so far state by name. Companies often do not name their suppliers or customers, so a missing link proves nothing.' },
+      },
       ...supplyLinks.map((link, i) => ({ id: supplierIds[i]!, name: shortName(otherEnd(link)), act: SUPPLIERS })),
       { id: 'suppliers-quote', name: 'The sentence on this link', look: 'box', act: SUPPLIERS },
       { id: 'direction-question', name: '', look: 'frame', notesBeside: true, act: DIRECTION },
-      { id: 'graph-side', name: 'Graph lane', look: 'frame', lane: 'graph', act: DIRECTION },
+      {
+        id: 'graph-side', name: 'Graph lane', look: 'frame', lane: 'graph', act: DIRECTION,
+        explain: { title: 'Which way an arrow points', text: 'From the company that filed to the company it names. That is what a filing can prove: whom it names, not who names it.' },
+      },
       { id: 'text-side', name: 'Text lane', look: 'frame', lane: 'text', act: DIRECTION },
       { id: 'walmart', name: names_, act: DIRECTION },
       { id: 'costco', name: namedOne, act: DIRECTION },

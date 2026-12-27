@@ -32,7 +32,8 @@ for (const { flow, remember } of PAGES) {
       await expect(page.locator('main')).not.toContainText('Awaiting');
       await expect(page.getByText('A second agent has not checked them yet.')).toHaveCount(asOf.items.countersigned ? 0 : 1);
     } else {
-      await expect(page.locator('.player-recording')).toContainText(story(flow).label);
+      await expect(page.locator('.flow-trust')).toBeVisible();
+      await expect(page.locator('.flow-trust')).toHaveText(story(flow).label);
     }
     const questions = page.locator('section', { has: page.getByRole('heading', { name: 'Check yourself' }) }).locator('details');
     expect(await questions.count()).toBeGreaterThanOrEqual(3);
@@ -118,7 +119,8 @@ test('as-of: the date moves by keys, by button and by dragging, and the step sta
 test('as-of: the page says that the first example cannot be asked', async ({ page }) => {
   await open(page, 'as-of', 1);
   await expect(page.locator('.player-recording')).toContainText('not a recorded question');
-  await expect(page.locator('.prose').first()).toContainText(asOf.missing[0].why);
+  await open(page, 'as-of', 4);
+  await expect(page.locator('#note-as-of-first')).toContainText(asOf.missing[0].why);
   await open(page, 'as-of', 7);
   await expect(page.locator('.player-recording')).toContainText(asOf.run_id);
 });
@@ -126,17 +128,18 @@ test('as-of: the page says that the first example cannot be asked', async ({ pag
 test('as-of: the question that can be asked has both replies, and the revision its reason', async ({ page }) => {
   await open(page, 'as-of', 3);
   await expect(page.locator('.player-text')).toHaveText(asOf.values.reason_sentence);
-  const prose = page.locator('.prose').first();
-  await expect(prose).toContainText(asOf.items.reason.quote);
-  for (const { recording } of asOf.items.askable) await expect(prose.locator(`a[href$="/ask/${recording}/"]`)).toHaveCount(1);
+  const folds = page.locator('.flow-folds');
+  await expect(folds).toContainText(asOf.items.reason.quote);
+  for (const { recording } of asOf.items.askable) await expect(folds.locator(`a[href$="/ask/${recording}/"]`)).toHaveCount(1);
 });
 
 test('graph: a question without a stored link leads to its reply, and the lane answers without a model', async ({ page }) => {
   await open(page, 'graph', 1);
-  const prose = page.locator('.prose').first();
-  await expect(prose).toContainText(graph.items.no_link.answer);
-  await expect(prose).toContainText(graph.items.without_embedder.answer.split('\n')[0]);
-  await prose.getByRole('link', { name: 'Open the recorded reply' }).click();
+  const folds = page.locator('.flow-folds');
+  await expect(folds).toContainText(graph.items.no_link.answer);
+  await expect(folds).toContainText(graph.items.without_embedder.answer.split('\n')[0]);
+  await folds.getByText('If no link is stored').click();
+  await folds.getByRole('link', { name: 'Open the recorded reply' }).click();
   await expect(page.locator('h1')).toHaveText(graph.items.no_link.question);
 });
 

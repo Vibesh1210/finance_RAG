@@ -124,11 +124,12 @@ test('map: a box opens its panel by keyboard, Escape closes it and returns the f
 });
 
 test('a term explains itself where it stands', async ({ page }) => {
-  await page.goto('flows/as-of/');
-  await page.locator('[popovertarget="term-as-of-date"]').click();
-  await expect(page.locator('#term-as-of-date')).toBeVisible();
+  await page.goto('flows/as-of/?step=4');
+  const meaning = page.locator('#step-term-as-of-date');
+  await page.locator('[popovertarget="step-term-as-of-date"]').click();
+  await expect(meaning).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#term-as-of-date')).toBeHidden();
+  await expect(meaning).toBeHidden();
 });
 
 test('the theme follows the system, can be switched, and is remembered', async ({ browser, baseURL }) => {

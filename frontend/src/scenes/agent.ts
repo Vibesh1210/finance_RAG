@@ -4,6 +4,7 @@
  * shelf. The question, the step lamps and the shelf stay in both. Values: stories/agent.json.
  */
 import type { AgentItems, Story } from '../lib/schemas';
+import { page } from '../lib/links';
 import type { Layout, Panel, Point, Scene, Step, Token } from '../lib/scene';
 
 const LOOP = 'loop';
@@ -251,15 +252,39 @@ export function agentFlow(story: Story, items: AgentItems): { scene: Scene; pane
     wide: withTools(wide, items.tools, 1, 30, 36, { first: 566, y: 89, pitch: 32 }, lampCount),
     phone: withTools(phone, items.tools, 2, 26, 30, { first: 176, y: 114, pitch: 32 }, lampCount),
     nodes: [
-      { id: 'question', name: '', look: 'frame', notesBeside: true },
-      { id: 'loop', name: 'Our loop', look: 'box', notesBeside: true },
-      { id: 'llm', name: 'LLM', notesBeside: true, act: LOOP },
-      { id: 'request', name: 'Request', look: 'tray', mono: true, act: LOOP },
+      {
+        id: 'question', name: '', look: 'frame', notesBeside: true,
+        explain: { title: 'When an agent helps', text: 'An agent is useful when one lookup is not enough. Growth needs two figures and a calculation.' },
+      },
+      {
+        id: 'loop', name: 'Our loop', look: 'box', notesBeside: true,
+        explain: { title: 'It cannot go on for ever', text: 'The loop is our own code. It counts the steps and adds the date. If no step is left, there is no answer, and the reply lists what was found.' },
+      },
+      {
+        id: 'llm', name: 'LLM', notesBeside: true, act: LOOP,
+        explain: { title: 'What the model may not do', text: 'It only chooses the next step and writes the last sentence. It cannot move the date, type a number into a calculation, or go on for ever.' },
+      },
+      {
+        id: 'request', name: 'Request', look: 'tray', mono: true, act: LOOP,
+        explain: { title: 'One action at a time', text: 'Each reply of the model holds one action with its arguments, and code reads it. An argument that is not known is refused, and the refused try still costs a step.' },
+      },
       { id: 'tools', name: 'Our tools', look: 'frame', act: LOOP },
       ...items.tools.map((tool) => ({ id: `tool-${tool}`, name: tool, act: LOOP })),
-      { id: 'sentence', name: 'The sentence of the LLM', look: 'box', act: CHECK },
-      { id: 'check', name: 'Check', look: 'box', notesBeside: true, act: CHECK },
-      { id: 'results', name: 'Results', look: 'box' },
+      {
+        id: 'sentence', name: 'The sentence of the LLM', look: 'box', act: CHECK,
+        explain: {
+          title: 'What the first try taught', text: 'The growth was right, yet refused twice: the sentence cited only the calculation, not its two revenues. Now a cited calculation also stands for its inputs. A check tuned on prepared replies fits the replies its author imagined.',
+          link: { href: `${page('/flows/checking/')}?step=7`, label: 'See the refused sentences' },
+        },
+      },
+      {
+        id: 'check', name: 'Check', look: 'box', notesBeside: true, act: CHECK,
+        explain: { title: 'The last sentence is not trusted either', text: 'Each figure in it must match a result that is cited in the same sentence. If one does not, the model gets one more try. After that there is no answer, and the reason is given.' },
+      },
+      {
+        id: 'results', name: 'Results', look: 'box',
+        explain: { title: 'Names, not numbers', text: 'Every result gets a short name. The model works with the names, and code puts the figures in.' },
+      },
     ],
     lines: [
       { id: 'question-loop', from: 'question', to: 'loop' },

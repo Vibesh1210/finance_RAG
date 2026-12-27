@@ -1,4 +1,5 @@
 ---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/graph.ts. */
 import Questions from '../../components/practice/Questions.astro';
 import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
@@ -10,32 +11,31 @@ import { graphItemsSchema } from '../../lib/schemas';
 const flow = flowBySlug('graph');
 const { story } = flow;
 const { no_link: noLink, without_embedder: alone } = graphItemsSchema.parse(story.items);
-const gap = story.missing.find((entry) => entry.what.startsWith('A refused link'));
-if (!gap) throw new Error('stories/graph now holds a refused link: show it in the step about the checks');
 ---
-<Flow flow={flow}>
-  <h2>When a graph helps</h2>
-  <p>A <Term id="graphrag">graph</Term> stores companies as points and relationships as lines. It suits questions about who is connected with whom, above all when several filings must be combined.</p>
-  <p>In these pictures an arrow goes from the company that filed to the company it names. That is what a filing can prove: whom it names, not who names it.</p>
-  <h3>How far to trust this lane</h3>
-  <p data-story>{story.label}</p>
-  <p>Only some companies have links yet, and no person has reviewed them. The checks prove that the sentence exists and holds the name. They do not prove that the model chose the right relation.</p>
-  <h3>If no link is stored</h3>
-  <p data-story>“{noLink.question}”, asked as of {longDate(noLink.as_of)}: {OUTCOMES[noLink.status].word.toLowerCase()}. The reply was: “{noLink.answer}” <a href={page(`/ask/${noLink.recording}/`)}>Open the recorded reply</a></p>
-  <h3>Without any model</h3>
-  <p data-story>“{alone.question}” was asked again with no model at all, not even the <Term id="embedder-embedding-vector">embedder</Term>. {OUTCOMES[alone.status].word}, by the graph lane: “{alone.answer.split('\n')[0]}”.</p>
-  <details>
-    <summary>Why there is no example of a refused link</summary>
-    <p data-story>{gap.why}. So the step about the checks says "not recorded yet".</p>
+<Flow flow={flow} trust={story.label}>
+  <details data-explains>
+    <summary>If no link is stored</summary>
+    <p data-story>“{noLink.question}”, asked as of {longDate(noLink.as_of)}: {OUTCOMES[noLink.status].word.toLowerCase()}. The reply was: “{noLink.answer}” <a href={page(`/ask/${noLink.recording}/`)}>Open the recorded reply</a></p>
+  </details>
+  <details data-explains>
+    <summary>Without any model</summary>
+    <p data-story>“{alone.question}” was asked again with no model at all, not even the <Term id="embedder-embedding-vector">embedder</Term>. {OUTCOMES[alone.status].word}, by the graph lane: “{alone.answer.split('\n')[0]}”.</p>
   </details>
 
   <Questions slot="questions" of="graph" />
 
-  <ul slot="sources">
-    <li><a href={repositoryFile('docs/hld.md#87-graphrag-example')}>High-level design: GraphRAG example</a></li>
-    <li><a href={repositoryFile('docs/lld/graph_example.md')}>Low-level design: graph example</a></li>
-    {Object.entries(story.filings).map(([accession, filing]) => (
-      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
-    ))}
-  </ul>
+  <div slot="sources">
+    <ul>
+      <li><a href={repositoryFile('docs/hld.md#87-graphrag-example')}>High-level design: GraphRAG example</a></li>
+      <li><a href={repositoryFile('docs/lld/graph_example.md')}>Low-level design: graph example</a></li>
+    </ul>
+    <details data-explains>
+      <summary>The filings behind the links</summary>
+      <ul>
+        {Object.entries(story.filings).map(([accession, filing]) => (
+          <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+        ))}
+      </ul>
+    </details>
+  </div>
 </Flow>
