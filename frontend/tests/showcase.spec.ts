@@ -1,4 +1,4 @@
-/** The home replay, the map in use, the player on a phone, and the display of recorded replies. */
+/** The living picture and the evidence on the home page, the map in use, the player on a phone, and the display of recorded replies. */
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { passagesOf, readAnswer, readCitation, traceRows, type Reply } from '../src/lib/recording';
@@ -10,51 +10,88 @@ import { FLOWS, PLAYERS_INSIDE } from './pages';
 const step = (page: Page, text: string) => expect(page.locator('.player-step')).toContainText(text);
 
 test.describe('home', () => {
-  test('the replay waits until it is seen, plays once to the end, and does not move the page', async ({ page }) => {
+  const RECORDINGS = ['aapl-net-sales-fy2025', 'aapl-risks-written', 'jpm-margin'].map((id): Reply => JSON.parse(readFileSync(`public/recordings/${id}.json`, 'utf8')));
+  const answer = (page: Page) => page.locator('.living .for-wide [data-node="answer"] .answer-in');
+  const asked = (page: Page) => page.locator('.living .for-wide [data-node="question"] text');
+  const typed = async (page: Page) => (await asked(page).allTextContents()).join(' ');
+
+  test('the living picture waits until it is seen, plays the three questions once, and rests on an answer', async ({ page }) => {
     await page.clock.install();
-    await page.setViewportSize({ width: 1440, height: 700 });
+    await page.setViewportSize({ width: 1440, height: 300 }); // the picture is below the window
     await page.goto('', { waitUntil: 'networkidle' });
-    await page.clock.runFor(3000);
-    await expect(page.locator('.player-step')).not.toBeInViewport();
-    await page.locator('.player-picture').evaluate((picture) => picture.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await page.waitForLoadState('networkidle');
+    await page.clock.runFor(4000);
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeAttached();
+    await page.setViewportSize({ width: 1440, height: 900 });
     await expect(async () => {
       await page.clock.runFor(100);
       await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 200 });
     }).toPass();
     const before = await page.evaluate(() => window.scrollY);
-    for (let i = 0; i < 45; i += 1) await page.clock.runFor(1000);
-    await step(page, 'Step 5 of 5');
+    const seen = new Set<string>();
+    for (let i = 0; i < 120; i += 1) {
+      await page.clock.runFor(400);
+      if ((await answer(page).getAttribute('class')) === 'answer-in') seen.add(await typed(page));
+    }
+    expect([...seen]).toEqual(RECORDINGS.map((reply) => reply.request.question));
     await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
+    expect(await typed(page)).toBe(RECORDINGS[0]!.request.question);
+    await expect(answer(page)).toContainText('$416,161');
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
     expect(new URL(page.url()).search).toBe('');
   });
 
-  test('it can be paused, and with reduced motion it does not start', async ({ browser, page, baseURL }) => {
+  test('it can be paused, each question can be played, and with reduced motion nothing moves', async ({ browser, page, baseURL }) => {
     await page.goto('', { waitUntil: 'networkidle' });
-    await page.getByRole('link', { name: 'Watch a question' }).click();
     await page.getByRole('button', { name: 'Pause' }).click();
-    const shown = await page.locator('.player-step').innerText();
-    await page.waitForTimeout(6500);
-    expect(await page.locator('.player-step').innerText()).toBe(shown);
+    const shown = await page.locator('.living .for-wide svg').textContent();
+    await page.waitForTimeout(3000);
+    expect(await page.locator('.living .for-wide svg').textContent()).toBe(shown);
+
+    const question = RECORDINGS[2]!.request.question;
+    await page.getByRole('button', { name: question }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect.poll(() => typed(page), { timeout: 8000 }).toBe(question);
+    await expect(answer(page)).toHaveClass('answer-in', { timeout: 8000 });
 
     const calm = await browser.newPage({ baseURL, reducedMotion: 'reduce' });
-    await calm.goto('');
-    await calm.getByRole('link', { name: 'Watch a question' }).click();
-    await calm.waitForTimeout(2000);
-    await step(calm, 'Step 1 of 5');
-    await expect(calm.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await calm.goto('', { waitUntil: 'networkidle' });
+    for (const reply of [RECORDINGS[0]!, RECORDINGS[1]!, RECORDINGS[2]!]) {
+      await calm.getByRole('button', { name: reply.request.question }).click();
+      expect(await typed(calm)).toBe(reply.request.question);
+      await expect(answer(calm)).toHaveClass('answer-in');
+      expect(await calm.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0);
+    }
     await calm.close();
   });
 
-  test('the answer of the replay is the recorded one', async ({ page }) => {
-    const recorded: Reply = JSON.parse(readFileSync('public/recordings/aapl-net-sales-fy2025.json', 'utf8'));
+  test('what the picture shows are the recorded replies, with source and date', async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, reducedMotion: 'reduce' });
+    await page.goto('', { waitUntil: 'networkidle' });
+    const flat = (text: string) => text.replace(/[^\p{L}\p{N}$,]+/gu, ' ').trim();
+    for (const reply of RECORDINGS) {
+      await page.getByRole('button', { name: reply.request.question }).click();
+      const said = (await page.locator('.living .for-wide [data-node="answer"] :is(.big, .said)').allTextContents()).join(' ');
+      expect(flat(reply.response.text)).toContain(flat(said).replace(/ Could you specify$/, ''));
+      const [citation] = reply.response.citations;
+      if (!citation) { await expect(answer(page)).toContainText('no source'); continue; }
+      const { accession } = readCitation(citation);
+      await expect(answer(page)).toContainText(accession);
+      const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(reply.filings![accession]!.public_at));
+      await expect(answer(page)).toContainText(`public since ${day}`);
+    }
+    await page.close();
+  });
+
+  test('the squares of the evidence are the counts of the measured runs', async ({ page }) => {
+    const details = JSON.parse(readFileSync('src/data/details/scores.json', 'utf8')).rows as { configuration: string; question_set: string; counts?: Record<string, { count: number; total: number }>; questions?: { first_right_place: number | null }[] }[];
+    const row = (configuration: string, set: string, has: 'counts' | 'questions') => details.find((entry) => entry.configuration === configuration && entry.question_set === set && entry[has])!;
+    const exact = row('today', 'golden_numbers', 'counts').counts!.exact_match!;
+    const places = row('today', 'golden_text', 'questions').questions!;
+    const { refusal_correct: refused, clarify_correct: asked } = row('passages_only', 'golden_text', 'counts').counts!;
     await page.goto('');
-    await page.locator('#watch').scrollIntoViewIfNeeded();
-    const next = page.getByRole('button', { name: 'Next step' });
-    for (let i = 2; i <= 5; i += 1) { await next.click(); await step(page, `Step ${i} of 5`); }
-    const value = await page.locator('.for-wide [data-token="value"]').textContent();
-    expect(recorded.response.text).toContain(value!);
+    const shown = await page.locator('.evidence-row').evaluateAll((rows) => rows.map((entry) => [entry.querySelectorAll('.right').length, entry.querySelectorAll('i').length, entry.querySelector('strong')!.textContent]));
+    const expected = [[exact.count, exact.total], [places.filter(({ first_right_place: place }) => place !== null && place <= 10).length, places.length], [refused!.count + asked!.count, refused!.total + asked!.total]];
+    expect(shown).toEqual(expected.map(([right, of]) => [right, of, `${right} of ${of}`]));
   });
 
   test('no line says that the figures are test data', async ({ page }) => {
@@ -63,11 +100,13 @@ test.describe('home', () => {
   });
 });
 
-test('home, the list of flows and the map lead to every flow', async ({ page }) => {
+test('the list of flows and the map lead to every flow, and home leads to both', async ({ page }) => {
   expect(FLOWS).toEqual(['agent', 'as-of', 'checking', 'chunking', 'graph', 'ingestion', 'numbers', 'router', 'text'].map((flow) => `flows/${flow}/`));
-  for (const path of ['', 'flows/', 'map/']) {
+  await page.goto('');
+  for (const path of ['flows', 'map']) await expect(page.locator(`main a[href$="/${path}/"]`)).toHaveCount(1);
+  for (const path of ['flows/', 'map/']) {
     await page.goto(path);
-    for (const flow of FLOWS) expect(await page.locator(`main a[href$="/${flow}"]`).count(), `${path || 'home'} to ${flow}`).toBeGreaterThan(0);
+    for (const flow of FLOWS) expect(await page.locator(`main a[href$="/${flow}"]`).count(), `${path} to ${flow}`).toBeGreaterThan(0);
   }
   await page.goto('map/', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /^Text lane/ }).click();
@@ -168,7 +207,7 @@ for (const height of [844, 664]) {
           if (slider && slider.bottom > free) found.push(`${where}: the bar hides the slider`);
           if (!(top >= roof && bottom <= free) && !(bottom - top > free - roof - 24 && (last || fills))) found.push(`${where}: the bar hides the active part (${Math.round(top)} to ${Math.round(bottom)}, free ${Math.round(roof)} to ${Math.round(free)})`);
           return found;
-        }, { where: `${path || 'home'} step ${i}` });
+        }, { where: `${path} step ${i}` });
         // The page follows just after the step is drawn, so it gets a moment.
         await expect.poll(async () => (await look()).length, { timeout: 1500 }).toBe(0).catch(() => {});
         problems.push(...await look());

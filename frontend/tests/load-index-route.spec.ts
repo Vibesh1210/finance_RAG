@@ -26,7 +26,7 @@ for (const { flow, remember } of PAGES) {
   test(`${flow}: eight steps, the line to remember, hidden answers, sources and the origin of the data`, async ({ page }) => {
     await page.goto(`flows/${flow}/`);
     await expect(page.locator('.player-list li')).toHaveCount(8);
-    for (const text of await page.locator('.player-list li p').allInnerTexts()) expect(text.length, text).toBeLessThanOrEqual(160);
+    for (const text of await page.locator('.player-list li p').allTextContents()) expect(text.length, text).toBeLessThanOrEqual(160);
     await expect(page.locator('.remember')).toHaveText(remember);
     await expect(page.locator('.player-recording')).toContainText(story(flow).export_code_version);
     const questions = page.locator('section', { has: page.getByRole('heading', { name: 'Check yourself' }) }).locator('details');
@@ -142,6 +142,7 @@ test('router: every question leads to its recorded reply, and the panel says wha
   for (const [i, { question, recording }] of (router.items.questions as { question: string; recording: string }[]).entries()) {
     await open(page, 'router', i + 2);
     const address = new RegExp(`/ask/${recording}/$`);
+    await page.locator('.panel summary').click();
     await expect(page.locator('.panel').getByRole('link', { name: 'Open the recorded reply' })).toHaveAttribute('href', address);
     await expect(page.locator('.prose').first().getByRole('link', { name: question })).toHaveAttribute('href', address);
   }

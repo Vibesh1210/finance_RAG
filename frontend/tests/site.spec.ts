@@ -172,6 +172,15 @@ for (const width of WIDTHS) {
             problems.push(...(await lookFor(page)).map((problem) => `map, ${name}, ${colorScheme}: ${problem}`));
           }
         }
+        if (path === '') {
+          await page.waitForLoadState('networkidle');
+          for (const choice of await page.locator('.living-choice').all()) {
+            await choice.click();
+            await expect(choice).toHaveAttribute('aria-pressed', 'true');
+            const question = await choice.innerText();
+            problems.push(...(await lookFor(page)).map((problem) => `home, ${question}, ${colorScheme}: ${problem}`));
+          }
+        }
         const inside = PLAYERS_INSIDE[path];
         if (inside) {
           const { section, steps } = inside;
@@ -227,6 +236,16 @@ for (const colorScheme of SCHEMES) {
       await page.goto(`${path}?step=${steps}`, { waitUntil: 'networkidle' });
       await scan(`${path} last step`);
     }
+    // One note open, and then all of them. The switch is remembered, so it is pressed once.
+    await page.goto('', { waitUntil: 'networkidle' });
+    await page.locator('[data-note]:visible').first().click();
+    await scan('(home) with an open note');
+    await page.getByRole('button', { name: 'Show notes' }).click();
+    for (const path of ['', 'flows/numbers/', 'about/']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await expect(page.locator('html')).toHaveAttribute('data-notes', 'shown');
+      await scan(`${path || '(home)'} with all notes shown`);
+    }
     await context.close();
     expect(serious).toEqual([]);
   });
@@ -239,14 +258,16 @@ test('without JavaScript every flow shows a still picture and its steps, and the
     await page.goto(path);
     await expect(page.locator('.player svg.scene[data-shape="wide"]')).toBeVisible();
     expect(await page.locator('.player-list li').count()).toBeGreaterThan(1);
+    await page.getByText('All steps in words').click();
     for (const step of await page.locator('.player-list li').all()) await expect(step).toBeVisible();
     await expect(page.locator('.player-controls')).toBeHidden();
   }
   await page.goto('');
-  await expect(page.locator('.player svg.scene[data-shape="wide"]')).toBeVisible();
-  await expect(page.locator('.player-controls')).toBeHidden();
+  await expect(page.locator('.living svg.scene[data-shape="wide"] [data-node="answer"] .big').first()).toBeVisible();
+  await expect(page.locator('.living-choices')).toBeHidden();
+  await page.goto('results/');
   await page.getByText('The steps in words').click();
-  await expect(page.locator('.player-words-only li')).toHaveCount(5);
+  await expect(page.locator('.player-words-only li')).toHaveCount(10);
   await page.goto('map/');
   await expect(page.locator('.map svg.scene[data-shape="wide"]')).toBeVisible();
   await expect(page.locator('.map-button').first()).toBeHidden();

@@ -35,6 +35,7 @@ test('keyboard only: tab to the controls and go through the flow', async ({ page
 test('a step can be linked, and the step list leads to it', async ({ page }) => {
   await page.goto(`${FLOW}?step=5`);
   await at(page, 5);
+  await page.getByText('All steps in words').click();
   await page.locator('.player-list a').nth(2).click();
   await at(page, 3);
   expect(new URL(page.url()).searchParams.get('step')).toBe('3');
@@ -123,8 +124,8 @@ test('map: a box opens its panel by keyboard, Escape closes it and returns the f
 });
 
 test('a term explains itself where it stands', async ({ page }) => {
-  await page.goto('');
-  await page.getByRole('button', { name: 'as-of date' }).click();
+  await page.goto('flows/as-of/');
+  await page.locator('[popovertarget="term-as-of-date"]').click();
   await expect(page.locator('#term-as-of-date')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#term-as-of-date')).toBeHidden();

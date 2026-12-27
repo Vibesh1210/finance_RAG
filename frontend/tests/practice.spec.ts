@@ -157,8 +157,8 @@ test('a wrong next step is said, the flow goes on, and the end names it', async 
   await expect(page.locator('.next-step')).toHaveCount(0);
 });
 
-test('"Hide labels" opens redraw mode on every flow, at home, on Results and on the map; a press reveals', async ({ page }) => {
-  for (const path of ['', ...ALL.map((entry) => entry.path)]) {
+test('"Hide labels" opens redraw mode on every flow, on Results and on the map; a press reveals', async ({ page }) => {
+  for (const { path } of ALL) {
     await page.goto(path, { waitUntil: 'networkidle' });
     const button = page.getByRole('button', { name: 'Hide labels' });
     await button.scrollIntoViewIfNeeded();

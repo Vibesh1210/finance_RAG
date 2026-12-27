@@ -28,7 +28,6 @@ const replaySteps = (path: string) => (read(join(DIST, path, 'index.html')).matc
 
 /** Pages with a player among other things: the section it stands in, and its number of steps. */
 export const PLAYERS_INSIDE: Record<string, { section: string; steps: number }> = {
-  '': { section: '#watch', steps: 5 },
   'results/': { section: '#run', steps: 10 },
   ...Object.fromEntries(PAGES.filter((path) => /^ask\/.+\/$/.test(path)).map((path) => [path, { section: '#map', steps: replaySteps(path) }])),
 };

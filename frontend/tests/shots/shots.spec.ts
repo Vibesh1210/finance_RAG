@@ -1,6 +1,6 @@
 /** Saves screenshots to SHOTS_DIR (default: artifacts/shots, ignored by git), for a person to look at. */
 import { join } from 'node:path';
-import { test, type Page } from '@playwright/test';
+import { test } from '@playwright/test';
 
 const FOLDER = process.env.SHOTS_DIR ?? 'artifacts/shots';
 const PAGES = [
@@ -33,10 +33,13 @@ for (const width of [390, 1440]) {
       }
       await open('');
       await save('home-first-screen');
-      await replayTo(page, 3);
-      await save('home-replay-middle');
-      await replayTo(page, 5);
-      await save('home-replay-end');
+      for (const [i, name] of ['figure', 'text', 'no'].entries()) {
+        await page.locator('.living-choice').nth(i).click();
+        await save(`home-${name}`);
+      }
+      await page.getByRole('button', { name: 'Show notes' }).click();
+      await save('home-notes', true);
+      await page.getByRole('button', { name: 'Show notes' }).click();
 
       await open('map/');
       await page.getByRole('button', { name: /^Text lane/ }).click();
@@ -63,12 +66,4 @@ for (const width of [390, 1440]) {
       await page.close();
     });
   }
-}
-
-/** Steps the home replay forward by hand. */
-async function replayTo(page: Page, step: number) {
-  const next = page.getByRole('button', { name: 'Next step' });
-  await page.locator('#watch').scrollIntoViewIfNeeded();
-  await next.waitFor();
-  while (!(await page.locator('.player-step').innerText()).includes(`Step ${step} of`)) await next.click();
 }

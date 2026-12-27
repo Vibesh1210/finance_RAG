@@ -8,7 +8,7 @@ The step is called **UI1** (user interface, step 1). It is meant for GitHub Page
 
 | Page | What it shows |
 |---|---|
-| Home, `/` | What the system does, and the replay of one recorded question |
+| Home, `/` | One moving picture that plays three recorded questions, the size of the collection, the first measurements |
 | Map, `/map/` | The whole system: a panel for each part, four views, "break something" |
 | Flows, `/flows/` | Nine flows, step by step: ingestion, chunking, router, numbers, text, checking, as-of, agent, graph |
 | Results, `/results/` | Every measurement with its number of questions, and a tenth player, "one evaluation run" |

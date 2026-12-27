@@ -23,6 +23,8 @@ this file holds only the choices the plan left open, and how to add things.
 | `src/components/flows/` | What only some flows need: drawings inside a box, tiles, the as-of line, the switch "LLM off" |
 | `src/components/results/` | The charts and tables of the Results page |
 | `src/lib/node-art.ts` | The kinds of drawings a box can hold |
+| `src/components/Note.tsx`, `src/components/PictureNotes.tsx`, `src/scripts/notes.ts`, `src/styles/notes.css` | The cell note: on a box of the page, on a box of a picture, its behaviour, its look |
+| `src/components/home/` | The living picture, the squares of the evidence, the doors |
 | `src/components/` | `RecordingView` shows a reply, `SceneView` draws, `FlowPlayer` steps, `MapExplorer` opens panels, `PanelView` shows data, `YouAreHere` is the small map, `Fact` and `Term` stand in text |
 | `src/layouts/` | `Base` is every page, `Flow` is the page of one flow |
 
@@ -41,7 +43,7 @@ this file holds only the choices the plan left open, and how to add things.
 - **Keys** work only while the focus is inside the player, so they never take a key from the page.
 - **Theme.** Two states. Choosing the one the system has forgets the choice, and the page follows the system again.
 - **Navigation** lists only pages that exist. There are no "soon" labels.
-- **Terms** open with the browser's popover, so they also work without JavaScript.
+- **Terms** are cell notes in running text. A dotted underline is their mark, because a triangle would push the words apart.
 - **No speed control**, because the plan does not ask for one.
 - **What travels is a copy.** The original stays in its table, so the way back to the source stays visible. Rows stand in
   a table from the start; a lookup only changes how they look: the row that fits becomes `solid`, the others `faint`.
@@ -59,8 +61,9 @@ this file holds only the choices the plan left open, and how to add things.
 - **Tall pictures on a phone.** Ingestion and chunking are taller than the free space, so the page follows their lit
   boxes. The router fits whole: about 650 units are free above the bar at 390 by 844. Its lit way leads through the
   tests, box by box. The chip travels along a line of its own that is never drawn, because it would cross the labels.
-- **The home replay** uses the player with `arrange="stacked"`, `wideFrom={960}`, `autoplay` and `main={false}`. It is the
-  only one that starts by itself, once, and never with reduced motion.
+- **The living picture on the home page** is a component of its own (`home/LivingPicture.tsx`, drawn from `src/scenes/home.ts`).
+  It plays three recordings once, starts when it is seen, and rests on the first answer. It is the only picture that starts by
+  itself, and never with reduced motion. What it shows comes from the recordings; a test compares both.
 - **A drawing that never changes gets `still`** (`SceneView`), as in the list of flows. It leaves out what cannot be seen, and
   the site stays under its limit of 5 MB. The players and the maps are also sent as stills (`still={!ready}`) and draw the rest once
   the browser has started them. A new player or map needs the same, or each of its pages grows by the hidden parts.
@@ -83,6 +86,34 @@ this file holds only the choices the plan left open, and how to add things.
   On the phone drawing the rows move apart to make room. A new card in `future.json` needs a place there in both drawings, or
   the build stops. A card whose "room already left" starts with "None" gets a cross instead of a plug.
 - **The pitch** opens with `/future/?card=<id>`. Any link with `data-pitch="<id>"` on that page opens it too.
+
+## The cell note
+
+A box with more to say has a small triangle in its upper right corner, as a cell of a spreadsheet does. This is the one gesture
+of the whole site. A page shows few words, and its notes hold the rest.
+
+- **What a note holds:** at most one short title, one to three sentences (40 words at most), and one link. `checkScene()` stops the
+  build on a longer note in a picture, and `tests/notes.spec.ts` measures all others.
+- **One mechanism.** A button with `popovertarget` and an element with `popover`. The browser opens it on a press, closes it with
+  Escape or a press elsewhere, and keeps one open at a time, also without JavaScript. `scripts/notes.ts` only adds the opening on
+  hover, the place on a phone and the switch.
+- **On a box of a page:** `<Note id="…" title="…" about="…">text</Note>` inside an element with the class `noted`. If the box is a link
+  already, use `press="corner"`: only the corner opens the note.
+- **On a box of a picture:** give the node `explain: { title, text, link? }`. The player lays a button over the box in both drawings.
+  The text may use `{values.x}`, and a typed digit stops the build.
+- **Colour:** the triangle takes the lane of its box, or is grey. It is never red, because red is time.
+- **On a phone** the note lies at the lower edge, above the bar of the player, or at the upper edge if the box would be covered.
+- **"Show notes" in the header** lays every note open in its place, and every `<details data-explains>` too. The browser remembers it.
+  The answers under "Check yourself" stay folded. A new fold that explains something needs `data-explains`; one that hides an
+  answer must not have it.
+- **An open note holds a playing picture,** and a new step closes the note.
+- **The notes of the other acts** stand below "All steps in words", so every note can be read from any step, on paper and without JavaScript.
+
+## How many words a page shows
+
+`tests/words.spec.ts` counts the visible words of every page and fails above its limit. Not counted: words inside pictures, closed
+notes and closed folds. The list `NOT_YET` names the pages that are still to be redone. A page that fits its limit has to leave
+the list. If a text does not fit, it goes into a note, a step or a fold. A page is never made longer by raising its limit.
 
 ## The Ask page
 
@@ -115,12 +146,14 @@ this file holds only the choices the plan left open, and how to add things.
    units or more, so that they stay above 12 px.
 3. Write step texts with `{values.x}`. A typed digit stops the build, and so does a text over 160 characters.
 4. If the flow reads special `items`, add a schema for them in `src/lib/schemas.ts`.
-5. Add an entry to `src/lib/flows.ts` and a page in `src/pages/flows/` that uses the layout `Flow`. The home page, the list
+5. Add an entry to `src/lib/flows.ts` and a page in `src/pages/flows/` that uses the layout `Flow`. The list
    of flows and the map panels then link to it by themselves. `still` in the entry picks the step for the list.
 6. If the page has other parts too, as Results has, add it to `PLAYERS_INSIDE` in `tests/pages.ts`, so that the picture checks reach it.
    The pages of the recordings are in that list by themselves.
 7. Run `npm run verify`. It steps through every flow at four widths and fails if a label leaves its box or two chips
    overlap, and on a phone if the lit box is hidden. Then run `npm run shots` and look at the pictures.
+8. Give each box an `explain`, and leave the page itself with the questions and the sources, as `numbers.astro` does. Text in the
+   default slot of `Flow` still appears below the picture, for the flows that are not redone yet.
 
 What a step can do besides lighting boxes and lines:
 
@@ -152,8 +185,8 @@ Boxes never move between steps. If a step needs different boxes, start a new act
    configuration: `corpus.chunk_sets.standard.chunks`. Text that comes from a recording or a story stands in an element
    with `data-story`; its numbers are compared with the data files.
 4. Write the first use of a term as `<Term id="as-of-date">as-of date</Term>`. Later uses on a page become plain text.
-5. A new flow is linked from its map panel by itself: `FLOWS_OF` in `src/scenes/map-panels.ts` lists the names. The home
-   page lists a page under "Where to go next" once its `NAVIGATION` entry is `built: true`.
+5. A new flow is linked from its map panel by itself: `FLOWS_OF` in `src/scenes/map-panels.ts` lists the names. A new page gets a
+   door on the home page in `src/components/home/Doors.astro`: a small picture that moves when it is pointed at, a name and a note.
 
 ## The Results page
 

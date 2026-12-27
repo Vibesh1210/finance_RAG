@@ -25,7 +25,7 @@ for (const { flow, remember } of PAGES) {
   test(`${flow}: eight steps, the line to remember, hidden answers, sources and the label of the story`, async ({ page }) => {
     await page.goto(`flows/${flow}/`);
     await expect(page.locator('.player-list li')).toHaveCount(8);
-    for (const text of await page.locator('.player-list li p').allInnerTexts()) expect(text.length, text).toBeLessThanOrEqual(160);
+    for (const text of await page.locator('.player-list li p').allTextContents()) expect(text.length, text).toBeLessThanOrEqual(160);
     await expect(page.locator('.remember')).toHaveText(remember);
     if (flow === 'as-of') {
       // Exception: the exported label waits for the owner, and nothing does (25 December 2026). The page says instead who checked the figures.

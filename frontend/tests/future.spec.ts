@@ -233,7 +233,7 @@ test('without JavaScript the page shows every card, the map with its outlines, a
 
 test('the home page leads here', async ({ page }) => {
   await page.goto('');
-  await page.locator('.entries').getByRole('link', { name: /What comes next/ }).click();
+  await page.locator('.door-grid').getByRole('link', { name: 'Future' }).click();
   await expect(page.locator('h1')).toHaveText('What comes next');
   await expect(page.locator('.nav-row [aria-current]')).toHaveText('Future');
 });

@@ -110,7 +110,7 @@ test('no page waits for the owner, says that a person confirmed a key, or names 
   const found: string[] = [];
   for (const path of ['', 'about/', 'map/', 'practice/', 'flows/', 'flows/numbers/', 'flows/text/', 'flows/as-of/', 'flows/graph/', 'results/']) {
     // The meaning of a term comes from the exported glossary, which is written elsewhere.
-    const html = readFileSync(`dist/${path}index.html`, 'utf8').replace(/<(span|div)[^>]*\bpopover\b[^>]*>.*?<\/\1>/gs, '').replace(/&#39;/g, "'").replace(/&quot;meaning&quot;:\[0,&quot;.*?&quot;\]/g, '');
+    const html = readFileSync(`dist/${path}index.html`, 'utf8').replace(/<span[^>]*\bid="(?:step-)?term-[^>]*>.*?<\/span>/gs, '').replace(/&#39;/g, "'").replace(/&quot;meaning&quot;:\[0,&quot;.*?&quot;\]/g, '');
     const hit = WRONG.exec(html.replace(/<[^>]+>/g, ' '));
     if (hit) found.push(`${path || '(home)'}: ${hit[0]}`);
   }
