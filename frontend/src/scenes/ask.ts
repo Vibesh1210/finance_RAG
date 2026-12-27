@@ -4,7 +4,7 @@
  * written while the site is built, those of a live reply in the browser, so nothing here reads a file.
  */
 import { shortDate } from '../lib/links';
-import { laneOf, list, passagesHandedOn, record, type Outcome, type Reply } from '../lib/recording';
+import { laneOf, list, passagesHandedOn, readCitation, record, type Outcome, type Reply } from '../lib/recording';
 import { checkScene, resolveScene, type Lane, type Layout, type Point, type Scene, type Step, type Token } from '../lib/scene';
 import { systemMap } from './system-map';
 
@@ -71,6 +71,15 @@ export const replayScene = ({ lane, on, steps }: Replay): Scene => ({
   opening: { active: ['ways-in'], lines: [], tokens: [question('at-ways')] },
 });
 
+/** The filings behind a result: its own, and those of the figures it is calculated from. A figure names one `citation`, other results a list. */
+function filingsBehind(result: Record<string, unknown>): string[] {
+  const own = [result.citation, ...(Array.isArray(result.citations) ? result.citations : [])].filter(Boolean);
+  return [
+    ...own.map((citation) => (typeof citation === 'string' ? readCitation(citation).accession : String(record(citation).accession))),
+    ...list(result.inputs).flatMap(filingsBehind),
+  ];
+}
+
 /** Null if the reply came without a trace: then there is nothing to replay. */
 export function askReplay({ request, response }: Reply): Replay | null {
   const trace = response.trace;
@@ -134,7 +143,7 @@ export function askReplay({ request, response }: Reply): Replay | null {
       // The figure in the token is the one in the answer, so the picture and the text agree.
       const figure = response.text.match(/\$[\d.,]+ (?:million|billion)/)?.[0];
       values.figure = numbers.length === 1 && figure ? figure : plural(numbers.length, 'figure');
-      values.sources = plural(new Set(numbers.flatMap((entry) => record(entry.result).citations as string[] ?? [])).size, 'source');
+      values.sources = plural(new Set(numbers.flatMap((entry) => filingsBehind(record(entry.result)))).size, 'source');
       const calculated = numbers.some((entry) => record(entry.result).computation);
       add({
         id: 'found', title: calculated ? 'Code calculates from filed figures' : numbers.length === 1 ? 'One figure fits' : 'The figures fit',

@@ -93,18 +93,19 @@ export function tellings(figure: Recording, text: Recording, no: Recording): Tol
   if (!amount || figure.response.status !== 'answered' || figure.response.route !== 'metric') throw new Error('home: the first recording is no exact figure');
   if (text.response.status !== 'answered' || !text.llm) throw new Error('home: the second recording is no written answer');
   if (no.response.status === 'answered' || !no.response.reason) throw new Error('home: the third recording is no honest no');
-  // The sentence goes on with examples; the part shown is a whole statement and ends in an ellipsis.
-  const sentence = `${upTo(text.response.text, ' if suppliers fail')} …`;
+  // The part shown is a whole statement by itself. What follows it has a condition ("if suppliers fail"), so it is shown whole or not at all.
+  const sentence = `${upTo(text.response.text, ', which can lead to supply shortages')} …`;
   const [why, because] = no.response.reason.split(' — ');
+  const reason = because && `${because[0]!.toUpperCase()}${because.slice(1)}.`;
   const asks = /[^.]+\?$/.exec(no.response.text)?.[0].trim();
   const told = (way: Way, recording: Recording, rest: Omit<Told, 'way' | 'question' | 'inWords'>): Told => ({
     way, question: recording.request.question, ...rest,
-    inWords: [rest.big, rest.words, rest.asks, rest.source && `Source: ${rest.source}, filing ${rest.filing}, public since ${rest.publicSince}`].filter(Boolean).join('. '),
+    inWords: [rest.big, rest.words, rest.asks, rest.source && `Source: ${rest.source}, filing ${rest.filing}, public since ${rest.publicSince}`].filter(Boolean).map((part) => (/[.?…]$/.test(part!) ? part : `${part}.`)).join(' '),
   });
   return [
     told('figure', figure, { big: amount, ...sourced(figure) }),
     told('text', text, { words: sentence, ...sourced(text) }),
-    told('no', no, { big: why, words: because, asks }),
+    told('no', no, { big: why, words: reason, asks }),
   ];
 }
 

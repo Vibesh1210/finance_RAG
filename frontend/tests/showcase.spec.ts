@@ -67,11 +67,13 @@ test.describe('home', () => {
   test('what the picture shows are the recorded replies, with source and date', async ({ browser, baseURL }) => {
     const page = await browser.newPage({ baseURL, reducedMotion: 'reduce' });
     await page.goto('', { waitUntil: 'networkidle' });
-    const flat = (text: string) => text.replace(/[^\p{L}\p{N}$,]+/gu, ' ').trim();
+    const flat = (text: string) => text.replace(/[^\p{L}\p{N}$,]+/gu, ' ').trim().toLowerCase();
     for (const reply of RECORDINGS) {
       await page.getByRole('button', { name: reply.request.question }).click();
       const said = (await page.locator('.living .for-wide [data-node="answer"] :is(.big, .said)').allTextContents()).join(' ');
-      expect(flat(reply.response.text)).toContain(flat(said).replace(/ Could you specify$/, ''));
+      expect(flat(reply.response.text)).toContain(flat(said).replace(/ could you specify$/, ''));
+      // What is left out of a sentence is shown by an ellipsis, and never holds a condition that belongs to the part shown.
+      if (said.endsWith('…')) expect(reply.response.text.slice(reply.response.text.indexOf(said.slice(0, -2)) + said.length - 2)).toMatch(/^, which can lead to .* if suppliers fail/);
       const [citation] = reply.response.citations;
       if (!citation) { await expect(answer(page)).toContainText('no source'); continue; }
       const { accession } = readCitation(citation);
@@ -217,6 +219,35 @@ for (const height of [844, 664]) {
     await page.close();
   });
 }
+
+test('phone: no room stands empty around the bar, and stepping moves nothing above it', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true });
+  const problems: string[] = [];
+  for (const path of FLOWS) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const steps = await page.locator('.player-list ol li').count();
+    // The bar keeps its place between the data and the list. A reader who scrolls there must find it filled.
+    const look = () => page.evaluate(() => {
+      const box = (part: string) => document.querySelector(part)!.getBoundingClientRect();
+      const [from, picture] = [scrollY, box('.player-picture').top + scrollY];
+      document.querySelector('.player-list')!.scrollIntoView({ block: 'end', behavior: 'instant' });
+      const above = [...document.querySelector('.player-more')!.children].at(-1)?.getBoundingClientRect().bottom ?? box('.player-more').top;
+      const rooms = [box('.player-step').top - above, box('.player-list').top - box('.player-controls').bottom];
+      scrollTo({ top: from, behavior: 'instant' });
+      return { picture, rooms };
+    });
+    const first = await look();
+    for (let i = 1; i <= steps; i += 1) {
+      if (i > 1) await page.getByRole('button', { name: 'Next step' }).click();
+      await step(page, `Step ${i} of ${steps}`);
+      const { picture, rooms } = await look();
+      if (Math.max(...rooms) > 40) problems.push(`${path} step ${i}: ${rooms.map(Math.round).join(' and ')} px stand empty`);
+      if (Math.abs(picture - first.picture) > 1) problems.push(`${path} step ${i}: the picture moved by ${Math.round(picture - first.picture)} px`);
+    }
+  }
+  expect(problems).toEqual([]);
+  await page.close();
+});
 
 test.describe('recorded replies', () => {
   test('each outcome is shown as a result, with its lane, date and trace', async ({ page }) => {

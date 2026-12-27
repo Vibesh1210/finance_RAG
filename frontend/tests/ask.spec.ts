@@ -148,6 +148,22 @@ test('each replay lights the lane that the trace names, and ends as the reply en
   expect(askReplay({ ...recorded('tsla'), response: { ...recorded('tsla').response, trace: null } })).toBeNull();
 });
 
+test('the replay of a figure counts the filings that the reply cites', async ({ page }) => {
+  const shown: Record<string, string> = {};
+  for (const id of ids) {
+    const reply = recorded(id);
+    const found = replayScene(askReplay(reply)!).steps.find((step) => step.id === 'found');
+    if (!found) continue;
+    shown[id] = found.text;
+    const cited = reply.response.citations.length;
+    expect(found.text, id).toContain(`${cited} source${cited === 1 ? '' : 's'}`);
+  }
+  expect(Object.keys(shown)).toEqual(expect.arrayContaining(['aapl-net-sales-fy2025', 'aapl-msft', 'cat-q4-2024']));
+  await open(page, 'ask/aapl-net-sales-fy2025/');
+  await page.locator('.player-words-only summary').click();
+  await expect(page.locator('.player-words-only li', { hasText: 'One figure fits' })).toContainText('It comes back with the ID of its filing: 1 source.');
+});
+
 test('keyboard only: from the box to a reply, its trace and the map', async ({ page }) => {
   await open(page);
   const tabTo = async (target: ReturnType<Page['locator']>) => {

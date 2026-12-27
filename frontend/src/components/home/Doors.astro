@@ -7,23 +7,23 @@ import { NAVIGATION } from '../../../site.config';
 import { page } from '../../lib/links';
 import Note from '../Note.tsx';
 
-/** A door appears once its page exists: the navigation list decides. */
-const TEXTS: Record<string, string> = {
-  '/flows/': 'Step-by-step pictures. Each one follows a real question or a real filing through one part of the system.',
-  '/map/': 'Every part of the system in one picture. Press a box to read what it does, or switch a part off and see what still works.',
-  '/ask/': 'Recorded questions. Read a reply, its sources, and every step behind it.',
-  '/results/': 'What was measured, what got better, and what did not.',
-  '/decisions/': 'What was chosen, what was turned down, and what would change the choice.',
-  '/future/': 'Larger additions, and why each of them has to wait.',
-  '/practice/': 'Redraw the pictures from memory, and answer the questions of all flows.',
+/** What stands under the name, in two to four words, and the note. A door appears once its page exists: the navigation list decides. */
+const TEXTS: Record<string, [holds: string, note: string]> = {
+  '/flows/': ['Watch each part work', 'Step-by-step pictures. Each one follows a real question or a real filing through one part of the system.'],
+  '/map/': ['The whole system', 'Every part of the system in one picture. Press a box to read what it does, or switch a part off and see what still works.'],
+  '/ask/': ['Read recorded answers', 'Pick a recorded question. Read the reply, its sources, and every step behind it.'],
+  '/results/': ['What was measured', 'What got better, what did not, and how sure we can be.'],
+  '/decisions/': ['Why this design', 'What was chosen, what was turned down, and what would change the choice.'],
+  '/future/': ['What could come next', 'Larger additions, and why each of them has to wait.'],
+  '/practice/': ['Redraw from memory', 'Put the labels back into the pictures, and answer the questions of all flows.'],
 };
-const doors = Object.entries(TEXTS).flatMap(([path, text]) => {
+const doors = Object.entries(TEXTS).flatMap(([path, [holds, text]]) => {
   const entry = NAVIGATION.find((known) => known.path === path && known.built);
-  return entry ? [{ path, text, name: entry.label, id: path.replaceAll('/', '') }] : [];
+  return entry ? [{ path, holds, text, name: entry.label, id: path.replaceAll('/', '') }] : [];
 });
 ---
 <ul class="door-grid">
-  {doors.map(({ path, text, name, id }) => (
+  {doors.map(({ path, holds, text, name, id }) => (
     <li class={`door noted door-${id}`}>
       <a href={page(path)}>
         <svg viewBox={id === 'flows' ? '0 0 492 132' : '0 0 240 132'} aria-hidden="true">
@@ -62,7 +62,7 @@ const doors = Object.entries(TEXTS).flatMap(([path, text]) => {
             <g class="agent put"><rect class="fill" x="92" y="86" width="66" height="20" /></g>
           </>}
         </svg>
-        <span class="door-name">{name}</span>
+        <span class="door-name">{name}</span> <span class="door-holds">{holds}</span>
       </a>
       <Note id={`door-${id}`} about={name} press="corner">{text}</Note>
     </li>

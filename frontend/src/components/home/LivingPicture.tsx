@@ -247,7 +247,9 @@ function Answer({ rect, size, shape, told, shown, lane }: { rect: Rect; size: Si
   const room = w - 2 * size.pad;
   const isWide = shape === 'wide';
   const figure = told.way === 'figure' && told.big ? told.big.split(' ') : null;
-  const words = [told.words, told.asks].flatMap((part) => (part ? wrap(part, room * 1.04, size.text) : []));
+  const lines = (part?: string) => (part ? wrap(part, room * 1.04, size.text) : []);
+  // The question that the system asks back is a thing of its own, so it stands apart.
+  const [words, asks] = [lines(told.words), lines(told.asks)];
   const bottom = y + h - size.pad;
   const stamp = told.publicSince ? `public since ${told.publicSince}` : '';
   const stampW = textWidth(stamp, size.small, true) + 18;
@@ -265,7 +267,9 @@ function Answer({ rect, size, shape, told, shown, lane }: { rect: Rect; size: Si
           </>
           : <text class="big" x={left - 1} y={top + size.big * 1.05} style={{ fontSize: `${size.big}px` }}>{told.big}</text>)}
         {!figure && told.big && wrap(told.big, room, size.big * 0.6).map((line, i) => <text key={line} class="big" x={left} y={top + size.big * (0.75 + i * 0.7)} style={{ fontSize: `${size.big * 0.6}px` }}>{line}</text>)}
-        {words.map((line, i) => <text key={line} class="said" x={left} y={top + (told.big ? size.big * 0.95 + size.textLine : size.text * 0.9) + i * size.textLine} style={{ fontSize: `${size.text}px` }}>{line}</text>)}
+        {[...words, ...asks].map((line, i) => (
+          <text key={line} class="said" x={left} y={top + (told.big ? size.big * 0.95 + size.textLine : size.text * 0.9) + (i + (i < words.length ? 0 : 0.7)) * size.textLine} style={{ fontSize: `${size.text}px` }}>{line}</text>
+        ))}
         {told.source
           ? <>
             <text class="source" x={left} y={bottom - stampH - size.small * 1.95} style={{ fontSize: `${size.small}px` }}>{told.source}</text>
