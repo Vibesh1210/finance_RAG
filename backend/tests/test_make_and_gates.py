@@ -60,6 +60,8 @@ def _make(*arguments: str, folder=None) -> str:
     (["judge", "RUN=r1"], "us_rag.eval.judge --run r1"),
     (["graph-extract", "TICKERS=CAT,DE", "LIST=1", "CHUNKS=5524,899"],
      "--tickers CAT DE --list --chunks 5524 899"),
+    (["readme-pictures"], "uv run --script docs/tools/readme_pictures.py"),
+    (["readme-pictures", "CHECK=1"], "docs/tools/readme_pictures.py --check"),
     (["docs-pdf"], "--out docs/hld.pdf"),
     (["docs-pdf"], "--out docs/lld.pdf"),
     (["docs-pdf"], "--style records --out docs/adr.pdf"),

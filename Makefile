@@ -197,6 +197,13 @@ site-check:
 site-record:
 	uv run --no-sync python -m us_rag.site_export record --ids "$(IDS)" $(if $(CONFIRM),--confirm) $(if $(FROM_TRACE),--from-trace)
 
+# Draws the pictures of README.md from the data in frontend/src/data/, light and dark. Run it after
+# `make site-data`. It has its own environment, and takes the site's typefaces from
+# frontend/node_modules (`npm install` there once). CHECK=1 writes nothing and fails if one is old.
+.PHONY: readme-pictures
+readme-pictures:
+	uv run --script docs/tools/readme_pictures.py $(if $(CHECK),--check)
+
 # Builds the PDFs for people from the Markdown pages. The script has its own environment; the
 # project's packages are not touched. It stops if text is missing or a link leads nowhere.
 # Every docs/learning/<name>.md becomes a <name>.pdf beside it; a new note needs no change here.
