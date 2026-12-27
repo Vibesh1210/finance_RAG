@@ -1,8 +1,9 @@
 /** The cell notes: pointer, keyboard, phone, without JavaScript, and the switch "Show notes". */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { inEveryTab } from './pages';
 
 const FLOW = 'flows/numbers/';
-const REDONE = ['', FLOW];
+const REDONE = ['', FLOW, 'results/'];
 const openNotes = (page: Page) => page.locator('.cell-note:popover-open');
 const noteOf = async (page: Page, trigger: Locator) => page.locator(`#${await trigger.getAttribute('popovertarget')}`);
 const triggers = (page: Page) => page.locator('[data-note]:visible');
@@ -68,7 +69,7 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
     const page = await browser.newPage({ baseURL, viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name === 'phone' });
     const problems: string[] = [];
     // The least number of boxes with a note that each picture has to show.
-    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4]] as const) {
+    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9]] as const) {
       await page.goto(path, { waitUntil: 'networkidle' });
       const all = await triggers(page).all();
       expect(all.length, path).toBeGreaterThanOrEqual(least);
@@ -135,7 +136,7 @@ test('an open note stops a picture that plays, and a new step closes it', async 
 test('without JavaScript a press opens a note, on HTML boxes, in pictures and in running text', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const [path, selector] of [['', '.collection .note-press'], ['', '.for-wide .note-press'], [FLOW, '.for-wide .note-press'], ['about/', '.term']] as const) {
+  for (const [path, selector] of [['', '.collection .note-press'], ['', '.for-wide .note-press'], [FLOW, '.for-wide .note-press'], ['about/', '.term'], ['results/', '.change-verdict .term']] as const) {
     await page.goto(path);
     const trigger = page.locator(selector).first();
     const note = await noteOf(page, trigger);
@@ -156,12 +157,14 @@ test('"Show notes" lays every note and every folded explanation open, and is rem
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  for (const path of [FLOW, '', 'about/']) {
+  for (const path of [FLOW, '', 'about/', 'results/']) {
     if (path !== FLOW) await page.goto(path, { waitUntil: 'networkidle' });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    const all = page.locator('.cell-note');
-    expect(await all.count()).toBeGreaterThan(0);
-    for (const note of await all.all()) await expect(note).toBeVisible();
+    await inEveryTab(page, async (tab) => {
+      const all = page.locator(path === 'results/' ? '.tab-panel[data-open] .cell-note' : '.cell-note');
+      expect(await all.count(), `${path}${tab}`).toBeGreaterThan(0);
+      for (const note of await all.all()) await expect(note).toBeVisible();
+    });
     for (const fold of await page.locator('details[data-explains]').all()) await expect(fold).toHaveAttribute('open', '');
   }
   // The answers of "Check yourself" stay folded: the switch is for reading, not for giving them away.
@@ -188,10 +191,15 @@ test('phone: with all notes shown the page keeps its width, and the words of the
   const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   await page.goto('', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Show notes' }).click();
-  for (const path of [...REDONE, 'flows/text/', 'results/', 'about/']) {
+  for (const path of [...REDONE, 'flows/text/', 'about/']) {
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.locator('.cell-note:visible').first()).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);
+    await inEveryTab(page, async (tab) => {
+      await expect(page.locator('.cell-note:visible').first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path}${tab}`).toBe(0);
+      // A note in a narrow cell would be a column of single words. Notes in a sentence run on with it.
+      const narrow = await page.locator('.cell-note:visible').evaluateAll((all) => all.filter((note) => getComputedStyle(note).display !== 'inline' && note.getBoundingClientRect().width < 180).map((note) => note.id));
+      expect(narrow, `${path}${tab}`).toEqual([]);
+    });
   }
   await page.goto(`${FLOW}?step=4`, { waitUntil: 'networkidle' });
   await expect(page.locator('#note-keys')).toBeHidden();

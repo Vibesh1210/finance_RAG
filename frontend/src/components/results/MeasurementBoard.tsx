@@ -1,193 +1,235 @@
 /**
- * The centre of the Results page: one score at a time as a plot, and below it the same score
- * question by question. Without JavaScript the first score is shown, and the tables hold the rest.
+ * "Did a change help?" as one picture: a row for each change, a square for each question. The squares
+ * of a row are sorted into lost, tied and won, so the row leans to the side that has more. Colour
+ * appears only where a change passes the test for luck. Without JavaScript the first score is shown,
+ * and the tables hold the rest.
  */
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
-import { beside, counts, finding, luckPercent, passes, placeInWords, type BoardRow, type Group } from '../../lib/results';
+import { answerInWords, beside, counts, finding, luckPercent, passes, placeInWords, stageName, type BoardRow, type Compared, type Group } from '../../lib/results';
 import { scoreText } from '../../lib/scores';
-import { Axis, Hatch, Strip } from './marks';
+import { NoteBody, NoteButton } from '../Note';
+import { Mark, type Kind } from './marks';
 
-type Props = { groups: Group[]; glossary: string };
+type Props = { groups: Group[] };
+type Cell = { row: string; question: string };
 
-export default function MeasurementBoard({ groups, glossary }: Props) {
+const kindOf = (row: BoardRow, comparison?: Compared): Kind =>
+  (!row.parent ? 'base' : !passes(comparison) ? 'noise' : comparison!.better.length > comparison!.worse.length ? 'better' : 'worse');
+const VERDICT: Record<Kind, string> = { base: 'The baseline', noise: 'Could be luck', better: 'Better', worse: 'Worse' };
+
+export default function MeasurementBoard({ groups }: Props) {
   const [groupId, setGroupId] = useState(groups[0]?.id);
   const [wanted, setWanted] = useState('recall_at_10');
   const group = groups.find((entry) => entry.id === groupId);
   if (!group) return <p class="lead">Search has not been measured yet.</p>;
   const score = group.scores.includes(wanted) ? wanted : group.scores[0]!;
-  const { name, says } = scoreText(score, group.texts);
+  const winsOn = (key: string) => group.rows.some((row) => passes(row.comparisons[key]));
+  const anyWinner = group.scores.some(winsOn);
   return (
     <div class="board" data-story>
+      <p class="board-answer">
+        {answerInWords(group)}{' '}
+        <NoteButton id="note-again" class="term">{anyWinner ? 'It has to win again on other questions.' : 'That does not mean “no effect”.'}</NoteButton>
+        <NoteBody id="note-again">{anyWinner && 'With this many comparisons, one can pass by luck alone. '}“Could be luck” does not mean “no effect”: these questions cannot show one.</NoteBody>
+      </p>
       {groups.length > 1 && (
         <div class="board-choice" role="group" aria-label="Question set">
           {groups.map((entry) => <button type="button" class="choice" key={entry.id} aria-pressed={entry.id === group.id} onClick={() => setGroupId(entry.id)}>{entry.label}</button>)}
         </div>
       )}
       <div class="board-choice js-only" role="group" aria-label="Score">
-        {group.scores.map((key) => <button type="button" class="choice" key={key} aria-pressed={key === score} onClick={() => setWanted(key)}>{scoreText(key, group.texts).name}</button>)}
+        {group.scores.map((key) => (
+          <button type="button" class="choice" key={key} aria-pressed={key === score} onClick={() => setWanted(key)}>
+            {scoreText(key, group.texts).name}{winsOn(key) && <Mark kind="better" />}
+          </button>
+        ))}
       </div>
-      <p class="board-says"><strong>{name}:</strong> {says} <a href={glossary}>Glossary</a></p>
-      <div class="board-main">
-        <Plot group={group} score={score} />
-        <aside class="board-notes" aria-label="Notes on these scores">
-          {group.notes.map((note) => <div key={note.title}><h3>{note.title}</h3><p>{note.text}</p></div>)}
-        </aside>
-      </div>
-      <QuestionStrip group={group} score={score} />
+      <Changes group={group} score={score} />
+      <Waiting group={group} />
     </div>
   );
 }
 
-const outcome = (row: BoardRow, score: string) => {
-  const comparison = row.comparisons[score];
-  if (!row.parent) return 'The baseline';
-  if (!comparison) return `Not compared with ${row.parent}`;
-  return `${comparison.better.length} won, ${comparison.worse.length} lost, ${comparison.same} tied against ${row.parent}: ${comparison.verdict}`;
-};
-
-function Plot({ group, score }: { group: Group; score: string }) {
-  const { name } = scoreText(score, group.texts);
-  const provisional = group.rows.some((row) => row.state === 'here' && row.provisional);
+/** The stages of the way of a question as small boxes. The filled one is the one that was changed. */
+function Stages({ row, stages }: { row: BoardRow; stages: string[] }) {
   return (
-    <figure class="chart plot" data-chart="scores">
-      <figcaption>
-        <h3>{finding(group, score)}</h3>
-        <p class="quiet small">{name} from none to all{provisional && ', provisional'}. The mark is the configuration, the ring is its parent, the line is the change.</p>
-        <ul class="legend small" aria-label="Marks">
-          <li><Mark kind="base" /> baseline</li>
-          <li><Mark kind="noise" /> within noise</li>
-          <li><Mark kind="better" /> better</li>
-          <li><Mark kind="worse" /> worse</li>
-        </ul>
-      </figcaption>
-      <Axis />
-      <ul class="plot-rows">
-        {group.rows.map((row) => <PlotRow key={row.name} row={row} group={group} score={score} />)}
-      </ul>
-      <Axis />
-    </figure>
+    <svg class="stages" width={stages.length * 11} height="12" aria-hidden="true">
+      {stages.map((stage, i) => <rect key={stage} class={stage === row.change?.stage ? 'changed' : undefined} x={i * 11 + 1} y="1.5" width="8" height="9" />)}
+    </svg>
   );
 }
 
-const Mark = ({ kind }: { kind: 'base' | 'noise' | 'better' | 'worse' }) => (
-  <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"><Strip.Shape kind={kind} /></svg>
-);
-
-function PlotRow({ row, group, score }: { row: BoardRow; group: Group; score: string }) {
-  const own = row.scores[score];
-  const parentRow = group.rows.find((entry) => entry.name === row.parent);
-  const parent = parentRow?.scores[score];
-  const name = <p class="plot-name"><span class="mono">{row.name}</span><span class="quiet small">{row.plain}</span></p>;
-  if (row.state === 'none') {
-    return <li class="plot-row unmeasured" data-configuration={row.name}>{name}<Hatch>Not measured yet. Needs: {row.needs}</Hatch></li>;
-  }
-  if (row.state === 'elsewhere' || !own || own.value === null) {
-    return <li class="plot-row" data-configuration={row.name}>{name}<p class="plot-elsewhere quiet small">{row.state === 'elsewhere' ? <>Measured with other questions: <a href="#whole-answers">whole answers</a></> : 'This score was not taken for this row'}</p></li>;
-  }
-  const comparison = row.comparisons[score];
-  const kind = !row.parent ? 'base' : !passes(comparison) ? 'noise' : comparison!.better.length > comparison!.worse.length ? 'better' : 'worse';
-  const label = beside(row.provisional, own.n);
-  const exact = `${scoreText(score, group.texts).name}: ${+own.value.toFixed(4)}`;
-  const against = outcome(row, score);
-  return (
-    <li class="plot-row" data-configuration={row.name}>
-      {name}
-      <div class="plot-strip">
-        <Strip value={own.value} parent={parent?.value ?? undefined} kind={kind} />
-        <button type="button" class="plot-target" aria-label={`${row.name}, ${exact}, ${label}. ${against}.`} />
-        <p class="plot-tip small" aria-hidden="true" style={{ '--at': `${own.value * 100}%` }}>
-          <strong>{exact}</strong>, {label}<br />
-          {parent && <>{row.parent}: {+parent.value!.toFixed(4)}, {beside(parentRow!.provisional, parent.n)}<br /></>}
-          {against}{comparison && `. By luck alone: ${luckPercent(comparison.chance)}`}
-          {row.errors > 0 && <><br />{counts(row.errors)} ended in an error and counts as zero</>}
-        </p>
-      </div>
-      <p class="plot-value"><strong>{own.display}</strong> <span class="quiet">{label}</span></p>
-    </li>
-  );
-}
-
-type Cell = { row: string; question: string };
-
-/** Each square is one question. Arrow keys move between the squares; one tab stop for the whole picture. */
-function QuestionStrip({ group, score }: { group: Group; score: string }) {
-  const rows = group.rows.filter((row) => row.comparisons[score]);
+function Changes({ group, score }: { group: Group; score: string }) {
+  const { name, says } = scoreText(score, group.texts);
+  const rows = group.rows.filter((row) => row.state === 'here');
+  const compared = rows.filter((row) => row.comparisons[score]);
   const [cell, setCell] = useState<Cell>();
-  const { name } = scoreText(score, group.texts);
-  if (!rows.length) {
-    return (
-      <figure class="chart strip" data-chart="questions" id="questions">
-        <figcaption><h3>Question by question</h3><p class="quiet small">{name} was not compared question by question. Choose another score.</p></figcaption>
-      </figure>
-    );
-  }
-  // Starts on a question that was won, since a tied one shows nothing.
-  const first = rows.find((row) => row.comparisons[score]!.better.length) ?? rows[0]!;
-  const at = rows.some((row) => row.name === cell?.row) ? cell! : { row: first.name, question: first.comparisons[score]!.better[0] ?? group.questions[0]?.id ?? '' };
-  const move = (event: TargetedKeyboardEvent<HTMLElement>) => {
-    const [across, down] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key] ?? [0, 0];
-    if (!across && !down) return;
-    event.preventDefault();
-    const row = rows[rows.findIndex((entry) => entry.name === at.row) + down!];
-    const question = group.questions[group.questions.findIndex((entry) => entry.id === at.question) + across!];
-    if (!row || !question) return;
-    setCell({ row: row.name, question: question.id });
-    event.currentTarget.querySelector<HTMLElement>(`[data-cell="${row.name} ${question.id}"]`)?.focus();
-  };
+  const box = useRef<HTMLUListElement>(null);
+  useSorting(box, score);
+
   const result = (row: BoardRow, id: string) => {
     const { better, worse } = row.comparisons[score]!;
     return better.includes(id) ? 'won' : worse.includes(id) ? 'lost' : 'tied';
   };
-  const asked = group.questions.find((question) => question.id === at.question);
-  const shown = rows.find((row) => row.name === at.row)!;
-  const place = shown.places[at.question];
-  const most = rows.reduce((best, row) => (row.comparisons[score]!.same < best.comparisons[score]!.same ? row : best));
-  const title = most.comparisons[score]!.better.length + most.comparisons[score]!.worse.length === 0
-    ? `${name}, question by question: nothing changed`
-    : `${name}, question by question: ${most.name} moves the most questions`;
+  const ORDER = ['lost', 'tied', 'won'];
+  const sorted = (row: BoardRow) => group.questions.map(({ id }) => ({ id, how: result(row, id) })).sort((a, b) => ORDER.indexOf(a.how) - ORDER.indexOf(b.how));
+  const chosen = compared.find((row) => row.name === cell?.row);
+  const asked = chosen && group.questions.find((question) => question.id === cell!.question);
+  /** The one square that the tab key reaches. The arrow keys lead to the others. */
+  const stop = asked ? cell! : { row: compared[0]?.name, question: compared[0] && sorted(compared[0]).at(-1)?.id };
+  const move = (event: TargetedKeyboardEvent<HTMLElement>) => {
+    const [across, down] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key] ?? [0, 0];
+    if ((!across && !down) || !(event.target as HTMLElement).dataset.cell) return;
+    event.preventDefault();
+    const from = compared.findIndex((entry) => entry.name === stop.row);
+    const row = compared[from + down!];
+    const line = row && sorted(row);
+    const question = down ? stop.question : line?.[line.findIndex((entry) => entry.id === stop.question) + across!]?.id;
+    if (!row || !question) return;
+    setCell({ row: row.name, question });
+    event.currentTarget.querySelector<HTMLElement>(`[data-cell="${row.name} ${question}"]`)?.focus();
+  };
+  const place = chosen?.places[cell!.question];
+  const provisional = rows.some((row) => row.provisional);
+
   return (
-    <figure class="chart strip" data-chart="questions" id="questions">
+    <figure class="chart changes" data-chart="scores">
       <figcaption>
-        <h3>{title}</h3>
-        <p class="quiet small">Each square is one question, compared with the same question for the parent{rows.some((row) => row.provisional) && '. Provisional'}.</p>
+        <h3><NoteButton id="note-score" class="term">{name}</NoteButton>: {finding(group, score)}</h3>
+        <NoteBody id="note-score" title={name} link={{ href: '#learn', label: 'See the scores on an example' }}>{says}</NoteBody>
         <ul class="legend small" aria-label="Squares">
-          <li><i class="square won" aria-hidden="true">+</i> won</li>
           <li><i class="square lost" aria-hidden="true">−</i> lost</li>
           <li><i class="square tied" aria-hidden="true" /> tied</li>
+          <li><i class="square won" aria-hidden="true">+</i> won</li>
+          <li class="quiet">One square, one question. Colour: more than luck.</li>
+          <li class="quiet stage-key"><svg class="stages" width="33" height="12" aria-hidden="true"><rect x="1" y="1.5" width="8" height="9" /><rect class="changed" x="12" y="1.5" width="8" height="9" /><rect x="23" y="1.5" width="8" height="9" /></svg> the changed stage</li>
         </ul>
       </figcaption>
-      <div onKeyDown={move} role="group" aria-label="Questions. Move with the arrow keys">
+      <ul class="change-rows" ref={box} onKeyDown={move} aria-label="Changes. Move between the questions with the arrow keys">
         {rows.map((row) => {
-          const comparison = row.comparisons[score]!;
+          const comparison = row.comparisons[score];
+          const kind = kindOf(row, comparison);
           return (
-            <div class="strip-row" key={row.name} data-configuration={row.name}>
-              <p class="strip-name"><span class="mono">{row.name}</span><span class="quiet small">against {row.parent}</span></p>
-              <div class="squares">
-                {group.questions.map(({ id }) => {
-                  const how = result(row, id);
-                  const here = at.row === row.name && at.question === id;
-                  return (
-                    <button
-                      type="button" key={id} class={`square ${how}`} data-cell={`${row.name} ${id}`} tabIndex={here ? 0 : -1} aria-label={`${id}, ${row.name}: ${how}`}
-                      onFocus={() => setCell({ row: row.name, question: id })} onMouseEnter={() => setCell({ row: row.name, question: id })} onClick={() => setCell({ row: row.name, question: id })}
-                    >
-                      <span>{id.replace(/^\D+/, '')}</span>{how !== 'tied' && <b>{how === 'won' ? '+' : '−'}</b>}
-                    </button>
-                  );
-                })}
+            <li class={`change-row ${kind}`} key={row.name} data-configuration={row.name}>
+              <div class="change-name">
+                {row.change && <Stages row={row} stages={group.stages} />}
+                <p><NoteButton id={`change-${row.name}`} class="term">{row.plain}</NoteButton></p>
+                {row.older && <p class="small"><NoteButton id={`older-${row.name}`} class="term quiet">older measurement</NoteButton></p>}
               </div>
-              <p class="strip-count small"><strong>{comparison.better.length} won, {comparison.worse.length} lost</strong>, {comparison.same} tied<br /><span class="quiet">{comparison.verdict}{comparison.better.length + comparison.worse.length > 0 && `, by luck ${luckPercent(comparison.chance)}`}</span></p>
-            </div>
+              {comparison
+                ? (
+                  <div class="squares" role="group" aria-label={`${row.plain}, question by question`}>
+                    {sorted(row).map(({ id, how }) => (
+                      <button
+                        type="button" key={id} class={`square ${how}${asked?.id === id ? ' same' : ''}`} data-cell={`${row.name} ${id}`}
+                        tabIndex={stop.row === row.name && stop.question === id ? 0 : -1} aria-label={`${id}, ${row.name}: ${how}`}
+                        onFocus={() => setCell({ row: row.name, question: id })} onMouseEnter={() => setCell({ row: row.name, question: id })} onClick={() => setCell({ row: row.name, question: id })}
+                      >{how !== 'tied' && <span aria-hidden="true">{how === 'won' ? '+' : '−'}</span>}</button>
+                    ))}
+                  </div>
+                )
+                : <p class="change-none quiet small">{row.parent ? 'Not compared question by question' : 'The baseline'}</p>}
+              {comparison && (
+                <div class="change-verdict">
+                  <Mark kind={kind} />
+                  <NoteButton id={`verdict-${row.name}`} class="term">{comparison.better.length + comparison.worse.length === 0 ? 'No difference' : VERDICT[kind]}</NoteButton>
+                </div>
+              )}
+              <p class="change-value"><strong>{row.scores[score]?.display ?? 'Not taken'}</strong> {row.scores[score] && <span class="quiet small">{beside(row.provisional, row.scores[score]!.n)}</span>}</p>
+            </li>
           );
         })}
-      </div>
-      {asked && (
-        <p class="strip-detail" aria-live="polite">
-          <strong>{asked.id}: {result(shown, asked.id)} for {shown.name}.</strong> {asked.question}
-          {place && <span class="strip-place">First right filing section: {placeInWords(place)}.</span>} <span class="quiet">Kind: {asked.group.replaceAll('_', ' ')}.</span>
-        </p>
-      )}
+      </ul>
+      <p class="change-detail" aria-live="polite">
+        {asked
+          ? <><strong>{asked.id}, {result(chosen!, asked.id)} for “{chosen!.plain}”.</strong> {asked.question}{place && <span class="change-place">First right filing section: {placeInWords(place)}.</span>} <span class="quiet">Kind: {asked.group.replaceAll('_', ' ')}.{provisional && ' Provisional.'}</span></>
+          : <span class="quiet">Point at a square to read it.</span>}
+      </p>
+      <Notes group={group} score={score} />
     </figure>
   );
+}
+
+/** What each change is, and the figures that its verdict rests on. The notes stand together, so that "Show notes" lays them out below the picture. */
+function Notes({ group, score }: { group: Group; score: string }) {
+  const rows = group.rows.filter((row) => row.state === 'here');
+  return (
+    <div class="picture-notes">
+      {rows.map((row) => (
+        <NoteBody key={row.name} id={`change-${row.name}`} title={row.name} link={{ href: '#switchboard', label: 'See all stages' }}>
+          {row.purpose}{row.change && ` ${stageName(row.change.stage)}: ${row.change.to}, not ${row.change.from}.`}
+        </NoteBody>
+      ))}
+      {rows.filter((row) => row.older).map((row) => <NoteBody key={`older ${row.name}`} id={`older-${row.name}`} title={`${row.name}: older`}>{row.older}</NoteBody>)}
+      {rows.map((row) => {
+        const comparison = row.comparisons[score];
+        const own = row.scores[score];
+        const parentRow = group.rows.find((entry) => entry.name === row.parent);
+        const parent = parentRow?.scores[score];
+        if (!comparison || !own) return null;
+        const { better, worse, same, verdict, chance } = comparison;
+        return (
+          <NoteBody key={`verdict ${row.name}`} id={`verdict-${row.name}`} title={`${row.name}: ${better.length} won, ${worse.length} lost, ${same} tied`} link={{ href: '#luck', label: 'Try the test for luck' }}>
+            {scoreText(score, group.texts).name}: {+own.value!.toFixed(4)}, {beside(row.provisional, own.n)}.{' '}
+            {parent && <>Compared with {row.parent}: {+parent.value!.toFixed(4)}. </>}
+            Verdict: {verdict}{better.length + worse.length > 0 && <>, by luck alone {luckPercent(chance)}</>}.
+            {row.errors > 0 && <> {counts(row.errors)} ended in an error and counts as zero.</>}
+          </NoteBody>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Dashed boxes for what has no row in the picture: not measured yet, or measured with other questions. */
+function Waiting({ group }: { group: Group }) {
+  const none = group.rows.filter((row) => row.state === 'none');
+  const elsewhere = group.rows.filter((row) => row.state === 'elsewhere');
+  return (
+    <div class="waiting">
+      {none.length > 0 && (
+        <div>
+          <h3>Not measured yet</h3>
+          <ul>
+            {none.map((row) => (
+              <li class="hatch noted" key={row.name} data-configuration={row.name}>
+                <span>{row.plain}</span>
+                <NoteButton id={`change-${row.name}`}><span class="visually-hidden">Note: {row.plain}</span></NoteButton>
+              </li>
+            ))}
+          </ul>
+          <div class="picture-notes">
+            {none.map((row) => <NoteBody key={row.name} id={`change-${row.name}`} title={row.name}>{row.purpose} Not measured yet. Needs: {row.needs}.</NoteBody>)}
+          </div>
+        </div>
+      )}
+      {elsewhere.length > 0 && (
+        <div>
+          <h3>Measured with <a href="#whole-answers">whole answers</a></h3>
+          <ul>{elsewhere.map((row) => <li class="elsewhere" key={row.name} data-configuration={row.name}>{row.plain}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** When another score is chosen, each square glides from its old place to its new one: what moved is what changed. */
+function useSorting(box: { current: HTMLElement | null }, score: string) {
+  const before = useRef(new Map<string, [number, number]>());
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const origin = box.current.getBoundingClientRect();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const now = new Map<string, [number, number]>();
+    for (const square of box.current.querySelectorAll<HTMLElement>('[data-cell]')) {
+      const { left, top } = square.getBoundingClientRect();
+      const at: [number, number] = [left - origin.left, top - origin.top];
+      const old = before.current.get(square.dataset.cell!);
+      now.set(square.dataset.cell!, at);
+      if (still || !old || Math.hypot(old[0] - at[0], old[1] - at[1]) < 1) continue;
+      square.animate([{ translate: `${old[0] - at[0]}px ${old[1] - at[1]}px` }, { translate: '0 0' }], { duration: 520, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' });
+    }
+    before.current = now;
+  }, [score]);
 }

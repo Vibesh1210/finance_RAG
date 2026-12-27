@@ -34,7 +34,7 @@ const { stages, same, rows } = switchboard(results, configurations);
         <h3><span class="mono">{row.name}</span></h3>
         <p>{row.purpose}</p>
         {row.change
-          ? <p class="change-line"><span class="quiet">{stageName(row.change.stage)}:</span> {row.change.from} → <strong>{row.change.to}</strong> <span class="quiet small">parent: {row.parent}</span></p>
+          ? <p class="change-line"><span class="quiet">{stageName(row.change.stage)}:</span> <strong>{row.change.to}</strong>, not {row.change.from} <span class="quiet small">parent: {row.parent}</span></p>
           : <p class="change-line quiet">The baseline, no parent</p>}
         {row.measured
           ? <p class="quiet small">Measured: {row.sets.map((set) => setName(set).toLowerCase()).join('; ')}</p>

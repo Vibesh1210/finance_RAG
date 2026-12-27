@@ -106,6 +106,9 @@ of the whole site. A page shows few words, and its notes hold the rest.
 - **"Show notes" in the header** lays every note open in its place, and every `<details data-explains>` too. The browser remembers it.
   The answers under "Check yourself" stay folded. A new fold that explains something needs `data-explains`; one that hides an
   answer must not have it.
+- **Notes of narrow boxes stand together.** Inside a table cell or a small box, a shown note would be a column of single words. So
+  the notes of a table or a row of boxes go into one `<div class="picture-notes">` below it, and each has a title that is clear alone.
+  A term in running text is the exception: its note follows it directly and appears in brackets.
 - **An open note holds a playing picture,** and a new step closes the note.
 - **The notes of the other acts** stand below "All steps in words", so every note can be read from any step, on paper and without JavaScript.
 
@@ -114,6 +117,9 @@ of the whole site. A page shows few words, and its notes hold the rest.
 `tests/words.spec.ts` counts the visible words of every page and fails above its limit. Not counted: words inside pictures, closed
 notes and closed folds. The list `NOT_YET` names the pages that are still to be redone. A page that fits its limit has to leave
 the list. If a text does not fit, it goes into a note, a step or a fold. A page is never made longer by raising its limit.
+On a page with tabs the limit holds for every tab, and the test opens each one.
+
+**A shortened quote never loses a condition, a "not" or a date.** Cut where a statement is complete, and add "…".
 
 ## The Ask page
 
@@ -186,10 +192,21 @@ Boxes never move between steps. If a step needs different boxes, start a new act
    with `data-story`; its numbers are compared with the data files.
 4. Write the first use of a term as `<Term id="as-of-date">as-of date</Term>`. Later uses on a page become plain text.
 5. A new flow is linked from its map panel by itself: `FLOWS_OF` in `src/scenes/map-panels.ts` lists the names. A new page gets a
-   door on the home page in `src/components/home/Doors.astro`: a small picture that moves when it is pointed at, a name and a note.
+   door on the home page in `src/components/home/Doors.astro`: a small picture that moves when it is pointed at, a name, two to four words on what it holds, and a note.
+
+## Tabs
+
+`<nav data-tabs>` holds plain links to the parts of the page, and each part has the class `tab-panel`. `scripts/tabs.ts` makes tabs of
+them: arrow keys, Home and End, and any address inside a part opens its tab. Without JavaScript and on paper all parts stand one
+below the other. A test that looks at a page with tabs uses `inEveryTab()` from `tests/pages.ts`.
 
 ## The Results page
 
+- **Four tabs, one question each:** did a change help (`#scores`), whole answers, learn the scores, how a run works.
+- **One vocabulary for luck:** "could be luck", "more than luck", "no difference". A change that is more than luck has filled,
+  coloured squares and a triangle. One that could be luck stays grey with an empty circle, so nobody needs a note to tell them apart.
+- **Never one total over all kinds of questions.** `WholeAnswers.astro` has a column for each kind, and a kind that failed stands in
+  the same row as the others. Runs with the same figures share a column.
 - **A new row, a first row, a new score or question set, and confirmed keys need no code.** `src/lib/results.ts` arranges
   whatever `results.json` holds. `tests/growth.spec.ts` builds the site from a copy with a made-up row and proves it.
 - **Every score stands beside `beside(provisional, n)`**, the label with the number of questions. Never show one without it.
@@ -206,9 +223,9 @@ Boxes never move between steps. If a step needs different boxes, start a new act
 - **A count stands beside its share,** as in "17 of 18". The two can have different units: companies are counted over all
   questions, and their share is an average of one share per question. "Outcome as expected" exists only as a count.
 - **Won is blue with a plus, lost is amber with a minus.** The plan says green and red, but those two tokens are hard to tell
-  apart with colour blindness. In the plot the shape says it too.
-- **Charts** place marks by percent, so one drawing fits every width and all words stay HTML text (`results/marks.tsx`).
-  Each has a title with the finding, and a table.
+  apart with colour blindness. The sign in the square says it too.
+- **Charts** are made of boxes on the page, so one drawing fits every width and all words stay HTML text. Each has a title with the
+  finding, and a table.
 - **A chart of EV1** gets a component in `src/components/results/` and leaves the list in `src/lib/coming.ts`.
 - **Invented figures** stand in `src/made-up/` and are shown with the words "made up".
 

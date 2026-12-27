@@ -51,14 +51,15 @@ test('a made-up row fills the hatched place, and without it the hatching is back
   expect(madeUp).toBe(true);
 
   const grown = await build(browser, (data) => { data.rows.push(row); });
-  const filled = grown.locator(`.plot-row[data-configuration="${NAME}"]`);
-  await expect(filled.locator('.hatch')).toHaveCount(0);
-  await expect(filled.locator('.plot-value')).toHaveText('0.81 provisional, 26 questions');
+  const filled = grown.locator(`.change-row[data-configuration="${NAME}"]`);
+  await expect(grown.locator(`.hatch[data-configuration="${NAME}"]`)).toHaveCount(0);
+  await expect(filled.locator('.change-value')).toHaveText('0.81 provisional, 26 questions');
   await expect(filled.locator('.mark-better')).toHaveCount(1);
-  await expect(grown.locator(`.strip-row[data-configuration="${NAME}"] .square.won`)).toHaveCount(7);
+  await expect(filled.locator('.square.won')).toHaveCount(7);
   await expect(grown.locator(`.switchboard tr[data-configuration="${NAME}"] .state`)).toHaveText('Measured');
   await expect(grown.getByText('12 of 17 configurations have a result.')).toHaveCount(1);
-  await expect(grown.locator('.board-notes')).toContainText('with_hyde on Recall@10: 7 won, 0 lost');
+  await expect(grown.locator('.board-answer')).toContainText('“Search with an imagined answer”, better on Recall@10');
+  await expect(grown.locator(`#verdict-${NAME} strong`)).toHaveText('with_hyde: 7 won, 0 lost, 19 tied');
   await expect(grown.locator('.score-tables caption', { hasText: 'made up score' })).toHaveCount(1); // a score nobody has described
   await expect(grown.locator('.results-banner')).toContainText('Provisional. The answer keys were written by AI agents and are not checked yet. With 26 questions, small differences cannot be told from luck.');
   await expect(grown.locator('[data-test-data]')).toHaveCount(1);
@@ -69,18 +70,20 @@ test('a made-up row fills the hatched place, and without it the hatching is back
     // An older export knows only `answer_keys`: without `key_state`, that field must still decide.
     for (const entry of data.rows) { entry.answer_keys = 'confirmed'; delete entry.key_state; }
   });
-  const empty = back.locator(`.plot-row[data-configuration="${NAME}"]`);
-  await expect(empty.locator('.hatch')).toHaveText('Not measured yet. Needs: An LLM with enough calls');
-  await expect(empty.locator('.plot-value')).toHaveCount(0);
+  await expect(back.locator(`.waiting .hatch[data-configuration="${NAME}"]`)).toHaveCount(1);
+  await expect(back.locator(`#change-${NAME}`)).toContainText('Not measured yet. Needs: An LLM with enough calls');
+  await expect(back.locator(`.change-row[data-configuration="${NAME}"]`)).toHaveCount(0);
   await expect(back.locator(`.switchboard tr[data-configuration="${NAME}"] .state .hatch`)).toHaveCount(1);
   await expect(back.locator('.results-banner')).toHaveAttribute('data-state', 'confirmed');
   await expect(back.locator('.results-banner')).toContainText('Answer keys checked. The answer keys were written and checked by AI agents, and a person has read a sample.');
-  await expect(back.locator('.plot-row[data-configuration="today"] .plot-value')).toHaveText('0.67 26 questions');
+  await expect(back.locator('.change-row[data-configuration="today"] .change-value')).toHaveText('0.67 26 questions');
 });
 
 test('a score is provisional exactly as long as its own question set is not confirmed', async ({ browser }) => {
   test.setTimeout(180_000);
-  const cells = (page: Page, set: string) => page.locator(`[data-chart="answers-${set}"] td:has(strong)`).allTextContents();
+  const cells = (page: Page, set: string) => page.locator(`[data-chart="answers"] td[data-set="${set}"]:has(strong)`).allTextContents();
+  /** "17 of 18 provisional", or the number of questions behind the label. */
+  const labelled = /\d of \d+ provisional$|provisional, \d+ questions?$/;
 
   const numbersDone = await build(browser, withStates({ golden_numbers: 'confirmed', golden_text: 'agent_checked', relationships: 'agent_checked' }));
   const banner = numbersDone.locator('.results-banner');
@@ -89,8 +92,8 @@ test('a score is provisional exactly as long as its own question set is not conf
   const done = await cells(numbersDone, 'golden_numbers');
   expect(done.length).toBeGreaterThan(0);
   for (const cell of done) expect(cell).not.toContain('provisional');
-  for (const set of ['golden_text', 'relationships']) for (const cell of await cells(numbersDone, set)) expect(cell).toMatch(/provisional, \d+ questions?$/);
-  const values = await numbersDone.locator('.plot-value').allTextContents();
+  for (const set of ['golden_text', 'relationships']) for (const cell of await cells(numbersDone, set)) expect(cell.trim()).toMatch(labelled);
+  const values = await numbersDone.locator('.change-value').allTextContents();
   expect(values.length).toBeGreaterThan(0);
   for (const value of values) expect(value).toContain('provisional, 26 questions');
   await expect((await open(browser, 'flows/numbers/')).locator('main')).not.toContainText(/provisional/i);
@@ -98,9 +101,9 @@ test('a score is provisional exactly as long as its own question set is not conf
 
   const textDone = await build(browser, withStates({ golden_text: 'confirmed', golden_numbers: 'source_checked' }));
   await expect(textDone.locator('.results-banner')).toContainText('Provisional, except “Questions about the text of filings”. For the other sets: the answer keys were written by AI agents, and not all of them have passed their checks yet.');
-  await expect(textDone.locator('.plot-row[data-configuration="today"] .plot-value')).toHaveText('0.67 26 questions');
+  await expect(textDone.locator('.change-row[data-configuration="today"] .change-value')).toHaveText('0.67 26 questions');
   for (const cell of await textDone.locator('.score-tables td:has(strong)').allTextContents()) expect(cell).not.toContain('provisional');
-  for (const cell of await cells(textDone, 'golden_numbers')) expect(cell).toMatch(/provisional, \d+ questions?$/);
+  for (const cell of await cells(textDone, 'golden_numbers')) expect(cell.trim()).toMatch(labelled);
   expect(await textDone.locator('#run').innerHTML()).not.toMatch(/provisional, \d/);
   for (const line of await (await open(browser, 'flows/text/')).locator('.versions li').allTextContents()) expect(line).not.toContain('provisional');
 });

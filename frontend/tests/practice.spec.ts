@@ -158,8 +158,8 @@ test('a wrong next step is said, the flow goes on, and the end names it', async 
 });
 
 test('"Hide labels" opens redraw mode on every flow, on Results and on the map; a press reveals', async ({ page }) => {
-  for (const { path } of ALL) {
-    await page.goto(path, { waitUntil: 'networkidle' });
+  for (const { path, hash } of ALL) {
+    await page.goto(`${path}${hash}`, { waitUntil: 'networkidle' });
     const button = page.getByRole('button', { name: 'Hide labels' });
     await button.scrollIntoViewIfNeeded();
     await page.waitForLoadState('networkidle');

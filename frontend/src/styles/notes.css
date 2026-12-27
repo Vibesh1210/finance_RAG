@@ -6,6 +6,10 @@
 .note-press.over { inset: auto; }
 .note-press.corner { inset: 0 0 auto auto; width: 44px; height: 44px; }
 
+/* Two wordings of one hint: "Point at a box" and "Tap a box". */
+.by-touch { display: none; }
+@media (hover: none) { .by-touch { display: inline; } .by-pointer { display: none; } }
+
 /* The triangle. It takes the colour of its lane, and never the red of time. */
 .note-press::after {
   content: ''; position: absolute; top: 0; right: 0; width: 13px; height: 13px;
@@ -68,7 +72,7 @@
 
 /* A glossary term in running text. The underline is its mark, because a triangle would push the words apart. */
 .term {
-  display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: help;
+  display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: help;
   text-decoration: underline dotted 1.5px var(--quiet); text-underline-offset: 0.22em;
 }
 .term:hover { text-decoration-color: var(--ink); }

@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { checkSite, problemsOf } from '../scripts/numbers-match';
 import { BASE } from '../site.config';
-import { DIST, filesIn, FLOWS, PAGES, PLAYERS_INSIDE, size } from './pages';
+import { DIST, filesIn, FLOWS, inEveryTab, PAGES, PLAYERS_INSIDE, size } from './pages';
 
 const SCHEMES = ['light', 'dark'] as const;
 const WIDTHS = [360, 390, 768, 1440];
@@ -77,8 +77,11 @@ test('weight: 70 KB of script, 300 KB for the first view, 5 MB in all', async ({
     };
     page.on('response', count);
     await page.goto(path, { waitUntil: 'networkidle' });
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); // islands that load when seen
-    await page.waitForLoadState('networkidle');
+    // Islands load when they are seen, also those of the other tabs.
+    await inEveryTab(page, async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForLoadState('networkidle');
+    });
     await Promise.all(bodies);
     await page.close();
     console.log(`    ${path || '(home)'}: script ${(script / KB).toFixed(1)} KB, first view ${(all / KB).toFixed(1)} KB`);
@@ -183,7 +186,8 @@ for (const width of WIDTHS) {
         }
         const inside = PLAYERS_INSIDE[path];
         if (inside) {
-          const { section, steps } = inside;
+          const { section, steps, tab } = inside;
+          if (tab) await page.locator(`[role="tab"][href="${tab}"]`).click();
           await page.locator(section).scrollIntoViewIfNeeded();
           const next = page.getByRole('button', { name: 'Next step' });
           await page.waitForLoadState('networkidle');
@@ -223,7 +227,7 @@ for (const colorScheme of SCHEMES) {
     };
     for (const path of PAGES) {
       await page.goto(path, { waitUntil: 'networkidle' });
-      await scan(path || '(home)');
+      await inEveryTab(page, (tab) => scan(`${path || '(home)'}${tab}`));
     }
     await page.goto('map/', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Numbers lane' }).click();
@@ -241,10 +245,10 @@ for (const colorScheme of SCHEMES) {
     await page.locator('[data-note]:visible').first().click();
     await scan('(home) with an open note');
     await page.getByRole('button', { name: 'Show notes' }).click();
-    for (const path of ['', 'flows/numbers/', 'about/']) {
+    for (const path of ['', 'flows/numbers/', 'results/', 'about/']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       await expect(page.locator('html')).toHaveAttribute('data-notes', 'shown');
-      await scan(`${path || '(home)'} with all notes shown`);
+      await inEveryTab(page, (tab) => scan(`${path || '(home)'}${tab} with all notes shown`));
     }
     await context.close();
     expect(serious).toEqual([]);

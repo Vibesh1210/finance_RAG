@@ -12,7 +12,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1440, hei
       for (const path of [...FLOWS, 'results/']) {
         const inside = PLAYERS_INSIDE[path];
         const name = path.split('/')[1] || 'run';
-        await page.goto(path, { waitUntil: 'networkidle' });
+        await page.goto(`${path}${inside?.tab ?? ''}`, { waitUntil: 'networkidle' });
         const steps = inside?.steps ?? await page.locator('.player-list li').count();
         await page.locator(inside?.section ?? '.player').evaluate((player) => player.scrollIntoView());
         for (let step = 1; step <= steps; step += 1) {

@@ -19,6 +19,10 @@ export type Place = { own: number | null; parent?: number | null };
 export type BoardRow = {
   name: string;
   plain: string;
+  /** What it is for, in one or two sentences. */
+  purpose: string;
+  /** The one stage that differs from the parent. The baseline has none. */
+  change: Change | null;
   parent: string | null;
   /** `here`: a row in this group. `elsewhere`: measured, but with other questions. `none`: hatched. */
   state: 'here' | 'elsewhere' | 'none';
@@ -26,22 +30,27 @@ export type BoardRow = {
   needs: string;
   provisional: boolean;
   errors: number;
+  /** Why this row has to be measured again, if it was made by an older version of the code. */
+  older: string;
   scores: ResultRow['scores'];
   comparisons: Record<string, Compared>;
   /** By question. Empty if the export does not hold the places of this run. */
   places: Record<string, Place>;
 };
-export type Note = { title: string; text: string };
-export type Group = { id: string; label: string; scores: string[]; questions: Question[]; rows: BoardRow[]; notes: Note[]; /** What its scores are called and count. */ texts: ScoreTexts };
+export type Change = { stage: string; from: string; to: string };
+export type Group = { id: string; label: string; scores: string[]; questions: Question[]; rows: BoardRow[]; /** The stages that differ somewhere, in the order of the way of a question. */ stages: string[]; /** What its scores are called and count. */ texts: ScoreTexts };
 
 const SETS: Record<string, string> = {
-  golden_text: 'Questions about the text of filings',
   golden_numbers: 'Questions about exact figures',
+  golden_text: 'Questions about the text of filings',
   relationships: 'Questions about suppliers and competitors',
   multi_step: 'Questions with several steps',
   generated: 'Questions written by a model',
 };
 export const setName = (set: string) => SETS[set] ?? `Question set “${words(set)}”`;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** The kind of question alone, for the head of a column: "Exact figures". */
+export const kindName = (set: string) => capital(setName(set).replace(/^Questions (?:about |with )?/, ''));
 
 export const complete = (row: ResultRow) => row.status === 'complete';
 export const measuredNames = (results: Results) => new Set(results.rows.filter(complete).map((row) => row.configuration));
@@ -69,6 +78,7 @@ export function searchGroups(results: Results, configurations: Configurations, t
     .map(({ id, first_right_place: own, parent_first_right_place: parent }): [string, Place] => [id, { own, parent }]));
   const rows = results.rows.filter((row) => row.mode === 'search_only' && complete(row));
   const measured = measuredNames(results);
+  const { stages, rows: switches } = switchboard(results, configurations);
   return [...new Set(rows.map((row) => row.question_set))].map((set) => {
     const inSet = new Map(rows.filter((row) => row.question_set === set).map((row) => [row.configuration, row]));
     const board = configurations.map((configuration): BoardRow => {
@@ -77,11 +87,14 @@ export function searchGroups(results: Results, configurations: Configurations, t
       return {
         name: configuration.name,
         plain: configuration.plain_name,
+        purpose: configuration.purpose,
+        change: switches.find((entry) => entry.name === configuration.name)!.change,
         parent: row?.compared_with ?? configuration.based_on,
         state: row ? 'here' : measured.has(configuration.name) ? 'elsewhere' : 'none',
         needs: configuration.needs ?? (failed?.reason || 'Not recorded yet'),
         provisional: !row || isProvisional(row),
         errors: row?.errors ?? 0,
+        older: row ? olderInWords(row, inSet) : '',
         scores: row?.scores ?? {},
         comparisons: row ? compared(row) : {},
         places: row ? placesOf(row) : {},
@@ -91,40 +104,40 @@ export function searchGroups(results: Results, configurations: Configurations, t
       .filter((key) => scoreText(key, texts, [...inSet.values()].find((row) => row.scores[key])!.scores[key]!.display).kind === 'share')
       .sort(byScoreOrder(texts));
     const questions = results.question_sets.find((entry) => entry.name === set)?.questions.filter((question) => question.search_is_scored) ?? [];
-    return { id: set, label: setName(set), scores, questions, rows: board, notes: notesOf(inSet, board, texts), texts: Object.fromEntries(scores.flatMap((key) => (texts[key] ? [[key, texts[key]]] : []))) };
+    return { id: set, label: setName(set), scores, questions, rows: board, stages, texts: Object.fromEntries(scores.flatMap((key) => (texts[key] ? [[key, texts[key]]] : []))) };
   });
 }
 
-/** The notes that must stand beside the plot (plan 2.4). They follow the rows, so they never outlive them. */
-function notesOf(rows: Map<string, ResultRow>, board: BoardRow[], texts: ScoreTexts): Note[] {
-  const winners = board.flatMap((row) => Object.entries(row.comparisons).filter(([, comparison]) => passes(comparison))
-    .map(([score, { better, worse }]) => `${row.name} on ${scoreText(score, texts).name}: ${better.length} won, ${worse.length} lost`));
-  const title = winners.length === 0 ? 'No difference passes the test for luck' : winners.length === 1 ? 'Only one difference passes the test for luck' : 'Some differences pass the test for luck';
-  const luck = winners.length
-    ? `${winners.join('. ')}. With this many comparisons, one can pass by luck alone, so it has to win again on other questions.`
-    : 'That does not mean “no effect”. It means that these questions cannot show one.';
-  const older = [...rows.values()].filter((row) => {
-    const parent = row.compared_with ? rows.get(row.compared_with) : undefined;
-    return parent && row.compared_run_id !== parent.run_id && row.finished_at < parent.finished_at && row.code_version !== parent.code_version;
-  });
-  return [
-    { title, text: luck },
-    ...older.map((row) => ({
-      title: `${row.configuration} is an older measurement`,
-      text: `An earlier version of the code made this row. Its time${row.latency_ms.total ? `, ${duration(row.latency_ms.total.p50)} for the middle question,` : ''} is no fair measure. It has to be measured again.`,
-    })),
-    { title: '“Answered” does not mean “right”', text: 'For a question about text, the score “answered when it should” says only that passages were shown.' },
-  ];
+/** A row that an older version of the code made, although its parent has been measured again since. */
+function olderInWords(row: ResultRow, rows: Map<string, ResultRow>): string {
+  const parent = row.compared_with ? rows.get(row.compared_with) : undefined;
+  if (!parent || row.compared_run_id === parent.run_id || row.finished_at >= parent.finished_at || row.code_version === parent.code_version) return '';
+  return `An earlier version of the code made this row. Its time${row.latency_ms.total ? `, ${duration(row.latency_ms.total.p50)} for the middle question,` : ''} is no fair measure. It has to be measured again.`;
 }
 
-/** The title of the plot: the finding, not the name of the axis. */
+const listed = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
+
+/** The answer to "Did a change help?" over all scores of a question set. */
+export function answerInWords(group: Group): string {
+  /** A change can be better on one score and worse on another, so each direction is named. */
+  const winners = group.rows.flatMap((row) => {
+    const names = (better: boolean) => Object.entries(row.comparisons)
+      .filter(([, comparison]) => passes(comparison) && comparison.better.length > comparison.worse.length === better)
+      .map(([score]) => scoreText(score, group.texts).name);
+    return ([['better', names(true)], ['worse', names(false)]] as const).filter(([, scores]) => scores.length)
+      .map(([how, scores]) => `“${row.plain}”, ${how} on ${listed(scores)}`);
+  });
+  if (!winners.length) return 'Every change so far could be luck.';
+  return `${winners.length === 1 ? 'Only one change is' : `${winners.length} changes are`} more than luck: ${winners.join('; ')}.`;
+}
+
+/** What the picture of one score shows, after the name of the score. */
 export function finding(group: Group, score: string): string {
-  const { name } = scoreText(score, group.texts);
   const rows = group.rows.filter((row) => row.comparisons[score]);
-  if (!rows.length) return `${name}: shown, but not compared question by question`;
+  if (!rows.length) return 'shown, but not compared question by question';
   const winners = rows.filter((row) => passes(row.comparisons[score]));
-  if (!winners.length) return `${name}: no change passes the test for luck`;
-  return `${name}: only ${winners.map((row) => row.name).join(' and ')} ${winners.length === 1 ? 'passes' : 'pass'} the test for luck`;
+  if (!winners.length) return 'every change could be luck';
+  return `only ${listed(winners.map((row) => `“${row.plain}”`))} ${winners.length === 1 ? 'is' : 'are'} more than luck`;
 }
 
 export const luckPercent = (chance: number) => `${Math.round(chance * 100)}%`;
@@ -139,7 +152,7 @@ export const stageName = (stage: string) => STAGES[stage] ?? words(stage);
 export type SwitchRow = {
   name: string; plain: string; purpose: string; parent: string | null;
   cells: { stage: string; value: string; was: string | null }[];
-  change: { stage: string; from: string; to: string } | null;
+  change: Change | null;
   sets: string[]; measured: boolean; needs: string;
 };
 
@@ -165,21 +178,39 @@ export function switchboard(results: Results, configurations: Configurations): {
 }
 
 export type Counted = NonNullable<ScoreDetails['rows'][number]['counts']>[string];
-export type AnswerSet = {
-  set: string; label: string; questions: number; rows: ResultRow[]; scores: string[];
-  /** "17 of 18", by run and score. A score that is only counted, such as the outcome, stands here alone. */
-  counted: Record<string, Record<string, Counted>>;
+/** One column of the table: a kind of question, measured with one configuration, or with several that came out the same. */
+export type AnswerColumn = {
+  set: string; kind: string; questions: number; rows: ResultRow[]; provisional: boolean;
+  scores: ResultRow['scores'];
+  /** "17 of 18", by score. A score that is only counted, such as the outcome, stands here alone. */
+  counted: Record<string, Counted>;
 };
+/** These count something that should not happen, so none is best. */
+const NONE_IS_BEST = ['rejection_rate', 'lookahead_leaks', 'answers_in_no_chunk'];
+export const noneIsBest = (score: string) => NONE_IS_BEST.includes(score);
 
-/** Whole answers: rows where the system went all the way to a reply. One table for each question set. */
-export function answerSets(results: Results, texts: ScoreTexts, details?: ScoreDetails): AnswerSet[] {
-  const rows = results.rows.filter((row) => row.mode !== 'search_only' && complete(row));
-  return [...new Set(rows.map((row) => row.question_set))].map((set) => {
-    const inSet = rows.filter((row) => row.question_set === set);
-    const counted = Object.fromEntries(inSet.map((row) => [row.run_id, details?.rows.find((entry) => entry.run_id === row.run_id)?.counts ?? {}]));
-    const scores = [...new Set(inSet.flatMap((row) => [...Object.keys(row.scores), ...Object.keys(counted[row.run_id]!)]))].sort(byScoreOrder(texts));
-    return { set, label: setName(set), questions: inSet[0]!.questions, rows: inSet, scores, counted };
-  });
+/**
+ * Whole answers: rows where the system went all the way to a reply, as one table. A column is a kind of
+ * question, so a kind that fails stands beside the others and never disappears in a total. The score
+ * with the worst column comes first, those where none is best come last.
+ */
+export function answerTable(results: Results, texts: ScoreTexts, details?: ScoreDetails): { columns: AnswerColumn[]; scores: string[] } {
+  const columns: AnswerColumn[] = [];
+  for (const row of results.rows.filter((entry) => entry.mode !== 'search_only' && complete(entry))) {
+    const counted = details?.rows.find((entry) => entry.run_id === row.run_id)?.counts ?? {};
+    const figures = JSON.stringify([row.scores, counted, isProvisional(row)]);
+    const twin = columns.find((column) => column.set === row.question_set && JSON.stringify([column.scores, column.counted, column.provisional]) === figures);
+    if (twin) twin.rows.push(row);
+    else columns.push({ set: row.question_set, kind: kindName(row.question_set), questions: row.questions, rows: [row], provisional: isProvisional(row), scores: row.scores, counted });
+  }
+  const order = Object.keys(SETS);
+  const setPlace = (set: string) => (order.includes(set) ? order.indexOf(set) : order.length);
+  columns.sort((a, b) => setPlace(a.set) - setPlace(b.set) || a.set.localeCompare(b.set));
+  const share = ({ counted, scores }: AnswerColumn, score: string) => (counted[score]?.total ? counted[score].count / counted[score].total : scores[score]?.value ?? 1);
+  const place = (score: string) => (noneIsBest(score) ? 2 : Math.min(...columns.map((column) => share(column, score))));
+  const inOrder = byScoreOrder(texts);
+  const scores = [...new Set(columns.flatMap((column) => [...Object.keys(column.scores), ...Object.keys(column.counted)]))].sort((a, b) => place(a) - place(b) || inOrder(a, b));
+  return { columns, scores };
 }
 
 /** What the banner says. It follows the answer keys of the rows and nothing else. `part`: some sets have passed all checks. */

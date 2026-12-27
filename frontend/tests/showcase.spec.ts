@@ -183,8 +183,8 @@ for (const height of [844, 664]) {
     const page = await browser.newPage({ baseURL, viewport: { width: 390, height }, reducedMotion: 'reduce', hasTouch: true });
     const problems: string[] = [];
     for (const path of [...FLOWS, ...Object.keys(PLAYERS_INSIDE)]) {
-      await page.goto(path, { waitUntil: 'networkidle' });
       const inside = PLAYERS_INSIDE[path];
+      await page.goto(`${path}${inside?.tab ?? ''}`, { waitUntil: 'networkidle' });
       const steps = inside?.steps ?? await page.locator('.player-list li').count();
       if (inside) await page.locator(inside.section).evaluate((section) => section.scrollIntoView());
       const next = page.getByRole('button', { name: 'Next step' });

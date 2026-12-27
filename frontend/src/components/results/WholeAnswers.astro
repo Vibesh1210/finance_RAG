@@ -1,59 +1,82 @@
 ---
-/** Rows where the system went all the way to a reply: one table for each question set, a bar in each cell, and the count behind each share. */
-import { answerSets, beside, counts, duration, type Results } from '../../lib/results';
+/**
+ * Whole answers in one table: what was checked, by kind of question. A square is one question, filled if
+ * it went right. A kind that failed stands beside the others, and there is no total that could hide it.
+ */
+import { answerTable, beside, counts, duration, noneIsBest, type AnswerColumn, type Configurations, type Results } from '../../lib/results';
 import { scoreDetails, scoreTexts } from '../../lib/data';
-import { anyProvisional, isProvisional } from '../../lib/key-state';
+import type { Lane } from '../../lib/scene';
 import { scoreText } from '../../lib/scores';
+import { NoteBody, NoteButton } from '../Note.tsx';
 
-type Props = { results: Results; /** A remark for a question set, by its name. */ remarks: Record<string, string> };
-const { results, remarks } = Astro.props;
-const sets = answerSets(results, scoreTexts, scoreDetails);
+type Props = { results: Results; configurations: Configurations; /** A remark for a question set, by its name. */ remarks: Record<string, string> };
+const { results, configurations, remarks } = Astro.props;
+const { columns, scores } = answerTable(results, scoreTexts, scoreDetails);
+const sets = [...new Set(columns.map((column) => column.set))].map((set) => columns.filter((column) => column.set === set));
+
+const LANES: Record<string, Lane> = { golden_numbers: 'numbers', golden_text: 'text', relationships: 'graph' };
 const grouped = new Intl.NumberFormat('en-US');
+const plain = (name: string) => configurations.find((entry) => entry.name === name)?.plain_name ?? name;
+const columnId = (column: AnswerColumn) => `with-${column.set}-${column.rows[0]!.configuration}`;
+const textOf = (score: string) => scoreText(score, scoreTexts, columns.find((column) => column.scores[score])?.scores[score]?.display);
+const names = (column: AnswerColumn) => column.rows.map((row) => row.configuration).join(' ');
+/** What a run took, for the note of its column. */
+const took = (column: AnswerColumn) => column.rows.map(({ configuration, latency_ms: time, tokens }) => {
+  const read = tokens.prompt || tokens.completion ? `, ${grouped.format(tokens.prompt ?? 0)} tokens read and ${grouped.format(tokens.completion ?? 0)} written` : ', no language model';
+  return `${configuration}: ${time.total ? `${duration(time.total.p50)} for the middle question` : 'time not recorded yet'}${read}.`;
+}).join(' ');
 ---
-<div class="answer-sets" data-story>
-  {sets.map(({ set, label, questions, rows, scores, counted }) => (
-    <figure class="chart" data-chart={`answers-${set}`}>
-      <table class="answers" style={`--rows: ${rows.length}`}>
-        <caption><h3>{label}</h3><span class="quiet small">{counts(questions)}{anyProvisional(rows) && ', provisional'}</span></caption>
-        <thead><tr><th scope="col">Score</th>{rows.map((row) => <th scope="col" class="mono">{row.configuration}</th>)}</tr></thead>
-        <tbody>
-          {scores.map((score) => {
-            const text = scoreText(score, scoreTexts, rows.find((row) => row.scores[score])?.scores[score]?.display);
-            return (
-              <tr>
-                <th scope="row">{text.name}<span class="quiet small">{text.says}</span></th>
-                {rows.map((row) => {
-                  const own = row.scores[score];
-                  const count = counted[row.run_id]![score];
-                  const provisional = isProvisional(row);
-                  if (!own && count) return <td data-label={row.configuration}><strong>{count.display}</strong> <span class="quiet small">{beside(provisional, count.total)}</span></td>;
-                  if (!own || own.value === null) return <td class="quiet small" data-label={row.configuration}>Does not apply</td>;
-                  return (
-                    <td data-label={row.configuration}>
-                      {text.kind === 'share' && (
-                        <svg class="bar-svg" width="100%" height="10" aria-hidden="true">
-                          <rect class="bar-all" x="0" y="0" width="100%" height="10" />
-                          <rect class="bar-share" x="0" y="0" width={`${own.value * 100}%`} height="10" />
-                        </svg>
-                      )}
-                      <strong>{own.display}</strong>{count && <span class="answer-count">{count.display}{count.of !== 'questions' && ` ${count.of}`}</span>} <span class="quiet small">{beside(provisional, own.n)}</span>
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-          <tr>
-            <th scope="row">Time for the middle question<span class="quiet small">Half of the questions were faster. On a laptop.</span></th>
-            {rows.map((row) => <td data-label={row.configuration}>{row.latency_ms.total ? duration(row.latency_ms.total.p50) : 'Not recorded yet'}</td>)}
+<figure class="chart" data-chart="answers" data-story>
+  <table class="answers" style={`--columns: ${columns.length}`}>
+    <caption class="visually-hidden">What was checked, by kind of question</caption>
+    <thead>
+      <tr>
+        <td></td>
+        {sets.map((group) => (
+          <th scope="colgroup" colspan={group.length} style={`--span: ${group.length}`} data-lane={LANES[group[0]!.set]}>
+            <span class="answers-kind"><NoteButton id={`kind-${group[0]!.set}`} class="term">{group[0]!.kind}</NoteButton></span>
+          </th>
+        ))}
+      </tr>
+      <tr>
+        <td></td>
+        {columns.map((column) => {
+          return (
+            <th scope="col" class="small" data-set={column.set} data-configurations={names(column)}>
+              <NoteButton id={columnId(column)} class="term">{plain(column.rows[0]!.configuration)}</NoteButton>
+            </th>
+          );
+        })}
+      </tr>
+    </thead>
+    <tbody>
+      {scores.map((score) => {
+        const text = textOf(score);
+        const none = noneIsBest(score);
+        return (
+          <tr data-score={score}>
+            <th scope="row"><NoteButton id={`checked-${score}`} class="term">{text.name}</NoteButton></th>
+            {columns.map((column) => {
+              const own = column.scores[score];
+              const count = column.counted[score];
+              const where = { 'data-set': column.set, 'data-configurations': names(column) };
+              if (!count && (!own || own.value === null)) return <td class="empty" {...where}><span class="visually-hidden">Does not apply</span></td>;
+              const others = count && count.of !== 'questions';
+              return (
+                <td {...where} data-lane={LANES[column.set]} class:list={{ missed: count && !none && count.count === 0, companies: others }}>
+                  {count && !none && <span class="answer-squares" aria-hidden="true">{Array.from({ length: count.total }, (_, i) => <i class={i < count.count ? 'right' : undefined} />)}</span>}
+                  <strong>{count ? count.display : own!.display}</strong>{others && ` ${count.of}`} <span class="quiet small">{!count ? beside(column.provisional, own!.n) : others ? `${own ? `${own.display} on average, ` : ''}${beside(column.provisional, own?.n ?? column.questions)}` : column.provisional && 'provisional'}</span>
+                </td>
+              );
+            })}
           </tr>
-          <tr>
-            <th scope="row">Tokens read and written<span class="quiet small">By a language model, for all questions together.</span></th>
-            {rows.map((row) => <td data-label={row.configuration}>{row.tokens.prompt || row.tokens.completion ? `${grouped.format(row.tokens.prompt ?? 0)} and ${grouped.format(row.tokens.completion ?? 0)}` : 'None'}</td>)}
-          </tr>
-        </tbody>
-      </table>
-      {remarks[set] && <figcaption>{remarks[set]}</figcaption>}
-    </figure>
-  ))}
-</div>
+        );
+      })}
+    </tbody>
+  </table>
+  <div class="picture-notes">
+    {sets.map((group) => <NoteBody id={`kind-${group[0]!.set}`} title={`${group[0]!.kind}: ${counts(group[0]!.questions)}`} lane={LANES[group[0]!.set]}>{remarks[group[0]!.set] ?? 'Every one of them went all the way to a reply.'}</NoteBody>)}
+    {columns.map((column) => <NoteBody id={columnId(column)} title={column.rows.length > 1 ? 'Measured twice, with the same outcome' : 'What it took, on a laptop'} lane={LANES[column.set]}>{took(column)}</NoteBody>)}
+    {scores.map((score) => <NoteBody id={`checked-${score}`} title={textOf(score).name}>{textOf(score).says}</NoteBody>)}
+  </div>
+</figure>

@@ -1,6 +1,7 @@
 /** A toy to get a feeling for the sign test. It is the only place where the browser calculates. */
 import { useState } from 'preact/hooks';
 import { outOfHundred, signTest } from '../../lib/sign-test';
+import { Mark } from './marks';
 
 type Split = { won: number; lost: number };
 type Props = {
@@ -30,7 +31,7 @@ export default function SignTest({ questions, splits, limit }: Props) {
       <div class="toy-controls js-only">
         {([['won', won], ['lost', lost]] as const).map(([which, value]) => (
           <label key={which}>
-            <span>Questions {which}: <strong>{value}</strong></span>
+            <span>{which === 'won' ? 'Won' : 'Lost'}: <strong>{value}</strong></span>
             <input type="range" min={0} max={questions} value={value} onInput={change(which)} />
           </label>
         ))}
@@ -45,7 +46,7 @@ export default function SignTest({ questions, splits, limit }: Props) {
       <figure class="chart" data-chart="sign-test">
         <figcaption aria-live="polite">
           <h3>{even ? 'No question differs, so there is nothing to test' : `${won} won and ${lost} lost: luck alone does this in ${outOfHundred(chance)}`}</h3>
-          <p>{counts ? `That is below the limit of ${limit}. It counts as a difference.` : `That is not below the limit of ${limit}. It is within noise.`}</p>
+          <p><Mark kind={!counts ? 'noise' : won > lost ? 'better' : 'worse'} /> {counts ? `Below the limit of ${limit}: more than luck.` : `Not below the limit of ${limit}: could be luck.`}</p>
         </figcaption>
         <svg class="toss-svg" width="100%" height="150" aria-hidden="true">
           {tosses.map((toss) => {
@@ -57,10 +58,10 @@ export default function SignTest({ questions, splits, limit }: Props) {
         <div class="toss-axis small" aria-hidden="true" style={{ '--n': tosses.length }}>
           <span class={`here-mark${won > lost ? ' to-left' : ''}`} style={{ '--k': won }}>▲<b>{won} won</b></span>
         </div>
-        <p class="toss-ends small quiet"><span>0 won</span><span>questions won, if each of the {won + lost} were a coin toss</span><span>{won + lost} won</span></p>
-        <p class="small quiet">Filled bars: results at least as uneven as {won} to {lost}, on either side. Together they are the chance named above.</p>
+        <p class="toss-ends small quiet"><span>0</span><span>{won + lost} coin tosses</span><span>{won + lost} won</span></p>
+        <p class="small quiet">Filled: this uneven, or more.</p>
         <details class="small">
-          <summary>The bars as a table</summary>
+          <summary>As a table</summary>
           <table class="plain-table">
             <thead><tr><th scope="col">Won</th><th scope="col">How often by luck</th><th scope="col">At least this uneven</th></tr></thead>
             <tbody>{tosses.map((toss) => <tr key={toss.won}><td>{toss.won}</td><td>{outOfHundred(toss.chance)}</td><td>{toss.uneven ? 'yes' : 'no'}</td></tr>)}</tbody>

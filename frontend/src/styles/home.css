@@ -6,8 +6,6 @@
 /* What the triangle means, said once. */
 .home-hint { display: flex; align-items: center; gap: var(--s2); color: var(--quiet); font-size: 15px; }
 .home-hint i { width: 13px; height: 13px; flex: none; background: var(--quiet); clip-path: polygon(0 0, 100% 0, 100% 100%); }
-.home-hint .by-touch { display: none; }
-@media (hover: none) { .home-hint .by-touch { display: inline; } .home-hint .by-pointer { display: none; } }
 @media (min-width: 900px) {
   .home-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .home-head h1 { grid-column: 1 / -1; }
@@ -133,4 +131,10 @@
   .home-head { gap: var(--s2); padding-block: 20px var(--s3); }
   .home-head .lead { font-size: 17px; line-height: 1.45; }
   .home-hint { font-size: 14px; }
+}
+
+/* On a phone a note needs the whole width. */
+@media (max-width: 759px) {
+  :root[data-notes='shown'] :is(.collection, .door-grid) { grid-template-columns: minmax(0, 1fr); }
+  :root[data-notes='shown'] .door-flows { grid-column: auto; }
 }
