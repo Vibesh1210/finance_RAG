@@ -50,4 +50,3 @@
 .llm-switch .knob::before { content: ''; position: absolute; left: 3px; top: 2.5px; width: 12px; height: 12px; border-radius: 50%; background: var(--quiet); }
 .llm-switch [aria-checked='true'] .knob { background: var(--ink); border-color: var(--ink); }
 .llm-switch [aria-checked='true'] .knob::before { left: 18px; background: var(--page); }
-.runs-label { margin-bottom: var(--s4); max-width: var(--reading); }

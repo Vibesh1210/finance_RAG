@@ -111,7 +111,9 @@ test('a score is provisional exactly as long as its own question set is not conf
   for (const cell of await textDone.locator('.score-tables td:has(strong)').allTextContents()) expect(cell).not.toContain('provisional');
   for (const cell of await cells(textDone, 'golden_numbers')) expect(cell.trim()).toMatch(labelled);
   expect(await textDone.locator('#run').innerHTML()).not.toMatch(/provisional, \d/);
-  for (const line of await (await open(browser, 'flows/text/')).locator('.versions li').allTextContents()) expect(line).not.toContain('provisional');
+  const versions = await (await open(browser, 'flows/text/')).locator('.versions-part .cell-note').allTextContents();
+  expect(versions).toHaveLength(6);
+  for (const note of versions) expect(note).not.toContain('provisional');
 });
 
 test('no page waits for the owner, says that a person confirmed a key, or names another judge than the agent', () => {

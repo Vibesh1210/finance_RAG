@@ -10,11 +10,9 @@ type Props = {
   panels: Record<string, Panel>;
   terms: Record<string, TermText>;
   recording: string;
-  /** The label of the story: several runs stand behind this one picture. */
-  label: string;
 };
 
-export default function TextFlowPlayer({ scene, offStep, label, ...rest }: Props) {
+export default function TextFlowPlayer({ scene, offStep, ...rest }: Props) {
   const [off, setOff] = useState(false);
   const shared = scene.steps.length - 2;
   const change = () => {
@@ -29,9 +27,8 @@ export default function TextFlowPlayer({ scene, offStep, label, ...rest }: Props
         <button type="button" role="switch" aria-checked={off} class="button" onClick={change}>
           <span class="knob" aria-hidden="true" />LLM off
         </button>
-        <p class="quiet small">{off ? 'The end of the flow without a language model. This is the default today.' : 'Switch it on to see how the flow ends without a language model.'}</p>
+        <p class="quiet small">{off ? 'The end of the flow without a language model. This is the default today.' : 'See how the flow ends without a language model.'}</p>
       </div>
-      <p class="runs-label quiet small" data-story>{label}</p>
       {/* The key starts a fresh player, which opens at the step in the address. */}
       <FlowPlayer key={String(off)} scene={off ? { ...scene, steps: [...scene.steps.slice(0, shared), offStep] } : scene} {...rest} />
     </>

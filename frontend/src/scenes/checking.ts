@@ -4,7 +4,7 @@
  * documentation. Example B (acts refused, rule) is recorded: a correct answer, refused twice,
  * and accepted after the rule was corrected.
  */
-import { shortDate } from '../lib/links';
+import { page, shortDate } from '../lib/links';
 import type { Story } from '../lib/schemas';
 import type { Layout, Panel, Scene, SceneNode, Step, Token } from '../lib/scene';
 import type { CheckingItems } from './checking-items';
@@ -120,6 +120,8 @@ export function checkingFlow(story: Story, items: CheckingItems): { scene: Scene
     if (!found) throw new Error(`stories/checking: the picture needs the claim "${id}"`);
     return found;
   };
+  /** What the story says is not recorded. If it is recorded one day, the note on the passage goes by itself. */
+  const gap = story.missing[0];
   const limit = /^(\D+) (\d.*)$/.exec(claim('known_limit').claim);
   const scale = /\([^)]*\)/.exec(passage.note)?.[0];
   if (!limit || !scale) throw new Error('stories/checking: the note or the last claim has another form than the picture expects');
@@ -249,7 +251,6 @@ export function checkingFlow(story: Story, items: CheckingItems): { scene: Scene
     },
   ];
 
-  const missing = story.missing[0];
   /* Which recording stands behind which step. Example A has none, and says so. */
   for (const step of steps) {
     if (step.act === RULE) step.recording = `Run ${use('accepted_run', accepted.run_id)}, code ${use('accepted_code', accepted.code_version)}.`;
@@ -278,7 +279,7 @@ export function checkingFlow(story: Story, items: CheckingItems): { scene: Scene
       }).map((row, i) => ({ ...row, label: `${row.label} (${'abcd'[i]})` })),
     },
     retry: {
-      kind: 'table', caption: missing ? `${missing.what}: not recorded yet. The figures are claims from the documentation.` : 'Claims from the documentation', rows: [
+      kind: 'table', caption: gap ? `${gap.what}: not recorded yet. The figures are claims from the documentation.` : 'Claims from the documentation', rows: [
         { label: 'First draft', value: tries.first.claim, mono: true },
         { label: 'Reason', value: `The passage ${tries.first.reason}` },
       ],
@@ -315,18 +316,42 @@ export function checkingFlow(story: Story, items: CheckingItems): { scene: Scene
     wide: { ...wide, tokenSizes: sizes(172) },
     phone: { ...phone, tokenSizes: { ...sizes(168), ...Object.fromEntries(CLAIMS.map((id) => [claimBox(id), [150, 30] as [number, number]])) } },
     nodes: [
-      { id: 'draft', name: 'Draft', art: CHIPS, act: COMPARE },
-      { id: 'passage', name: 'Cited passage', art: { kind: 'prose', first: { wide: 62, phone: 64 } }, act: COMPARE },
-      { id: 'source-of-claims', name: 'The passage says', art: CHIPS, act: VERSIONS },
+      {
+        id: 'draft', name: 'Draft', art: CHIPS, act: COMPARE,
+        explain: { title: 'Asking is not enough', text: 'An instruction to an LLM is a request. A check by code is a guarantee, within known limits. Code compares each citation and each figure with the passage that the draft cites.' },
+      },
+      {
+        id: 'passage', name: 'Cited passage', art: { kind: 'prose', first: { wide: 62, phone: 64 } }, act: COMPARE,
+        ...(gap && { explain: { title: `${gap.what}: not recorded yet`, text: use('gap', `${gap.why}.`) } }),
+      },
+      {
+        id: 'source-of-claims', name: 'The passage says', art: CHIPS, act: VERSIONS,
+        explain: { title: 'Digits and scale', text: 'Filings often write the scale only once, above the table. So the check looks beside the number, and then in the note above it.' },
+      },
       ...CLAIMS.map((id) => ({ id: claimBox(id), name: '', art: { kind: 'prose' as const, first: { wide: 76, phone: 58 }, size: 15 }, act: VERSIONS })),
-      { id: 'writer', name: 'LLM writes', art: CHIPS, act: RETRY },
-      { id: 'checker', name: 'Code checks', art: CHIPS, act: RETRY },
+      {
+        id: 'writer', name: 'LLM writes', art: CHIPS, act: RETRY,
+        explain: { title: 'The passages come first', text: 'The model writes only from passages that search has found.', link: { href: page('/flows/text/'), label: 'See the flow before this one' } },
+      },
+      {
+        id: 'checker', name: 'Code checks', art: CHIPS, act: RETRY,
+        explain: { title: 'What can fail', text: 'A citation that points to no passage, a figure that the cited passages do not hold, another scale, or a reply that was cut off in the middle.' },
+      },
       { id: 'reader', name: 'What you see', art: CHIPS, act: RETRY },
-      { id: 'bin', name: 'Thrown away', look: 'tray', art: CHIPS, act: RETRY },
-      { id: 'first-try', name: 'Refused draft, first try', art: CHIPS, act: REFUSED },
+      {
+        id: 'bin', name: 'Thrown away', look: 'tray', art: CHIPS, act: RETRY,
+        explain: { title: 'Never seen again', text: 'Refused drafts are left out of every reply and of its trace, the record of each step. The next step on this page is the only place that shows one.' },
+      },
+      {
+        id: 'first-try', name: 'Refused draft, first try', art: CHIPS, act: REFUSED,
+        explain: { title: 'A stricter check', text: 'These drafts come from the agent. Its own check is stricter: it also compares company, period and direction.', link: { href: page('/flows/agent/'), label: 'See the agent at work' } },
+      },
       { id: 'second-try', name: 'Refused draft, second try', art: CHIPS, act: REFUSED },
       { id: 'accepted', name: 'The first draft again, accepted', art: CHIPS, act: RULE },
-      { id: 'calculation', name: 'Cited calculation', art: CHIPS, act: RULE },
+      {
+        id: 'calculation', name: 'Cited calculation', art: CHIPS, act: RULE,
+        explain: { title: 'Two figures behind one', text: 'Code knows which figures went into a calculation. So the sentence may name them, although it cites only the result.' },
+      },
       { id: 'input-first', name: 'Its first input', art: CHIPS, act: RULE },
       { id: 'input-second', name: 'Its second input', art: CHIPS, act: RULE },
     ],

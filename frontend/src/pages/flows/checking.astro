@@ -1,22 +1,11 @@
 ---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/checking.ts. */
 import Questions from '../../components/practice/Questions.astro';
-import Term from '../../components/Term.astro';
 import Flow from '../../layouts/Flow.astro';
 import { flowBySlug } from '../../lib/flows';
 import { page, repositoryFile } from '../../lib/links';
-
-const flow = flowBySlug('checking');
 ---
-<Flow flow={flow}>
-  <h2>Why code reads every draft</h2>
-  <p>An instruction to an <Term id="llm">LLM</Term> is a request. A check by code is a guarantee, within known limits. Code compares each citation and each figure with the passage that the draft cites.</p>
-  <p>Refused drafts are left out of every reply and of its <Term id="trace">trace</Term>. This page is the only place that shows one. It comes from the <Term id="agent">agent</Term>, whose own check is stricter: it also compares company, period and direction.</p>
-  <h3>What is recorded here, and what is not</h3>
-  <p>The refused drafts and the accepted answer are recorded. Not recorded yet:</p>
-  <ul data-story>
-    {flow.story.missing.map((gap) => <li><strong>{gap.what}.</strong> {gap.why}.</li>)}
-  </ul>
-
+<Flow flow={flowBySlug('checking')}>
   <Questions slot="questions" of="checking" />
 
   <ul slot="sources">

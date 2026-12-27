@@ -10,7 +10,7 @@
  * the fused run never carry the labels of the written answer, whose order differs.
  */
 import { rowSpot, rulerChip, type RowGrid } from '../lib/node-art';
-import { shortDate } from '../lib/links';
+import { page, shortDate } from '../lib/links';
 import type { Story } from '../lib/schemas';
 import type { Layout, Panel, Point, Scene, SceneNode, Step, Token } from '../lib/scene';
 import type { TextChunk, TextFlowItems, TextRecording, Versions } from './text-items';
@@ -406,6 +406,7 @@ export function textFlow(story: Story, { items, written, withoutLlm, versions }:
     const run = need(items.runs.find((entry) => entry.part === part), `the run ${part}`);
     return `Run ${use(`run_${part}`, run.run_id)}, code ${use(`code_${part}`, run.code_version)}.`;
   };
+  if ((story.items as { answer_key: { sentences: { in_passages: boolean }[] } }).answer_key.sentences.some((sentence) => sentence.in_passages)) throw new Error('stories/text: a sentence of the answer key is in the passages now, so the honest note on this example no longer fits');
   if (items.written.attempts !== 1) throw new Error('stories/text: the panel of the check says that the first try passed');
   const recordings: Record<string, string> = {
     limits: runOf('default'), rewrite: runOf('default'), 'all-words': runOf('default'),
@@ -560,30 +561,52 @@ export function textFlow(story: Story, { items, written, withoutLlm, versions }:
     phone: placed(phone, 'phone'),
     nodes: [
       ...STAGES.map((name): SceneNode => ({ id: stageId(name), name, art: { kind: 'stage' } })),
-      { id: 'question', name: '', look: 'frame', act: [ASK, REWRITE, RULER] },
+      {
+        id: 'question', name: '', look: 'frame', act: [ASK, REWRITE, RULER],
+        explain: { title: 'A question about words', text: 'It asks what a company says, so the answer has to come from the text of its filings. A question about a figure takes another way.', link: { href: page('/flows/numbers/'), label: 'See how a figure is found' } },
+      },
       { id: 'only-company', name: 'Only this company', line: 'Chunks of the other companies are never ranked.', act: ASK },
       { id: 'only-date', name: 'Only by this date', line: 'A later chunk cannot push an earlier one out.', act: ASK },
-      { id: 'searched', name: 'What is left is searched', line: 'The limits stand inside the search itself.', act: ASK },
+      {
+        id: 'searched', name: 'What is left is searched', line: 'The limits stand inside the search itself.', act: ASK,
+        explain: { title: 'What is searched', text: 'The filings were cut into chunks beforehand, pieces small enough to be compared with a question.', link: { href: page('/flows/chunking/'), label: 'See how they are cut' } },
+      },
       { id: 'version-off', name: 'off', line: 'Search with the question as it is', act: REWRITE },
       { id: 'version-multi_query', name: 'multi_query', line: 'An LLM adds other wordings', act: REWRITE },
       { id: 'version-hyde', name: 'hyde', line: 'An LLM imagines an answer', act: REWRITE },
       { id: 'version-decompose', name: 'decompose', line: 'One search for each company', act: REWRITE },
       {
         id: 'ruler', name: 'Distance from the question', act: RULER,
+        explain: { title: 'Near means similar', text: 'Each mark is one chunk. The further left it stands, the closer its meaning is to the question.' },
         art: {
           kind: 'ruler',
           marks: items.closest.map((entry) => (entry.cosine_distance - items.closest[0]!.cosine_distance) / (items.closest.at(-1)!.cosine_distance - items.closest[0]!.cosine_distance)),
           named: meaning.map((entry) => items.closest.findIndex((mark) => mark.chunk_id === entry.chunk_id)),
         },
       },
-      { id: 'meaning', name: 'By meaning', art: { kind: 'rows', grid: LIST }, act: LISTS },
-      { id: 'words', name: 'By words', art: { kind: 'rows', grid: LIST }, act: LISTS },
-      { id: 'fused', name: 'Fused', art: { kind: 'rows', grid: LIST }, act: LISTS },
+      {
+        id: 'meaning', name: 'By meaning', art: { kind: 'rows', grid: LIST }, act: LISTS,
+        explain: { title: 'Strong on other words, weak on names', text: 'Search by meaning finds text that says the same in other words, but it is weak on exact names.' },
+      },
+      {
+        id: 'words', name: 'By words', art: { kind: 'rows', grid: LIST }, act: LISTS,
+        explain: { title: 'Strong on names, weak on other words', text: 'Search by words is the opposite of search by meaning. Using both is called hybrid search.', link: { href: page('/glossary/#hybrid-search'), label: 'Hybrid search in the glossary' } },
+      },
+      {
+        id: 'fused', name: 'Fused', art: { kind: 'rows', grid: LIST }, act: LISTS,
+        explain: { title: 'Why only positions count', text: 'The scores of the two searches cannot be compared. So a chunk that both lists place high rises above one that a single list places first.' },
+      },
       { id: 'before', name: 'By meaning', art: { kind: 'rows', grid: LIST }, act: RERANK },
-      { id: 'reader', name: 'Reranker', line: 'reads both together', act: RERANK },
+      {
+        id: 'reader', name: 'Reranker', line: 'reads both together', act: RERANK,
+        explain: { title: 'Careful, and slow', text: 'The reranker reads more carefully than the search and is much slower. So it reads only the few chunks that search has already found.' },
+      },
       { id: 'after', name: 'Reranked', art: { kind: 'rows', grid: RANKED }, act: RERANK },
       { id: 'source', name: 'Fused', art: { kind: 'rows', grid: LIST }, act: CONTEXT },
-      { id: 'slots', name: 'Passages', art: { kind: 'rows', grid: RANKED }, act: CONTEXT },
+      {
+        id: 'slots', name: 'Passages', art: { kind: 'rows', grid: RANKED }, act: CONTEXT,
+        explain: { title: 'An honest note on this example', text: 'Search found the right section: it is number {values.right_section_rank} in the fused list. But neither of the two sentences in the answer key is among these {values.passages} passages. That is why sentences are scored as well as sections.' },
+      },
       {
         id: 'budget', name: '', act: CONTEXT,
         art: {
@@ -592,9 +615,15 @@ export function textFlow(story: Story, { items, written, withoutLlm, versions }:
         },
       },
       { id: 'passages', name: 'Passages', art: { kind: 'rows', grid: LABELLED }, act: WRITE },
-      { id: 'draft', name: 'Draft, first part', art: { kind: 'prose', first: { wide: 54, phone: 52 }, size: 15, limit: { wide: 2, phone: 1 } }, act: WRITE },
+      {
+        id: 'draft', name: 'Draft, first part', art: { kind: 'prose', first: { wide: 54, phone: 52 }, size: 15, limit: { wide: 2, phone: 1 } }, act: WRITE,
+        explain: { title: 'Only the start fits here', text: 'The labels in the draft name passages. In the finished reply each one has become a filing.', link: { href: page(`/ask/${items.written.recording}/`), label: 'Read the whole answer' } },
+      },
       { id: 'sources', name: 'Labels and their filings', art: { kind: 'rows', grid: SOURCES }, act: WRITE },
-      ...BEST_BOXES.map((id): SceneNode => ({ id, name: '', art: { kind: 'prose', first: { wide: 68, phone: 64 }, size: 15 }, act: BEST })),
+      ...BEST_BOXES.map((id, i): SceneNode => ({
+        id, name: '', art: { kind: 'prose', first: { wide: 68, phone: 64 }, size: 15 }, act: BEST,
+        explain: i ? undefined : { title: 'Still an answer', text: 'The passages are quoted from the filings. So search can be used and measured without any LLM.', link: { href: page('/ask/aapl-risks/'), label: 'Open the recorded reply' } },
+      })),
     ],
     lines: [
       { id: 'question-company', from: 'question', to: 'only-company', act: ASK },
