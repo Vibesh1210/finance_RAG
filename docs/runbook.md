@@ -202,28 +202,41 @@ EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard
 This builds `standard` with word weights, using the embedder on another machine. **The commands have not been
 tried on a GPU.** The parts were tested together on this laptop with stand-in models.
 
-On the GPU machine, in a copy of this project:
+**On the GPU machine,** everything is in one page: [The GPU machine, step by step](GPU/README.md)
+([PDF](GPU/gpu_server_setup.pdf)). It starts the embedder, the reranker and Gemma, checks them, and ends with
+a report.
+
+**On the laptop,** in one terminal the tunnel (8001 is the embedder and the reranker, 8003 is Gemma):
 
 ```bash
-make sync
-US_RAG_EMBED_DEVICE=cuda US_RAG_EMBED_BATCH=32 RERANK_DEVICE=cuda make serve-models
+ssh -N -L 8001:localhost:8001 -L 8003:localhost:8003 <user>@<gpu-server>
 ```
 
-On the laptop, in one terminal the tunnel, in another the check and the build:
+In `.env.dev`, the addresses and the name under which the GPU machine serves Gemma:
+
+```text
+EMBED_URL=http://localhost:8001
+RERANK_URL=http://localhost:8001
+LLM_URL=http://localhost:8003
+LLM_MODEL=<the short name from the report>
+```
+
+Then the check and the build:
 
 ```bash
-ssh -N -L 8001:localhost:8001 <user>@<gpu-server>
+make models-check
+make index SET=standard SPARSE=1
 ```
 
-```bash
-curl -s http://localhost:8001/v1/models
-EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard SPARSE=1
-```
+`make models-check` runs the same checks as on the GPU machine, now through the tunnel, with the clients the
+system itself uses: the embedder gives vectors and word weights and refuses a text that is too long, the
+reranker ranks and reads our longest chunk, the LLM writes, returns JSON and takes a prompt as long as the
+agent's. If it passes there and fails here, the fault is in the tunnel or in `.env.dev`.
 
 - **`US_RAG_EMBED_MAXLEN` must be the same on both machines** (2048 by default). It is part of the embedder's
   identity, and the server refuses longer texts.
 - The embedder is now a new one (`http` instead of `in-process`), so this makes a **new** `standard` set. The old one
-  stays. To use the new one, put `EMBED_PROVIDER=http` and `EMBED_URL` into `.env.dev`.
+  stays. `EMBED_URL` in `.env.dev` selects the new one.
 
 ### The state of the sets
 
@@ -480,6 +493,7 @@ only on a machine with enough memory. Models on a server do not need it.
 | `verify-live` | One live call: compare our company list with the SEC's |
 | `index`, `token-counts` | Build a chunk set; count its tokens (section 5) |
 | `serve-models` | Start our own model server: embedder and reranker over HTTP (section 2) |
+| `models-check` | Check that the model servers in the settings do what our clients need; `REPORT=file.md` also writes the results (section 5, "With a GPU machine") |
 | `eval`, `check-quotes`, `eval-report` | Evaluation (section 6) |
 | `judge`, `judge-tasks`, `judge-take`, `questions`, `questions-take` | Grading, and writing questions, with Claude Code agents (section 6) |
 | `keys-states`, `keys-source`, `keys-tasks`, `keys-take`, `spot-sheet`, `spot-result` | The three checks of the answer keys (section 6) |
@@ -501,6 +515,7 @@ change them. After pulling new code, run `make sync` once.
 | `docs/adr/`, the index and every record | `docs/adr.pdf` |
 | `docs/status.md` | `docs/status.pdf` |
 | `docs/runbook.md` | `docs/runbook.pdf` |
+| `docs/GPU/README.md` | `docs/GPU/gpu_server_setup.pdf` |
 | `docs/plans/EV1_evaluation_experiments.md` | The same name with `.pdf`, beside it |
 | `frontend/docs/showcase_site_plan.md` | The same name with `.pdf`, beside it |
 | `docs/learning/<name>.md`, each note | `docs/learning/<name>.pdf` |

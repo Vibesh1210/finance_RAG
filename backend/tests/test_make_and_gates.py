@@ -41,6 +41,8 @@ def _make(*arguments: str, folder=None) -> str:
     (["serve-models"], "us_rag.models.serve_models"),
     (["serve-models", "PORT=8002", "MODELS=reranker"],
      "us_rag.models.serve_models --port 8002 --models reranker"),
+    (["models-check"], "us_rag.models.check_servers"),
+    (["models-check", "REPORT=report.md"], "us_rag.models.check_servers --report report.md"),
     (["token-counts"], "us_rag.ingest.chunksets standard --token-counts"),
     (["check-quotes", "SET=golden_text"], "us_rag.eval.runner --set golden_text --check-quotes"),
     (["keys-states"], "us_rag.eval.check_keys --states"),
@@ -65,6 +67,7 @@ def _make(*arguments: str, folder=None) -> str:
                    "docs/adr/ADR-0003-universe-json-derived.md"),
     (["docs-pdf"], "--out docs/status.pdf"),
     (["docs-pdf"], "--out docs/runbook.pdf"),
+    (["docs-pdf"], "--out docs/GPU/gpu_server_setup.pdf"),
     (["docs-pdf"], "--out docs/plans/EV1_evaluation_experiments.pdf"),
     (["docs-pdf"], "--out frontend/docs/showcase_site_plan.pdf"),
 ])

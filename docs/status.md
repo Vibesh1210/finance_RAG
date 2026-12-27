@@ -200,7 +200,9 @@ Nothing waits for these. The default holds until the owner says otherwise.
 
 Only what an agent cannot do:
 
-1. **The GPU server:** access to it, and which Gemma model it can carry. Without an LLM of our own, neither the agent nor written
+1. **The GPU server:** access to it, and which Gemma model it can carry. The steps there are written for a
+   Claude Code session on that machine: [The GPU machine, step by step](GPU/README.md). After them: the tunnel, Docker
+   and four lines in `.env.dev`. Without an LLM of our own, neither the agent nor written
    answers can be measured. It blocks step 3 of EV1.
 2. **Keys and accounts:** a Tiingo key for share prices. Gemini's free quota is used up quickly; a larger one needs your account.
 3. **Push the branch and open the pull request.** CI has not run on R1, and UI1 cannot be published before.
@@ -210,6 +212,8 @@ Only what an agent cannot do:
 
 ## Recent changes
 
+- **2026-12-27**: the steps for the GPU machine are written ([docs/GPU](GPU/README.md)), with a check of the model
+  servers that uses our own clients (`make models-check`). Neither has run on a GPU yet.
 - **2026-12-25**: the showcase website is built: home, map, ten flows, results, recorded answers, decisions, glossary,
   future scope and a practice page. It is not published yet.
 - **2026-12-25**: no step waits for a manual check by the owner ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md)). Answer keys pass three checks, the judge is

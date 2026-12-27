@@ -17,6 +17,7 @@ Code: `backend/src/us_rag/models/`. "In-process" means that the model runs insid
 | `http_embedder.py`, `http_reranker.py`, `openai_llm.py` | Clients of a model server |
 | `model_server.py` | The sending code that these clients share. **Not a server** |
 | `serve_models.py` | **Our own model server** (`make serve-models`) |
+| `check_servers.py` | Checks the servers named in the settings with the real clients (`make models-check`) |
 | `gemini_llm.py` | Google's Gemini |
 | `process_lock.py` | One real model process at a time |
 | `stand_in.py` | Small imitations for tests |
@@ -143,8 +144,38 @@ in-process classes as on the laptop.
 | 404 | Another model name, or a model that is not served here. The caller would store the results under the wrong name |
 | 503 | The model itself failed |
 
-The body of an error is `{"error": {"message": "…"}}`. The commands for a GPU machine are in
+The body of an error is `{"error": {"message": "…"}}`. The steps for the GPU machine are in
+[The GPU machine, step by step](../GPU/README.md); the laptop's side is in
 [the runbook, "With a GPU machine"](../runbook.md#with-a-gpu-machine).
+
+### The check of the servers
+
+`check_servers.py` (`make models-check`) asks every server named in the settings to do what the system
+needs, through `HttpEmbedder`, `HttpReranker` and `OpenAICompatibleLLM`. A pass therefore means that the
+system itself can use the server. It loads no model and needs no database, so it runs on the GPU machine and
+again on the laptop through the tunnel.
+
+```python
+check_all(settings, say=...) -> list[Result]      # Result(role, check, ok, detail)
+longest_prompt(settings) -> int                    # about the most tokens one prompt can have
+report(settings, results) -> str                   # a Markdown page; never a key
+```
+
+| Role | Checks |
+|---|---|
+| Embedder | answers; 1,024 numbers and word weights, related texts closer than unrelated ones; **a text over the limit is refused, not cut**; speed |
+| Reranker | answers; the answering passage scores above an unrelated one; a passage as long as our longest chunk is scored; speed |
+| LLM | answers and lists the model; writes; takes a system text; returns JSON; **takes a prompt as long as the agent's, whole**; speed |
+
+- A role without a server (in-process, or switched off) is left out. With no server at all the command ends
+  with exit code 2; with a failed check, 1.
+- Every check runs, also after a failure, so one run shows all that is wrong.
+- The long prompt is `longest_prompt`: twice the context budget, which is what the agent may show
+  (`agent/loop.py`), turned from estimated into real tokens, plus 1,000 for the instructions. The check also
+  fails if the server reports far fewer prompt tokens than were sent: some servers cut a long prompt without
+  an error.
+- A changed request (system text moved into the prompt, JSON mode dropped) is a pass and is named in the
+  result.
 
 ## 6. Errors
 

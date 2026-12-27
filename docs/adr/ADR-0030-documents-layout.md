@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted. **Amended on 27 December 2026:** `docs/GPU/` added at the owner's request |
 | **Date** | 2026-12-24 |
 | **Type** | Process |
 
@@ -39,6 +39,7 @@ learning note.
 | `docs/lld/`, `docs/lld.pdf` | One page per component | Agents, interviewer |
 | `docs/adr/` | One page per decision | Agents, owner |
 | `docs/runbook.md` | How to run and repair the system | Owner, agents |
+| `docs/GPU/` | The steps on the GPU machine: start the models, check them, report. Added on 27 December 2026. It is a page of its own because its reader is an agent on another machine, which needs one self-contained page; the runbook keeps the laptop's side and links to it | An agent on the GPU machine, owner |
 | `docs/status.md` | Where the project stands, the order of the steps, open defects, what waits for the owner | Owner, agents |
 | `docs/plans/` | Work that is decided and not built. Plans for the user interface are in `frontend/docs/` (ADR-0022) | Agents, owner |
 | `docs/learning/` | What the owner has understood: general knowledge without project facts (ADR-0006) | Owner |

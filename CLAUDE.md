@@ -11,6 +11,8 @@ one place and other documents link to it; plans are temporary. The layout:
 - docs/lld/ — the low-level design: one page per component, testing and evaluation included.
 - docs/adr/ — decision records (ADRs), one page per decision, with an index.
 - docs/runbook.md — how to run and repair it.
+- docs/GPU/ — the steps on the GPU machine: start the models, check them, report. A session that
+  works on that machine follows docs/GPU/README.md and its rules.
 - docs/status.md — where we are, the order of the steps, open defects, what waits for the owner.
 - docs/plans/ — only work that is decided and not built yet.
 - docs/learning/ — what the owner has understood (general knowledge, no project facts).
@@ -19,7 +21,7 @@ one place and other documents link to it; plans are temporary. The layout:
 
 Markdown is the source, for agents and for the PDF build. The owner reads PDFs, so anything
 written for the owner is also built as a PDF. Run `make docs-pdf` after changing the HLD, an
-LLD page, an ADR, status.md, the runbook, the EV1 plan, the website plan or a learning note; it
+LLD page, an ADR, status.md, the runbook, the GPU page, the EV1 plan, the website plan or a learning note; it
 builds the PDF of each (list: docs/runbook.md §10). Never edit a PDF.
 
 Code is separated into backend/ (Python source, database definitions, tests, gates,

@@ -1,4 +1,4 @@
-.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models token-counts graph-extract eval check-quotes eval-report keys-states keys-source keys-tasks keys-take spot-sheet spot-result records-tasks records-take judge judge-tasks judge-take judge-test judge-test-take questions questions-take serve mcp site-data site-record site-results site-check
+.PHONY: up down sync migrate seed test test-unit test-integration lint check gate gates gate-r1 verify-live index serve-models models-check token-counts graph-extract eval check-quotes eval-report keys-states keys-source keys-tasks keys-take spot-sheet spot-result records-tasks records-take judge judge-tasks judge-take judge-test judge-test-take questions questions-take serve mcp site-data site-record site-results site-check
 
 PHASE ?= 0
 # PHASE=3 -> phase_03.py, PHASE=r1 -> r1.py
@@ -66,6 +66,12 @@ index:
 # make serve-models [PORT=8001] [MODELS=both|embedder|reranker]
 serve-models:
 	uv run --no-sync python -m us_rag.models.serve_models $(if $(PORT),--port $(PORT)) $(if $(MODELS),--models $(MODELS))
+
+# Do the model servers named in the settings do what our clients need? Loads no model, needs no
+# database. On the GPU machine, which has no settings file, name the servers in front:
+# EMBED_URL=http://127.0.0.1:8001 RERANK_URL=http://127.0.0.1:8001 make models-check [REPORT=file.md]
+models-check:
+	uv run --no-sync python -m us_rag.models.check_servers $(if $(REPORT),--report $(REPORT))
 
 # Stores the exact token count of every `standard` chunk. Loads the tokenizer, not the model.
 token-counts:
@@ -217,6 +223,10 @@ docs-pdf:
 	$(BUILD_PDF) --out docs/runbook.pdf \
 		--title "Runbook: set it up, run it, repair it" \
 		--subtitle "The commands for daily work, and what to do when something is wrong." docs/runbook.md
+	$(BUILD_PDF) --out docs/GPU/gpu_server_setup.pdf \
+		--title "The GPU machine: start the models, step by step" --status "Not tried on a GPU yet" \
+		--subtitle "What to do on the machine with the graphics processor, how to prove that it works, and what follows on the laptop." \
+		docs/GPU/README.md
 	$(BUILD_PDF) --out docs/plans/EV1_evaluation_experiments.pdf \
 		--title "EV1: the evaluation experiments, step by step" --status "Plan" \
 		--subtitle "How we find out how good the system is: each experiment with its question, its score and its chart." \

@@ -102,6 +102,7 @@ read.
 | See the results | [Section 12.5 of the HLD](docs/hld.md#125-results-so-far), then the [full report](evaluation_results/report.md) |
 | See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
 | Run it, load data, repair it | [Runbook, PDF](docs/runbook.pdf). [Markdown](docs/runbook.md) |
+| Start the models on the GPU machine | [The GPU machine, step by step, PDF](docs/GPU/gpu_server_setup.pdf). [Markdown](docs/GPU/README.md) |
 | See it explained in pictures | The showcase website: animated flows, the results as a dashboard, recorded answers, a practice page. Built, not published yet. [How to run it](frontend/README.md); [its plan, PDF](frontend/docs/showcase_site_plan.pdf) ([Markdown](frontend/docs/showcase_site_plan.md)) |
 | Read the plans of work not built yet | [Evaluation experiments, PDF](docs/plans/EV1_evaluation_experiments.pdf) ([Markdown](docs/plans/EV1_evaluation_experiments.md)) |
 | Check answer keys, or read the random sample | [Runbook, section 6](docs/runbook.md#check-the-answer-keys-of-a-set) |
