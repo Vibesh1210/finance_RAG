@@ -1,6 +1,7 @@
 /**
- * All check-yourself questions, by flow. The answer opens like any fold-out, also without
- * JavaScript. After it the reader says "knew it" or "again", and can list only what is left.
+ * All check-yourself questions, in one fold for each flow. The answer opens like any fold-out, also
+ * without JavaScript. After it the reader says "knew it" or "again", and can list only what is left.
+ * The dots beside a flow are its questions, so the progress is seen without opening anything.
  */
 import { useState } from 'preact/hooks';
 import { remember, useProgress, type Mark } from '../../lib/progress';
@@ -37,13 +38,16 @@ export default function CheckYourself({ groups }: Props) {
       {shown.length === 0 && <p class="quiet">{FILTERS.find(([id]) => id === filter)![2]}</p>}
       {shown.map((group) => {
         const knew = group.questions.filter((question) => check[question.id] === 'knew').length;
+        // A list that was asked for is open. The key makes a new fold, so that a fold of before does not stay as it was.
         return (
-          <section key={group.id} class="check-group" aria-labelledby={`check-${group.id}`}>
-            <div class="check-head">
-              <h3 id={`check-${group.id}`}>{group.title}</h3>
-              {knew > 0 && <p class="quiet small">You knew {knew} of {group.questions.length}.</p>}
-              <p class="small"><a href={group.href}>See the picture<span class="visually-hidden">: {group.title}</span></a></p>
-            </div>
+          <details key={`${group.id} ${filter}`} class="check-group" open={kept !== null}>
+            <summary class="check-head">
+              <h3>{group.title}</h3>
+              <span class="check-dots">
+                <span class="visually-hidden">{group.questions.length} questions{knew > 0 ? `, you knew ${knew}` : ''}</span>
+                {group.questions.map((question) => <span key={question.id} class="check-dot" data-mark={check[question.id]} aria-hidden="true" />)}
+              </span>
+            </summary>
             <div data-story>
               {group.listed.map((question) => {
                 const mark = check[question.id];
@@ -58,7 +62,8 @@ export default function CheckYourself({ groups }: Props) {
                 );
               })}
             </div>
-          </section>
+            <p class="small"><a href={group.href}>See the picture<span class="visually-hidden">: {group.title}</span></a></p>
+          </details>
         );
       })}
     </div>

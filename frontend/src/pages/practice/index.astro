@@ -1,62 +1,96 @@
 ---
-/** The entry to the five practice tools (plan 2.8). Redraw and "What happens next?" open in the flows themselves. */
+/**
+ * The entry to the five practice tools (plan 2.8), one tool on each tab. Redraw and "What happens next?"
+ * open in the flows themselves. How a tool works stands in its notes, so the exercises are the page.
+ */
+import Note, { NoteBody, NoteButton } from '../../components/Note.tsx';
 import CheckYourself from '../../components/practice/CheckYourself.tsx';
 import Forget from '../../components/practice/Forget.tsx';
-import PictureList from '../../components/practice/PictureList.tsx';
+import LastTry from '../../components/practice/LastTry.tsx';
 import PitchTimer from '../../components/practice/PitchTimer.tsx';
+import { SceneView } from '../../components/SceneView';
 import Term from '../../components/Term.astro';
 import Base from '../../layouts/Base.astro';
 import { page } from '../../lib/links';
 import { pitches, practicePictures, questionGroups } from '../../lib/practice';
 
-const entries = practicePictures.map(({ id, title, href, redraw, next, pictures }) => ({ id, title, href, redraw, next, pictures }));
-const sections = [['#pictures', 'Redraw, and next step'], ['#questions', 'Check yourself'], ['#pitch', 'Pitch rehearsal'], ['#wall', 'Memory wall']];
+const tabs = [['pictures', 'Pictures'], ['questions', 'Check yourself'], ['pitch', 'Pitch rehearsal'], ['wall', 'Memory wall']] as const;
 ---
 <Base title="Practice" description="Redraw the pictures from memory, say what happens next, check yourself, and rehearse the pitch.">
   <div class="wrap practice">
     <div class="page-head">
       <div>
         <h1>Practice</h1>
-        <p class="lead">Reading a picture feels like knowing it. Drawing it from memory shows whether you do. Take one flow at a time, and come back to it another day.</p>
-        <p class="quiet small">What you do here is remembered in this browser only. Nothing is sent anywhere.</p>
+        <p class="lead">Reading a picture feels like knowing it. Drawing it from memory shows whether you do.</p>
       </div>
     </div>
-    <nav class="on-this-page" aria-label="On this page"><ul>{sections.map(([href, label]) => <li><a href={href}>{label}</a></li>)}</ul></nav>
+    <nav class="tabs" aria-label="Parts of this page" data-tabs>
+      {tabs.map(([id, label]) => <a href={`#${id}`} id={`tab-${id}`}>{label}</a>)}
+    </nav>
 
-    <section class="section" id="pictures">
-      <h2>Redraw, and next step</h2>
-      <div class="prose">
-        <p><strong>Redraw</strong> hides the labels of a picture. Put each label back into its box, and see which ones are right.</p>
-        <p><strong>What happens next?</strong> stops a flow after each step. You choose the next step from three, then the flow shows it.</p>
+    <section class="tab-panel" id="pictures" data-open>
+      <h2>{tabs[0][1]}</h2>
+      <p>
+        <NoteButton id="note-redraw" class="term">Redraw</NoteButton> asks for the labels of a picture.{' '}
+        <NoteButton id="note-next" class="term">What happens next?</NoteButton> asks for the next step.
+      </p>
+      <div class="picture-notes">
+        <NoteBody id="note-redraw" title="Redraw">It hides the labels of a picture. Put each label back into its box, and see which ones are right. Take one flow at a time, and come back to it another day.</NoteBody>
+        <NoteBody id="note-next" title="What happens next?">It stops a flow after each step. You choose the next step from three, then the flow shows it.</NoteBody>
       </div>
-      <PictureList client:load entries={entries} />
+      <ul class="practice-list">
+        {practicePictures.map((picture) => (
+          <li class="noted" data-lane={picture.scene.lane}>
+            {/* Without its words, as the exercise shows it. */}
+            <div class="still" data-story><SceneView scene={picture.scene} picture={picture.still} shape="wide" still /></div>
+            <h3><a href={picture.href}>{picture.title}</a></h3>
+            <LastTry client:load id={picture.id} pictures={picture.pictures} />
+            <p class="practice-doors js-only">
+              <a class="button" href={picture.redraw}>Redraw<span class="visually-hidden">: {picture.title}</span></a>
+              {picture.next && <a class="button" href={picture.next}>What happens next?<span class="visually-hidden"> {picture.title}</span></a>}
+            </p>
+            <Note id={`line-${picture.id}`} press="corner" lane={picture.scene.lane} title="The line to remember" about={`the line to remember of: ${picture.title}`}>{picture.remember}</Note>
+          </li>
+        ))}
+      </ul>
     </section>
 
-    <section class="section" id="questions">
-      <h2>Check yourself</h2>
-      <p class="prose">Answer in your own words first. Then open the question, compare, and say how it went. “Again” puts it on the list for the next time.</p>
+    <section class="tab-panel" id="questions">
+      <h2>{tabs[1][1]}</h2>
+      <p>Answer in your own words first. Then open the question and <NoteButton id="note-mark" class="term">say how it went</NoteButton>.</p>
+      <div class="picture-notes">
+        <NoteBody id="note-mark" title="Two marks">“Again” puts a question on the list for the next time. Each dot is a question: full for “knew it”, half for “again”.</NoteBody>
+      </div>
       <CheckYourself client:visible groups={questionGroups} />
     </section>
 
-    <section class="section" id="pitch">
-      <h2>Pitch rehearsal</h2>
-      <p class="prose">Start the timer and speak aloud from the key words. The marked line shows where you should be by now. Open the full text only when you are stuck. An AI agent wrote these texts from the design documents, so say them in your own words. A <Term id="lane">lane</Term> in these texts is one complete path from question to answer.</p>
+    <section class="tab-panel" id="pitch">
+      <h2>{tabs[2][1]}</h2>
+      <p>Start the timer and speak aloud from the <NoteButton id="note-key-words" class="term">key words</NoteButton>. An AI agent wrote these texts from the design documents, so say them in your own words. A <Term id="lane">lane</Term> is one complete path from question to answer.</p>
+      <div class="picture-notes">
+        <NoteBody id="note-key-words" title="While you speak">The marked line shows where you should be by now. Open the full text only when you are stuck.</NoteBody>
+      </div>
       <PitchTimer client:visible pitches={pitches} />
     </section>
 
-    <section class="section" id="wall">
-      <h2>Memory wall</h2>
-      <p class="prose">One line for each picture. Read a line, close your eyes, and see the picture. The wall shows the pictures beside their lines, two on a sheet of paper.</p>
-      <p class="doors"><a class="button strong" href={page('/practice/wall/')}>Open the wall, to look at or to print</a></p>
+    <section class="tab-panel" id="wall">
+      <h2>{tabs[3][1]}</h2>
+      <p>Read a line, close your eyes, and <NoteButton id="note-wall" class="term">see the picture</NoteButton>.</p>
+      <div class="picture-notes">
+        <NoteBody id="note-wall" title="One line for each picture">The wall shows the pictures beside their lines, two on a sheet of paper.</NoteBody>
+      </div>
       <dl class="wall-lines">
         {practicePictures.map((picture) => <div><dt>{picture.title}</dt><dd>{picture.remember}</dd></div>)}
       </dl>
+      <p class="doors"><a class="button strong" href={page('/practice/wall/')}>Open the wall, to look at or to print</a></p>
     </section>
 
-    <section class="section">
-      <h2>Start over</h2>
-      <p class="prose">Your marks and tries are stored in this browser. You can delete them here.</p>
+    <section class="start-over" aria-label="What this browser remembers">
+      <p class="quiet small">Your marks stay in this browser. Nothing is sent anywhere.</p>
       <Forget client:load />
     </section>
   </div>
+  <script>
+    import '../../scripts/tabs';
+  </script>
 </Base>

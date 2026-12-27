@@ -9,6 +9,7 @@ import { nextChoices, redrawPictures } from '../src/lib/redraw';
 import { resolveScene, type Scene } from '../src/lib/scene';
 import { evaluationItemsSchema, evaluationRun } from '../src/scenes/evaluation-run';
 import { systemMap } from '../src/scenes/system-map';
+import { inEveryTab } from './pages';
 
 const evaluation = story('evaluation-run');
 const run = evaluationRun(evaluation, evaluationItemsSchema.parse(evaluation.items));
@@ -211,7 +212,11 @@ test('check yourself: all questions by flow, hidden answers, marks, and the list
   await page.goto('practice/#questions', { waitUntil: 'networkidle' });
   const questions = page.locator('[data-question]');
   await expect(questions).toHaveCount(QUESTION_COUNT);
-  await expect(page.locator('.check-group')).toHaveCount(Object.keys(QUESTIONS).length);
+  const groups = page.locator('.check-group');
+  await expect(groups).toHaveCount(Object.keys(QUESTIONS).length);
+  await expect(page.locator('[data-question]:visible')).toHaveCount(0); // one line for each flow
+  for (const [i, { length }] of Object.values(QUESTIONS).entries()) await expect(groups.nth(i).locator('.check-dot')).toHaveCount(length);
+  await groups.first().locator('summary').first().click();
   expect(Object.keys(QUESTIONS).sort()).toEqual(['whole', ...ALL.slice(1).map((entry) => entry.scene.id)].sort());
   const [first, second] = [questions.nth(0), questions.nth(1)];
   await expect(first.locator('p').first()).toBeHidden();
@@ -222,8 +227,12 @@ test('check yourself: all questions by flow, hidden answers, marks, and the list
   await second.locator('summary').click();
   await second.getByRole('button', { name: 'Again' }).click();
   await expect(first.locator('.check-mark')).toHaveText('knew it');
+  await expect(groups.first().locator('.check-dot').nth(0)).toHaveAttribute('data-mark', 'knew');
+  await expect(groups.first().locator('.check-dot').nth(1)).toHaveAttribute('data-mark', 'again');
+  await expect(groups.first().locator('.check-dots')).toContainText('you knew 1');
   await page.getByRole('button', { name: 'Marked “again”' }).click();
   await expect(questions).toHaveCount(1);
+  await expect(questions).toBeVisible(); // a list that was asked for is open
   await page.getByRole('button', { name: 'Not marked yet' }).click();
   await expect(questions).toHaveCount(QUESTION_COUNT - 2);
 });
@@ -233,12 +242,14 @@ test('progress survives a reload, stays in the browser, and is forgotten on requ
   page.on('request', (request) => { if (request.method() !== 'GET') sent.push(request.url()); });
   await page.goto('practice/#questions', { waitUntil: 'networkidle' });
   const first = page.locator('[data-question]').first();
+  await page.locator('.check-group summary').first().click();
   await first.locator('summary').click();
   await first.getByRole('button', { name: 'Knew it' }).click();
   await page.evaluate(() => { const now = JSON.parse(localStorage.getItem('practice')!); now.redraw = { 'system-map/whole': { right: 9, of: 11 } }; localStorage.setItem('practice', JSON.stringify(now)); });
   await page.reload({ waitUntil: 'networkidle' });
   await expect(page.locator('.check-mark')).toHaveText('knew it');
   await expect(page.locator('.practice-list li').first()).toContainText('9 of 11 labels right at the first check');
+  await expect(page.locator('.start-over')).toContainText('Your marks stay in this browser. Nothing is sent anywhere.');
   await page.getByRole('button', { name: 'Forget my progress' }).click();
   await page.getByRole('button', { name: 'Keep them' }).click();
   expect(await kept(page)).not.toBeNull();
@@ -283,6 +294,20 @@ test('pitch: key words first, the text on request, a timer that pauses and says 
   await expect(pitch).toContainText('Your last try took 0:34.');
   await pitch.getByRole('button', { name: 'Show the full text' }).click();
   await expect(pitch.locator('.pitch-text').first()).toBeVisible();
+});
+
+test('the Practice page: a picture without words for every exercise, a tab for every tool, and its address', async ({ page }) => {
+  await page.goto('practice/', { waitUntil: 'networkidle' });
+  const pictures = page.locator('.practice-list li');
+  await expect(pictures).toHaveCount(ALL.length);
+  await expect(pictures.locator('svg.scene:visible')).toHaveCount(ALL.length);
+  await expect(pictures.locator('svg.scene text:visible')).toHaveCount(0); // the words would give the exercise away
+  for (const [i, { scene }] of ALL.entries()) await expect(pictures.nth(i).locator('.cell-note')).toContainText(scene.remember);
+  for (const [tab, inside] of [['#questions', '.check-group'], ['#pitch', '.pitch'], ['#wall', '.wall-lines']] as const) {
+    await page.goto(`practice/${tab}`, { waitUntil: 'networkidle' });
+    await expect(page.locator(inside).first()).toBeVisible();
+    await expect(pictures.first()).toBeHidden();
+  }
 });
 
 test('the pitch texts type no figure', () => {
@@ -336,11 +361,15 @@ for (const width of [360, 390, 768, 1440]) test(`the tools at ${width} px: no si
       await look(`${entry.path} next step`);
     }
     await page.goto('practice/', { waitUntil: 'networkidle' });
-    await page.locator('#pitch').scrollIntoViewIfNeeded();
-    await page.waitForLoadState('networkidle');
-    await page.locator('[data-question] summary').first().click();
-    for (let i = 0; i < PITCHES.pitches.length; i += 1) await page.getByRole('button', { name: 'Show the full text' }).first().click();
-    await look('practice, opened');
+    await inEveryTab(page, async (tab) => {
+      if (tab === '#questions') {
+        await page.locator('.check-group summary').first().click();
+        await page.locator('[data-question] summary').first().click();
+        await page.getByRole('button', { name: 'Again', exact: true }).first().click();
+      }
+      if (tab === '#pitch') for (let i = 0; i < PITCHES.pitches.length; i += 1) await page.getByRole('button', { name: 'Show the full text' }).first().click();
+      await look(`practice${tab}`);
+    });
     await context.close();
   }
   expect(problems).toEqual([]);
@@ -351,6 +380,8 @@ test('without JavaScript: the questions, the lines to remember, the pitch texts 
   const page = await context.newPage();
   await page.goto('practice/');
   await expect(page.locator('[data-question]')).toHaveCount(QUESTION_COUNT);
+  for (const part of await page.locator('.tab-panel > h2').all()) await expect(part).toBeVisible();
+  await page.locator('.check-group summary').first().click();
   await page.locator('[data-question] summary').first().click();
   await expect(page.locator('[data-question] p').first()).toBeVisible();
   for (const { scene } of ALL) await expect(page.locator('.wall-lines')).toContainText(scene.remember);
@@ -368,6 +399,7 @@ test('Practice is in the navigation and on the home page, and leads to every too
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Practice');
   await expect(page.locator('a[href*="practice=redraw"]')).toHaveCount(ALL.length);
   await expect(page.locator('a[href*="practice=next"]')).toHaveCount(ALL.length - 1);
+  await page.getByRole('tab', { name: 'Memory wall' }).click();
   await page.getByRole('link', { name: 'Open the wall' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Memory wall');
 });
