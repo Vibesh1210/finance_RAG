@@ -1,4 +1,4 @@
-/** The Future page: six filled fields on each card, "not built" in view, the map, the pitch, the address per card. */
+/** The Future page: the map and its notes, six filled fields on each card, "not built" in view, the pitch, the address per card. */
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -8,7 +8,11 @@ import { read } from './pages';
 
 type Field = { text: string; source: string };
 type Card = { id: string; group: string; title: string; part: string | null } & Record<string, unknown>;
-const data = JSON.parse(read(join(DATA_FOLDER, 'future.json'))) as { cards: Card[]; groups: { id: string; title: string }[] };
+const data = JSON.parse(read(join(DATA_FOLDER, 'future.json'))) as {
+  cards: Card[];
+  groups: { id: string; title: string }[];
+  scale: { label: string; sizes: { what: string; today: string; later: string }[]; strains: { order: number; strain: string; change: string }[] };
+};
 const KEYS = ['one_breath', 'today', 'next', 'why_not_yet', 'brings_it_in', 'room_left'];
 const [first, second] = data.cards as [Card, Card];
 const last = data.cards.at(-1)!;
@@ -23,13 +27,18 @@ const open = (page: Page, address = 'future/') => page.goto(address, { waitUntil
 const lit = (page: Page, shape: string) => page.locator(`.future-map svg.scene[data-shape="${shape}"] .node.active`)
   .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-node')));
 
-test('each card shows six filled fields, each with a link to its source, and says that it is not built', async ({ page }) => {
+const cardOf = (page: Page, id: string) => page.locator(`.future-card[data-card="${id}"]`);
+const unfold = (page: Page) => page.locator('.future-card').evaluateAll((all) => all.forEach((fold) => { (fold as HTMLDetailsElement).open = true; }));
+
+test('each card opens to six filled fields, each with a link to its source, and says that it is not built', async ({ page }) => {
   await open(page);
   await expect(page.locator('.future-card')).toHaveCount(data.cards.length);
-  await expect(page.locator('.future-notice .unbuilt')).toBeInViewport();
+  await expect(page.locator('.page-head .unbuilt')).toBeInViewport();
   for (const card of data.cards) {
-    const article = page.locator(`.future-card#${card.id}`);
-    await expect(article.locator('h3')).toHaveText(card.title);
+    const article = cardOf(page, card.id);
+    await expect(article.locator('summary')).toHaveText(card.title);
+    await expect(article.locator('dl')).toBeHidden();
+    await article.locator('summary').click();
     await expect(article.locator('.unbuilt')).toBeVisible();
     await expect(article.locator('[data-field]')).toHaveCount(KEYS.length);
     for (const key of KEYS) {
@@ -47,7 +56,7 @@ test('a card without room in the design says so', async ({ page }) => {
   await open(page);
   const without = data.cards.filter((card) => /^None\b/.test(textOf(card, 'room_left'))).map((card) => card.id);
   expect(without).toEqual(['streaming', 'follow-up']);
-  const marked = await page.locator('.future-card', { hasText: "No room in today's design." }).evaluateAll((all) => all.map((card) => card.id));
+  const marked = await page.locator('.future-card', { hasText: "No room in today's design." }).evaluateAll((all) => all.map((card) => (card as HTMLElement).dataset.card));
   expect(marked).toEqual(without);
   await expect(page.locator('.future-map .for-wide .no-room')).toHaveCount(without.length);
 });
@@ -62,24 +71,50 @@ test('sources are named after their section', () => {
   expect(name('docs/adr/ADR-0013-segment-sql-deferred.md')).toBe('Decision ADR-0013');
 });
 
+test('the note of an outline says what the part is and why it waits, in whole sentences, and leads to the card', async ({ page }) => {
+  await open(page);
+  for (const card of data.cards) {
+    const note = page.locator(`#note-future-${card.id}`);
+    await expect(note).toContainText(textOf(card, 'one_breath'));
+    const why = (await note.locator('.note-why').textContent())!.replace('Why not yet: ', '').replace(" No room in today's design.", '');
+    expect(textOf(card, 'why_not_yet').startsWith(why), `${card.id}: ${why}`).toBe(true);
+    expect(why, card.id).toMatch(/[.!?]$/);
+    expect((await note.textContent())!.includes("No room in today's design."), card.id).toBe(/^None\b/.test(textOf(card, 'room_left')));
+    await expect(note.locator('a')).toHaveAttribute('href', `#${card.id}`);
+  }
+  await page.locator(`.for-wide [popovertarget="note-future-${first.id}"]`).click();
+  await page.locator(`#note-future-${first.id} a`).click();
+  await expect(cardOf(page, first.id)).toHaveAttribute('open', '');
+  await expect(cardOf(page, first.id).locator('summary')).toBeInViewport();
+  // The address alone opens the card too.
+  await open(page, 'map/');
+  await open(page, `future/#${last.id}`);
+  await expect(cardOf(page, last.id)).toHaveAttribute('open', '');
+  await expect(cardOf(page, last.id).locator('summary')).toBeInViewport();
+});
+
 for (const [shape, width] of [['wide', 1440], ['phone', 390]] as const) {
-  test(`${shape}: choosing a card lights the box it plugs into, and draws its outline`, async ({ browser, baseURL }) => {
+  test(`${shape}: choosing a card lights the box it plugs into, draws its outline, and opens its note`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     await open(page);
     expect(await lit(page, shape)).toEqual([]);
+    await unfold(page);
     for (const card of data.cards) {
       const link = page.locator(`#${card.id} [data-show-part]`);
       await link.click();
+      await expect(page.locator('.future-map .cell-note:popover-open')).toHaveAttribute('id', `note-future-${card.id}`);
       expect(await lit(page, shape), card.id).toEqual(card.part ? [BOXES[card.part]] : []);
       await expect(page.locator(`svg.future-parts[data-shape="${shape}"] .chosen`)).toHaveAttribute('data-part', card.id);
-      await expect(page.locator('.future-chosen')).toContainText(textOf(card, 'one_breath'));
-      await expect(page.locator('.future-chosen .unbuilt')).toBeVisible();
-      const button = page.locator(`.for-${shape} .future-button[aria-pressed="true"]`);
+      const button = page.locator(`.for-${shape} [popovertarget="note-future-${card.id}"]`);
       await expect(button).toBeInViewport();
       await expect(button).toBeFocused();
     }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.future-part.chosen')).toHaveCount(0);
+    expect(await lit(page, shape)).toEqual([]);
     await page.locator(`.for-${shape} .future-button`).first().click();
-    await expect(page.locator('.future-chosen')).toContainText(textOf(first, 'one_breath'));
+    await expect(page.locator(`#note-future-${first.id}`)).toBeVisible();
+    await expect(page.locator(`svg.future-parts[data-shape="${shape}"] .chosen`)).toHaveAttribute('data-part', first.id);
     await page.close();
   });
 }
@@ -90,6 +125,7 @@ test('the outlines keep clear of the boxes, the lines and each other, and their 
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     await open(page);
     await page.evaluate(() => document.fonts.ready);
+    await unfold(page);
     // The chosen name is bold, so it is the widest.
     for (const id of [null, ...data.cards.map((card) => card.id)]) {
       if (id) await page.locator(`#${id} [data-show-part]`).click();
@@ -186,7 +222,7 @@ test('each card has its own address, for the pitch and on the page', async ({ pa
   }
   await expect(page.locator('dialog.pitch').getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
-  await expect(page.locator(`#${last.id} [data-pitch]`)).toBeFocused();
+  await expect(cardOf(page, last.id).locator('summary')).toBeFocused();
   await open(page, 'future/?card=no-such-card');
   await expect(page.locator('dialog.pitch')).toHaveCount(0);
 });
@@ -204,9 +240,9 @@ test('axe finds no serious problem with a part chosen and in the pitch, and noth
         if (wide) problems.push(`${where} ${width} ${colorScheme}: scrolls sideways`);
       };
       await open(page);
-      await page.locator('.scale input[value="later"]').check();
+      await unfold(page);
       await page.locator('#streaming [data-show-part]').click();
-      await look('a part chosen');
+      await look('a part chosen, all cards open');
       await open(page, 'future/?card=missing-rows');
       await look('pitch, first');
       for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowDown');
@@ -217,17 +253,35 @@ test('axe finds no serious problem with a part chosen and in the pitch, and noth
   expect(problems).toEqual([]);
 });
 
-test('without JavaScript the page shows every card, the map with its outlines, and both sizes', async ({ browser, baseURL }) => {
+test('what would strain first stands on the page in its order, and its notes say what would change', async ({ page }) => {
+  await open(page);
+  const strains = [...data.scale.strains].sort((a, b) => a.order - b.order);
+  await expect(page.locator('.strains li')).toHaveText(strains.map(({ strain }) => new RegExp(`^\\s*${strain}`)));
+  for (const { order, change } of strains) await expect(page.locator(`#note-strain-${order}`)).toContainText(change.slice(1));
+  // An estimate never stands without its label, and every amount of today and later is on the page.
+  await expect(page.locator('.scale .unbuilt')).toHaveText(data.scale.label);
+  await expect(page.locator('.scale figcaption')).toContainText('(estimate)');
+  const amounts = (await page.locator('.scale figure').textContent())!.toLowerCase();
+  for (const { what, today, later } of data.scale.sizes) for (const part of [what, today, later]) expect(amounts).toContain(part.toLowerCase());
+});
+
+test('without JavaScript every card opens, a press on an outline opens its note, and a link opens its card', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('future/');
-  for (const card of data.cards) for (const key of KEYS) await expect(page.locator(`#${card.id} [data-field="${key}"]`)).toBeVisible();
-  await expect(page.locator('.future-notice .unbuilt')).toBeVisible();
+  for (const card of data.cards) {
+    await cardOf(page, card.id).locator('summary').click();
+    for (const key of KEYS) await expect(page.locator(`#${card.id} [data-field="${key}"]`)).toBeVisible();
+  }
+  await expect(page.locator('.page-head .unbuilt')).toBeVisible();
   await expect(page.locator('.for-wide .future-part')).toHaveCount(data.cards.length);
   await expect(page.locator('.js-only:visible')).toHaveCount(0);
-  await expect(page.locator('.scale td.later').first()).toBeHidden();
-  await page.locator('.scale input[value="later"]').check();
-  await expect(page.locator('.scale td.later').first()).toBeVisible();
+  await page.goto('future/');
+  await page.locator('.for-wide .future-button').first().click();
+  const note = page.locator(`#note-future-${first.id}`);
+  await expect(note).toBeVisible();
+  await note.locator('a').click();
+  await expect(page.locator(`#${first.id} dl`)).toBeVisible();
   await context.close();
 });
 

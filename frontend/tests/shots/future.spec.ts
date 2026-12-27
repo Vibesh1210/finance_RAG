@@ -19,14 +19,17 @@ for (const width of [390, 1440]) {
       await save('top');
       await page.locator('#future-map').screenshot({ path: file('map') });
       for (const [name, id] of [['chosen', 'hosted-llm'], ['no-room', 'streaming']]) {
+        await page.locator(`[data-card="${id}"] > summary`).click();
         await page.locator(`#${id} [data-show-part]`).click();
         await save(`map-${name}`);
       }
+      await page.locator('#strains').screenshot({ path: file('strains') });
       for (const group of GROUPS) {
-        if (group === 'scale') await page.locator('.scale input[value="later"]').check();
         await page.locator(`section[aria-labelledby="group-${group}"]`).screenshot({ path: file(`group-${group}`) });
       }
-      await page.locator('section:has(> h2:text-is("What would change the design"))').screenshot({ path: file('changes') });
+      const changes = page.locator('details', { hasText: 'What would change the design' });
+      await changes.locator('summary').click();
+      await changes.screenshot({ path: file('changes') });
 
       await page.goto('future/?card=hosted-llm', { waitUntil: 'networkidle' });
       await save('pitch-first');

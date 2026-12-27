@@ -52,7 +52,7 @@ export function PitchMode({ cards, scene, id, onCard, onClose }: Props) {
     onClose();
     // Back to where the pitch began, or to the card at which it ended.
     const came = opener.current instanceof HTMLElement && opener.current !== document.body && id === firstId.current;
-    const target = came ? opener.current as HTMLElement : document.querySelector<HTMLElement>(`.future-card [data-pitch="${id}"]`);
+    const target = came ? opener.current as HTMLElement : document.querySelector<HTMLElement>(`[data-card="${id}"] > summary`);
     target?.focus();
   };
 

@@ -98,6 +98,26 @@ export function futureCards(data: FutureData, nodes: { id: NodeId; name: string;
 export const placeOf = ({ box, noRoom }: Pick<FutureCard, 'box' | 'noRoom'>) =>
   !box ? 'Belongs to no box of the map' : noRoom ? `No room in today's design. Would change: ${box.name}` : `Plugs into: ${box.name}`;
 
+const MAX_WORDS = 40;
+const wordsOf = (text: string) => text.split(/\s+/).length;
+/** What stands in every note besides the two texts of the card. */
+export const WHY = 'Why not yet:';
+export const NO_ROOM = "No room in today's design.";
+
+/**
+ * The note of an outline: what the part is, and why it waits. Only whole sentences are taken, so none loses
+ * its condition. If they do not all fit, the first ones stand here and the card has the rest.
+ */
+export function noteOf(card: FutureCard): { what: string; why: string } {
+  const text = (key: FieldKey) => card.fields.find((field) => field.key === key)!.text;
+  const what = text('one_breath');
+  const sentences = text('why_not_yet').split(/(?<=[.!?])\s+/);
+  const free = MAX_WORDS - wordsOf(`${what} ${WHY}`) - (card.noRoom ? wordsOf(NO_ROOM) : 0);
+  while (sentences.length && wordsOf(sentences.join(' ')) > free) sentences.pop();
+  if (!sentences.length) throw new Error(`future.json, card "${card.id}": "${what}" leaves no room in a note of ${MAX_WORDS} words for the reason`);
+  return { what, why: sentences.join(' ') };
+}
+
 /** Reads "About 1.8 million" or "About 7 GB" as a number, to draw two amounts to scale. */
 export function amount(text: string): number {
   const number = Number(/[\d.,]+/.exec(text)?.[0].replaceAll(',', ''));

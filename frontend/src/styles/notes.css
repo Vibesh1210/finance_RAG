@@ -31,9 +31,9 @@
 .cell-note strong { display: block; font-weight: 640; }
 .cell-note a { font-weight: 550; }
 
-/* Beside the box if there is room, else below or above it. Never on it. */
+/* Beside the box if there is room, else below or above it. Never on it. Chrome tries only five other places, so no list is longer. */
 @supports (position-area: right) {
-  .cell-note { inset: auto; margin: var(--s2); position-area: right span-bottom; position-try-fallbacks: right span-top, left span-bottom, left span-top, bottom span-right, bottom span-left, top span-right, top span-left, bottom, top; }
+  .cell-note { inset: auto; margin: var(--s2); position-area: right span-bottom; position-try-fallbacks: right span-top, left span-bottom, left span-top, bottom, top; }
   .term + .cell-note, .step-term + .cell-note { position-area: bottom span-right; position-try-fallbacks: bottom span-left, bottom, top span-right, top span-left, top; }
 }
 

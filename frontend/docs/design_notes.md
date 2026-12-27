@@ -85,6 +85,10 @@ this file holds only the choices the plan left open, and how to add things.
   layer of their own (`src/components/future/`) over the map of `src/scenes/future-map.ts`. On the wide drawing no box moves.
   On the phone drawing the rows move apart to make room. A new card in `future.json` needs a place there in both drawings, or
   the build stops. A card whose "room already left" starts with "None" gets a cross instead of a plug.
+- **An outline is a box with a cell note.** While the note is open, the outline is drawn into place and its box is lit. `noteOf()`
+  writes the note from the card: what the part is, and as many whole sentences of "Why not yet" as fit into 40 words. The whole
+  card stands in a fold below. Its address, `/future/#<id>`, is inside the fold, so the browser opens the fold by itself.
+- **The five parts that would strain first** stand on the page in their order. What would change stands in their notes.
 - **The pitch** opens with `/future/?card=<id>`. Any link with `data-pitch="<id>"` on that page opens it too.
 
 ## The cell note
@@ -103,6 +107,8 @@ of the whole site. A page shows few words, and its notes hold the rest.
   The text may use `{values.x}`, and a typed digit stops the build.
 - **Colour:** the triangle takes the lane of its box, or is grey. It is never red, because red is time.
 - **On a phone** the note lies at the lower edge, above the bar of the player, or at the upper edge if the box would be covered.
+- **Chrome tries only five other places for a note.** A longer list in `position-try-fallbacks` is cut without a word.
+- **A page that moves below a resting pointer opens nothing.** `scripts/notes.ts` counts only a pointer that moved itself.
 - **"Show notes" in the header** lays every note open in its place, and every `<details data-explains>` too. The browser remembers it.
   The answers under "Check yourself" stay folded. A new fold that explains something needs `data-explains`; one that hides an
   answer must not have it.

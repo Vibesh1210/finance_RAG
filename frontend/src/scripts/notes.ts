@@ -56,13 +56,21 @@ function point(target: Element | null) {
   else if (open?.how === 'hover') timer = window.setTimeout(closeNote, CLOSE_AFTER);
 }
 
-document.addEventListener('pointerover', (event) => { if (event.pointerType === 'mouse') point(event.target as Element); });
+let rests = '';
+document.addEventListener('pointermove', (event) => {
+  const place = `${event.clientX} ${event.clientY}`;
+  if (event.pointerType !== 'mouse' || place === rests) return; // the page has moved below a pointer that rests
+  rests = place;
+  point(event.target as Element);
+});
 root.addEventListener('pointerleave', () => point(null));
 
 document.addEventListener('click', (event) => {
   const trigger = (event.target as Element).closest<HTMLElement>('[data-note]');
   const note = trigger && noteOf(trigger);
   if (!trigger || !note) return;
+  // On the map a press opens the panel of the box. The note is only for pointing, and gives way.
+  if (trigger.dataset.note === 'hover') return closeNote();
   if (notesShown()) {
     event.preventDefault();
     mark(trigger, true);

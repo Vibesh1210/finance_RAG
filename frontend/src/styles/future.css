@@ -2,28 +2,22 @@
 
 .unbuilt { display: inline-block; padding: 0 var(--s2); border: 1.5px dashed var(--quiet); border-radius: var(--radius-box); background: var(--surface); color: var(--ink); font-size: var(--size-small); font-weight: 620; line-height: 24px; letter-spacing: 0; white-space: nowrap; }
 
-.future-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s5); padding-block: var(--s3); border-block: 1px solid var(--line); }
-.future-notice .unbuilt { margin-right: var(--s2); }
+.future .lead { max-width: none; }
+.future .lead .unbuilt { margin-right: var(--s2); vertical-align: 2px; }
 
-.future-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0 0 var(--s2); padding: 0; list-style: none; font-size: var(--size-small); }
+.future-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0 0 var(--s4); padding: 0; list-style: none; font-size: var(--size-small); }
 .future-legend li { display: flex; align-items: center; gap: var(--s2); }
 .future-legend svg { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
 .future-legend .dashed { stroke: var(--quiet); stroke-dasharray: 5 4; }
 .future-legend .crossed { stroke: var(--ink); stroke-width: 2; }
 
-/* The words about the chosen part, above the map. The height is kept, so the map does not jump. */
+/* A note opens where the way from its outline to the box does not run. */
 .future-map { scroll-margin-top: var(--s3); }
-.future-chosen { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); min-height: 120px; padding-block: var(--s3); }
-.future-chosen > div { max-width: 78ch; line-height: 1.5; }
-.future-chosen-name { font-size: var(--size-step); }
-.future-chosen-name .unbuilt { margin-left: var(--s2); vertical-align: 1px; }
-.future-chosen-links { display: flex; flex: none; gap: var(--s2); }
-@media (max-width: 759px) {
-  /* The words stay in view while the tall drawing scrolls below them. */
-  .future-chosen.filled { position: sticky; top: 0; z-index: 4; flex-direction: column; align-items: stretch; gap: var(--s2); margin: 0 calc(-1 * var(--edge)) var(--s3); padding: var(--s3) var(--edge); background: var(--page); border-block: 1px solid var(--line); font-size: 15px; }
-  .future-chosen > div { line-height: 1.4; }
-  .future-chosen-room { display: none; }
-  .future-chosen-links .button { flex: 1; justify-content: center; }
+.note-why { display: block; margin-top: var(--s1); }
+.note-why b { font-weight: 640; }
+@supports (position-area: right) {
+  .cell-note.opens-below { position-area: bottom span-right; position-try-fallbacks: bottom span-left, right span-top, left span-top, bottom, top; }
+  .cell-note.opens-above { position-area: top span-right; position-try-fallbacks: top span-left, right span-bottom, left span-bottom, top, bottom; }
 }
 
 .future-parts { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-family: var(--sans); pointer-events: none; }
@@ -41,23 +35,17 @@
 .moves .future-part .uncover.late { animation-delay: 300ms; animation-duration: 250ms; }
 @keyframes future-draw { from { stroke-dashoffset: 1; } }
 
-.future-button { scroll-margin-block: var(--s4); position: absolute; padding: 0; border: 0; border-radius: var(--radius-box); background: none; cursor: pointer; }
-.future-button::after { content: ''; position: absolute; inset: -4px; }
+.future-button { scroll-margin-block: var(--s4); }
+.future-button::before { content: ''; position: absolute; inset: -4px; }
 .future-button:hover { box-shadow: 0 0 0 2px var(--quiet); }
 
-/* The way to the four groups */
-.future-groups { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--s6); border-top: 1px solid var(--line); }
-.future-groups a { display: flex; flex-direction: column; padding: var(--s3) var(--s4) var(--s3) 0; border-bottom: 1px solid var(--line); line-height: 1.4; text-decoration: none; }
-.future-groups a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
-.future-groups strong { font-weight: 620; }
-@media (min-width: 900px) { .future-groups { grid-template-columns: repeat(4, 1fr); } }
-
-/* A card is an entry of a register: name and sentence on the left, five fields on the right. */
-.future-card { display: grid; gap: var(--s4) var(--s7); padding-block: var(--s6); border-top: 1px solid var(--line); scroll-margin-top: var(--s2); }
-h2 + .future-card { margin-top: var(--s4); }
-.future-card:target { box-shadow: inset 0 2px 0 var(--ink); }
-.future-card h3 { font-size: 20px; line-height: 1.25; text-wrap: balance; }
-.future-card h3 + p { margin-top: var(--s2); }
+/* The cards: the name of the group on the left, its parts as titles that open. An open one takes the whole width. */
+.future-group { display: grid; gap: 0 var(--s7); margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid var(--line); }
+.future-group h3 { padding-block: var(--s3); text-wrap: balance; }
+.future-group > div { display: grid; gap: 0 var(--s6); align-content: start; }
+.future-card summary { font-weight: 450; }
+.future-card[open] summary { font-weight: 640; }
+.future-card-body { display: grid; gap: var(--s4) var(--s7); padding-bottom: var(--s5); scroll-margin-top: 64px; }
 .future-breath { margin-top: var(--s3); font-size: var(--size-step); font-weight: 450; line-height: 1.45; }
 .future-actions { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-top: var(--s2); }
 .future-actions a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 550; }
@@ -69,49 +57,47 @@ h2 + .future-card { margin-top: var(--s4); }
 .future-source:hover { color: var(--ink); }
 .future-box { display: block; margin-top: var(--s1); padding-left: var(--s2); border-left: 3px solid var(--lane); font-weight: 550; }
 @media (min-width: 1000px) {
-  .future-card { grid-template-columns: 320px minmax(0, 1fr); }
+  .future-group { grid-template-columns: 240px minmax(0, 1fr); }
+  .future-group > div { grid-template-columns: 1fr 1fr; }
+  .future-card[open] { grid-column: 1 / -1; }
+  .future-card-body { grid-template-columns: 260px minmax(0, 1fr); }
   .future-card dl { margin-top: calc(-1 * var(--s3)); }
-  .future-card dl > div { grid-template-columns: 10.8em minmax(0, 1fr) 11em; gap: var(--s4); align-items: baseline; }
-  .future-card dt { font-size: inherit; }
+  .future-card dl > div { grid-template-columns: 10.4em minmax(0, 1fr); gap: 0 var(--s4); align-items: baseline; }
+  .future-card .future-from { grid-column: 2; }
 }
 
-/* Two sizes of the collection. It works without a script. */
-.scale { margin-top: var(--s4); padding-bottom: var(--s6); }
-.scale fieldset { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; padding: 0; border: 0; }
-.scale legend { margin-bottom: var(--s2); padding: 0; font-weight: 620; }
-.scale label { position: relative; display: inline-flex; }
-.scale input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.scale label span { display: inline-flex; align-items: center; min-height: 44px; padding: var(--s1) var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); line-height: 1.35; }
-.scale input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 550; }
-.scale input:focus-visible + span { outline: 3px solid var(--numbers); outline-offset: 2px; }
-.scale-picture { display: grid; gap: var(--s5) var(--s7); align-items: center; margin-top: var(--s5); }
+/* The order in which parts would strain. The line is a route: the first stop is full. */
+.scale h2 + p { margin-top: var(--s2); }
+.scale .unbuilt { margin-right: var(--s2); }
+.scale-picture { display: grid; gap: var(--s6) var(--s7); margin-top: var(--s5); }
 .scale figure { max-width: 200px; }
 .scale svg { display: block; width: 100%; }
 .scale svg .today { fill: var(--ink); }
-.scale svg .later { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0; transition: opacity var(--time-line) var(--move); }
-.scale:has([value='later']:checked) svg .later { opacity: 1; }
-.scale figcaption { margin-top: var(--s2); }
-.scale table { width: 100%; border-collapse: collapse; }
-.scale th, .scale td { padding: var(--s3) var(--s3) var(--s3) 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; line-height: 1.35; }
-.scale thead th { color: var(--quiet); font-size: var(--size-small); font-weight: 550; vertical-align: bottom; }
-.scale tbody th { font-weight: 400; }
-.scale td { font-weight: 620; }
-.scale .later { visibility: hidden; }
-.scale svg .later { visibility: visible; }
-.scale:has([value='later']:checked) .later { visibility: visible; }
-.scale h3 { margin-top: var(--s6); }
-.strains { margin-top: var(--s2); padding: 0; list-style: none; counter-reset: strain; }
-.strains li { counter-increment: strain; position: relative; padding: var(--s3) 0 var(--s3) 32px; border-bottom: 1px solid var(--line); line-height: 1.5; }
-.strains li::before { content: counter(strain); position: absolute; left: 0; top: var(--s3); color: var(--quiet); font-weight: 620; }
-.strains strong, .strains span { display: block; }
+.scale svg .later { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.scale figcaption { margin-top: var(--s2); color: var(--quiet); font-size: var(--size-small); line-height: 1.45; }
+.scale figcaption strong { color: var(--ink); }
+.strains { align-self: start; margin: 0; padding: 0; list-style: none; counter-reset: strain; }
+.strains li { counter-increment: strain; position: relative; padding: 0 0 var(--s3) 48px; line-height: 1.4; }
+.strains .noted { height: 100%; min-height: 64px; padding: var(--s3) var(--s5) var(--s3) var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); }
+.strains li::before {
+  content: counter(strain); position: absolute; z-index: 1; left: 0; top: 16px; display: grid; place-items: center; width: 32px; height: 32px;
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--page); font-size: 16px; font-weight: 640; line-height: 1;
+}
+.strains li:first-child::before { background: var(--ink); color: var(--page); }
+.strains li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 48px; bottom: -16px; border-left: 2px solid var(--line-strong); }
 .strains strong { font-weight: 550; }
-.strains span { color: var(--quiet); }
-@media (min-width: 760px) {
-  .scale-picture { grid-template-columns: 200px minmax(0, 1fr); }
-  .strains li { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); }
+@media (min-width: 760px) { .scale-picture { grid-template-columns: 200px minmax(0, 1fr); } }
+@media (min-width: 1100px) {
+  .strains { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .strains li { padding: 44px var(--s4) 0 0; }
+  .strains li:last-child { padding-right: 0; }
+  .strains li::before { top: 0; }
+  .strains li:not(:last-child)::after { left: 32px; right: 0; top: 15px; bottom: auto; border: 0; border-top: 2px solid var(--line-strong); }
 }
 
-.future-list { margin-block: var(--s4); border-top: 1px solid var(--line); }
+.future-folds { margin-top: var(--s6); }
+.future-end { padding-block: 0 var(--s7); }
+.future-list { border-top: 1px solid var(--line); }
 .future-list > div { display: grid; gap: 0 var(--s6); padding-block: var(--s3); border-bottom: 1px solid var(--line); line-height: 1.5; }
 .future-list dt { font-weight: 620; }
 @media (min-width: 900px) { .future-list > div { grid-template-columns: 1fr 1.3fr 1fr; } }
