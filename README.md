@@ -1,72 +1,127 @@
-# US Equity Financial RAG
+# Filings Q&A
 
-This system answers questions about ten US companies from the reports they file with the SEC, the US
-stock-market regulator, for fiscal years 2024 and 2025. Every answer names its source and uses only what
-was public on the date you ask about. When the sources do not support an answer, the system declines or
-asks back instead of guessing.
+**Ask about a US company's official filings. Get the exact figure with its source and date, or a clear no.**
 
-**RAG** (retrieval-augmented generation) means: find the relevant source first, then answer from it.
-With financial reports the simple version is dangerous, because a wrong number looks exactly like a right
-one. So here code looks up and calculates every number, and code checks what a language model writes.
+<p><a href="https://vibesh1210.github.io/finance_RAG/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/question-dark.svg">
+  <img width="100%" src="docs/readme/question-light.svg" alt="A recorded question travels through the system. “What was Apple's total net sales for fiscal year 2025?”, asked as of 1 Mar 2026. The router picks the numbers lane. It looks up the fiscal year, the tagged figure and the day it became public. The answer: $416,161 million, from Apple's annual report (10-K), public since 31 Oct 2025. No model was used.">
+</picture>
+</a></p>
 
-## How a question is answered
+<sub>A real answer, recorded on 24 December 2026. It took 0.23 seconds; the picture is slower.</sub>
 
-```text
-             question + "as of" date
-                        │
-                        ▼
-                     ROUTER ───────────────► refuse, or ask for a missing detail
-        ┌───────────────┼────────────────┐
-        ▼               ▼                ▼
-  NUMBERS LANE      TEXT LANE        AGENT LANE (optional)
-  exact lookup      1 rewrite        an LLM plans the steps
-  in a database     2 search         and calls the other two
-  of tagged         3 rerank         lanes as tools; code
-  figures; no       4 context        does all calculations
-  model             5 generate             │
-        │           6 check                │ its own check
-        │               │                  │
-        └───────────────┼──────────────────┘
-                        ▼
-        answer + sources + trace (a record of every step)
-```
+### [Open the website: animated flows and every measurement](https://vibesh1210.github.io/finance_RAG/)
 
-A language model (LLM) is optional. Without one, the numbers lane works in full, the text lane returns
-the best passages with their sources, and the agent is off.
+| 10 | 350 | 41,175 | 7,037 |
+|:-:|:-:|:-:|:-:|
+| companies | filings | tagged figures | text passages |
 
-## What it demonstrates
+This is a **RAG** system (retrieval-augmented generation): find the right source first, then answer from it. In finance a
+wrong figure looks exactly like a right one. So code looks up and calculates every number. A large language model (LLM)
+only reads and writes, and code checks what it wrote.
 
-| Concept | Here |
-|---|---|
-| **Hybrid search** | Search by meaning (vectors) and by keywords, merged into one list |
-| **Reranking** | A slower model reads the best results again and re-orders them |
-| **Query rewriting** | Several wordings of a question, an imagined answer (HyDE), or one search per company |
-| **Parent-child chunks** | Search small pieces of text, then hand over the larger passage around each |
-| **Checked generation** | Every number and citation in a written answer is compared with its source. A draft that fails twice is thrown away |
-| **An agent with tools** | An LLM plans several steps. It may ask for figures and calculations, never invent them |
-| **A graph example** | Who supplies or competes with whom, with the sentence from the filing as proof |
-| **Evaluation** | Named configurations are compared question by question, with a significance test: could luck alone explain the difference? |
+## The design
 
-Each technique is one setting in [`configurations.yaml`](configurations.yaml), so it can be switched and
-measured by itself.
+<p><a href="https://vibesh1210.github.io/finance_RAG/map/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/design-dark.svg">
+  <img width="100%" src="docs/readme/design-light.svg" alt="Block diagram. A question with a date enters a router, which refuses, asks back, or picks one of four lanes: numbers, agent, text or graph. The agent uses the numbers and text lanes as tools. Agent and text lane reach models only through a model gateway. The numbers, text and graph lanes read PostgreSQL with pgvector, and nothing published after the date. A trace records every step. 350 filings were loaded before any question, as 41,175 tagged figures and 7,037 passages.">
+</picture>
+</a></p>
 
-## Results so far: PROVISIONAL
+Every question carries a date, and nothing published after it is used. A router picks one of four lanes:
 
-**The answer keys are drafts. They have not passed the three checks yet: by code, by a second AI agent, and by the owner on a random sample ([why](docs/adr/ADR-0032-three-checks-no-manual-verification.md)). Do not quote any score.**
+- **Numbers:** looks up figures that companies tag in their filings. No model takes part.
+- **Text:** searches the filings in six stages. Each stage can be swapped in [one file](configurations.yaml).
+- **Agent** and **graph:** for several steps, and for links between companies. Built, and off by default.
 
-- 11 of the 17 configurations have been measured, search on 26 questions about filing text.
-- One difference passes the significance test: with smaller pieces of text, the first right section stands higher in
-  the list. With many comparisons one can pass by luck, so it has to be confirmed on another question set.
-- Nothing newer than a question's date was found in any run.
-- Not measured yet: the quality of written answers, the agent, and five more configurations.
+Without an LLM, figures still work and text questions return the best passages.
 
-The figures, and how to read them, are in [section 12.5 of the high-level design](docs/hld.md#125-results-so-far). The
-full record is [`evaluation_results/report.md`](evaluation_results/report.md).
+Read more: [the design in ten minutes](docs/hld.md#2-summary), [the decisions and their reasons](docs/adr/README.md).
+
+## What makes it different
+
+<p><a href="https://vibesh1210.github.io/finance_RAG/flows/as-of/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/dates-dark.svg">
+  <img width="100%" src="docs/readme/dates-light.svg" alt="Johnson & Johnson's revenue for the first half of 2023. From 31 Jul 2023 the known figure was $50,276 million. From 25 Jul 2024, after a business was separated, it was $42,413 million.">
+</picture>
+</a></p>
+
+**The date decides.** Johnson & Johnson revised a figure a year later. The database keeps both, each with the day it
+became public. A question sees only what was known on its own date.
+
+**Some figures are never filed.** There is no quarterly report for a fourth quarter. For Caterpillar in 2024, code
+subtracts three filed quarters from the filed year: 64,809 − 15,799 − 16,689 − 16,106 = **$16,215 million**, with four sources.
+
+**Some figures do not exist.** JPMorgan is a bank and has no gross margin. Asked to compare it with Apple's, the system
+says so and asks back.
+
+**A draft is not an answer.** An LLM wrote how fast NVIDIA's revenue grew, twice, and each time left out a source. The
+reader got: “I found some data, but could not write a reply that it supports.” The figures were right and the check too
+strict. It was corrected, and the question is now answered.
+
+## The measurements
+
+<p><a href="https://vibesh1210.github.io/finance_RAG/results/">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/measurements-dark.svg">
+  <img width="100%" src="docs/readme/measurements-light.svg" alt="One change of seven passes the test for luck, on 26 questions with provisional answer keys. Smaller chunks: 11 won, 2 lost, passes with a chance by luck of 2%. Split the question: 4 won, 0 lost, 13%. Any word may match: 9 won, 5 lost, 42%. Leave out repeats: 0 won, 0 lost. Very small chunks: 8 won, 8 lost, 100%. Rerank the results: 7 won, 9 lost, 80%. Search by meaning only: 0 won, 3 lost, 25%.">
+</picture>
+</a></p>
+
+| 17&nbsp;of&nbsp;18 | 0 | 60&nbsp;of&nbsp;60 | 11&nbsp;of&nbsp;17 |
+|:-:|:-:|:-:|:-:|
+| exact figures right | texts from the future | questions in the right lane | set-ups measured |
+
+> [!NOTE]
+> **All scores are provisional.** AI agents wrote the answer keys, and the keys have not passed their
+> [three checks](docs/adr/ADR-0032-three-checks-no-manual-verification.md) yet: by code, by a second agent, and by the
+> owner on a random sample.
+
+**The method:** change one thing, ask the same 26 questions, and count each as won, lost or tied against the baseline. Won
+means that the right section stands higher in the list (a score called MRR). A significance test then asks how often luck
+alone would split them this way.
+
+**The result:** one change passes, smaller chunks (the pieces of text that are searched), with 11 won, 2 lost and 13 tied.
+Among several comparisons one can pass by luck, so it must win again on new questions before it becomes the default.
+
+Read more: [all results, and how to read them](docs/hld.md#125-results-so-far), [the full report](evaluation_results/report.md),
+[the next experiments](docs/plans/EV1_evaluation_experiments.md).
+
+## Concepts covered
+
+| Concept | How it is used here | State |
+|---|---|---|
+| [Hybrid search](docs/lld/retrieval.md#3-search-searchpy) | By meaning (vectors) and by words, merged by rank | Measured |
+| [Chunk sizes](docs/hld.md#1114-chunk-sizes) | 800, 400 and 200 tokens (word pieces) | Measured |
+| [Parent-child chunks](docs/lld/retrieval.md#5-context-contextpy) | Search small pieces, hand on the larger passage around each | Measured |
+| [Reranking](docs/lld/retrieval.md#4-rerank-rerankpy) | A slower model reads the best results again | Measured once, to be repeated |
+| [Query rewriting](docs/lld/retrieval.md#2-rewrite-rewritepy) | One search per company; several wordings; an imagined answer (HyDE) | First measured, other two not yet |
+| [Routing](docs/lld/answering.md#2-the-router-routerpy) | Fixed rules pick the lane; an LLM can do it instead | Rules measured, LLM not yet |
+| [Checked generation](docs/lld/answering.md#4-checking-stagescheckpy) | Code compares each figure and citation with its source | Built, written answers not graded yet |
+| [Agent with tools](docs/lld/agent_lane.md) | An LLM plans the steps, code runs five tools and does the sums | Built, not measured yet |
+| [Graph](docs/lld/graph_example.md) | 129 links between companies, each with its sentence as proof | Measured on 4 questions |
+| [Point-in-time data](docs/lld/data_model.md#3-the-as-of-read-rule) | Each row has the day it became public; revised figures are linked | Measured |
+| [Evaluation](docs/lld/testing_and_evaluation.md) | Question by question, with a sign test | In use |
+| [LLM as judge](docs/hld.md#124-the-judge-and-its-calibration) | Judge and writer come from different publishers; planted mistakes test the judge | Built, not used yet |
+| [Tracing](docs/lld/configurations_and_tracing.md#4-the-trace) | One line of JSON records every step of a question | In use |
+| [Model serving](docs/lld/model_gateway.md) | Embedder and reranker in the process, or behind HTTP | HTTP not run with real models yet |
+| [MCP server](docs/lld/api_and_mcp.md#2-the-mcp-server) | The same tools for other LLM applications | Built and tested |
+
+## Where it runs
+
+Today everything runs on one laptop with 8 GB of memory: PostgreSQL in Docker, the models inside the Python process. A
+model server for a machine with a graphics processor (GPU) is written and [has not run on one yet](docs/GPU/README.md).
+The cloud is planned: a small container, a managed database, and the models behind addresses of their own.
+
+<!-- The cloud picture goes here, below the text: write a function in docs/tools/readme_pictures.py, add it to PICTURES,
+     run `make readme-pictures`, and copy one of the <picture> blocks above. Then correct the last sentence. -->
 
 ## Run it
 
-You need Docker Desktop and [`uv`](https://docs.astral.sh/uv/), which installs Python. Run everything from
-this folder.
+You need Docker Desktop and [`uv`](https://docs.astral.sh/uv/), which installs Python.
 
 ```bash
 cp .env.example .env            # then set SEC_EDGAR_USER_AGENT with your e-mail address
@@ -76,44 +131,48 @@ make sync                       # Python packages and model libraries, about 2 G
 make migrate && make seed       # tables, companies and fiscal periods
 ```
 
-Then load the filings, which takes hours on a laptop: see
-[section 3 of the runbook](docs/runbook.md). After that:
+[Load the filings](docs/runbook.md#3-loading-data), which takes hours on a laptop. Then ask:
 
 ```bash
 make serve                      # the API, on this machine only; leave it running
 curl -s http://127.0.0.1:8000/query -H 'Content-Type: application/json' \
-  -d '{"question": "What was Apple'\''s total net sales for fiscal year 2025?", "as_of": "2026-03-01"}'
+  -d '{"question": "What was Apple'\''s total net sales for fiscal year 2025?",
+       "as_of": "2026-03-01"}'
 ```
 
-`make check` runs the code style check and the unit tests. `make eval SET=golden_text` measures the
-baseline.
+`make check` runs the style check and the unit tests. `make eval SET=golden_text` measures the baseline.
 
 ## Where to look
 
-The PDFs are made for reading. Each is built from the Markdown page beside it, which is what programs and AI agents
-read.
-
-| You want to… | Open |
+| You want to | Open |
 |---|---|
-| Understand the project | [High-level design, PDF](docs/hld.pdf) (HLD): sections 2, 6 and 7 give the picture in ten minutes. [Markdown](docs/hld.md) |
-| Look up how one part is built | [Low-level design, PDF](docs/lld.pdf) (LLD), one chapter per part. [Markdown](docs/lld/README.md) |
-| Know why it is built this way | [Decision records, PDF](docs/adr.pdf) (ADRs). [Markdown](docs/adr/README.md) |
-| Know what is done, open and next | [Status, PDF](docs/status.pdf). [Markdown](docs/status.md) |
-| See the results | [Section 12.5 of the HLD](docs/hld.md#125-results-so-far), then the [full report](evaluation_results/report.md) |
-| See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
-| Run it, load data, repair it | [Runbook, PDF](docs/runbook.pdf). [Markdown](docs/runbook.md) |
-| Start the models on the GPU machine | [The GPU machine, step by step, PDF](docs/GPU/gpu_server_setup.pdf). [Markdown](docs/GPU/README.md) |
-| See it explained in pictures | The showcase website: animated flows, the results as a dashboard, recorded answers, a practice page. Built, not published yet. [How to run it](frontend/README.md); [its plan, PDF](frontend/docs/showcase_site_plan.pdf) ([Markdown](frontend/docs/showcase_site_plan.md)) |
-| Read the plans of work not built yet | [Evaluation experiments, PDF](docs/plans/EV1_evaluation_experiments.pdf) ([Markdown](docs/plans/EV1_evaluation_experiments.md)) |
-| Check answer keys, or read the random sample | [Runbook, section 6](docs/runbook.md#check-the-answer-keys-of-a-set) |
-| See ideas for later | [Section 21 of the HLD](docs/hld.md#21-future-scope) |
+| Understand the whole design | High-level design: [PDF](docs/hld.pdf), [Markdown](docs/hld.md) |
+| See how one part is built | Low-level design: [PDF](docs/lld.pdf), [Markdown](docs/lld/README.md) |
+| Know why it is built this way | Decision records: [PDF](docs/adr.pdf), [Markdown](docs/adr/README.md) |
+| Know what is done and what is open | Status: [PDF](docs/status.pdf), [Markdown](docs/status.md) |
+| Run it, load data, repair it | Runbook: [PDF](docs/runbook.pdf), [Markdown](docs/runbook.md) |
 | Look up a term | [Glossary](docs/hld.md#24-glossary) |
+
+<details>
+<summary>For maintainers and AI agents: plans, checks and the folders</summary>
+
+The PDFs are for reading. Each is built from the Markdown page beside it, which programs and AI agents read.
+
+| You want to | Open |
+|---|---|
 | Find the backend code and commands | [backend/README.md](backend/README.md) |
+| Run or change the website | [frontend/README.md](frontend/README.md). Its plan: [PDF](frontend/docs/showcase_site_plan.pdf), [Markdown](frontend/docs/showcase_site_plan.md) |
+| Start the models on the GPU machine | [PDF](docs/GPU/gpu_server_setup.pdf), [Markdown](docs/GPU/README.md) |
+| See how it is tested and measured | [Testing and evaluation](docs/lld/testing_and_evaluation.md) |
+| Read the plan of the experiments | [PDF](docs/plans/EV1_evaluation_experiments.pdf), [Markdown](docs/plans/EV1_evaluation_experiments.md) |
+| Check answer keys, or read the random sample | [Runbook, section 6](docs/runbook.md#check-the-answer-keys-of-a-set) |
+| See ideas for later | [Section 21 of the high-level design](docs/hld.md#21-future-scope) |
 | Work on it with an AI agent | [CLAUDE.md](CLAUDE.md), the working rules |
+| Draw the pictures of this page again | `make readme-pictures`, after the data in `frontend/src/data/` has changed |
 
 ```text
 backend/              Python source, database definitions, tests, gates, scripts
-frontend/             the showcase website (static pages) and its plan
+frontend/             the website (static pages) and its plan
 docs/                 hld and lld (the design), adr (decisions), runbook, status,
                       plans (not built yet), learning (notes), archive (the original designs)
 golden/               test questions and answer keys
@@ -121,4 +180,9 @@ fixtures/             saved inputs, such as the SEC's company list
 evaluation_results/   the results table and the report
 ```
 
-This is a learning project. It gives sourced information for decisions, not investment advice.
+</details>
+
+---
+
+A learning project, built with AI coding agents under the direction of its owner. It gives sourced information, not
+investment advice.
