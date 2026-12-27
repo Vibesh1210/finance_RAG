@@ -1,7 +1,8 @@
 /** The Ask page in recorded mode: every recording, the filter, unknown questions, the trace, the map. */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { filterQuestions, nearestQuestions, type Question } from '../src/lib/ask';
+import { answerStart, filterQuestions, nearestQuestions, usualDate, type Question } from '../src/lib/ask';
+import { shortDate } from '../src/lib/links';
 import { OUTCOMES, readAnswer, readCitation, traceRows } from '../src/lib/recording';
 import { askReplay, replayScene } from '../src/scenes/ask';
 import { recorded } from './fake-api';
@@ -40,13 +41,53 @@ test('every recording has its own page, with outcome, date, code, sources and tr
   }
 });
 
-test('the picker lists every recording in its group and leads to it', async ({ page }) => {
+const noteFor = (page: Page, id: string) => page.locator(`#note-reply-${id}`);
+
+test('the picker has a tab for every kind of question, with every recording, and leads to it', async ({ page }) => {
   await open(page);
+  const usual = usualDate(ids.map((id) => ({ ...questions.find((entry) => entry.id === id)!, as_of: recorded(id).request.as_of })));
   for (const group of index.groups) {
-    const section = page.locator('.ask-group', { has: page.getByRole('heading', { name: group.title, exact: true }) });
+    await page.getByRole('tab', { name: group.title, exact: true }).click();
+    const section = page.locator('.ask-group:visible');
+    await expect(section).toHaveCount(1);
+    await expect(section.getByRole('heading')).toHaveText(group.title);
     const members = index.recordings.filter((entry) => entry.group === group.id && entry.recorded);
     await expect(section.locator('.ask-entry')).toHaveCount(members.length);
-    for (const entry of members) await expect(section.locator(`a[href$="/ask/${entry.id}/"]`)).toContainText(entry.teaches);
+    for (const [i, entry] of members.entries()) {
+      const { request, response } = recorded(entry.id);
+      const row = section.locator(`a[href$="/ask/${entry.id}/"]`);
+      await expect(row).toBeVisible();
+      await expect(row).toContainText(entry.teaches);
+      await expect(row).toContainText(OUTCOMES[response.status].word);
+      // A question that was asked twice in a row stands there once. Whoever hears the page hears it with each reply.
+      await expect(row).toContainText(request.question);
+      await expect(row.locator('.visually-hidden')).toHaveCount(members[i - 1] && recorded(members[i - 1]!.id).request.question === request.question ? 1 : 0);
+      // An as-of date that differs from the one named above stands in the row.
+      if (request.as_of === usual) await expect(row.locator('.stamp')).toHaveCount(0);
+      else await expect(row.locator('.stamp')).toHaveText(`as of ${shortDate(request.as_of)}`);
+      await expect(noteFor(page, entry.id)).toContainText(answerStart(response));
+    }
+  }
+  await open(page, 'map/');
+  await open(page, 'ask/#graph');
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Who names whom');
+});
+
+test('the start of an answer ends with a whole statement, so that it keeps its condition, its "not" and its date', () => {
+  const tidy = (text: string) => text.replace(/\s+/g, ' ').replace(/ ([.,;])/g, '$1').trim();
+  for (const id of ids) {
+    const { response } = recorded(id);
+    const { pieces, quoted } = readAnswer(response);
+    const written = pieces.map((piece) => ('text' in piece ? piece.text : '')).join(' ');
+    const lines = written.split('\n').map(tidy).filter(Boolean);
+    const whole = tidy(`${lines.join(' ')} ${quoted[0]?.text ?? ''}`);
+    const start = answerStart(response);
+    expect(start.split(' ').length, id).toBeLessThanOrEqual(40);
+    const taken = start.replace(/ …$/, '');
+    expect(whole.startsWith(taken), `${id}: ${start}`).toBe(true);
+    if (taken === start) expect(taken, id).toBe(whole);
+    // It stops at the end of a sentence, or of a line that the system wrote.
+    else expect(/[.!?:][”"]?$/.test(taken) || lines.some((_, i) => lines.slice(0, i + 1).join(' ') === taken), `${id}: ${start}`).toBe(true);
   }
 });
 
@@ -54,6 +95,8 @@ test('the box filters, and a question that is recorded opens', async ({ page }) 
   await open(page);
   await box(page).fill('nvidia revenue');
   await expect(page.locator('.ask-entry')).toHaveCount(2);
+  for (const entry of await page.locator('.ask-entry').all()) await expect(entry).toBeVisible(); // of every kind, not only of the open tab
+  await expect(page.getByRole('tab')).toHaveCount(0);
   await expect(page.locator('.ask-unknown')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(page.locator('.ask-entry')).toHaveCount(ids.length);
@@ -72,7 +115,7 @@ test('an unknown question offers three recorded ones and no answer', async ({ pa
     const unknown = page.locator('.ask-unknown');
     await expect(unknown).toContainText('This copy replays recorded questions. The nearest ones are:');
     await expect(unknown.locator('.ask-entry')).toHaveCount(3);
-    await expect(page.locator('.ask-group')).toHaveCount(0);
+    await expect(page.locator('.ask-group:visible')).toHaveCount(0);
     await expect(page.locator('.reply')).toHaveCount(0);
   }
   await expect(page.locator('.ask-unknown')).toContainText('None of them shares a word');
@@ -191,8 +234,11 @@ test('without JavaScript the questions and their answers can be read', async ({ 
   await page.goto('ask/');
   await expect(page.locator('.ask-form')).toBeHidden();
   await expect(page.locator('.ask-entry')).toHaveCount(ids.length);
-  for (const answer of await page.locator('.ask-entry-answer').all()) await expect(answer).toBeVisible();
-  await expect(page.locator('a[href$="/ask/aapl-net-sales-fy2025/"]')).toContainText('$416,161 million');
+  for (const entry of await page.locator('.ask-entry').all()) await expect(entry).toBeVisible();
+  await page.locator('[popovertarget="note-reply-aapl-net-sales-fy2025"]').click();
+  await expect(noteFor(page, 'aapl-net-sales-fy2025')).toBeVisible();
+  await expect(noteFor(page, 'aapl-net-sales-fy2025')).toContainText('$416,161 million');
+  await page.keyboard.press('Escape');
   await page.locator('a[href$="/ask/aapl-net-sales-fy2025/"]').click();
   await expect(page.locator('.reply-text')).toContainText('$416,161 million');
   await page.locator('.trace-step summary').first().click();

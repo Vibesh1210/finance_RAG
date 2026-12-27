@@ -132,9 +132,12 @@ On a page with tabs the limit holds for every tab, and the test opens each one.
 ## The Ask page
 
 - **Each recording has its own page:** `/ask/<id>/`, for example `/ask/aapl-q3/`. It works without JavaScript. An address that
-  ends in `#map` starts the replay. `/ask/` lists all questions with the start of their answers. A new file in
-  `public/recordings/` that the index lists gets its page by itself.
-- **One box filters and asks.** It filters while the reader types. If nothing fits, or the reader presses the button and the
+  ends in `#map` starts the replay. `/ask/` shows the questions by kind, in tabs. A new file in
+  `public/recordings/` that the index lists gets its page and its row by itself.
+- **A row is a cell with a note.** It shows the question, how it ended and what the recording teaches. The start of the answer stands
+  in the note, cut by `answerStart()` at the end of a sentence. A question asked several times in a row stands there once. The
+  usual as-of date is named once at the top, and a row shows its own date only if it is another one.
+- **One box filters and asks.** It searches all kinds while the reader types, and the tabs are away for that time. If nothing fits, or the reader presses the button and the
   question is not recorded, the page names the three nearest questions: those that share the most words, each wording once.
 - **The replay is built from the trace,** never written by hand. It has only the steps that the trace shows. It starts when the
   reader presses the button, and not with reduced motion.

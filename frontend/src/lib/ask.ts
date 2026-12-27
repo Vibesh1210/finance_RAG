@@ -18,12 +18,28 @@ export type Question = {
 };
 export type QuestionGroup = { id: string; title: string };
 
-const ANSWER_LENGTH = 190;
-/** The start of an answer without its references. If only passages were shown, the first one follows. */
+const MAX_WORDS = 40;
+const sentencesOf = (text: string) => text.replace(/\s+/g, ' ').replace(/ ([.,;])/g, '$1').trim().split(/(?<=[.!?][”"]?) (?=[“"\p{Lu}])/u).filter(Boolean);
+/**
+ * The start of an answer without its references, for a note. If only passages were shown, the first one follows.
+ * Only whole sentences and whole lines are taken, so that none loses its condition, its "not" or its date.
+ * Empty if already the first one is too long.
+ */
 export function answerStart(response: Reply['response']): string {
   const { pieces, quoted } = readAnswer(response);
-  const text = [...pieces.map((piece) => ('text' in piece ? piece.text : '')), quoted[0]?.text ?? ''].join(' ').replace(/\s+/g, ' ').replace(/ ([.,;])/g, '$1').trim();
-  return text.length <= ANSWER_LENGTH ? text : `${text.slice(0, text.lastIndexOf(' ', ANSWER_LENGTH))} …`;
+  const lines = pieces.map((piece) => ('text' in piece ? piece.text : '')).join(' ').split('\n');
+  const all = [...lines.flatMap(sentencesOf), ...sentencesOf(quoted[0]?.text ?? '')];
+  for (let taken = all.length; taken > 0; taken -= 1) {
+    const text = `${all.slice(0, taken).join(' ')}${taken < all.length ? ' …' : ''}`;
+    if (text.split(' ').length <= MAX_WORDS) return text;
+  }
+  return '';
+}
+
+/** The as-of date that most of the questions have. A row shows its own date only if it is another one. */
+export function usualDate(questions: Question[]): string {
+  const count = (date: string) => questions.filter((entry) => entry.as_of === date).length;
+  return questions.reduce((usual, entry) => (count(entry.as_of) > count(usual) ? entry.as_of : usual), questions[0]!.as_of);
 }
 
 /** Words that stand in almost every question and say nothing about its subject. */

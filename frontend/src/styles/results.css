@@ -18,33 +18,9 @@ html:has(.results-banner) { scroll-padding-top: 64px; }
 .hatch { display: flex; align-items: center; min-height: 32px; padding: 5px var(--s2); border: 1px dashed var(--line-strong); border-radius: var(--radius-box); background: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch-line) 5px 6.5px); }
 .hatch > span { padding: 1px var(--s2); border-radius: 2px; background: var(--page); }
 
-/* Tabs. The row of links works without JavaScript; the script makes tabs of it (scripts/tabs.ts). */
 .results > h1 { padding-top: var(--s6); }
-.tabs { display: flex; flex-wrap: wrap; gap: 0 var(--s6); margin-top: var(--s4); border-bottom: 1px solid var(--line-strong); }
-.tabs a { display: inline-flex; align-items: center; min-height: 48px; margin-bottom: -1px; border-bottom: 3px solid transparent; font-size: 18px; text-decoration: none; }
-.tabs a:hover { border-bottom-color: var(--line-strong); }
-.tabs a[aria-selected='true'] { border-bottom-color: var(--ink); font-weight: 640; }
-.tab-panel { padding-top: var(--s5); scroll-margin-top: 52px; } /* a link to a part shows the tabs above it */
-.tab-panel > h2 { margin-bottom: var(--s3); }
-.tab-panel > p { max-width: 74ch; }
-.tab-panel > section { padding-top: var(--s8); }
-.tab-panel > section > h3 { font-size: 22px; }
-.tab-panel > section > p { margin-top: var(--s2); max-width: 74ch; }
-@media screen {
-  :root:not(.no-js) .tab-panel > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  :root:not(.no-js) .tab-panel:not([data-open]) { display: none; }
-  /* Until the script runs, the address decides. */
-  :root:not(.no-js) .results:has(.tab-panel:target, .tab-panel :target) .tabs:not([role]) ~ .tab-panel { display: none; }
-  :root:not(.no-js) .tabs:not([role]) ~ .tab-panel:is(:target, :has(:target)) { display: block !important; }
-}
-.no-js .tab-panel + .tab-panel { margin-top: var(--s8); border-top: 1px solid var(--line-strong); }
-@media print { .tabs, .results-banner { position: static; } .tabs { display: none; } }
-@media (max-width: 759px) {
-  .results > h1 { padding-top: var(--s5); }
-  .tabs { display: grid; grid-template-columns: auto auto; justify-content: space-between; column-gap: var(--s4); }
-  .tabs a { font-size: 17px; }
-  .tab-panel { scroll-margin-top: 100px; }
-}
+@media (max-width: 759px) { .results > h1 { padding-top: var(--s5); } }
+@media print { .results-banner { position: static; } }
 
 /* The board: a row for each change, a square for each question */
 .board { display: grid; gap: var(--s4); margin-top: var(--s4); }

@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { inEveryTab } from './pages';
 
 const FLOW = 'flows/numbers/';
-const REDONE = ['', FLOW, 'results/', 'future/', 'map/'];
+const REDONE = ['', FLOW, 'results/', 'future/', 'map/', 'ask/'];
 const openNotes = (page: Page) => page.locator('.cell-note:popover-open');
 const noteOf = async (page: Page, trigger: Locator) => page.locator(`#${await trigger.getAttribute('popovertarget')}`);
 const triggers = (page: Page) => page.locator('[data-note]:visible');
@@ -69,7 +69,7 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
     const page = await browser.newPage({ baseURL, viewport: { width, height }, reducedMotion: 'reduce', hasTouch: name === 'phone' });
     const problems: string[] = [];
     // The least number of boxes with a note that each picture has to show.
-    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9], ['future/', 25]] as const) {
+    for (const [path, least] of [['', 20], [FLOW, 9], [`${FLOW}?step=9`, 4], ['results/', 28], ['results/#whole-answers', 16], ['results/#learn', 1], ['results/#run', 9], ['future/', 25], ['ask/', 10], ['ask/#graph', 6]] as const) {
       await page.goto(path, { waitUntil: 'networkidle' });
       const all = await triggers(page).all();
       expect(all.length, path).toBeGreaterThanOrEqual(least);
@@ -183,11 +183,11 @@ test('"Show notes" lays every note and every folded explanation open, and is rem
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  for (const path of [FLOW, '', 'about/', 'results/', 'future/', 'map/']) {
+  for (const path of [FLOW, '', 'about/', 'results/', 'future/', 'map/', 'ask/']) {
     if (path !== FLOW) await page.goto(path, { waitUntil: 'networkidle' });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await inEveryTab(page, async (tab) => {
-      const all = page.locator(path === 'results/' ? '.tab-panel[data-open] .cell-note' : '.cell-note');
+      const all = page.locator(['results/', 'ask/'].includes(path) ? '.tab-panel[data-open] .cell-note' : '.cell-note');
       expect(await all.count(), `${path}${tab}`).toBeGreaterThan(0);
       for (const note of await all.all()) await expect(note).toBeVisible();
     });
