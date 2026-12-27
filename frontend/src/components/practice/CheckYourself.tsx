@@ -44,7 +44,7 @@ export default function CheckYourself({ groups }: Props) {
             <summary class="check-head">
               <h3>{group.title}</h3>
               <span class="check-dots">
-                <span class="visually-hidden">{group.questions.length} questions{knew > 0 ? `, you knew ${knew}` : ''}</span>
+                {knew > 0 && <span class="visually-hidden">You knew {knew} of {group.questions.length}.</span>}
                 {group.questions.map((question) => <span key={question.id} class="check-dot" data-mark={check[question.id]} aria-hidden="true" />)}
               </span>
             </summary>

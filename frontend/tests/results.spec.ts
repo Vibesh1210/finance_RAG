@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { waysNotTaken, type Decision } from '../src/lib/decisions';
 import { firstScore, passes, placeInWords, searchGroups, type Configurations, type Results } from '../src/lib/results';
 import type { ScoreDetails } from '../src/lib/schemas';
 import { outOfHundred, signTest } from '../src/lib/sign-test';
@@ -410,6 +411,14 @@ test('decisions: the filter, the record of each one, and what is not recorded', 
     await expect(entry.locator('dl')).toContainText('What would change it');
     await expect(entry.locator('dl a')).toHaveAttribute('href', /github\.com\/.+\/docs\//);
   }
+});
+
+test('decisions: a new one shows its whole text, and a short form that the record no longer holds stops the build', () => {
+  const { decisions } = JSON.parse(read('src/data/decisions.json')) as { decisions: Decision[] };
+  const router = decisions.find(({ id }) => id === 'decision-6')!;
+  expect(waysNotTaken({ ...router, id: 'decision-99' })).toEqual([{ name: router.turned_down }]);
+  expect(waysNotTaken({ ...router, turned_down: null })).toEqual([]);
+  expect(() => waysNotTaken({ ...router, turned_down: 'An LLM as the router.' })).toThrow('built as an option');
 });
 
 test('decisions: a link to one decision opens its record, and every decision record can be reached', async ({ page }) => {

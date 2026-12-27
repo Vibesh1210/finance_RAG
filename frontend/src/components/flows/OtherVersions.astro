@@ -39,7 +39,7 @@ const versions: Version[] = [
     <NoteBody id="note-versions" title="Each stage can be exchanged alone" class="versions-lead" link={{ href: page('/results/'), label: 'See all measurements' }}>A score here is the share of answer sentences that reached the passages. {anyProvisional(rows) && 'All of them are provisional. '}{keysInWords(rows)}.</NoteBody>
     {versions.map((version) => (
       <NoteBody id={`note-version-${version.id}`} title={version.name} lane="text">
-        {version.text} {version.row && version.parent
+        {version.text}{' '}{version.row && version.parent
           ? <><Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions{provisional(version.row) && ', provisional'}.</>
           : 'Not measured yet.'}
       </NoteBody>

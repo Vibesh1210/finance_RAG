@@ -229,7 +229,7 @@ test('check yourself: all questions by flow, hidden answers, marks, and the list
   await expect(first.locator('.check-mark')).toHaveText('knew it');
   await expect(groups.first().locator('.check-dot').nth(0)).toHaveAttribute('data-mark', 'knew');
   await expect(groups.first().locator('.check-dot').nth(1)).toHaveAttribute('data-mark', 'again');
-  await expect(groups.first().locator('.check-dots')).toContainText('you knew 1');
+  await expect(groups.first().locator('.check-dots')).toContainText('You knew 1 of');
   await page.getByRole('button', { name: 'Marked “again”' }).click();
   await expect(questions).toHaveCount(1);
   await expect(questions).toBeVisible(); // a list that was asked for is open
