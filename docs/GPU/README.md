@@ -38,8 +38,9 @@ next · 11 What then happens on the laptop · 12 Restart, stop · 13 When someth
 
 1. **The models listen on `127.0.0.1` only.** Never start one with `--host 0.0.0.0`. Our model server has no
    login, so anyone who can reach its port can use it.
-2. **No key or token goes into a file of this project, a log or the report.** Gemma needs an account on
-   Hugging Face (the site that hosts the models). The owner logs in by hand (step 7.2). You never see the token.
+2. **No key or token goes into a file of this project, a log or the report.** The models of this page need none:
+   Hugging Face, the site that hosts them, gives them out without an account. If the owner names a model that
+   does need one, the owner logs in by hand (step 7.2). You never see the token.
 3. **No `sudo`, no driver, no system package without the owner's yes.** If something is missing, say what and why.
 4. **Stop only programs that you started.** The machine may be shared. If the GPU is already in use by
    someone else's program, report it and wait.
@@ -236,25 +237,34 @@ It runs eight checks and prints `pass` or `FAIL` for each:
 
 ### 7.1 Choose the size
 
-Look at the free memory now, with the first server running: `nvidia-smi`. Choose the largest model that
-fits. The figures are rough. Before you download, read the model's page on Hugging Face for its real needs.
+Look at the free memory now, with the first server running: `nvidia-smi`. Choose the first row that fits.
 
-| Free GPU memory now | Model | Its weights in memory | Download |
+| Free GPU memory now | Model | Memory it needs, without the running requests | Download |
 |---|---|---|---|
-| 60 GB or more | `google/gemma-3-27b-it` | about 55 GB | about 55 GB |
-| 28 to 60 GB | `google/gemma-3-12b-it` | about 24 GB | about 24 GB |
-| 12 to 28 GB | `google/gemma-3-4b-it` | about 9 GB | about 9 GB |
-| under 12 GB | none in full precision | | See 7.5, and ask the owner |
+| 78 GB or more | `google/gemma-4-31B-it` | about 70 GB | 63 GB |
+| 64 to 78 GB | `google/gemma-4-26B-A4B-it` | about 58 GB | 52 GB |
+| 32 to 64 GB | `google/gemma-4-12B-it` | about 27 GB | 24 GB |
+| 14 to 32 GB | `google/gemma-4-12B-it-qat-w4a16-ct` | about 10 GB | 10 GB |
+| under 14 GB | none of these | | See 7.5, and ask the owner |
 
-The owner can name another model. A newer Gemma is fine if vLLM can serve it. Whatever runs, its exact name
-goes into the report: a score means nothing without the name of the model that produced it.
+The figures come from Google's page and from the file sizes on Hugging Face, read on 28 December 2026. For
+the fourth row Google states no figure, so the size of the files stands there.
 
-### 7.2 The owner logs in to Hugging Face
+The fourth row suits a card with 24 GB. It is **quantised**: most of its numbers are stored with 4 bits instead of
+16, so it needs less than half the memory. Google trained this copy for the coarser numbers and made it for vLLM. It
+is still a different model from the full one, so the report must say "quantised (w4a16)".
 
-Gemma is published under a licence that has to be accepted once. This is the one step only the owner can do.
-Ask the owner to:
+The owner can name another model that vLLM can serve. Whatever runs, its exact name goes into the report: a
+score means nothing without the name of the model that produced it.
 
-1. open the model's page, for example `https://huggingface.co/google/gemma-3-4b-it`, and accept the licence;
+### 7.2 Only if the model needs a login
+
+Gemma 4 does not: its licence is Apache 2.0, and it can be downloaded without an account. Go on with 7.3.
+
+Some models, Gemma 3 among them, have a licence that has to be accepted once. Only the owner can do that. Ask
+the owner to:
+
+1. open the model's page on Hugging Face and accept the licence;
 2. create an access token of the kind "read" in the account's settings;
 3. log in **in their own terminal on this machine**:
 
@@ -269,7 +279,7 @@ uvx --from huggingface_hub hf auth whoami
 ```
 
 It prints the account's name. On an older version of that tool the commands are `huggingface-cli login`
-and `huggingface-cli whoami`. If the download in step 7.4 works without a login, this step was not needed.
+and `huggingface-cli whoami`.
 
 ### 7.3 Install vLLM in an environment of its own
 
@@ -279,7 +289,9 @@ uv pip install --python "$HOME/us_rag_gpu/vllm-env/bin/python" vllm
 "$HOME/us_rag_gpu/vllm-env/bin/vllm" --version
 ```
 
-Do **not** install vLLM into the project's environment. Write the version into the report.
+Do **not** install vLLM into the project's environment. Write the version into the report. Gemma 4 needs a recent
+vLLM. On 28 December 2026 the newest was 0.36.0; if the machine offers a much older one, or vLLM says that
+it does not know the model, install the newest into this environment.
 
 > **Good practice.** *One environment for each server.* vLLM brings its own version of PyTorch. Installed
 > into the project's environment, it would replace the locked one, and the embedder could start to give
@@ -302,15 +314,17 @@ share = (total GPU memory - 8 GB) / total GPU memory, rounded down to two decima
 
 If Gemma has a GPU of its own, use 0.90.
 
-Write the script. Put in your model, a short name for it, and your share:
+Write the script. This one is for the fourth row on a card with 24 GB. Put in your model, a short name for it, and
+your share:
 
 ```bash
 cat > "$HOME/us_rag_gpu/start_llm.sh" <<'EOF'
 #!/usr/bin/env bash
 # Gemma on 127.0.0.1:8003. From docs/GPU/README.md, step 7.4.
-exec "$HOME/us_rag_gpu/vllm-env/bin/vllm" serve google/gemma-3-4b-it \
+exec "$HOME/us_rag_gpu/vllm-env/bin/vllm" serve google/gemma-4-12B-it-qat-w4a16-ct \
   --host 127.0.0.1 --port 8003 \
-  --served-model-name gemma-3-4b-it \
+  --served-model-name gemma-4-12b-4bit \
+  --reasoning-parser gemma4 \
   --max-model-len 16384 \
   --gpu-memory-utilization 0.66
 EOF
@@ -321,7 +335,8 @@ chmod +x "$HOME/us_rag_gpu/start_llm.sh"
 |---|---|
 | `--host 127.0.0.1` | This machine only (rule 1) |
 | `--port 8003` | The port the runbook reserves for the LLM. If it is taken, choose another and say so in the report: the owner's tunnel command changes with it |
-| `--served-model-name` | The name the laptop will use as `LLM_MODEL`. Keep it short, and keep the size in it |
+| `--served-model-name` | The name the laptop will use as `LLM_MODEL`. Keep it short, and keep the size in it, and "4bit" if it is quantised |
+| `--reasoning-parser gemma4` | Gemma 4 can think before it answers. By its page, the 12B and larger ones put an empty thinking block before the answer even when thinking is off. This option takes the block out. Left in, it would stand in front of our JSON and break it. Leave the option out for a model that is not a Gemma 4 |
 | `--max-model-len 16384` | The longest prompt plus answer, in tokens. Our agent can send about 11,000 tokens and the answer may take 1,024. A smaller value fails the check in step 8. A larger one costs GPU memory |
 | `--gpu-memory-utilization` | The share from above |
 
@@ -352,10 +367,9 @@ It prints the short name you chose. If it never does: `tail -60 "$HOME/us_rag_gp
 
 ### 7.5 If nothing fits, or vLLM cannot be installed
 
-Ask the owner before you take this path, because it changes what is measured. A **quantised** model stores
-its numbers with fewer bits. It needs far less memory and answers slightly differently. Ollama is a program
-that serves such models with an OpenAI-style address (`http://127.0.0.1:11434`). Its installer needs `sudo`
-(rule 3). Two things matter if it is used:
+Ask the owner before you take this path, because it changes what is measured. Ollama is a program that serves
+small and quantised models with an OpenAI-style address (`http://127.0.0.1:11434`). Its installer needs
+`sudo` (rule 3). Two things matter if it is used:
 
 - its default context is short and it **cuts a long prompt without an error**. Start it with a context of at
   least 16,384 tokens. The check in step 8 catches a cut prompt;
@@ -369,7 +383,7 @@ Run all fourteen checks and write the result to a file. Use your model's short n
 
 ```bash
 EMBED_URL=http://127.0.0.1:8001 RERANK_URL=http://127.0.0.1:8001 \
-LLM_URL=http://127.0.0.1:8003 LLM_MODEL=gemma-3-4b-it \
+LLM_URL=http://127.0.0.1:8003 LLM_MODEL=gemma-4-12b-4bit \
 make models-check REPORT="$HOME/us_rag_gpu/server_report.md"
 ```
 
@@ -429,7 +443,7 @@ real values. It is what the session on the laptop needs to continue, and what ma
 Then show the whole report to the owner. Write no token and no password into it.
 
 > **Good practice.** *Record the machine with the result.* The same question can get a different answer from
-> a 4-billion and a 27-billion-parameter model, and from a full and a quantised copy of the same model. A
+> a 12-billion and a 31-billion-parameter model, and from a full and a quantised copy of the same model. A
 > score without the model's exact name, size, precision and server cannot be repeated or compared. In an
 > interview: "every evaluation run stores the model identity and the code version next to the score."
 
@@ -456,7 +470,7 @@ Then show the whole report to the owner. Write no token and no password into it.
    EMBED_URL=http://localhost:8001
    RERANK_URL=http://localhost:8001
    LLM_URL=http://localhost:8003
-   LLM_MODEL=gemma-3-4b-it
+   LLM_MODEL=gemma-4-12b-4bit
    ```
 
    A URL alone selects the server. If the file has a line `EMBED_PROVIDER=`, `RERANK_PROVIDER=` or
@@ -525,7 +539,8 @@ on where it stopped.
 | `CUDA out of memory` during the speed check | The batch is too large for this card | Halve `US_RAG_EMBED_BATCH` and `RERANK_BATCH`, start again |
 | vLLM stops with a message about memory | The share is too large, or the model too big | Lower `--gpu-memory-utilization`, or take the next smaller model |
 | vLLM says the context does not fit into memory | Too little memory is left for 16,384 tokens | Take the next smaller model. Do not lower the context under 13,000 |
-| The download of Gemma fails with 401 or 403 | Licence not accepted, or not logged in | Step 7.2 |
+| The download of the LLM fails with 401 or 403 | This model needs a licence and a login. Gemma 4 does not: check the name first | Step 7.2 |
+| `models-check`: `writes` or `returns JSON` fails, and the text is empty or starts with `<\|channel>` | The thinking block of Gemma 4 is not handled | Start with `--reasoning-parser gemma4`. If it is there and the text is empty, start without it. Say in the report which one worked |
 | `No space left on device` | The home folder is small | Stop, put `export HF_HOME=/path/on/a/larger/disk` into both start scripts, start again |
 | `models-check`: `cannot connect` | The server is not running, or still loading | Read its log. Wait for the `curl` of step 5 or 7.4 |
 | `models-check`: `this server serves X, not Y` | The model name in the request differs from the one served | For the LLM: `LLM_MODEL` must be the short name. For the others: do not set `EMBED_MODEL` or `RERANK_MODEL` |

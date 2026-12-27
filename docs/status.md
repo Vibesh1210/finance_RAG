@@ -2,7 +2,7 @@
 
 This page says where the project stands, the order of the steps, and what waits for whom. It never decides a
 design. It is updated at every step change and whenever a blocker changes (ADR-0007; an ADR is a short numbered
-record of one decision). Last updated: **2026-12-25**.
+record of one decision). Last updated: **2026-12-28**.
 
 ## Now, in short
 
@@ -212,6 +212,10 @@ Only what an agent cannot do:
 
 ## Recent changes
 
+- **2026-12-28**: a learning note on [how the three models are chosen](learning/how_the_models_of_a_rag_system_are_chosen.md): the
+  families of embedders, rerankers and LLMs, and 25 interview questions with answers. HLD 11.2 to 11.4 are fuller. The steps for the
+  GPU machine now use Gemma 4, which needs no account or login. The data of the website has to be exported again (`make site-data`,
+  needs the database), because the HLD changed.
 - **2026-12-27**: the README is now the front page for visitors: a recorded answer, the design, examples and the
   measurements as pictures drawn from the data (`make readme-pictures`). A test holds its figures and links to the data.
 - **2026-12-27**: the steps for the GPU machine are written ([docs/GPU](GPU/README.md)), with a check of the model

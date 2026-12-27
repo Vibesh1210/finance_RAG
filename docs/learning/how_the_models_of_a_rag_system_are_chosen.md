@@ -607,7 +607,7 @@ Sizes are in billions of parameters, written B. The newest generation on 28 Dece
 | **Mistral** | Ministral 3: 3B, 8B, 14B. Small 4: 119B MoE with 6.5B active | 256,000 | Apache 2.0 |
 | **gpt-oss**, OpenAI | 21B with 3.6B active; 117B with 5.1B active, both MoE | 131,072 | Apache 2.0 |
 | **Phi-4**, Microsoft | mini 3.8B; 14B | 128,000; 16,000 | MIT |
-| **DeepSeek V4.1 Flash** | 552B MoE | 1 million | MIT |
+| **DeepSeek V4.1 Flash** | 552B MoE with 8B to 16B active, plus a lookup memory of 196B | 1 million | MIT |
 
 | Family | Known for |
 |---|---|
@@ -972,6 +972,7 @@ repository were used instead.
 [Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B),
 [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2),
 [FinLang](https://huggingface.co/FinLang/finance-embeddings-investopedia),
+[FinBERT](https://huggingface.co/ProsusAI/finbert),
 [MS MARCO MiniLM](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2),
 [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3),
 [Jina reranker](https://huggingface.co/jinaai/jina-reranker-v3.5),
