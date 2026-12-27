@@ -66,6 +66,8 @@ this file holds only the choices the plan left open, and how to add things.
 - **The living picture on the home page** is a component of its own (`home/LivingPicture.tsx`, drawn from `src/scenes/home.ts`).
   It plays three recordings once, starts when it is seen, and rests on the first answer. It is the only picture that starts by
   itself, and never with reduced motion. What it shows comes from the recordings; a test compares both.
+- **The list of flows shows shapes without words.** So small, a label could not be read. The name and one short line (`short`)
+  stand below, and the lead of the page stands in the note. Choose a step for the still that is known by its shape alone.
 - **A drawing that never changes gets `still`** (`SceneView`), as in the list of flows. It leaves out what cannot be seen, and
   the site stays under its limit of 5 MB. The players and the maps are also sent as stills (`still={!ready}`) and draw the rest once
   the browser has started them. A new player or map needs the same, or each of its pages grows by the hidden parts.
@@ -164,7 +166,7 @@ On a page with tabs the limit holds for every tab, and the test opens each one.
 3. Write step texts with `{values.x}`. A typed digit stops the build, and so does a text over 160 characters.
 4. If the flow reads special `items`, add a schema for them in `src/lib/schemas.ts`.
 5. Add an entry to `src/lib/flows.ts` and a page in `src/pages/flows/` that uses the layout `Flow`. The list
-   of flows and the map panels then link to it by themselves. `still` in the entry picks the step for the list.
+   of flows and the map panels then link to it by themselves. The last number of an entry picks the step for the list.
 6. If the page has other parts too, as Results has, add it to `PLAYERS_INSIDE` in `tests/pages.ts`, so that the picture checks reach it.
    The pages of the recordings are in that list by themselves.
 7. Run `npm run verify`. It steps through every flow at four widths and fails if a label leaves its box or two chips

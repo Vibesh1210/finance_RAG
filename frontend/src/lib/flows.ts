@@ -22,7 +22,11 @@ import {
 } from './schemas';
 
 export type Flow = {
-  slug: string; title: string; claim: string; scene: Scene; panels: Record<string, Panel>; story: Story; recordedOn: string | null;
+  slug: string; title: string;
+  /** One short line for the list of flows. */
+  short: string;
+  /** One or two sentences: the lead of the page, and the note in the list. */
+  claim: string; scene: Scene; panels: Record<string, Panel>; story: Story; recordedOn: string | null;
   /** The step shown as the still picture of the flow, counted from 0. */
   still?: number;
 };
@@ -30,9 +34,9 @@ export type Flow = {
 type Built = { scene: Scene; panels: Record<string, Panel>; values: Story['values'] };
 
 /** Checks a scene against its story and fills in the values. A mistake stops the build. */
-function flow(slug: string, title: string, claim: string, from: Story, { scene, panels, values }: Built): Flow {
+function flow(slug: string, title: string, short: string, claim: string, from: Story, { scene, panels, values }: Built, still?: number): Flow {
   checkScene(scene, panels, values);
-  return { slug, title, claim, scene: resolveScene(scene, values), panels, story: from, recordedOn: from.recorded_at && longDate(from.recorded_at) };
+  return { slug, title, short, claim, scene: resolveScene(scene, values), panels, story: from, recordedOn: from.recorded_at && longDate(from.recorded_at), still };
 }
 
 const ingestion = story('ingestion');
@@ -68,6 +72,7 @@ export const flows: Flow[] = [
   flow(
     'ingestion',
     'How a filing becomes facts and text',
+    'Numbers go one way, sentences another.',
     'One annual report is downloaded once. Its tagged numbers go one way, its sentences go another.',
     ingestion,
     ingestionFlow(ingestion, ingestionItemsSchema.parse(ingestion.items)),
@@ -75,13 +80,16 @@ export const flows: Flow[] = [
   flow(
     'chunking',
     'How a section becomes searchable',
+    'Cut into pieces that repeat their edges.',
     'A long text is cut into pieces that repeat their edges. A model turns each piece into a list of numbers.',
     chunking,
     chunkingFlow(chunking, chunkingItemsSchema.parse(chunking.items)),
+    2,
   ),
   flow(
     'router',
     'How a question finds its way',
+    'The first test that fits decides.',
     'Every question falls through the same tests, in the same order. The first test that fits decides.',
     router,
     routerFlow(router, routerItemsSchema.parse(router.items)),
@@ -89,30 +97,33 @@ export const flows: Flow[] = [
   flow(
     'numbers',
     'How an exact figure is found',
+    'Lookups in tables, and no model.',
     'A question about a reported number is answered by lookups in tables. No model takes part.',
     numbers,
     numbersFlow(numbers, numbersItems, otherRows),
   ),
-  {
-    ...flow(
-      'text',
-      'How the right passages are found',
-      'A question about words is answered from filing text: two searches, one list, a second reading, then a checked draft.',
-      text,
-      textParts,
-    ),
-    still: 7,
-  },
+  flow(
+    'text',
+    'How the right passages are found',
+    'Two searches become one list.',
+    'A question about words is answered from filing text: two searches, one list, a second reading, then a checked draft.',
+    text,
+    textParts,
+    7,
+  ),
   flow(
     'checking',
     'Why a draft is not an answer',
+    'Code compares every figure with its source.',
     'Code compares every citation and every figure of a draft with its source. A draft that fails twice is thrown away.',
     checking,
     checkingFlow(checking, checkingItemsSchema.parse(checking.items)),
+    5,
   ),
   flow(
     'as-of',
     'How an answer stays free of hindsight',
+    'Only what was public on the date counts.',
     'Every figure and every passage has two dates: what it is about, and when it became public.',
     asOf,
     asOfFlow(asOf, asOfItemsSchema.parse(asOf.items)),
@@ -120,6 +131,7 @@ export const flows: Flow[] = [
   flow(
     'agent',
     'How an agent is kept on a short lead',
+    'A model plans. Code does the rest.',
     'A question with several steps is planned by a language model. Code does everything that must be right.',
     agent,
     agentFlow(agent, agentItemsSchema.parse(agent.items)),
@@ -127,6 +139,7 @@ export const flows: Flow[] = [
   flow(
     'graph',
     'How a link between companies is proved',
+    'Every link carries its sentence.',
     'Who supplies whom, and who competes with whom, is answered from stored links. Each link carries its sentence.',
     graph,
     graphFlow(graph, graphItemsSchema.parse(graph.items)),

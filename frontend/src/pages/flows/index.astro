@@ -1,4 +1,5 @@
 ---
+import Note from '../../components/Note.tsx';
 import { SceneView } from '../../components/SceneView';
 import Base from '../../layouts/Base.astro';
 import { flows } from '../../lib/flows';
@@ -11,22 +12,19 @@ const STILL = 3; // the step shown as the still picture of a flow
     <div class="page-head">
       <div>
         <h1>Flows</h1>
-        <p class="lead">Each flow follows one real question or one real filing through a part of the system, step by step.</p>
+        <p class="lead">Each one follows a real question or a real filing, step by step.</p>
       </div>
     </div>
     <ul class="flow-list">
       {flows.map((flow) => (
-        <li>
-          <a href={page(`/flows/${flow.slug}/`)} data-lane={flow.scene.lane}>
-            <div class="still drawing" data-wide-from="700" data-story>
-              <div class="for-wide"><SceneView scene={flow.scene} picture={flow.scene.steps[flow.still ?? STILL]!} shape="wide" still /></div>
-              <div class="for-phone"><SceneView scene={flow.scene} picture={flow.scene.steps[flow.still ?? STILL]!} shape="phone" still /></div>
-            </div>
-            <div>
-              <h2>{flow.title}</h2>
-              <p>{flow.claim}</p>
-            </div>
+        <li class="noted" data-lane={flow.scene.lane}>
+          <a href={page(`/flows/${flow.slug}/`)}>
+            {/* So small, a label could not be read. The shapes and the lanes are what one remembers. */}
+            <div class="still" data-story><SceneView scene={flow.scene} picture={flow.scene.steps[flow.still ?? STILL]!} shape="wide" still /></div>
+            <h2>{flow.title}</h2>
+            <p>{flow.short}</p>
           </a>
+          <Note id={`flow-${flow.slug}`} press="corner" lane={flow.scene.lane} title={flow.title}>{flow.claim}</Note>
         </li>
       ))}
     </ul>

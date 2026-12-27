@@ -27,7 +27,7 @@ const WITHOUT_LIMIT = (path: string) => ['404.html', 'glossary/', 'practice/wall
 
 /** Still to be redone. The test fails when a page on this list fits its limit, so the list can only get shorter. */
 const NOT_YET = new Set([
-  'flows/', 'decisions/', 'practice/', 'about/',
+  'decisions/', 'practice/', 'about/',
   ...FLOWS.filter((path) => path !== 'flows/numbers/'),
 ]);
 

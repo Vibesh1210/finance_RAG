@@ -39,7 +39,7 @@ export type PracticePicture = {
 /** The step that holds most of the picture to remember. Without an entry it is the still of the list of flows. */
 // The evaluation run stops before its score: only Results shows scores.
 const KEY_STEP: Record<string, string> = {
-  ingestion: 'store', router: 'exact', numbers: 'sentence', checking: 'nothing', agent: 'sum', graph: 'quote', 'evaluation-run': 'compare',
+  ingestion: 'store', chunking: 'overlap', router: 'exact', numbers: 'sentence', checking: 'nothing', agent: 'sum', graph: 'quote', 'evaluation-run': 'compare',
 };
 
 function practice(scene: Scene, title: string, path: string, still: number | undefined, anchor = ''): PracticePicture {
