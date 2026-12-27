@@ -30,7 +30,7 @@ export default function MeasurementBoard({ groups }: Props) {
     <div class="board" data-story>
       <p class="board-answer">
         {answerInWords(group)}{' '}
-        <NoteButton id="note-again" class="term">{anyWinner ? 'It has to win again on other questions.' : 'That does not mean “no effect”.'}</NoteButton>
+        <NoteButton id="note-again" class="term change-again">{anyWinner ? 'It has to win again on other questions.' : 'That does not mean “no effect”.'}</NoteButton>
         <NoteBody id="note-again">{anyWinner && 'With this many comparisons, one can pass by luck alone. '}“Could be luck” does not mean “no effect”: these questions cannot show one.</NoteBody>
       </p>
       {groups.length > 1 && (
@@ -144,7 +144,7 @@ function Changes({ group, score }: { group: Group; score: string }) {
       <p class="change-detail" aria-live="polite">
         {asked
           ? <><strong>{asked.id}, {result(chosen!, asked.id)} for “{chosen!.plain}”.</strong> {asked.question}{place && <span class="change-place">First right filing section: {placeInWords(place)}.</span>} <span class="quiet">Kind: {asked.group.replaceAll('_', ' ')}.{provisional && ' Provisional.'}</span></>
-          : <span class="quiet">Point at a square to read it.</span>}
+          : <span class="quiet"><span class="by-pointer">Point at</span><span class="by-touch">Tap</span> a square to read it.</span>}
       </p>
       <Notes group={group} score={score} />
     </figure>

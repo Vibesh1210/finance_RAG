@@ -70,8 +70,8 @@
 .scale h2 + p { margin-top: var(--s2); }
 .scale .unbuilt { margin-right: var(--s2); }
 .scale-picture { display: grid; gap: var(--s6) var(--s7); margin-top: var(--s5); }
-.scale figure { max-width: 200px; }
-.scale svg { display: block; width: 100%; }
+.scale svg { display: block; width: 100%; max-width: 200px; }
+.scale figure .note-press { max-width: 200px; } /* its corner sits on the square, not at the edge of a phone */
 .scale svg .today { fill: var(--ink); }
 .scale svg .later { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 6 5; }
 .scale figcaption { margin-top: var(--s2); color: var(--quiet); font-size: var(--size-small); line-height: 1.45; }
