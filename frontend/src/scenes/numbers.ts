@@ -9,7 +9,7 @@
  * - What travels is a copy. The original stays in its table, so the way back to the source is visible.
  * - A number arrives where it is used, and only then the text speaks about the result.
  */
-import { shortDate } from '../lib/links';
+import { page, shortDate } from '../lib/links';
 import type { NumbersItems, Story } from '../lib/schemas';
 import type { Layout, Panel, Point, Scene, Step, Token } from '../lib/scene';
 
@@ -49,6 +49,7 @@ function withBar(layout: Layout, items: NumbersItems, bar: { left: number; width
 const wide: Layout = {
   width: 760,
   height: 500,
+  view: { x: 6, y: 2, w: 748, h: 492 },
   boxes: {
     question: { x: 8, y: 4, w: 744, h: 46 },
     'tray-company': { x: 8, y: 66, w: 150, h: 72 },
@@ -90,6 +91,7 @@ const wide: Layout = {
 const phone: Layout = {
   width: 360,
   height: 750,
+  view: { x: 2, y: 2, w: 356, h: 746 },
   boxes: {
     question: { x: 4, y: 4, w: 352, h: 72 },
     'tray-company': { x: 4, y: 84, w: 172, h: 62 },
@@ -357,19 +359,58 @@ export function numbersFlow(story: Story, items: NumbersItems, others: OtherRows
     wide: withBar(wide, items, { left: 22, width: 716, height: 48, yearY: 162, cutY: 316 }),
     phone: withBar(phone, items, { left: 14, width: 332, height: 48, yearY: 212, cutY: 360 }),
     nodes: [
-      { id: 'question', name: '', look: 'frame', notesBeside: true, act: LOOKUP },
-      { id: 'tray-company', name: 'Company', look: 'tray', act: LOOKUP },
-      { id: 'tray-period', name: 'Period', look: 'tray', act: LOOKUP },
-      { id: 'tray-metric', name: 'Metric', look: 'tray', act: LOOKUP },
-      { id: 'tray-harmless', name: 'Harmless', look: 'tray', act: LOOKUP },
-      { id: 'calendar', name: 'Calendar', look: 'box', act: LOOKUP },
-      { id: 'registry', name: 'Registry', look: 'box', mono: true, act: LOOKUP },
-      { id: 'facts', name: 'Facts', look: 'box', act: LOOKUP },
-      { id: 'sentence', name: 'Answer', look: 'box', notesBeside: true, act: LOOKUP },
-      { id: 'q4-question', name: '', look: 'frame', notesBeside: true, act: QUARTER },
-      { id: 'q4-year', name: 'The year, filed', look: 'box', notesBeside: true, act: QUARTER },
-      { id: 'q4-cut', name: 'Three quarters, each filed', look: 'box', act: QUARTER },
-      { id: 'q4-sentence', name: 'Answer', look: 'box', notesBeside: true, act: QUARTER },
+      {
+        id: 'question', name: '', look: 'frame', notesBeside: true, act: LOOKUP,
+        explain: { title: 'A question and a date', text: 'Every question is asked as of a day. Only what was public on that day may be used.', link: { href: page('/flows/as-of/'), label: 'See why the date matters' } },
+      },
+      {
+        id: 'tray-company', name: 'Company', look: 'tray', act: LOOKUP,
+        explain: { title: 'Whose figure', text: 'Only the companies of the collection are known. If another name stands here, the system says that it does not cover it.' },
+      },
+      {
+        id: 'tray-period', name: 'Period', look: 'tray', act: LOOKUP,
+        explain: { title: 'Which stretch of time', text: 'A year or a quarter. If the words could mean two periods, such as a calendar year or a fiscal year, the system asks back.' },
+      },
+      {
+        id: 'tray-metric', name: 'Metric', look: 'tray', act: LOOKUP,
+        explain: { title: 'What is measured', text: 'Net sales and revenue are not always the same. Where a company reports both, one is never given in place of the other.' },
+      },
+      {
+        id: 'tray-harmless', name: 'Harmless', look: 'tray', act: LOOKUP,
+        explain: { title: 'Words that change nothing', text: 'They stand in a closed list. A list of dangerous words would never be complete. With a list of harmless words, a gap costs an answer and never makes a wrong one.' },
+      },
+      {
+        id: 'calendar', name: 'Calendar', look: 'box', act: LOOKUP,
+        explain: { title: 'The first and last day of every period', text: 'Each company ends its year on its own date. So the dates are read from this table and never worked out by a rule.' },
+      },
+      {
+        id: 'registry', name: 'Registry', look: 'box', mono: true, act: LOOKUP,
+        explain: { title: 'Which tag means what', text: 'Companies tag the same idea with different names. This list says which tag to use for which company. An AI agent wrote it, and no second reader has checked it yet.' },
+      },
+      {
+        id: 'facts', name: 'Facts', look: 'box', act: LOOKUP,
+        explain: { title: 'Three things must fit', text: 'The tag, the first and last day, and the as-of date, all at the same time. If one does not fit, there is no answer, and the system says why.', link: { href: page('/glossary/#fact'), label: 'What a fact is' } },
+      },
+      {
+        id: 'sentence', name: 'Answer', look: 'box', notesBeside: true, act: LOOKUP,
+        explain: { title: 'Why no model is used', text: 'A wrong number looks exactly like a right one. So this part of the system does not estimate. It looks one figure up, or it says that it has none.' },
+      },
+      {
+        id: 'q4-question', name: '', look: 'frame', notesBeside: true, act: QUARTER,
+        explain: { title: 'Why this one is harder', text: 'Companies file a report for three quarters and one for the whole year. No report covers the fourth quarter alone, so there is nothing to look up.' },
+      },
+      {
+        id: 'q4-year', name: 'The year, filed', look: 'box', notesBeside: true, act: QUARTER,
+        explain: { title: 'From the annual report', text: 'The bar is the whole year. The pieces have widths that follow the figures, so the picture is drawn to scale.' },
+      },
+      {
+        id: 'q4-cut', name: 'Three quarters, each filed', look: 'box', act: QUARTER,
+        explain: { title: 'They must fill the year', text: 'The quarters have to follow each other without a gap and start with the year. If one is missing, nothing is calculated.' },
+      },
+      {
+        id: 'q4-sentence', name: 'Answer', look: 'box', notesBeside: true, act: QUARTER,
+        explain: { title: 'An honest miss', text: 'The evaluation expects {values.miss_key}, a rounded figure from the press release. Code calculated {values.q4_answer_value} from four filings, so this answer counts as a miss.', link: { href: `${page('/results/')}#whole-answers`, label: 'See how answers are scored' } },
+      },
     ],
     lines: [
       { id: 'period-calendar', from: 'tray-period', to: 'calendar', act: LOOKUP },

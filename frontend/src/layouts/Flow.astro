@@ -1,10 +1,11 @@
 ---
 /**
- * The page of one flow: claim, picture, explanation, picture to remember, check yourself, sources
- * (the skeleton of plan section 2). The explanation is the default slot; the slots `questions`
- * and `sources` hold the rest. A flow with a player of its own, such as one with a switch or a
- * slider, puts it in the slot `player`. The slot `more` stands below the explanation. `recorded`
- * replaces the sentence about the recording when "Real questions" would be wrong.
+ * The page of one flow: title and claim, a large picture, the picture to remember, check yourself,
+ * sources. The explanation stands in the cell notes of the boxes (`explain` in the scene). A flow
+ * whose explanation is still running text puts it in the default slot. The slots `questions` and
+ * `sources` hold the rest. A flow with a player of its own, such as one with a switch or a slider,
+ * puts it in the slot `player`. The slot `more` stands below the explanation. `recorded` replaces
+ * the sentence about the recording when "Real questions" would be wrong.
  */
 import FlowPlayer from '../components/FlowPlayer.tsx';
 import YouAreHere from '../components/YouAreHere.astro';
@@ -14,35 +15,42 @@ import Base from './Base.astro';
 type Props = { flow: Flow; recorded?: string };
 const { flow, recorded } = Astro.props;
 const { scene, story } = flow;
-const recording = [story.run_id && `Run ${story.run_id}, code ${story.code_version}.`, story.label && `${story.label.replace(/\.$/, '')}.`].filter(Boolean).join(' ');
+const ownPlayer = Astro.slots.has('player');
+const recording = [
+  recorded ?? (flow.recordedOn && 'Real questions.'),
+  story.run_id && `Run ${story.run_id}, code ${story.code_version}.`,
+  story.label && `${story.label.replace(/\.$/, '')}.`,
+].filter(Boolean).join(' ');
 ---
-<Base title={flow.title} description={flow.claim}>
-  <div class="wrap">
+<Base title={flow.title} description={flow.claim} wide>
+  <div class="wrap flow-page">
     <div class="page-head">
       <div>
         <h1>{flow.title}</h1>
         <p class="lead">{flow.claim}</p>
-        <p class="quiet small">{recorded ? <><span data-story>{recorded}</span> </> : flow.recordedOn && <>Real questions, recorded on <span data-story>{flow.recordedOn}</span>. </>}Playback is slowed down. <a href="#all-steps">Read all steps</a></p>
+        {ownPlayer && recorded && <p class="quiet small" data-story>{recorded}</p>}
       </div>
       <YouAreHere active={scene.onMap} lane={scene.lane} />
     </div>
-    <slot name="player"><FlowPlayer client:load scene={scene} panels={flow.panels} terms={termsOf(scene)} recording={recording} /></slot>
-    <div class="after-picture section">
-      <div class="prose"><slot /></div>
-      <div>
+    <slot name="player"><FlowPlayer client:load scene={scene} panels={flow.panels} terms={termsOf(scene)} recording={recording} recordedOn={recorded ? null : flow.recordedOn} /></slot>
+    <div class="after-picture">
+      {Astro.slots.has('default') && <div class="prose"><slot /></div>}
+      <div class="to-remember">
         <p class="remember-label quiet small">Picture to remember</p>
         <p class="remember">{scene.remember}</p>
-        <p class="practise-links small js-only">Practise it: <a href="?practice=redraw">redraw the picture</a> <a href="?practice=next">what happens next?</a></p>
+        <p class="practise-links js-only"><a class="button" href="?practice=redraw">Redraw it</a> <a class="button" href="?practice=next">What happens next?</a></p>
       </div>
     </div>
     <slot name="more" />
-    <section class="section prose">
-      <h2>Check yourself</h2>
-      <slot name="questions" />
-    </section>
-    <section class="section prose">
-      <h2>Where this comes from</h2>
-      <slot name="sources" />
-    </section>
+    <div class="flow-end">
+      <section>
+        <h2>Check yourself</h2>
+        <slot name="questions" />
+      </section>
+      <section>
+        <h2>Where this comes from</h2>
+        <slot name="sources" />
+      </section>
+    </div>
   </div>
 </Base>

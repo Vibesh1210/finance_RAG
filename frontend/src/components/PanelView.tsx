@@ -1,12 +1,14 @@
-/** The data panel beside a step. Four kinds, one quiet look: no box, only thin lines. */
+/** The data behind a step. Four kinds, one quiet look. It is folded: its caption says what is inside. */
 import type { Panel } from '../lib/scene';
 
-export function PanelView({ panel }: { panel: Panel }) {
+type Props = { panel: Panel; open: boolean; onToggle: (open: boolean) => void };
+
+export function PanelView({ panel, open, onToggle }: Props) {
   return (
-    <div class={`panel panel-${panel.kind}`} key={panel.caption}>
-      <p class="panel-caption quiet small">{panel.caption}</p>
+    <details class={`panel panel-${panel.kind}`} key={panel.caption} open={open} onToggle={(event) => onToggle(event.currentTarget.open)} data-explains>
+      <summary class="panel-caption">{panel.caption}</summary>
       <PanelBody panel={panel} />
-    </div>
+    </details>
   );
 }
 

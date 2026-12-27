@@ -121,8 +121,7 @@
 }
 @media (min-width: 760px) and (max-width: 1139px) { .next-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-.practise-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); margin-top: var(--s4); }
-.practise-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.practise-links { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
 
 /* The Practice page */
 .practice h2 + *, .practice h2 + .prose { margin-top: var(--s2); }

@@ -9,16 +9,19 @@
 .player-words { grid-area: words; min-width: 0; }
 .player-controls { grid-area: controls; }
 
-.player-recording { margin-top: var(--s2); overflow-wrap: anywhere; }
+.player-source { margin-top: var(--s2); color: var(--quiet); }
+.player-recording { overflow-wrap: anywhere; }
 
 .player-step { min-height: 148px; }
 .player-title { margin-top: var(--s1); }
 .player-text { margin-top: var(--s2); font-size: var(--size-step); font-weight: 450; line-height: 1.45; text-wrap: pretty; }
-.player-term { margin-top: var(--s4); padding-left: var(--s3); border-left: 2px solid var(--line-strong); }
+.player-term { margin-top: var(--s4); color: var(--quiet); }
+.player-term .term { color: var(--ink); font-weight: 550; }
 
-/* Panels: rows with thin lines between them. */
-.panel { margin-top: var(--s4); }
-.panel-caption { padding-bottom: var(--s1); border-bottom: 1px solid var(--line-strong); }
+/* Panels: folded, with rows and thin lines between them. */
+.panel { margin-top: var(--s2); }
+.panel > .panel-caption { font-size: 16px; line-height: 1.4; }
+.panel[open] > .panel-caption { margin-bottom: var(--s1); }
 .panel dl { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); column-gap: var(--s3); }
 .panel dl > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding-block: 6px; border-bottom: 1px solid var(--line); font-size: var(--size-small); line-height: 1.5; }
 .panel dt { min-width: 104px; color: var(--quiet); }
@@ -29,6 +32,7 @@
 .panel table { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
 .panel td { padding: 6px var(--s3) 6px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
 .panel td.mono { font-size: 13px; }
+.panel td.quiet { padding-right: 0; font-size: 12.5px; white-space: nowrap; }
 .panel td.sum { text-align: right; white-space: pre; font-size: 14px; }
 .panel tr.result td { border-top: 1.5px solid var(--ink); border-bottom: 0; font-weight: 600; }
 
@@ -47,7 +51,7 @@
 .control[aria-disabled='true'] { color: var(--line-strong); cursor: default; }
 .control.play { width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: var(--page); }
 .control.play:hover { background: var(--quiet); }
-.control.wide-text { margin-left: auto; padding-inline: var(--s3); font-size: var(--size-small); font-weight: 550; }
+.control.wide-text { margin-left: auto; white-space: nowrap; padding-inline: var(--s3); font-size: var(--size-small); font-weight: 550; }
 .control[aria-pressed='true'] { background: var(--surface); border-color: var(--quiet); }
 
 .dots { display: none; }
@@ -57,11 +61,12 @@
 .dot[aria-current]::before { width: 14px; height: 14px; background: var(--lane); border-color: var(--lane); }
 .dot:hover::before { border-color: var(--ink); }
 
-.player-keys { display: none; margin-top: var(--s2); }
+.control.player-keys { display: none; text-decoration: underline dotted 1.5px var(--quiet); text-underline-offset: 0.22em; cursor: help; }
+.control.player-keys + .cell-note + .wide-text { margin-left: 0; }
 kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 3px; font: 400 13px / 1.5 var(--mono); text-align: center; color: var(--ink); }
 
-.player-list { margin-top: var(--s7); padding-top: var(--s6); border-top: 1px solid var(--line); }
-.player-list ol { margin-top: var(--s4); padding: 0; list-style: none; counter-reset: step; }
+.player-list { margin-top: var(--s3); }
+.player-list ol { padding: 0; list-style: none; counter-reset: step; scroll-margin-top: var(--s8); }
 .player-list li { counter-increment: step; position: relative; padding: var(--s3) 0 var(--s3) 44px; border-bottom: 1px solid var(--line); }
 .player-list li::before { content: counter(step); position: absolute; left: 0; width: 28px; text-align: right; color: var(--quiet); }
 .player-list li a { position: relative; display: inline-block; font-weight: 620; }
@@ -74,10 +79,24 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid
   .dots { display: flex; flex: 1; justify-content: center; }
   .player.beside .player-controls { position: static; margin-inline: 0; padding-inline: 0; }
 }
-@media (min-width: 760px) and (hover: hover) { .player-keys { display: block; } }
+@media (min-width: 760px) and (hover: hover) { .control.player-keys { display: inline-grid; } }
+.player-list > .quiet { margin-top: var(--s5); }
+.other-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s4) var(--s6); margin: var(--s3) 0 0; font-size: 15px; }
+.other-notes dt { font-weight: 640; }
+.other-notes dd { margin: 0; }
+/* Shown in place, the note about the keys gets a line of its own, or it would squeeze the buttons. */
+:root[data-notes='shown'] .player-controls:has(.player-keys) { flex-wrap: wrap; }
+:root[data-notes='shown'] .player-keys + .cell-note { order: 1; flex: 0 0 100%; max-width: none; margin: 0 0 var(--s2); padding-inline: var(--s3); text-align: right; }
+/* Where there is no such button, its note does not appear either, also not with "Show notes". */
+@media not all and (min-width: 760px) and (hover: hover) { :root[data-notes] .player-keys + .cell-note { display: none; } }
 
 @media (min-width: 1140px) {
-  .player-main { grid-template-areas: 'picture words' 'controls words'; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto 1fr; }
+  /* The picture is as large as the window is high: title, picture and controls fit on one screen. */
+  .player-main {
+    grid-template-areas: 'picture words' 'controls words'; grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, max(720px, calc((100dvh - 316px) * var(--ratio)))) minmax(290px, 1fr);
+  }
+  .player-words { max-width: 460px; padding-top: var(--s2); }
   .player-controls { align-self: start; }
   .player-step { min-height: 0; }
 }
@@ -108,6 +127,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid
 @media (min-width: 760px) {
   .stacked .player-main { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; }
   .stacked .player-picture { flex: 0 0 100%; }
+  .stacked .player-words { max-width: none; padding: 0; }
   .stacked .player-words { display: contents; }
   .stacked .player-more { flex: 0 0 100%; order: 1; }
   .stacked .player-step { order: 2; flex: 1; min-width: 0; min-height: 98px; padding: var(--s3) var(--s5) var(--s3) 0; background: var(--page); border-top: 1px solid var(--line-strong); position: sticky; bottom: 0; z-index: 5; }

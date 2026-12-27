@@ -58,9 +58,8 @@
 .map-words summary .quiet { font-weight: 400; }
 @media (max-width: 759px) { .map-words-name { min-width: 0; } .map-words summary .quiet { display: block; padding-left: 1.1em; font-size: 15px; } }
 
-.here { display: block; width: 220px; padding: var(--s2); border: 1px solid transparent; border-radius: var(--radius-box); }
+.here { display: block; width: 148px; padding: var(--s1); border: 1px solid transparent; border-radius: var(--radius-box); }
 .here:hover { border-color: var(--line-strong); background: var(--surface); }
-@media (max-width: 759px) {
-  .here { width: 124px; padding: var(--s1); }
-  .here .letter { display: none; }
-}
+/* So small, a letter could not be read. The lit shape says it, and the link has a name for those who hear it. */
+.here .letter { display: none; }
+@media (max-width: 759px) { .here { width: 116px; } }
