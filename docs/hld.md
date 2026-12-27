@@ -2435,7 +2435,7 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 
 | Topic | What it is | Why not now | What would bring it in |
 |---|---|---|---|
-| A web page | A site with recorded answers; live questions on the owner's laptop only | Being built | **Planned: [UI1](../frontend/docs/showcase_site_plan.md).** A public page for live questions: when other people should use the system |
+| A web page | A site with recorded answers; live questions on the owner's laptop only | Built, not published yet | **Planned: [UI1](../frontend/docs/showcase_site_plan.md).** A public page for live questions: when other people should use the system |
 | Cloud deployment | The same parts on rented machines | Where the models run, and at what cost, is open | The cloud step, from 26 December 2026, with its own ADR |
 | Login and permissions | Who may ask what | It runs on one laptop for one person | Before anyone else can reach it |
 | Answer cache | Keep earlier answers. The key must hold the question, the as-of date, the configuration and the version of the data | Nothing is slow or repeated enough | Questions repeat, or waiting becomes a problem |

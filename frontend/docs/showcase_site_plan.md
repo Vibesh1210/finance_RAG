@@ -4,7 +4,8 @@
 
 | | |
 |---|---|
-| **State** | Approved by the owner on 24 December 2026. Being built on the branch `ui1/showcase-site`. The questions of [section 8](#8-decisions) are settled |
+| **State** | Approved by the owner on 24 December 2026. Built on the branch `ui1/showcase-site`, not published yet. The questions of [section 8](#8-decisions) are settled |
+| **Changed since** | On 28 December 2026 the pages were redesigned at the owner's wish: far less visible text, explanations in notes on the boxes, tabs on Results, Ask and Practice. Where this plan describes the layout of a page differently, the [design notes](design_notes.md) are right |
 | **Decision record** | [ADR-0029](../../docs/adr/ADR-0029-showcase-site.md). It replaces an earlier proposal for a small local page built with Streamlit |
 | **Place in the order** | [Status](../../docs/status.md#the-steps) |
 | **The measuring side** | The step EV1, [evaluation experiments](../../docs/plans/EV1_evaluation_experiments.md), produces the charts of the Results page |

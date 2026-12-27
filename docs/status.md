@@ -21,8 +21,8 @@ record of one decision). Last updated: **2026-12-28**.
 - **The agent has answered one question with a real LLM,** in a trial. It has no results row. Nobody should
   rely on it yet.
 - **Nothing has run on a machine with a graphics processor (GPU),** and nothing is hosted.
-- **The work is on the branch `ui1/showcase-site`,** which contains R1. It was pushed on 24 December 2026; later commits are
-  local. The automatic checks (CI) run on pull requests.
+- **The work is on the branch `ui1/showcase-site`,** which contains R1. It is on GitHub since 24 December 2026, and the owner
+  pushes later commits from time to time. The automatic checks (CI) run on pull requests.
 - **Two plans were approved on 24 December 2026:**
   - **EV1** (evaluation, step 1): [every evaluation experiment](plans/EV1_evaluation_experiments.md), step by
     step, each ending in a chart ([ADR-0028](adr/ADR-0028-evaluation-experiments.md)). No experiment has been run;
@@ -212,6 +212,10 @@ Only what an agent cannot do:
 
 ## Recent changes
 
+- **2026-12-28**: the website is redesigned to be understood with little reading. The home page is one living picture; every other
+  page starts with its picture. Explanations stand in notes on the boxes, which open when pointed at or pressed, and a switch
+  shows all of them. A test holds a limit of visible words for each page, for example 150 on the home page and 180 on a flow. How
+  it is built: [design notes](../frontend/docs/design_notes.md). Checked in Chrome only.
 - **2026-12-28**: a learning note on [how the three models are chosen](learning/how_the_models_of_a_rag_system_are_chosen.md): the
   families of embedders, rerankers and LLMs, and 25 interview questions with answers. HLD 11.2 to 11.4 are fuller. The steps for the
   GPU machine now use Gemma 4, which needs no account or login. The data of the website has to be exported again (`make site-data`,
