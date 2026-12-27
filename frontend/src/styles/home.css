@@ -1,0 +1,135 @@
+/* The home page: the living picture, the collection, the evidence, the doors. */
+
+.home-head { display: grid; gap: var(--s3) var(--s7); padding-block: var(--s6) var(--s5); }
+.home-head h1 { font-size: clamp(31px, 3.55vw, 50px); }
+.home-head .lead { max-width: 62ch; font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+/* What the triangle means, said once. */
+.home-hint { display: flex; align-items: center; gap: var(--s2); color: var(--quiet); font-size: 15px; }
+.home-hint i { width: 13px; height: 13px; flex: none; background: var(--quiet); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.home-hint .by-touch { display: none; }
+@media (hover: none) { .home-hint .by-touch { display: inline; } .home-hint .by-pointer { display: none; } }
+@media (min-width: 900px) {
+  .home-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .home-head h1 { grid-column: 1 / -1; }
+}
+
+.home-part { padding-top: var(--s8); }
+.home-part h2 { margin-bottom: var(--s4); }
+.home-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s6); margin-bottom: var(--s4); }
+.home-line h2 { margin: 0; }
+
+/* A cell: a plain surface with a note. The shape that the whole site is built from. */
+.cell { background: var(--surface); border-radius: 3px; }
+
+/* The living picture. */
+.living .node.asked text { font-weight: 560; }
+.living .node.asked .wash { opacity: 0; }
+.living .node .name { font-weight: 640; }
+.living .link .rest, .living .link .drawn { stroke-width: 2; }
+.living .link .drawn { stroke-width: 3.5; }
+.living .node .outline { stroke-width: 3; }
+.living .caret { fill: var(--ink); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.living .way { transition: opacity var(--time-light) ease-out; }
+.living .way.aside { opacity: 0.55; }
+.living .no-sign { fill: none; stroke: var(--quiet); stroke-width: 3; stroke-linecap: round; }
+.living .way.active .no-sign { stroke: var(--ink); }
+.living .way .mark { stroke-width: 2; }
+.living .answer .big { font-weight: 680; letter-spacing: -0.015em; }
+.living .answer .said { font-weight: 450; }
+.living .answer :is(.source, .empty) { fill: var(--quiet); }
+.living .answer .mono, .living .answer .stamp-text { font-family: var(--mono); }
+.living .stamp-frame { fill: none; stroke: var(--time); stroke-width: 2; }
+.living .stamp-text { fill: var(--time); font-weight: 500; }
+.living .no-source { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-dasharray: 6 6; }
+.living .answer-in { transition: opacity 260ms ease-out; }
+.living .answer-in.unseen { opacity: 0; visibility: hidden; transition: none; }
+.living .slip { opacity: 0; transition: none; animation: none; }
+.living .slip .chip { stroke: var(--lane); stroke-width: 2.5; }
+.living .slip-lines { fill: none; stroke: var(--lane); stroke-width: 2.5; }
+
+/* While the script loads, the finished answer stays hidden, so that it does not flash before the question is typed. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.no-js) .living.waiting .answer-in { animation: appear var(--time-light) linear 3s backwards; }
+}
+
+.living-choices { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--s2) var(--s3); align-items: center; margin-top: var(--s4); }
+.living-choices .play { grid-row: 1 / 4; align-self: center; }
+.living-choice {
+  min-height: 48px; padding: var(--s2) var(--s3); border: 0; border-left: 4px solid var(--line-strong); border-radius: 0 3px 3px 0;
+  background: none; color: var(--quiet); font-size: 15px; font-weight: 500; line-height: 1.35; text-align: left; text-wrap: balance; cursor: pointer;
+}
+.living-choice:hover { background: var(--surface); color: var(--ink); }
+.living-choice[aria-pressed='true'] { border-color: var(--lane); background: var(--surface); color: var(--ink); }
+@media (min-width: 900px) {
+  .living-choices { grid-template-columns: 48px repeat(3, minmax(0, 1fr)); margin-top: var(--s5); }
+  .living-choices .play { grid-row: auto; }
+}
+
+/* The collection: one row of a spreadsheet. */
+.collection { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.collection li { padding: var(--s4) var(--s4) var(--s3); color: var(--quiet); font-size: 17px; }
+.collection strong { color: var(--ink); }
+.collection li > strong { display: block; font-size: clamp(32px, 4.2vw, 56px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+@media (min-width: 760px) {
+  .collection { grid-template-columns: repeat(4, 1fr); }
+  .collection li { padding: var(--s5) var(--s5) var(--s4); }
+}
+
+/* The evidence: one square is one question. All rows have squares of one size, so their lengths can be compared. */
+.evidence { display: grid; gap: 3px; }
+.evidence-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2) var(--s4); align-items: baseline; padding: var(--s4) var(--s5) var(--s4) var(--s4); }
+.evidence-row h3 { font-size: 18px; }
+.evidence-squares { grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
+.evidence-squares i { aspect-ratio: 1; border: 2px solid var(--lane); border-radius: 2px; }
+.evidence-squares .right { background: var(--lane); }
+.evidence-count { text-align: right; white-space: nowrap; }
+.evidence-count strong { font-size: 20px; font-weight: 650; }
+.evidence-row > .cell-note { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .evidence-row { grid-template-columns: 180px minmax(0, 1fr) 190px; gap: var(--s2) var(--s6); align-items: center; padding: var(--s4) var(--s6) var(--s4) var(--s5); }
+  .evidence-squares { grid-row: auto; grid-column: auto; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 4px; }
+  .evidence-count { text-align: left; }
+  .evidence-count strong { font-size: 24px; margin-right: var(--s2); }
+}
+.tests { color: var(--quiet); }
+
+/* The doors. A picture moves only while its door is pointed at or has the focus. */
+.door-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) 3px; margin: 0; padding: 0; list-style: none; }
+.door-flows { grid-column: span 2; }
+.door > a { display: block; text-decoration: none; }
+.door svg { display: block; width: 100%; height: auto; background: var(--surface); border-radius: 3px; }
+.door-name { display: flex; align-items: center; min-height: 44px; font-size: 18px; font-weight: 620; }
+.door > a:hover .door-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.door svg * { transition: transform 500ms var(--move), stroke-dashoffset 500ms var(--move), fill 300ms ease-out, stroke 300ms ease-out, opacity 300ms ease-out; }
+.door .numbers { --lane: var(--numbers); }
+.door .text { --lane: var(--text); }
+.door .agent { --lane: var(--agent); }
+.door :is(path, rect, circle) { fill: none; stroke-width: 2; stroke: var(--line-strong); }
+.door .frame { fill: var(--page); stroke: var(--line-strong); }
+.door .frame:is(.numbers, .text, .agent) { stroke: var(--lane); }
+.door .ink { stroke: var(--quiet); stroke-width: 3; }
+.door .dashed { stroke-dasharray: 5 5; }
+.door path.time { stroke: var(--time); }
+.door .fill { fill: var(--lane); stroke: none; }
+.door .draw { stroke: var(--lane); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.door .unit { stroke: var(--lane); }
+.door .unit.plain { stroke: var(--quiet); --lane: var(--quiet); }
+.door .unit.full { fill: var(--lane); }
+.door .walker { fill: var(--ink); stroke: none; }
+.door .slot { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.door:is(:hover, :focus-within) .slip { transform: translateX(159px); }
+.door:is(:hover, :focus-within) .draw { stroke-dashoffset: 0; }
+.door:is(:hover, :focus-within) .late { fill: var(--lane); }
+.door:is(:hover, :focus-within) .walker { transform: translate(168px, -34px); }
+.door:is(:hover, :focus-within) .next { stroke: var(--ink); stroke-dasharray: none; fill: var(--surface); }
+.door:is(:hover, :focus-within) .put { transform: translate(48px, -55px); }
+@media (min-width: 900px) { .door-grid { grid-template-columns: repeat(4, 1fr); gap: var(--s4) var(--s4); } }
+
+:root[data-notes='shown'] .door .cell-note { margin-top: calc(-1 * var(--s1)); padding-right: var(--s4); }
+
+@media (max-width: 759px) {
+  .home-head { gap: var(--s2); padding-block: 20px var(--s3); }
+  .home-head .lead { font-size: 17px; line-height: 1.45; }
+  .home-hint { font-size: 14px; }
+}

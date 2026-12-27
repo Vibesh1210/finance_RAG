@@ -1,136 +1,66 @@
 ---
-import { NAVIGATION } from '../../site.config';
 import Fact from '../components/Fact.astro';
-import FlowPlayer from '../components/FlowPlayer.tsx';
-import Term from '../components/Term.astro';
+import Doors from '../components/home/Doors.astro';
+import Evidence from '../components/home/Evidence.astro';
+import LivingPicture from '../components/home/LivingPicture.tsx';
+import Note, { NoteBody, NoteButton } from '../components/Note.tsx';
 import Base from '../layouts/Base.astro';
-import { dataFile, measuredRows, recording, story } from '../lib/data';
-import { flows } from '../lib/flows';
-import { anyProvisional, keysInWords } from '../lib/key-state';
-import { longDate, page, shortDate } from '../lib/links';
-import { formInWords } from '../lib/recording';
-import { numbersItemsSchema } from '../lib/schemas';
-import { homeReplay } from '../scenes/home';
+import { dataFile, recording, story } from '../lib/data';
+import { longDate, page } from '../lib/links';
+import { homeNotes, tellings } from '../scenes/home';
+import '../styles/home.css';
 
 const shown = recording('aapl-net-sales-fy2025');
-const numbers = story('numbers');
-const items = numbersItemsSchema.parse(numbers.items);
-const scene = homeReplay(shown, numbers, items);
-const filing = shown.filings[items.fact.accession]!;
-const bank = recording('jpm-margin');
-const measured = measuredRows();
-
-/** Entries appear once their page exists: the navigation list decides. */
-const entries = [
-  { path: '/ask/', title: 'Ask', text: 'Pick a real question. Read the reply, its sources, and every step behind it.' },
-  { path: '/flows/', title: 'Flows', text: 'One real question or filing at a time, step by step.' },
-  { path: '/results/', title: 'Results', text: 'What was measured, what got better, and what did not.' },
-  { path: '/future/', title: 'What comes next', text: 'Larger additions, and why each of them has to wait.' },
-  { path: '/decisions/', title: 'Decisions', text: 'What was chosen, what was turned down, and what would change it.' },
-  { path: '/map/', title: 'The map', text: 'What each part does. Switch one off and see what still works.' },
-  { path: '/practice/', title: 'Practice', text: 'Redraw the pictures from memory, and answer the questions of all flows.' },
-].filter((entry) => NAVIGATION.some((known) => known.path === entry.path && known.built));
+const told = tellings(shown, recording('aapl-risks-written'), recording('jpm-margin'));
+const later = story('as-of').values;
+const notes = homeNotes(shown, { quarter: story('numbers').values.q4_answer_value!, before: later.first_value!, after: later.second_value! });
 ---
-<Base description="A question-answering system over SEC filings that gives the exact figure with its source, or an honest no.">
-  <div class="wrap">
+<Base description="A question-answering system over SEC filings that gives the exact figure with its source, or an honest no." wide>
+  <div class="wrap home">
     <div class="home-head">
-      <div>
-        <h1>Ask about a company filing. Get the exact figure with its source, or an honest no.</h1>
-        <p class="lead">A question-answering system over the official filings of <Fact id="corpus.counts.companies" /> large US companies. Three rules make it different:</p>
-        <ul class="rules">
-          <li><strong>Code finds every number.</strong> It looks up and calculates. No model does.</li>
-          <li><strong>A model only reads and writes.</strong> Code checks what it wrote.</li>
-          <li><strong>Nothing from the future.</strong> Only what was public on the <Term id="as-of-date">as-of date</Term> counts.</li>
-        </ul>
-        <p class="doors">
-          <a class="button strong" href="#watch">Watch a question</a>
-          <a class="button" href={page('/ask/')}>Ask a question</a>
-          <a class="button" href={page('/map/')}>Open the map</a>
-        </p>
-      </div>
-
-      <figure class="example" data-lane="numbers" data-story>
-        <figcaption class="quiet small">A real question, recorded on {longDate(shown.recorded_at!)}</figcaption>
-        <p class="example-question">{shown.request.question}</p>
-        <p class="example-answer">{numbers.values.answer_value}</p>
-        <dl>
-          <div><dt>Source</dt><dd>{filing.company}, {formInWords(filing.form)}</dd></div>
-          <div><dt>Filing</dt><dd><a class="mono" href={filing.url}>{items.fact.accession}</a></dd></div>
-          <div><dt>Public since</dt><dd><span class="stamp">{shortDate(filing.public_at)}</span></dd></div>
-          <div><dt>Asked as of</dt><dd><span class="stamp">{shortDate(shown.request.as_of)}</span></dd></div>
-          <div><dt>Model used</dt><dd>{shown.llm ?? 'none'}</dd></div>
-        </dl>
-      </figure>
+      <h1>The exact figure with its source, or an honest no.</h1>
+      <p class="lead">Ask about the official filings of <Fact id="corpus.counts.companies" /> large US companies. Code finds the numbers. A language model only reads and writes, and code checks what it wrote.</p>
+      <p class="home-hint"><i aria-hidden="true" /><span class="by-pointer">Point at a marked box to read more.</span><span class="by-touch">Tap a marked box to read more.</span></p>
     </div>
 
-    <dl class="figures">
-      <div><dt>companies</dt><dd><Fact id="corpus.counts.companies" /></dd></div>
-      <div><dt>filings used</dt><dd><Fact id="corpus.counts.filings_used" /></dd></div>
-      <div><dt>tagged facts</dt><dd><Fact id="corpus.counts.facts" /></dd></div>
-      <div><dt>searchable passages</dt><dd><Fact id="corpus.chunk_sets.standard.chunks" /></dd></div>
-    </dl>
+    <LivingPicture client:load told={told} notes={notes} />
 
-    <section class="section" id="watch">
-      <h2>Watch a question</h2>
-      <p class="watch-question"><span data-story>“{shown.request.question}”</span> <span class="stamp" data-story>as of {shortDate(shown.request.as_of)}</span></p>
-      <FlowPlayer
-        client:visible scene={scene} panels={{}} terms={{}} arrange="stacked" wideFrom={960} autoplay main={false}
-        recording={`Recorded on ${longDate(shown.recorded_at!)}, code ${shown.code_version}. The playback is slowed down.`}
-      />
-      <p class="after-replay">
-        <a href={page('/flows/numbers/')}>See each lookup in the numbers flow</a>
-        <a href={page('/ask/aapl-net-sales-fy2025/')}>Open the whole reply, with its trace</a>
-      </p>
+    <section class="home-part">
+      <h2>What it reads</h2>
+      <ul class="collection">
+        <li class="cell noted">
+          <strong><Fact id="corpus.counts.companies" /></strong> companies
+          <Note id="companies" title="Different kinds of business" about="companies">A bank, an oil company, shops, makers of machines, medicines and software. Their years end on different dates, and they name the same line differently.</Note>
+        </li>
+        <li class="cell noted">
+          <strong><Fact id="corpus.counts.filings_used" /></strong> filings
+          <Note id="filings" title="Official reports" about="filings" link={{ href: page('/flows/ingestion/'), label: 'Follow one filing' }}>Annual reports, quarterly reports and announcements, as the companies sent them to the US market regulator, the SEC.</Note>
+        </li>
+        <li class="cell noted" data-lane="numbers">
+          <strong><Fact id="corpus.counts.facts" /></strong> figures
+          <Note id="facts" title="Figures with a tag" about="figures" lane="numbers" link={{ href: page('/flows/numbers/'), label: 'See how one is found' }}>Each was tagged by the company itself, and is stored with its period, its filing and the day it became public. Nothing is ever overwritten.</Note>
+        </li>
+        <li class="cell noted" data-lane="text">
+          <strong><Fact id="corpus.chunk_sets.standard.chunks" /></strong> passages
+          <Note id="passages" title="Pieces of text" about="passages" lane="text" link={{ href: page('/flows/chunking/'), label: 'See how text is cut' }}>The sentences of the filings, cut into pieces that repeat their edges. They can be searched by meaning and by words.</Note>
+        </li>
+      </ul>
     </section>
 
-    <section class="section">
-      <h2>Why this is hard</h2>
-      <p class="lead">A wrong figure looks exactly like a right one. Three traps from real filings:</p>
-      <div class="traps">
-        <div>
-          <h3>A quarter that nobody files</h3>
-          <p>There is no quarterly report for a fourth quarter. Code subtracts three filed quarters from the filed year. For Caterpillar that leaves <Fact id="stories/numbers.values.q4_answer_value" />.</p>
-          <p><a href={`${page('/flows/numbers/')}?step=7`}>Watch the subtraction</a></p>
-        </div>
-        <div>
-          <h3>A figure that changes later</h3>
-          <p>Johnson &amp; Johnson first reported <Fact id="stories/as-of.values.first_value" /> for half a year. A year later the same half stood at <Fact id="stories/as-of.values.second_value" />. The right answer depends on the date you ask for.</p>
-          <p><a href={`${page('/flows/as-of/')}?step=4`}>Watch the date decide</a></p>
-        </div>
-        <div>
-          <h3>A figure that does not exist</h3>
-          <p>JPMorgan is a bank and has no gross margin. Asked to compare it with Apple's, the system does not make one up. It asks back.</p>
-          <p class="quiet small" data-story>“{bank.request.question}”</p>
-        </div>
+    <section class="home-part">
+      <div class="home-line">
+        <h2>Measured so far: one square, one question</h2>
+        <p class="tests">
+          <NoteButton id="note-tests" class="term"><Fact id="status.entries.tests.display" /> tests pass</NoteButton>
+          <NoteBody id="note-tests" title="Tests of the code">The answering side also has a gate, a fixed list of checks: <Fact id="status.entries.gate-r1.display" /> pass. State of <span data-story>{longDate(String(dataFile('status').last_updated))}</span>.</NoteBody>
+        </p>
       </div>
+      <Evidence />
     </section>
 
-    <section class="section">
-      <h2>Follow each part, step by step</h2>
-      <ul class="entries">
-        {flows.map((flow) => <li><a href={page(`/flows/${flow.slug}/`)}><strong>{flow.title}</strong><span>{flow.claim}</span></a></li>)}
-      </ul>
-    </section>
-
-    <section class="section">
-      <h2>What is proven so far</h2>
-      <dl class="proof">
-        <div><dt>automated tests pass</dt><dd><Fact id="status.entries.tests.display" /></dd></div>
-        <div><dt>checks pass in the <Term id="gate">gate</Term> of the answering side</dt><dd><Fact id="status.entries.gate-r1.display" /></dd></div>
-        <div><dt>texts from the future found in all measured runs</dt><dd><Fact id="status.entries.lookahead_leaks.display" /></dd></div>
-        <div><dt><Term id="configuration">configurations</Term> measured. {anyProvisional(measured) && 'Scores are provisional. '}{keysInWords(measured)}</dt><dd><Fact id="status.entries.configurations_measured.display" /></dd></div>
-      </dl>
-      <p><a href={page('/results/')}>See what was measured, and what it can prove</a></p>
-      <p class="quiet small">State of <span data-story>{longDate(String(dataFile('status').last_updated))}</span>.</p>
-    </section>
-
-    <section class="section">
-      <h2>Where to go next</h2>
-      <ul class="entries">
-        {entries.map((entry) => (
-          <li><a href={page(entry.path)}><strong>{entry.title}</strong><span>{entry.text}</span></a></li>
-        ))}
-      </ul>
+    <section class="home-part">
+      <h2>Look inside</h2>
+      <Doors />
     </section>
   </div>
 </Base>

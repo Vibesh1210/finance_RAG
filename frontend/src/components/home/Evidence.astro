@@ -1,0 +1,45 @@
+---
+/**
+ * What has been measured, as one picture: one square is one question, filled if it went right. The
+ * three rows are the three ways of the living picture above. The counts come from details/scores.json.
+ */
+import { measuredRows, scoreDetails } from '../../lib/data';
+import { isProvisional, keysInWords } from '../../lib/key-state';
+import { page } from '../../lib/links';
+import Fact from '../Fact.astro';
+import Note from '../Note.tsx';
+
+const FIRST = 10; // "among the first ten"
+
+function measured(configuration: string, set: string) {
+  const row = measuredRows(set).find((entry) => entry.configuration === configuration);
+  const details = scoreDetails?.rows.find((entry) => entry.run_id === row?.run_id);
+  if (!row || !details) throw new Error(`home: "${configuration}" with "${set}" is not measured: choose another row for the evidence picture`);
+  return { row, details };
+}
+const figures = measured('today', 'golden_numbers');
+const search = measured('today', 'golden_text');
+const declined = measured('passages_only', 'golden_text');
+
+const exact = figures.details.counts!.exact_match!;
+const places = search.details.questions!.map((question) => question.first_right_place);
+const { refusal_correct: refused, clarify_correct: asked } = declined.details.counts!;
+
+const rows = [
+  { id: 'figure', lane: 'numbers' as const, name: 'Exact figure', right: exact.count, of: exact.total, row: figures.row },
+  { id: 'text', lane: 'text' as const, name: 'Right passage', right: places.filter((place) => place !== null && place <= FIRST).length, of: places.length, row: search.row },
+  { id: 'no', lane: undefined, name: 'Honest no', right: refused!.count + asked!.count, of: refused!.total + asked!.total, row: declined.row },
+];
+---
+<div class="evidence" data-story>
+  {rows.map(({ id, lane, name, right, of, row }) => (
+    <div class="evidence-row cell noted" data-lane={lane}>
+      <h3>{name}</h3>
+      <div class="evidence-squares" aria-hidden="true">{Array.from({ length: of }, (_, i) => <i class={i < right ? 'right' : undefined} />)}</div>
+      <p class="evidence-count"><strong>{right} of {of}</strong> {isProvisional(row) && <span class="quiet small">provisional</span>}</p>
+      {id === 'figure' && <Note id="evidence-figure" title="Exact to the last digit" lane={lane} link={{ href: `${page('/results/')}#whole-answers`, label: 'See how answers are scored' }}>An answer counts only if every expected number is met exactly. {keysInWords([row])}.</Note>}
+      {id === 'text' && <Note id="evidence-text" title="Found among the first ten" lane={lane} link={{ href: page('/results/'), label: 'Compare the versions' }}>A square is filled if a right section of a filing was among the first ten results. So far, <Fact id="status.entries.configurations_measured.display" /> versions have been measured. Passages from after the date of a question: <Fact id="status.entries.lookahead_leaks.display" />.</Note>}
+      {id === 'no' && <Note id="evidence-no" title="Declined, or asked back" link={{ href: `${page('/results/')}#whole-answers`, label: 'See how answers are scored' }}>Questions that the filings cannot answer were declined ({refused!.display}). Questions with a missing detail were asked back ({asked!.display}). Measured without a language model.</Note>}
+    </div>
+  ))}
+</div>

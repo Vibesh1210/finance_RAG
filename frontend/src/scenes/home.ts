@@ -1,94 +1,146 @@
 /**
- * The replay on the home page (plan 2.1): Apple's net sales question travels over the system map.
- * It is the same map as everywhere, with places for tokens and three hidden ways back.
- * Values come from the recording aapl-net-sales-fy2025 and from the story of the numbers flow.
+ * The living picture of the home page: a question goes in, takes one of three ways, and comes out as
+ * an answer with its source and date, or as an honest no. It is much simpler than the system map: six
+ * large shapes. Every text of an answer is cut from its recording, so nothing here can be invented.
  */
-import { shortDate } from '../lib/links';
-import { checkScene, resolveScene, type Layout, type Point, type Scene, type Step, type Token } from '../lib/scene';
-import type { NumbersItems, Recording, Story } from '../lib/schemas';
-import { systemMap } from './system-map';
+import { longDate, page, shortDate } from '../lib/links';
+import { formInWords, readCitation } from '../lib/recording';
+import type { Layout } from '../lib/scene';
+import type { Recording } from '../lib/schemas';
+import type { NotedBox } from '../components/PictureNotes';
 
-const back = (points: Point[]): Point[] => [...points].reverse();
+export const WAYS = ['figure', 'text', 'no'] as const;
+export type Way = (typeof WAYS)[number];
 
-/** Ways that only tokens use: a line is drawn towards the lane, and the answer returns along it. */
-function withWaysBack(layout: Layout, spots: Record<string, Point>): Layout {
-  const line = (id: string) => layout.lines[id]!;
-  return {
-    ...layout, spots,
-    lines: {
-      ...layout.lines,
-      'database-numbers': back(line('numbers-database')),
-      'numbers-ways': [...back(line('router-numbers')), ...back(line('ways-router'))],
-    },
-  };
+export type Told = {
+  way: Way;
+  question: string;
+  /** Set large. */
+  big?: string;
+  /** Set as text below it, or alone. */
+  words?: string;
+  /** The question that the system asks back. */
+  asks?: string;
+  source?: string;
+  filing?: string;
+  publicSince?: string;
+  /** The same for readers who hear the page. */
+  inWords: string;
+};
+
+export const wide: Layout = {
+  width: 1160,
+  height: 400,
+  boxes: {
+    question: { x: 1, y: 80, w: 288, h: 240 },
+    router: { x: 345, y: 150, w: 120, h: 100 },
+    figure: { x: 521, y: 8, w: 238, h: 104 },
+    text: { x: 521, y: 148, w: 238, h: 104 },
+    no: { x: 521, y: 288, w: 238, h: 104 },
+    answer: { x: 815, y: 24, w: 344, h: 352 },
+  },
+  lines: {
+    ask: [[289, 200], [345, 200]],
+    'to-figure': [[465, 200], [493, 200], [493, 60], [521, 60]],
+    'to-text': [[465, 200], [521, 200]],
+    'to-no': [[465, 200], [493, 200], [493, 340], [521, 340]],
+    'from-figure': [[759, 60], [787, 60], [787, 200], [815, 200]],
+    'from-text': [[759, 200], [815, 200]],
+    'from-no': [[759, 340], [787, 340], [787, 200], [815, 200]],
+  },
+};
+
+export const phone: Layout = {
+  width: 360,
+  height: 520,
+  boxes: {
+    question: { x: 1, y: 1, w: 358, h: 100 },
+    router: { x: 116, y: 127, w: 128, h: 44 },
+    figure: { x: 1, y: 207, w: 113, h: 76 },
+    text: { x: 122, y: 207, w: 116, h: 76 },
+    no: { x: 246, y: 207, w: 113, h: 76 },
+    answer: { x: 1, y: 319, w: 358, h: 200 },
+  },
+  lines: {
+    ask: [[180, 101], [180, 127]],
+    'to-figure': [[180, 171], [180, 189], [57, 189], [57, 207]],
+    'to-text': [[180, 171], [180, 207]],
+    'to-no': [[180, 171], [180, 189], [302, 189], [302, 207]],
+    'from-figure': [[57, 283], [57, 301], [180, 301], [180, 319]],
+    'from-text': [[180, 283], [180, 319]],
+    'from-no': [[302, 283], [302, 301], [180, 301], [180, 319]],
+  },
+};
+
+export const WAY_NAMES: Record<Way, string> = { figure: 'Look it up', text: 'Read the text', no: 'Say no' };
+
+/** The part of a recorded text up to `end`, which must be there: a new recording that reads differently stops the build. */
+function upTo(text: string, end: string): string {
+  const at = text.indexOf(end);
+  if (at < 0) throw new Error(`home: the recording no longer holds "${end}": choose the shown part again`);
+  return text.slice(0, at);
 }
 
-export function homeReplay(recording: Recording, story: Story, items: NumbersItems): Scene {
-  const { request, response, filings } = recording;
-  const filing = filings[items.fact.accession];
-  if (!filing || !response.text.includes(story.values.answer_value!)) throw new Error('home: the recording and the story of the numbers flow do not agree');
-  const values: Record<string, string> = {
-    asked: items.registry.metric,
-    as_of: shortDate(request.as_of),
-    exact: items.fact.display,
-    answer: story.values.answer_value!,
-    company: filing.company,
-    form: filing.form,
-    public_day: shortDate(filing.public_at),
-  };
-  const ask = (at: string, via?: string): Token => ({ id: 'ask', at, label: '{values.asked}', tone: 'lane', via });
-  const stamp = (at: string): Token => ({ id: 'as-of', at, label: 'as of {values.as_of}', tone: 'time', mono: true });
+function sourced(recording: Recording): Pick<Told, 'source' | 'filing' | 'publicSince'> {
+  const filing = readCitation(recording.response.citations[0]!).accession;
+  const { company, form, public_at } = recording.filings[filing]!;
+  return { source: `${company}, ${formInWords(form)}`, filing, publicSince: shortDate(public_at) };
+}
 
-  const steps: Step[] = [
+/** The three recordings: an exact figure, an answer from text, an honest no. */
+export function tellings(figure: Recording, text: Recording, no: Recording): Told[] {
+  const [amount] = /\$[\d,.]+ \w+/.exec(figure.response.text) ?? [];
+  if (!amount || figure.response.status !== 'answered' || figure.response.route !== 'metric') throw new Error('home: the first recording is no exact figure');
+  if (text.response.status !== 'answered' || !text.llm) throw new Error('home: the second recording is no written answer');
+  if (no.response.status === 'answered' || !no.response.reason) throw new Error('home: the third recording is no honest no');
+  // The sentence goes on with examples; the part shown is a whole statement and ends in an ellipsis.
+  const sentence = `${upTo(text.response.text, ' if suppliers fail')} …`;
+  const [why, because] = no.response.reason.split(' — ');
+  const asks = /[^.]+\?$/.exec(no.response.text)?.[0].trim();
+  const told = (way: Way, recording: Recording, rest: Omit<Told, 'way' | 'question' | 'inWords'>): Told => ({
+    way, question: recording.request.question, ...rest,
+    inWords: [rest.big, rest.words, rest.asks, rest.source && `Source: ${rest.source}, filing ${rest.filing}, public since ${rest.publicSince}`].filter(Boolean).join('. '),
+  });
+  return [
+    told('figure', figure, { big: amount, ...sourced(figure) }),
+    told('text', text, { words: sentence, ...sourced(text) }),
+    told('no', no, { big: why, words: because, asks }),
+  ];
+}
+
+type Values = { quarter: string; before: string; after: string };
+
+export function homeNotes({ recorded_at: recordedAt, request }: Recording, { quarter, before, after }: Values): NotedBox[] {
+  return [
     {
-      id: 'ask', title: 'A question comes in',
-      text: 'It carries an as-of date. Nothing published after {values.as_of} may be used.',
-      active: ['ways-in', 'router'], lines: ['ways-router'], tokens: [ask('at-router', 'ways-router')], source: 'HLD 7',
+      id: 'question', title: 'Three real questions',
+      text: `They were asked on ${longDate(recordedAt!)}, as of ${longDate(request.as_of)}, and the replies were recorded. This picture plays the recordings, slowed down.`,
+      link: { href: page('/ask/'), label: 'Open the recorded replies' },
     },
     {
-      id: 'lane', title: 'The router picks a lane',
-      text: 'It asks for a reported figure, so the numbers lane takes it. No model is involved.',
-      active: ['router', 'numbers'], lines: ['router-numbers'], tokens: [ask('at-numbers', 'router-numbers')], source: 'HLD 8.2',
+      id: 'router', title: 'The router',
+      text: 'Fixed rules choose the way, always in the same order. So everyone can read why a question went where it went.',
+      link: { href: page('/flows/router/'), label: 'See how it decides' },
     },
     {
-      id: 'lookup', title: 'Code looks it up',
-      text: 'Three lookups: the dates of the fiscal year, the tag for net sales, and the fact that fits both.',
-      active: ['numbers', 'database'], lines: ['numbers-database'], tokens: [ask('at-database', 'numbers-database'), stamp('stamp-database')], source: 'HLD 8.3',
+      id: 'figure', title: 'Code looks the figure up', lane: 'numbers',
+      text: `No model takes part. Some figures stand in no filing, such as a fourth quarter. Code then subtracts three filed quarters from the filed year: ${quarter} for Caterpillar.`,
+      link: { href: `${page('/flows/numbers/')}?step=7`, label: 'Watch the subtraction' },
     },
     {
-      id: 'found', title: 'One fact fits',
-      text: 'The exact figure comes back together with the ID of its filing. Code writes the sentence.',
-      active: ['database', 'numbers'], lines: ['numbers-database'],
-      tokens: [{ id: 'value', at: 'at-numbers', label: '{values.exact}', tone: 'solid', mono: true, via: 'database-numbers' }, stamp('stamp-database')], source: 'HLD 8.3',
+      id: 'text', title: 'A model reads and writes', lane: 'text',
+      text: 'Search finds passages in the filings. A language model writes an answer from them. Code then compares every citation and every figure with the source.',
+      link: { href: page('/flows/text/'), label: 'See the search' },
     },
     {
-      id: 'answer', title: 'The answer, with its source',
-      text: "{values.answer}, from {values.company}'s {values.form}, public since {values.public_day}. The trace keeps every step.",
-      active: ['ways-in', 'trace'], lines: ['ways-router', 'router-trace'],
-      tokens: [{ id: 'value', at: 'answer-ways', label: '{values.answer}', tone: 'solid', mono: true, via: 'numbers-ways' }], source: 'HLD 7',
+      id: 'no', title: 'An honest no',
+      text: 'A bank has no gross margin. A guess would look just like a right figure, so the system gives a reason instead of a number.',
+      link: { href: page('/ask/jpm-margin/'), label: 'Open this reply' },
+    },
+    {
+      id: 'answer', title: 'Every answer has a source and a date',
+      text: `Figures change later. Johnson & Johnson first reported ${before} for half a year, then ${after}. Only what was public on the date you ask for counts.`,
+      link: { href: `${page('/flows/as-of/')}?step=4`, label: 'Watch the date decide' },
     },
   ];
-
-  const scene: Scene = {
-    ...systemMap,
-    id: 'home',
-    lane: 'numbers',
-    lines: [
-      ...systemMap.lines,
-      { id: 'database-numbers', from: 'database', to: 'numbers', onlyActive: true },
-      { id: 'numbers-ways', from: 'numbers', to: 'ways-in', onlyActive: true },
-    ],
-    wide: withWaysBack(systemMap.wide, {
-      'at-ways': [806, 52], 'at-router': [660, 172], 'at-numbers': [165, 362],
-      'at-database': [660, 600], 'stamp-database': [800, 600], 'answer-ways': [782, 52],
-    }),
-    phone: withWaysBack(systemMap.phone, {
-      'at-ways': [300, 25], 'at-router': [300, 256], 'at-numbers': [178, 385],
-      'at-database': [66, 1007], 'stamp-database': [198, 1007], 'answer-ways': [264, 25],
-    }),
-    opening: { active: ['ways-in'], lines: [], tokens: [ask('at-ways')] },
-    steps,
-  };
-  checkScene(scene, {}, values);
-  return resolveScene(scene, values);
 }
