@@ -22,8 +22,8 @@
 
 /* While somebody searches, the kinds stand one below the other with their names. */
 .ask-picker.searching .tabs { display: none; }
-.ask-picker .tab-panel { padding-top: 0; }
 @media screen {
+  :root:not(.no-js) .ask-picker .tab-panel { padding-top: 0; }
   :root:not(.no-js) .ask-picker.searching .tab-panel:not([hidden]) { display: block; }
   :root:not(.no-js) .ask-picker.searching .tab-panel > h2 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin-block: var(--s5) var(--s1); font-size: 20px; }
 }
