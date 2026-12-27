@@ -1,7 +1,7 @@
 ---
 /**
- * A glossary term. The first time it appears on a page it can be pressed and explains itself;
- * after that it is plain text. Usage: <Term id="as-of-date">as-of date</Term>
+ * A glossary term in running text. The first time it appears on a page it has a cell note with its
+ * meaning; after that it is plain text. Usage: <Term id="as-of-date">as-of date</Term>
  */
 import { terms } from '../lib/data';
 import { page } from '../lib/links';
@@ -17,5 +17,5 @@ seen.add(id);
 const target = `term-${id}`;
 ---
 {first
-  ? <><button type="button" class="term" popovertarget={target}><slot /></button><span popover="auto" id={target} class="term-meaning" role="note" data-story><strong>{entry.term}</strong>{entry.meaning} <a href={page(`/glossary/#${id}`)}>Glossary</a></span></>
+  ? <><button type="button" class="term" data-note popovertarget={target} style={`anchor-name: --${target}`}><slot /></button><span popover="auto" id={target} class="cell-note" role="note" style={`position-anchor: --${target}`} data-story><strong>{entry.term}</strong><span>{entry.meaning}</span><span class="more"> <a href={page(`/glossary/#${id}`)}>Glossary</a></span></span></>
   : <slot />}

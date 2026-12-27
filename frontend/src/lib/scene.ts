@@ -75,6 +75,8 @@ export type SceneNode = {
   art?: NodeArt;
   /** A node with an act is drawn only in steps of the same act, or of one of several. */
   act?: string | string[];
+  /** The cell note of the box: what it is and why it is there. 40 words at most. May contain {values.x}. */
+  explain?: { title: string; text: string; link?: { href: string; label: string } };
 };
 
 export type SceneLine = {
@@ -183,6 +185,11 @@ export type Picture = Pick<Step, 'active' | 'lines' | 'tokens' | 'notes' | 'act'
 };
 
 export const MAX_STEP_TEXT = 160;
+export const MAX_NOTE_WORDS = 40;
+
+/** The boxes of a picture that can be seen in it and have a note. */
+export const explained = (scene: Scene, picture: Picture) => scene.nodes.flatMap(({ id, act, lane, explain }) =>
+  (explain && (!act || [act].flat().includes(picture.act ?? '')) && !picture.absent?.includes(id) ? [{ id, lane, ...explain }] : []));
 
 /** Throws with every problem at once, so that a broken scene stops the build. */
 export function checkScene(scene: Scene, panels: Record<string, Panel>, values: Record<string, unknown>): void {
@@ -216,6 +223,15 @@ export function checkScene(scene: Scene, panels: Record<string, Panel>, values: 
         problems.push(`${where}: token "${token.id}" stands at "${token.at}", which is not in both layouts`);
       }
     }
+  }
+
+  for (const { id, explain } of scene.nodes) {
+    if (!explain) continue;
+    for (const text of [explain.title, explain.text]) {
+      for (const match of text.matchAll(/\{values\.([\w-]+)\}/g)) if (!known(match[1]!)) problems.push(`note of "${id}": the story has no value "${match[1]}"`);
+      if (/\d/.test(text.replace(/\{[^}]*\}/g, ''))) problems.push(`note of "${id}": a digit is typed into "${text}"; take it from the story`);
+    }
+    if (fill(explain.text, values, true).split(/\s+/).length > MAX_NOTE_WORDS) problems.push(`note of "${id}": more than ${MAX_NOTE_WORDS} words`);
   }
 
   const ids = new Set<string>();
@@ -266,6 +282,7 @@ export function resolveScene(scene: Scene, values: Record<string, unknown>): Sce
   });
   return {
     ...scene,
+    nodes: scene.nodes.map((node) => (node.explain ? { ...node, explain: { ...node.explain, title: fill(node.explain.title, values), text: fill(node.explain.text, values) } } : node)),
     opening: scene.opening && picture(scene.opening),
     steps: scene.steps.map((step) => ({
       ...picture(step), title: fill(step.title, values), text: fill(step.text, values), recording: step.recording && fill(step.recording, values),
