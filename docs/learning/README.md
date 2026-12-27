@@ -17,5 +17,7 @@ A learning note explains one idea of the field, such as how a search is scored, 
 The notes:
 
 - How a RAG system is evaluated: [PDF](how_a_rag_system_is_evaluated.pdf), [Markdown](how_a_rag_system_is_evaluated.md).
+- How the models of a RAG system are chosen (embedder, reranker, LLM, their families, interview questions):
+  [PDF](how_the_models_of_a_rag_system_are_chosen.pdf), [Markdown](how_the_models_of_a_rag_system_are_chosen.md).
 
 `exercises/` holds five small optional Python exercises.

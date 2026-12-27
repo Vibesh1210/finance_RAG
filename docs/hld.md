@@ -1700,7 +1700,9 @@ Raw filings stay on disk, so every table can be built again without the SEC. Det
 
 ## 11. Technology choices
 
-For each main choice: what was chosen, why, what was turned down, and what would change the decision. Statements about products that are not used here come from their public pages, read on 23 December 2026. None of them was tested in this project, so the tables explain a decision and do not prove a winner.
+For each main choice: what was chosen, why, what was turned down, and what would change the decision. Statements about products that are not used here come from their public pages, read on 23 December 2026, and for the models in 11.2 to 11.4 on 28 December 2026. None of them was tested in this project, so the tables explain a decision and do not prove a winner.
+
+The general knowledge behind the three models is in the learning note [How the models of a RAG system are chosen](learning/how_the_models_of_a_rag_system_are_chosen.md): how each kind works, the families that exist, and interview questions with answers. Sections 11.2 to 11.4 hold only what counts here.
 
 ### 11.1 Database: PostgreSQL with pgvector
 
@@ -1732,14 +1734,23 @@ The others are stronger at keyword search and at very large scale. We would pay 
 | | |
 |---|---|
 | **Choice** | `BAAI/bge-m3`, 1,024 numbers per vector |
-| **Why** | Open and free; runs on our own machine; reads long texts (its page states 8,192 tokens; we use at most 2,048); gives word weights as well as vectors |
+| **Family** | **BGE**, the embedders and rerankers of BAAI, the Beijing Academy of Artificial Intelligence. It is built on XLM-RoBERTa large, a model made for reading texts in 100 languages, not for writing. Licence: MIT |
+| **Why** | Open and free; runs on our own machine; reads long texts (its page states 8,192 tokens; we use at most 2,048); gives word weights as well as vectors, which `learned_sparse` needs (8.4.2); wants no special words before a question |
+| **What we do not use** | Its many languages: our filings are in English. Its third kind of output, one vector for every token, would need far more storage |
 | **What would change it** | Evidence that searches fail because of the embedder itself, after chunk size, keywords and reranking have been dealt with |
 
 | Option | Strength | Why not |
 |---|---|---|
-| `Qwen/Qwen3-Embedding-0.6B` | Open; 32,000-token input | Its page describes no word weights, and it works best with an instruction before each question. The best candidate for a later comparison |
+| `Qwen/Qwen3-Embedding-0.6B` | Open; 32,000-token input; also 1,024 numbers, so the database column would fit | Its page describes no word weights, and recommends an instruction before each question. The best candidate for a later comparison, because it is built differently: on a model made for writing |
+| `Snowflake/snowflake-arctic-embed-l-v2.0` | Open; 8,192-token input; 1,024 numbers | No word weights on its page. It grew from the same base model as `bge-m3`, so a comparison would teach us less |
+| `google/embeddinggemma-2` | Open and much smaller; 8,192-token input | 768 numbers, so the database column would have to change; needs fixed words before each question and chunk; no word weights on its page |
 | `intfloat/e5-large-v2` | Open; well known | Reads at most 512 tokens. A standard chunk has 710 on average, so much of it would be ignored |
-| OpenAI `text-embedding-3-large` | Nothing to run | Costs money per text, and every question would leave our machine |
+| Models trained on financial texts: `voyage-finance-2`, `FinLang/finance-embeddings-investopedia` | Made for our field | The first is a paid outside service. The second reads only 512 tokens and is for research only |
+| OpenAI `text-embedding-3-large`, or another paid service | Nothing to run | Costs money per text, and every question would leave our machine |
+
+**What decided it.** Three needs: an input longer than our longest chunk, word weights from the same model, and no price per text. In this table, no other option meets all three by its page.
+
+**What a change would cost.** All 7,037 chunks would need new vectors, because vectors of two models cannot be compared. Each chunk set records the identity of its embedder, so that this cannot happen by accident (8.8).
 
 **Why the input limit is 2,048.** On the 8 GB laptop, very long inputs once used up the memory ([ADR-0011](adr/ADR-0011-embedding-memory-bounded.md)). The longest chunk has 1,632 tokens, so nothing is cut.
 
@@ -1752,31 +1763,46 @@ The others are stronger at keyword search and at very large scale. We would pay 
 | | |
 |---|---|
 | **Choice** | `BAAI/bge-reranker-v2-m3`, off by default |
-| **Why** | Open and free, of medium size (about 0.6 billion parameters by its page), and from the same family as the embedder |
+| **Family** | **BGE** again: it is `bge-m3`, trained further by BAAI to read a question and a passage together (a cross-encoder, 8.4.3). Licence: Apache 2.0 |
+| **Why** | Open and free; of medium size, 568 million parameters; reads our longest chunk together with the question. We allow 2,048 tokens for a pair, and its settings file allows 8,192 |
 | **What would change it** | A gain too small for the time it takes. Section 12.5 has the first measurement |
 
 | Option | Strength | Why not |
 |---|---|---|
-| `cross-encoder/ms-marco-MiniLM-L6-v2` | Very small, so very fast | English only, trained on web searches; its input limit may be too short for our chunks. A good second choice if speed decides |
-| `Qwen/Qwen3-Reranker-0.6B` | 32,000-token input | Works by generating a yes or no, so it is less simple to put in place |
-| Cohere Rerank | Nothing to run | An outside service, paid by use |
-| The LLM as ranker | No further model | Slower, and less repeatable |
+| `cross-encoder/ms-marco-MiniLM-L6-v2` | Very small, 23 million parameters, so very fast | Reads at most 512 tokens, question included. A standard chunk has 710 on average, so it would judge many chunks by their first part. English only, trained on web searches |
+| `Alibaba-NLP/gte-reranker-modernbert-base`, `cross-encoder/ettin-reranker-150m-v1` | A quarter of the size of ours, and still about 8,000 tokens of input; Apache 2.0 | English only, which is enough for our filings. Nothing speaks against them except that they were not tried. The first to test if time decides |
+| `Qwen/Qwen3-Reranker-0.6B` | 32,000-token input; takes an instruction; by its page it now loads like any other cross-encoder | About the same size as ours, so we expect no gain in time, and we do not need the longer input |
+| `jinaai/jina-reranker-v3.5` | Reads many passages together and can compare them | Its licence excludes business use |
+| Cohere Rerank, Voyage Rerank | Nothing to run | Outside services, paid by use |
+| The LLM as ranker | No further model | Slower, and less repeatable. And no LLM is hosted yet |
+
+**The family is not a reason.** Embedder and reranker never exchange vectors; the reranker reads plain text. So the two could come from different publishers, and each can be replaced alone.
+
+> **Good practice.** *Set the length limit yourself.* The example on the model's own page cuts each pair at 512 tokens. Copied without a second look, it would have judged many of our chunks by their first part, and no error would have shown it.
+>
+> In an interview: "Example code has defaults for the example. I check the input limit against my own chunks."
 
 ### 11.4 Working LLM: Gemma preferred, none hosted
 
 | | |
 |---|---|
 | **Choice** | Gemma, an open model, on the owner's own server. **The version and size are not decided, and nothing is hosted.** Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
-| **Why** | No daily limit and no price per call, which matters for an agent that calls the model several times per question. Filing texts stay on our machines |
+| **Family** | **Gemma**, the open models of Google. The newest generation is Gemma 4, in five sizes from about 2 to 31 billion parameters. Its licence is Apache 2.0, and it can be downloaded without an account; Gemma 3 has Google's own terms and asks for one |
+| **Why** | No daily limit and no price per call, which matters for an agent that calls the model several times per question. Filing texts stay on our machines. By its page, Gemma 4 supports system instructions and function calling (asking a program to run a function) |
 | **Tasks** | Writes answers, rewrites questions, runs the agent, can choose the lane |
+| **What it must do well here** | Write only from the passages; keep to our JSON format; read the agent's long prompts. It never calculates: every number comes from SQL or code |
 | **What would change it** | A model that cannot keep to the JSON format, or whose drafts fail the check too often |
 
 | Option | Strength | Why not first |
 |---|---|---|
-| Qwen3, for example 8B | Its publisher stresses tool use | The first to try if Gemma struggles with the action format |
-| Mistral Small | Its publisher stresses function calling | Large: about 55 GB of graphics memory by its page |
-| Llama 3.1 8B | 128,000-token input | Its own licence, and no clear advantage on paper |
+| Qwen, for example `Qwen3.5-9B` or `Qwen3.8-27B` | Open, Apache 2.0; its publisher stresses tool use | The first to try if Gemma struggles with the action format |
+| Ministral 3, in 3B, 8B and 14B | Open, Apache 2.0; its page names function calling and JSON output; the 14B fits into 24 GB of graphics memory by its page | A close alternative; no clear advantage on paper |
+| Mistral Small 4 | The same strengths, in a larger model | 119 billion parameters: too large for one common graphics card |
+| `gpt-oss-20b`, by OpenAI | Open, Apache 2.0; runs within 16 GB by its page | Needs a message format of its own, called harmony. One more thing that can break our action format |
+| Llama 3.1 8B | 128,000-token input | Its own licence; an older model, from 2024; no clear advantage on paper |
 | Gemini, free tier | Nothing to run | Its daily limit is small, and texts go to an outside service |
+
+**What decides the size** is the memory of the graphics card. It has to hold the weights, the notes that the model keeps for every running request (the **KV cache**), and the embedder and the reranker if they share the card. The note linked at the start of this section shows the arithmetic.
 
 This is a practical preference, not the result of a test.
 
@@ -2568,10 +2594,13 @@ The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-la
 | Term | Meaning |
 |---|---|
 | **Agent** | An LLM that chooses the next step itself, using tools |
+| **Function calling** | An LLM asks a program, in a fixed format, to run a function |
 | **Gateway** | The one place in the code that talks to models |
 | **Grounded** | Supported by the supplied sources |
+| **KV cache** | The notes an LLM keeps in graphics memory for each running request; it grows with the length of the text |
 | **LLM** | Large language model |
 | **MCP** | Model Context Protocol: a standard for offering tools to LLM applications |
+| **Parameters** | The learned numbers inside a model; their count shows how large it is |
 | **Prompt** | The text sent to an LLM: instructions, question and sources |
 | **Prompt injection** | Text that tries to give a model unwanted orders |
 | **Stand-in** | A fake model with predictable replies, for tests |
