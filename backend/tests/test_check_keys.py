@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 import yaml
 
+from us_rag.env import repo_root
 from us_rag.eval import check_keys, filing_text, second_agent
 from us_rag.eval.check_keys import calculate, calculation_problems, calculations
 from us_rag.eval.key_state import STATE_FILE, Check, KeyState, read_states, record, state_of
@@ -303,3 +304,25 @@ def test_a_set_goes_through_both_checks(conn, small_set, tmp_path):
     assert set_state("golden_numbers", golden).state == "draft"
     with pytest.raises(ValueError, match="has changed"):
         check_keys.take(runs, golden, work.id, CHECKER, WRITER)
+
+
+def test_a_key_that_declines_is_shown_the_nearest_passages(conn, stand_in_chunks, tmp_path):
+    """Dates alone do not show that a filing leaves something out."""
+    stand_in_chunks("AAPL", "Item 7", "Net sales in Europe include Germany and France.", accession="K-1")
+    stand_in_chunks("AAPL", "Item 7", "Weather was mild.", accession="K-1")
+    stand_in_chunks("AAPL", "Item 7", "Net sales in Germany rose.", accession="LATER", known="2027-01-01")
+    stand_in_chunks("NVDA", "Item 7", "Net sales in Germany rose.", accession="K-2")
+    (tmp_path / "factual_v0.yaml").write_text(yaml.safe_dump([
+        {"id": "F1", "question": "What were Apple's net sales in Germany?", "category": "unanswerable",
+         "as_of": "2026-03-01", "company": "AAPL", "expected": "abstain"}]))
+    view, = check_keys.look_at_keys(conn, "golden_text", tmp_path)
+    text = check_keys.task_text(view)
+    assert "Europe include Germany" in text and "filing K-1" in text
+    assert "Weather" not in text and "LATER" not in text and "K-2" not in text
+
+
+def test_the_brief_names_every_figure_that_the_numbers_lane_knows():
+    mappings = yaml.safe_load((repo_root() / "fixtures/metric_mappings.yaml").read_text())
+    rows = mappings if isinstance(mappings, list) else mappings["mappings"]
+    brief = (repo_root() / "backend/src/us_rag/prompts/check_key_agent.txt").read_text()
+    assert [k for k in sorted({r["metric_key"] for r in rows}) if k.replace("_", " ") not in brief] == []

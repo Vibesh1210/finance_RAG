@@ -25,6 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, DecimalException
 from pathlib import Path
+from types import SimpleNamespace
 
 import psycopg
 from psycopg.rows import dict_row
@@ -49,6 +50,8 @@ from us_rag.eval.scoring import contains_normalized, normalized
 from us_rag.eval.second_agent import Item
 from us_rag.graph.names import spellings
 from us_rag.query.router import ROUTES, scan_entities
+from us_rag.query.stages.search import any_words_leg
+from us_rag.query.stages.types import SearchQuery
 from us_rag.store.asof import AsOfContext
 
 BY_CODE = "code (eval/check_keys.py)"
@@ -66,7 +69,8 @@ class KeyView:
     problems: tuple[str, ...] = ()   # what code found wrong
     key: tuple[str, ...] = ()        # the key, one line for each part
     shown: tuple[Shown, ...] = ()    # passages of the filings
-    around: tuple[str, ...] = field(default=())  # for a key without a passage: what was public
+    around: tuple[str, ...] = field(default=())  # for a key without a passage: what was public,
+                                                 # and the passages nearest to the question
 
     @property
     def only_label(self) -> bool:
@@ -237,7 +241,7 @@ def _look(conn: psycopg.Connection, q: EvalQuestion, entry: dict, problems: list
     for fact in facts:
         shown += _show_fact(conn, fact)
     return KeyView(q, (), tuple(_key_lines(conn, q, entry, facts)), tuple(shown),
-                   () if _holds_a_key(q) else tuple(_what_was_public(conn, q)))
+                   () if _holds_a_key(q) else (*_what_was_public(conn, q), *_nearest_passages(conn, q)))
 
 
 # ---- what a reader is shown ----
@@ -309,6 +313,25 @@ def _what_was_public(conn: psycopg.Connection, q: EvalQuestion) -> list[str]:
         lines += [f"{ticker}: NOT public yet: {r['form']} of {r['public']:%Y-%m-%d}" for r in after]
         lines += [f"{ticker}: the system's note on {n['metric_key']}: {n['provenance']}" for n in notes]
     return lines
+
+
+def _nearest_passages(conn: psycopg.Connection, q: EvalQuestion, count: int = 3) -> list[str]:
+    """The passages that share the most words with a question that should be declined, public on
+    its date and of the companies it names. If one of them answers it, the key is wrong."""
+    companies = [_company(conn, ticker) for ticker in scan_entities(conn, q.question)]
+    if not companies:
+        return []
+    ctx = SimpleNamespace(conn=conn, as_of=to_cutoff(q.as_of), company_ids=companies,
+                          configuration=SimpleNamespace(leg_k=count))
+    query = SearchQuery(q.question, company_ids=companies)
+    shown = []
+    for chunk in any_words_leg(ctx, SimpleNamespace(table_name="chunks"), query, None):
+        accession, section, text = conn.execute(
+            "SELECT accession, section, text FROM chunks WHERE chunk_id = %s", (chunk,)).fetchone()
+        source = filing(conn, accession)
+        shown.append(f"A passage near the question, from {source.company}, form {source.form}, filing"
+                     f" {accession}, public since {source.public}, {section}:\n{' '.join(text.split())}")
+    return shown
 
 
 def task_text(view: KeyView) -> str:

@@ -193,6 +193,10 @@ the set is a `draft`, whatever the file says. The checks must be passed in this 
 passages around it. The brief is `prompts/check_key_agent.txt`. The agent replies `agrees`, `disagrees` or `cannot tell`, the
 last two with a reason. All three are kept; only `agrees` passes.
 
+A key that says "decline" or "ask back" has no quote to show. For these the agent gets the filings that were public on the date and the
+three passages that share the most words with the question: if one of them answers it, the key is wrong. The brief also lists the
+figures that the numbers lane knows, and says when our system asks back.
+
 | Rule | Why |
 |---|---|
 | Writer and checker are recorded, and must not have the same name | Nobody checks their own work |

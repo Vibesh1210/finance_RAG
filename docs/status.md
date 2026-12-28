@@ -195,6 +195,7 @@ Nothing waits for these. The default holds until the owner says otherwise.
 | Should a changed LLM request stop strict mode? If a server refuses a separate system message or JSON mode, our client changes the request and sends it again | No; the trace records it |
 | A plain-RAG baseline where an LLM does arithmetic, for measurement only | No. The rule "no model does arithmetic" stands, and only the owner can lift it |
 | A second embedding model; a public question set (FinanceBench) | Not now |
+| Should "What was Apple's Q3 2024 revenue?" be asked back? The second agent said no, twice: Apple itself calls the quarter to June 2024 its third quarter of 2024, so answer and name the dates. Today the router asks back for "Q3 2024" and answers for "the third quarter of 2024" | As today. The question left the test set (F39), because its key was disputed |
 | A place in the order for E3 | After EV1 |
 
 ## Waiting for the owner

@@ -1,12 +1,9 @@
 # Answer keys by quote for the 26 text questions of factual_v0.yaml (R1, HLD §10.3 and §12.1).
 #
-# DRAFT for the owner to confirm. Each quote was copied from the stored filing text, and code
-# checked that it is there word for word (spacing, case and quotation marks ignored):
-#     python -m us_rag.eval.runner --check-quotes --set golden_text
-# To confirm an entry: read the quote, ask "does this sentence answer the question?", and change
-# `status: draft` to `status: confirmed`. A key never names a chunk, so it scores every chunk set.
-#
-# `note` marks the keys that need the owner's attention most.
+# Each quote was copied from the stored filing text, and code checked that it is there word for word
+# (spacing, case and quotation marks ignored). How far the keys have been checked stands in
+# set_states.yaml (ADR-0032); the `status:` lines here mean nothing. A key never names a chunk, so
+# it scores every chunk set. `note` says what is special about a key, or how it was repaired.
 
 - id: F01
   status: draft
@@ -31,22 +28,26 @@
 - id: F07
   status: draft
   note: >-
-    The section named in factual_v0.yaml (fiscal 2025 10-K, Item 7) does not mention the stock
-    split anywhere in our stored text. This quote comes from the press release of 28 August 2024
-    instead. The owner should decide whether the section key in factual_v0.yaml is wrong.
-  quotes: [{accession: "0001045810-24-000262", section: "EX-99.1", quote: "All share and per-share amounts presented have been retroactively adjusted to reflect the stock split."}]
+    Repaired on 2026-12-28. The key named the fiscal 2025 10-K, Item 7, which does not mention the
+    split. NVIDIA states it in the same words in three quarterly commentaries.
+  quotes:
+    - {accession: "0001045810-24-000262", section: "EX-99.2", quote: "All share and per share amounts presented have been retroactively adjusted to reflect the stock split."}
+    - {accession: "0001045810-24-000315", section: "EX-99.2", quote: "All share and per share amounts presented have been retroactively adjusted to reflect the stock split."}
+    - {accession: "0001045810-25-000021", section: "EX-99.2", quote: "All share and per share amounts presented have been retroactively adjusted to reflect the stock split."}
 - id: F08
   status: draft
-  note: The business half of the question only. Item 7 does not state a share count.
+  note: Repaired on 2026-12-28. The question also asked for the share count, which the stored text does not state.
   quotes: [{accession: "0001045810-24-000029", section: "Item 7", quote: "NVIDIA pioneered accelerated computing to help solve the most challenging computational problems."}]
 - id: F09
   status: draft
-  note: The stored Item 7 text gives the growth rate of Data Center revenue, not the dollar amount.
-  quotes: [{accession: "0001045810-25-000023", section: "Item 7", quote: "Data Center revenue for fiscal year 2025 was up 142% from a year ago."}]
+  note: Repaired on 2026-12-28. The key named the 10-K, Item 7, whose stored text gives only the growth rate.
+  quotes: [{accession: "0001045810-25-000021", section: "EX-99.2", quote: "Data Center revenue for fiscal 2025 was $115.2 billion, up 142% from a year ago."}]
 - id: F10
   status: draft
-  note: A table row (the 2025, 2024 and 2023 figures with their changes).
-  quotes: [{accession: "0000320193-25-000079", section: "Item 7", quote: "Services (1) 109,158 14 % 96,169 13 % 85,200"}]
+  note: >-
+    Repaired on 2026-12-28. The 10-K's Item 7 gives Services but no Products figure. The press release has
+    both (fourth quarter, then the year).
+  quotes: [{accession: "0000320193-25-000077", section: "EX-99.1", quote: "Products $ 73,716 $ 69,958 $ 307,003 $ 294,866 Services 28,750 24,972 109,158 96,169"}]
 - id: F11
   status: draft
   note: A table row.
@@ -65,14 +66,14 @@
   quotes: [{accession: "0001104659-25-122321", section: "Item 7", quote: "Net sales $ 17,311 $ 20,834 -17"}]
 - id: F15
   status: draft
-  note: From the segment's own results section; the sentence itself does not name the segment.
-  quotes: [{accession: "0001628280-26-008131", section: "Item 7", quote: "Net income was $18.2 billion, up 4%. Net revenue was $76.0 billion, up 6%."}]
+  note: Repaired on 2026-12-28. The table that names the segment, in place of a sentence that does not.
+  quotes: [{accession: "0001628280-26-008131", section: "Item 7", quote: "Consumer & Community Banking Commercial & Investment Bank Asset & Wealth Management (in millions, except ratios) 2025 2024 2023 2025 2024 2023 2025 2024 2023 Total net revenue $ 76,029 $ 71,507 $ 70,148 $ 78,454 $ 70,114 $ 64,353 $ 24,073 $ 21,578 $ 19,827 Total noninterest expense 40,267 38,036 34,819 38,216 35,353 33,972 15,332 14,414 12,780 Pre-provision profit 35,762 33,471 35,329 40,238 34,761 30,381 8,741 7,164 7,047 Provision for credit losses 11,493 (a) 9,974 6,899 2,615 762 2,091 97 (68) 159 Net income 18,245 17,603 21,232"}]
 - id: F16
   status: draft
-  note: Two table rows, one from each segment's table. The rows do not name the segment.
+  note: Repaired on 2026-12-28. Two sentences that name the segments, in place of table rows that do not.
   quotes:
-    - {accession: "0000104169-25-000021", section: "Item 7", quote: "Net sales $ 462,415 $ 441,817 $ 420,553"}
-    - {accession: "0000104169-25-000021", section: "Item 7", quote: "Net sales $ 121,885 $ 114,641 $ 100,983"}
+    - {accession: "0000104169-25-000021", section: "Item 1", quote: "Walmart U.S. had net sales of $462.4 billion for fiscal 2025"}
+    - {accession: "0000104169-25-000021", section: "Item 1", quote: "Walmart International had net sales of $121.9 billion for fiscal 2025"}
 - id: F17
   status: draft
   note: Table rows.
@@ -82,11 +83,11 @@
 - id: F18
   status: draft
   note: >-
-    Costco's Item 7 gives net sales and membership fees but no total, so its quote is net sales
-    ($269,912 million), not total revenue ($275,235 million).
+    Repaired on 2026-12-28. Costco's Item 7 gives net sales but no total; the press release does
+    (fourth quarter, then the year: $275,235 million).
   quotes:
     - {accession: "0000104169-25-000021", section: "Item 7", quote: "Total revenues 680,985 648,125 611,289"}
-    - {accession: "0000909832-25-000101", section: "Item 7", quote: "Net sales increased 8% to $269,912"}
+    - {accession: "0000909832-25-000093", section: "EX-99.1", quote: "Total revenue 86,156 79,697 275,235 254,453"}
 - id: F19
   status: draft
   quotes:
@@ -96,7 +97,7 @@
   status: draft
   note: An open question; other sentences could answer it as well.
   quotes:
-    - {accession: "0001045810-25-000023", section: "Item 7", quote: "Demand for our Hopper architecture drove our significant growth for the full year."}
+    - {accession: "0001045810-25-000023", section: "Item 7", quote: "Advancements in accelerated computing and generative AI models, along with the growth in model complexity and scale, have driven increased demand for our Data Center systems."}
     - {accession: "0000950170-25-100235", section: "Item 7", quote: "increase our server capacity to meet the evolving needs of our customers, particularly given the growing demand for AI services"}
 - id: F23
   status: draft
