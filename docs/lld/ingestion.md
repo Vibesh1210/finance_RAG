@@ -234,8 +234,9 @@ vectors; 3 those that still lack one, 16 at a time; 4 written in `chunk_sets` on
 - **Exact token counts** for `standard` come from `make token-counts`. It loads the tokenizer (the part
   that splits text into tokens), not the model.
 
-**State:** all three sets are complete. Word weights exist for 303 of the 7,037 chunks of `standard`.
-Building them on the 8 GB laptop ran at about 0.37 chunks per second and was stopped twice for low memory.
+**State:** all three sets are complete for both embedders, the one in the laptop's process and the one on the GPU server. The
+server's three sets have word weights for every chunk; it built `small` at 16.5 chunks per second. On the 8 GB laptop the word
+weights ran at about 0.37 chunks per second and were stopped twice for low memory.
 
 ## 9. How it fails
 

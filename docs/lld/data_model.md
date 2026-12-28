@@ -160,11 +160,13 @@ set name with one embedder identity. The embedder is the model that makes the ve
 | `chunk_count` | The number of chunks, written when the set becomes complete |
 | `created_at`, `completed_at` | When building began, and when the set last became complete |
 
-| Set today | Status | Chunks | Word weights registered |
-|---|---|---|---|
-| `standard` | complete | 7,037 | No: 303 of 7,037 is not all |
-| `small` | complete | 11,932 | No |
-| `parent_child` | complete | 24,674 children in 4,226 parents | No |
+Each set exists twice, once for the laptop's embedder and once for the GPU server's:
+
+| Set today | Status, both embedders | Chunks | Word weights, laptop | Word weights, server |
+|---|---|---|---|---|
+| `standard` | complete | 7,037 | No: 303 of 7,037 is not all | Yes |
+| `small` | complete | 11,932 | No | Yes |
+| `parent_child` | complete | 24,674 children in 4,226 parents | No | Yes |
 
 **Why the identity is part of the key.** Vectors from two models, or from one model run in two ways, must
 not be compared. A search asks for the set that fits its embedder. If there is none, it gets an error with

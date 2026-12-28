@@ -114,7 +114,7 @@ A general RAG tutorial splits documents, searches them and lets an LLM answer. F
 | Press-release figures | 63 read from three companies, none loaded: they wait for a check by a second agent |
 | Graph | 106 companies and 129 links, from 7 filings |
 
-Two more chunk sets exist for comparison: `small` with 11,932 chunks, and `parent_child` with 24,674 small chunks inside 4,226 larger passages. All sets have their vectors. Word weights exist for 303 chunks of `standard` only.
+Two more chunk sets exist for comparison: `small` with 11,932 chunks, and `parent_child` with 24,674 small chunks inside 4,226 larger passages. Each set is stored twice, once for the laptop's embedder and once for the GPU server's. All have their vectors; the server's also have word weights.
 
 **Why these ten.** They were chosen to be difficult. Their fiscal years end in January, June, September or December, or around the end of August or October. Some count years of 52 or 53 weeks. One is a bank, one split its stock, and one restated its figures.
 
