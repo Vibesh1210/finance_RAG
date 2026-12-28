@@ -325,3 +325,41 @@ When the answer is nearly always among the first 20 already, or when a user wait
 the answer for 39 of 60, so the time is well spent.
 
 </details>
+
+---
+
+## Card 3. Throwing away invented years
+
+**What was asked.** On Card 1 the technique "several wordings" lost right sections on the hand-written questions, and Gemma had added
+years that nobody asked about. The prompt already forbids it. Does a check by code repair the harm? And is the technique worth
+its time then?
+
+**The change.** A wording that names a year the question does not name is not searched. The original question always is.
+
+```text
+ the question ──► Gemma writes 3 wordings ──► CODE: is there a year that is not in the question?
+                                                 │ no                      │ yes
+                                                 ▼                         ▼
+                                         search with it              throw it away
+```
+
+**Prediction** (written on 28 December 2026, after reading the records of Card 1 and before this run)
+
+| Question set | I expect | Because |
+|---|---|---|
+| 26 hand-written | Recall@10 rises from 0.54 to about 0.67. That is no better than `today` (0.69) | Wordings are thrown away for 6 questions. In 4 of the 5 that lost a section an invented year was in the wordings |
+| 60 generated | No visible change: Recall@10 stays near 0.90 | Only 7 questions lose a wording, and the invented years did little harm there |
+
+So the check repairs the harm, and the technique still does not earn its 5.7 seconds a question.
+
+**What would prove me wrong.** The lost sections stay lost. Then the wordings themselves lead the search away, and the years
+were only the part that is easy to see.
+
+**How it was measured**
+
+- What changes: the check, and nothing else. Gemma gets the same prompt and should give the same wordings.
+- Compared with: `with_multi_query`, question by question, and with `today`.
+- Questions: `generated_tuning` (60) and `golden_text` (26). The final half stays untouched.
+- Command: `make eval SET=<set> CONFIG=multi_query_checked`
+
+**What came out.** Not run yet.
