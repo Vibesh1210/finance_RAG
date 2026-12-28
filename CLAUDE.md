@@ -15,6 +15,7 @@ one place and other documents link to it; plans are temporary. The layout:
   works on that machine follows docs/GPU/README.md and its rules.
 - docs/status.md — where we are, the order of the steps, open defects, what waits for the owner.
 - docs/plans/ — only work that is decided and not built yet.
+- docs/experiments.md — one card for each evaluation experiment. The prediction is written and committed before the run.
 - docs/learning/ — what the owner has understood (general knowledge, no project facts).
 - docs/archive/ — the original designs, unchanged; comments in the code cite them.
 - evaluation_results/report.md — written by a program; never edit it.

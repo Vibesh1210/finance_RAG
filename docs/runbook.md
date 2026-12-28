@@ -524,6 +524,7 @@ change them. After pulling new code, run `make sync` once.
 | `docs/runbook.md` | `docs/runbook.pdf` |
 | `docs/GPU/README.md` | `docs/GPU/gpu_server_setup.pdf` |
 | `docs/plans/EV1_evaluation_experiments.md` | The same name with `.pdf`, beside it |
+| `docs/experiments.md` | `docs/experiments.pdf` |
 | `frontend/docs/showcase_site_plan.md` | The same name with `.pdf`, beside it |
 | `docs/learning/<name>.md`, each note | `docs/learning/<name>.pdf` |
 

@@ -91,7 +91,7 @@ each one as a chart with a plain explanation.
 
 - An **experiment card** is one short page: question, prediction, setup, result, decision, what it taught.
   The [template](#template-for-the-experiment-card) is at the end.
-- The cards become the owner's learning notes and the text beside each chart.
+- The cards are kept in one document, [The experiments, one by one](../experiments.md), and are the text beside each chart.
 - Claude Code writes the prediction before the run. The owner can add a guess of their own beside it. That is what
   makes it learning: you find out where your picture was wrong.
 

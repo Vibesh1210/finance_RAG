@@ -244,6 +244,9 @@ docs-pdf:
 		--title "EV1: the evaluation experiments, step by step" --status "Plan" \
 		--subtitle "How we find out how good the system is: each experiment with its question, its score and its chart." \
 		docs/plans/EV1_evaluation_experiments.md
+	$(BUILD_PDF) --style reading --out docs/experiments.pdf \
+		--title "The experiments, one by one" --status "Grows with every experiment" \
+		--subtitle "What was asked, what we expected, what came out, and what it teaches." docs/experiments.md
 	$(BUILD_PDF) --out frontend/docs/showcase_site_plan.pdf \
 		--title "Showcase website: the plan" --status "Plan" \
 		--subtitle "A site that shows how the filings system works, with pictures, animations and real recorded answers." \
