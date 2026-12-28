@@ -13,33 +13,31 @@ record of one decision). Last updated: **2026-12-28**.
   [low-level design](lld/README.md).
 - **It runs without any LLM.** Exact numbers work, and a text question returns the best passages with their
   sources. An LLM of our own, Gemma 3 12B, is connected since 28 December 2026; it has not answered a question yet.
-- **Eleven of the seventeen configurations have a result.** All scores are provisional, because no question set has passed
-  the three checks yet.
+- **Sixteen of the nineteen configurations have a result.** All scores are provisional, because the owner's samples of the answer keys are
+  still open. The best search so far lets the reranker read 50 pieces ([Card 2](experiments.md#card-2-a-larger-pool-for-the-reranker)).
 - **No step waits for a manual check by the owner any more** ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md), 25 December 2026). Answer keys are checked by
   code, by a second agent, and by the owner on a random sample of about 25. The judge, the agent that grades written answers, is
-  tested with planted mistakes. The larger question set has passed the checks by code and by a second agent; the owner's sample is open.
+  tested with planted mistakes. Two sets, `generated` (120 questions) and `golden_text` (40), have passed the checks by code and by a
+  second agent; the owner's samples are open.
 - **The agent has answered one question with a real LLM,** in a trial. It has no results row. Nobody should
   rely on it yet.
 - **The three models answer from the GPU server** since 28 December 2026: the embedder, the reranker and
   `gemma-3-12b-it`. All 14 checks of `make models-check` pass through the tunnel, and the laptop's `.env.dev` points
-  there. No index and no result has been made with them yet, and the server's own report is not here yet.
+  there. The chunk set `standard` is indexed with them, word weights included, and the first two experiments were run with
+  them. The server's own report is not here yet.
 - **The work is on the branch `ui1/showcase-site`,** which contains R1. It is on GitHub since 24 December 2026, and the owner
   pushes later commits from time to time. The automatic checks (CI) run on pull requests.
 - **Two plans were approved on 24 December 2026:**
   - **EV1** (evaluation, step 1): [every evaluation experiment](plans/EV1_evaluation_experiments.md), step by
-    step, each ending in a chart ([ADR-0028](adr/ADR-0028-evaluation-experiments.md)). No experiment has been run;
+    step, each ending in a chart ([ADR-0028](adr/ADR-0028-evaluation-experiments.md)). It is running: the cards are in [The experiments](experiments.md);
   - **UI1** (user interface, step 1): [a showcase website](../frontend/docs/showcase_site_plan.md) with animated
     flows and the results as a dashboard ([ADR-0029](adr/ADR-0029-showcase-site.md)). **It is built** on the branch and
     passes its own checks. It is not published yet: that needs the merge into `main` and one setting on GitHub.
-- **Next, to get EV1 going:**
-  1. Build `standard` for the server's embedder, with word weights
-     ([commands](runbook.md#with-a-gpu-machine)), and measure `today` again before comparing
-     anything with it. This needs the database, so Docker has to run. Until then text questions on the laptop
-     need the three old lines in `.env.dev`, because an index only works with the embedder that made it.
-  2. Measure the six configurations that have no row, now that an LLM is there.
-
-  The larger question set does not wait for any of this: Claude Code agents write it
-  ([how](runbook.md#write-a-question-set)).
+- **Next in EV1:**
+  1. Tune how the two result lists are combined; Card 1 shows why.
+  2. Build `small` and `parent_child` with the server's embedder, and repeat the study of chunk sizes. Until then these
+     two sets only answer with the embedder in the laptop's own process.
+  3. Test the judge with planted mistakes, then grade written answers.
 
   The checks that agents do next, and the few items that are yours, are listed below. The order of all steps is in [The steps](#the-steps).
 
@@ -52,14 +50,14 @@ promises. A **stand-in** is a small fake model with prepared replies.
 |---|---|---|
 | Entry function, settings, configurations, traces | Built | Gate R1; tests |
 | Numbers lane, quarterly cash flow included | Built | Gates 4, 5 and R1. 197 adversarial questions: 47 answered, no wrong or partial figure found (engineer's measurement, commit `f74139f`) |
-| Text lane: all versions of all six stages | Built | Gate R1 runs every version with stand-ins; nine configurations measured with the real embedder |
+| Text lane: all versions of all six stages | Built | Gate R1 runs every version with stand-ins; every search configuration measured with the real models |
 | Number and citation check | Built | Gate R1; 3 of 24,093 true sentences rejected (`c8ed0ef`); 2.8% of true "$X million" statements rejected (`ddcb33d`) |
 | Agent lane | Built; **one question answered by a real LLM, in a trial** | Gate R1; 204 correct sentences pass its check and 176 wrong ones fail |
 | Models in this process: embedder, reranker | Built; run for real | Results rows |
-| Models over HTTP, and our own model server | Built; answers from the GPU server; **no index or result made with it yet** | `make models-check`, 28 December 2026: 14 of 14 through the tunnel; tests and gate R1 with stand-ins |
+| Models over HTTP, and our own model server | Built; answers from the GPU server; the index of `standard` and the experiments of 28 December are made with it | `make models-check`, 28 December 2026: 14 of 14 through the tunnel; tests and gate R1 with stand-ins |
 | Gemini client | Built; run for real | Graph extraction, four written answers, the agent's trials |
 | Client for an LLM of our own | Built; has met Gemma 3 12B in the checks, **not in a real question** | `make models-check`; tests |
-| Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete; none has word weights | Table `chunk_sets` |
+| Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete; `standard` also for the server's embedder, with word weights | Table `chunk_sets` |
 | API, container, MCP server (tools for other LLM applications) | Built | Tests; gate R1; image built, 247 MB |
 | Evaluation runner, scoring, report | Built; run for real | [`report.md`](../evaluation_results/report.md) |
 | Judge and question generator | Built, as a handover by files to Claude Code agents ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)); agents wrote the 120 questions of `generated`; **no agent has graded an answer yet** | Tests, without a database; the frozen set |
@@ -95,7 +93,7 @@ This table is the order of the work. What a step must deliver stands in its plan
 | 1 | **R1** | Staged text lane, agent lane, API, traces, evaluation | **Built** | A pull request into `main`, together with UI1 |
 | 2 | **UI1**, phases 1 to 3 | The [showcase website](../frontend/docs/showcase_site_plan.md): data export, skeleton and map, home and one flow. Before or beside the cloud step | **Built** on `ui1/showcase-site` | Nothing. The points of section 8 of its plan are settled |
 | 3 | **Cloud step** | Move the system to the cloud gradually | From the night of 26 December 2026 | Its own ADR, and the [open points](#open-points-of-the-cloud-step) below |
-| 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Started: the checks of the keys and the test of the judge are built. 11 of 17 configurations have a row from before | The model server on the GPU machine; for answers, the LLM. Question sets and new scores can be prepared before |
+| 4 | **EV1** | The [evaluation experiments](plans/EV1_evaluation_experiments.md), one after the other, each with a chart. Continues through and after the cloud step | Started: the checks of the keys and the test of the judge are built. Search is measured for every technique on `standard` chunks | The model server on the GPU machine; for answers, the LLM. Question sets and new scores can be prepared before |
 | 5 | **UI1**, phases 4 to 8 | The other flows, results, recorded answers, future and practice, publishing | **Built** on the same branch. Its data is exported once more when the question sets are checked | For publishing: the merge into `main`, and the setting on GitHub |
 | | **E3** | A version tag produces a container image ([ADR-0021](adr/ADR-0021-engineering-track-and-ci.md)) | After EV1, unless the owner says otherwise | |
 
@@ -109,7 +107,7 @@ a load balancer, a managed PostgreSQL database, and secrets kept in a vault. It 
 - the application container no longer holds a model, so the model servers need a home;
 - the cost estimate and the expected bottleneck change with them;
 - the default database passwords must be replaced ([runbook](runbook.md#8-before-this-leaves-the-laptop));
-- it calls itself ADR-0024, a number that is taken. The next free number is 0033.
+- it calls itself ADR-0024, a number that is taken. The next free number is 0034.
 
 **To be decided:**
 
@@ -134,10 +132,9 @@ record is [`report.md`](../evaluation_results/report.md).
 
 | Configuration | What it needs |
 |---|---|
-| `keyword_learned_sparse` | Word weights for a whole set. This 8 GB laptop made about 0.37 chunks per second and ran out of memory twice |
-| `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router`, `with_agent` | An LLM with enough calls |
-| `with_rerank`, again | A machine with room for two models. Its row was made with estimated token counts |
-| The quality of written answers | An LLM, and a judge that has passed the test with planted mistakes |
+| `with_groundedness`, `with_model_router`, `with_agent` | A run with whole answers, and a judge that has passed the test with planted mistakes |
+| `small_chunks`, `child_chunks`, `parent_child`, again | Their chunk sets, built with the server's embedder. The rows of 23 December used eight answer keys that have been repaired since |
+| The quality of written answers | A judge that has passed the test with planted mistakes |
 
 ## Closed on 24 December 2026
 
@@ -178,9 +175,9 @@ All but the press-release check need the database.
 
 | Check | What is known already |
 |---|---|
-| Three checks for `golden_text`, `golden_numbers`, `multi_step`, `relationships` | All four are drafts. **F07 fails check 1:** one of its right sections has no quote. F08, F09 and F18 look wrong to the engineer, and Q19 has a rounded key |
+| Three checks for `golden_numbers`, `multi_step`, `relationships` | All three are drafts. Q19 has a rounded key, and check 1 cannot verify the exact figure yet: it is the year less three quarters |
 | The gate's figures: 20 stored facts, the Johnson & Johnson restatement, the press-release rows | Of 38 press-release figures code refuses 3 (earnings per share, two of Apple and one of Costco), because the quote is not in the release word for word. They must be repaired or removed |
-| Test of the judge with planted mistakes | Can start with the keys of `golden_text`, after check 1 and 2 |
+| Test of the judge with planted mistakes | Can start: the keys of `golden_text` have passed checks 1 and 2 |
 | The 29 rows of the metric registry, marked "[HUMAN] pending" | *Proposal, not built:* a further kind of `make records-tasks`. Code finds the fact behind each row in a filing; a second agent reads whether the printed line is the metric. Whether Microsoft's sales and revenue are one line is part of it |
 | `execution_v0`, 25 lookups of gate 4 | *Proposal, not built:* the same way as the 20 facts |
 
@@ -208,11 +205,15 @@ Only what an agent cannot do:
 2. **Keys and accounts:** a Tiingo key for share prices. Gemini's free quota is used up quickly; a larger one needs your account.
 3. **Push the branch and open the pull request.** CI has not run on R1, and UI1 cannot be published before.
 4. **Settings on GitHub:** GitHub Pages for the website, and the `protect-main` rule.
-5. **The spot check of `generated`:** 25 keys, 10 to 15 minutes. The sheet is ready:
-   `evaluation_results/spot_checks/generated_5d35eca4.pdf`. Until then its scores are provisional.
+5. **Two spot checks,** 25 keys each, 10 to 15 minutes each. The sheets are ready in `evaluation_results/spot_checks/`:
+   `generated_5d35eca4.pdf` and `golden_text_e6e61345.pdf`. Until then all scores are provisional.
 
 ## Recent changes
 
+- **2026-12-28**: the first three [experiment cards](experiments.md). The new machine gives the same scores. Our "hybrid" search was plain search by
+  meaning for 59 of 60 questions. The LLM adds wrong years when it rewords a question. The reranker helps once it reads 50 pieces instead of 20.
+- **2026-12-28**: the second agent refused 9 of the 40 hand-written text keys. Four quotes and one question are repaired. For the other four the agent had
+  not been shown our definitions or the nearest passages; now it is. One more question was disputed and is replaced. All 40 pass now.
 - **2026-12-28**: the larger question set exists: 120 questions written by agents, 12 for each company. The second agent refused 16
   keys; 15 had one cause, which is repaired, and all 120 pass now. The set is split into a tuning half and a final half
   ([ADR-0033](adr/ADR-0033-tuning-and-final-half.md)). Each experiment gets a card in [The experiments](experiments.md).

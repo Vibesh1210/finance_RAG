@@ -68,9 +68,9 @@ Up to two lists per query, 50 chunks each, merged into one.
 | Leg | Order | Rule |
 |---|---|---|
 | Meaning (`dense_leg`) | Smallest cosine distance between vectors | Always finds something, also when nothing fits |
-| `all_words_leg` | PostgreSQL's text rank | Every word must be present. Finds rows for 4 of the 26 text questions |
-| `any_words_leg` | Number of different query words present, then text rank | One word is enough. Finds rows for all 26 |
-| `learned_sparse_leg` | Largest inner product of word weights: words that both sides share and that weigh much | Needs a chunk set whose every chunk has weights (`has_sparse`), and an embedder that gives them: the one in our process, or [our own model server](model_gateway.md#5-our-own-model-server). **No set has them yet:** 303 of the 7,037 chunks of `standard` do |
+| `all_words_leg` | PostgreSQL's text rank | Every word must be present. Finds rows for 4 of the 26 hand-written questions and 1 of 60 generated ones |
+| `any_words_leg` | Number of different query words present, then text rank | One word is enough. Finds rows for every question |
+| `learned_sparse_leg` | Largest inner product of word weights: words that both sides share and that weigh much | Needs a chunk set whose every chunk has weights (`has_sparse`), and an embedder that gives them: the one in our process, or [our own model server](model_gateway.md#5-our-own-model-server). `standard` has them since 28 December 2026 |
 
 Equal scores are ordered by `chunk_id`, so a repeated search gives the same result.
 
@@ -165,10 +165,8 @@ and `search.py` takes `rrf_fuse` from it. A test holds the new `today` search to
 
 ## 9. Known limits
 
-- `all_words` finds nothing for 22 of the 26 text questions, so the default search rests on meaning alone
-  for them.
-- `learned_sparse`, `multi_query` and `hyde` have no measured result. The first needs word weights for a
-  whole set, the others an LLM.
-- Reranking takes about 45 seconds for a typical question on the laptop.
+- `all_words` finds nothing for 22 of the 26 hand-written questions and 59 of 60 generated ones, so the default search rests on
+  meaning alone for them. No error shows this; the trace does, in the `keyword_rank` of the candidates.
+- Reranking 20 chunks takes about 1.3 seconds on the GPU server, and on the laptop far longer.
 - No version searches a table by its rows and columns. A table is text like any other.
 - What was measured is in [section 12.5 of the HLD](../hld.md#125-results-so-far).

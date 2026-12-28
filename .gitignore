@@ -10,6 +10,8 @@ blobs/
 traces/
 backups/
 evaluation_results/runs/
+# the owner's reading sheets; `make spot-sheet SET=...` builds them again, with the same draw
+evaluation_results/spot_checks/
 
 # python
 .venv/

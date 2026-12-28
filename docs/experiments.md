@@ -109,6 +109,122 @@ the passage and borrows its words.
   untouched until a winner is chosen ([ADR-0033](adr/ADR-0033-tuning-and-final-half.md)).
 - Command: `make eval SET=<set> CONFIG="today meaning_only ..."`
 
+**What came out.** (runs `20261228T123608.149389Z-6fdc`, `20261228T123951.294657Z-0a1a`, `20261228T125135.126909Z-d4bc`, `20261228T125608.723157Z-f6ca`) One technique beats today's default by more than luck, and on one score only: with an invented answer (`with_hyde`) the
+right section stands higher (MRR, 35 won and 14 lost on both sets together). No single technique brings the *answer* into the top 10 more
+often. The records of the runs show why, and that is worth more than the scores.
+
+In each cell the first figure is for the 60 generated questions and the second for the 26 hand-written ones.
+
+| Configuration | Recall@10: 60 / 26 questions | MRR | Answer in top 10 | Time |
+|---|---|---|---|---|
+| `today` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.2 s |
+| `meaning_only` | 0.85 / 0.69 | 0.56 / 0.31 | 0.60 / 0.31 | 0.2 s |
+| `keyword_any_words` | 0.90 / 0.69 | 0.57 / 0.39 | 0.58 / 0.35 | 0.2 s |
+| `keyword_learned_sparse` | 0.88 / 0.73 | 0.57 / 0.38 | 0.57 / 0.40 | 0.2 s |
+| `with_rerank` | 0.88 / 0.75 | 0.58 / 0.44 | 0.60 / 0.38 | 1.5 s |
+| `with_decompose` | 0.85 / 0.69 | 0.56 / 0.44 | 0.60 / 0.35 | 0.2 s |
+| `with_multi_query` | 0.90 / 0.54 | 0.54 / 0.34 | 0.55 / 0.29 | 5.7 s |
+| `with_hyde` | 0.92 / 0.75 | 0.63 / 0.48 | 0.60 / 0.35 | 5.5 s |
+| `with_dedup` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.2 s |
+
+Won / lost / tied against the parent, question by question, again 60 first and then 26:
+
+| Configuration | Parent | Recall@10 | MRR | Answer in top 10 |
+|---|---|---|---|---|
+| `meaning_only` | `today` | 0 / 0 / 60; 0 / 0 / 26 | 0 / 0 / 60; 1 / 2 / 23 | 0 / 0 / 60; 1 / 1 / 24 |
+| `keyword_any_words` | `today` | 3 / 0 / 57; 0 / 0 / 26 | 19 / 13 / 28; 10 / 6 / 10 | 4 / 5 / 51; 3 / 2 / 21 |
+| `keyword_learned_sparse` | `today` | 3 / 1 / 56; 1 / 0 / 25 | 19 / 15 / 26; 10 / 9 / 7 | 4 / 6 / 50; 4 / 1 / 21 |
+| `with_rerank` | `today` | 3 / 1 / 56; 2 / 0 / 24 | 16 / 14 / 30; 9 / 7 / 10 | 3 / 3 / 54; 3 / 1 / 22 |
+| `with_decompose` | `today` | 0 / 0 / 60; 0 / 0 / 26 | 0 / 0 / 60; 3 / 0 / 23 | 0 / 0 / 60; 1 / 0 / 25 |
+| `with_multi_query` | `today` | 4 / 1 / 55; 0 / 5 / 21 | 15 / 18 / 27; 5 / 8 / 13 | 1 / 4 / 55; 0 / 2 / 24 |
+| `with_hyde` | `today` | 5 / 1 / 54; 3 / 2 / 21 | 22 / 12 / 26; 13 / 2 / 11 | 3 / 3 / 54; 1 / 1 / 24 |
+| `with_dedup` | `today` | 0 / 0 / 60; 0 / 0 / 26 | 0 / 0 / 60; 0 / 0 / 26 | 0 / 0 / 60; 0 / 0 / 26 |
+
+The scores are provisional: the owner's sample of the keys is still open. No run saw a filing from after the question's date.
+
+**Four things that the records show**
+
+**1. The word search did almost nothing, and nobody had noticed.** `today` is called hybrid: it searches by meaning and by words. Its word search
+asks for pieces that hold *every* word of the question, and it found something for 1 of 60 generated questions and 4 of 26 hand-written ones.
+That is why `meaning_only` scores the same on the generated set. With `keyword_any_words` and `keyword_learned_sparse` the word search
+contributes to every question.
+
+**2. More right sections, but not more answers.** The better word searches and the extra wordings find more of the right *sections*. The *piece with
+the answer* is not in the top 10 more often. The reason is how the lists are combined. Question G061 shows it:
+
+```text
+ the piece that answers G061
+     by meaning   1st place  ── 1/(60+1)  = 0.0164 ──┐
+                                                     ├── 0.0279 ──► 11th place, out of the top 10
+     by words    27th place  ── 1/(60+27) = 0.0115 ──┘
+
+ a piece that is only fairly good, but in both lists
+     by meaning   8th place  ── 1/(60+8)  = 0.0147 ──┐
+                                                     ├── 0.0294 ──► stands above it
+     by words     8th place  ── 1/(60+8)  = 0.0147 ──┘
+```
+
+The number 60 makes first place worth hardly more than eighth place. Whoever is best in one list loses to whoever is average in both.
+
+**3. The reranker got too little to read.** It reorders the 20 pieces that search hands over. The answering piece was among them for 39 of 60
+questions, and in 36 cases it was in the top 10 already. A perfect reranker could therefore have gained 3 questions of 60 on that score.
+
+**4. The model invents dates.** For `with_multi_query` our Gemma words each question in three more ways. The prompt says "Keep every company name and period
+unchanged". It still added a year that was not in the question to 36 of 258 wordings:
+
+| The question says | Gemma searched for | In truth |
+|---|---|---|
+| Walmart, "fiscal year 2025" | "the fiscal year ending January 31, 2026" | It ended on 31 January 2025 |
+| Deere, "fiscal year 2025" | "the fiscal year ending December 31, 2025" | It ended on 2 November 2025 |
+| ExxonMobil, no year at all | "during 2023" | The question means the newest report |
+
+Search then looks for the wrong year. On the hand-written set five questions lost a right section and none won one; in four of
+the five an invented date was in the wordings. This is the reason for our rule that
+periods come from a stored calendar and never from a model.
+
+**Were the predictions right?**
+
+| Technique | Expected | What happened |
+|---|---|---|
+| Vectors only | A little worse | Equal on the generated set, slightly worse MRR on the other. The reason was not the one I gave: there was hardly any word search to lose |
+| Any word | Better MRR | The direction is right (29 won, 19 lost on both sets), within luck |
+| Learned word weights | Like any word | Right |
+| Reranker | The largest gain | **Wrong.** I had not checked how many answers were in its pool |
+| Split the question | No difference on generated questions | Right. On the hand-written ones, some of which compare companies, MRR won 3 and lost 0 |
+| Several wordings | A little more recall, more noise | Right on the generated set (4 won, 1 lost). **Wrong on the hand-written one** (0 won, 5 lost), mostly because of the invented dates |
+| Invented answer | No gain, perhaps a loss | **Wrong.** The best MRR of all rows on both sets. I expected text about the wrong quarter. My explanation, which is not tested: the prompt forbids figures, so Gemma writes in the tone of a report, and that tone is close to the right section. It does not find the answering piece more often: 4 won, 4 lost |
+| Generated against hand-written | Generated scores higher | Right: 0.85 against 0.69 for `today` |
+
+**Decision.** `today` stays the default for now. `with_hyde` is worth combining with the reranker: it has the right section on top, and the answering piece is among its 20 for 47
+of 60 questions instead of 39. It costs 5 seconds a question. Three follow-ups come out of this card: a larger pool for the reranker (Card 2), the way the two lists
+are combined, and a check by code that throws away a wording with an invented date. `with_dedup` changes nothing in the search scores, because it acts after the search.
+
+> **Good practice.** *Work out the ceiling before you build.* Before adding a reranker, count how often the answer is among the pieces it will read. That
+> count is the best result it can reach. Ours was 39 of 60, and 36 were in the top 10 already, so the step could not shine whatever model we chose.
+>
+> In an interview: "My reranker gained almost nothing. I looked at the candidate pool instead of the model: in a third of the cases the answer was
+> not in it. A reranker cannot find, it can only sort."
+
+> **Good practice.** *Score the thing the reader needs.* Finding the right section feels like success, but the writer gets pieces of text. If only sections
+> are counted, a change that pushes the answer out of the top 10 looks like progress.
+>
+> In an interview: "Recall on sections went up and answers in the top 10 did not. So I report both, and I choose by the second."
+
+> **Good practice.** *A rule in a prompt is a wish; a rule in code holds.* The model was told to keep the period and changed it in one wording of seven. If a
+> rule matters, let the model write and let code check what it wrote.
+>
+> In an interview: "Query rewriting made my search worse. The model had silently added wrong fiscal years. I found it by reading the traces of the
+> questions that got worse, not by looking at the average."
+
+**Check yourself.** A chunk is 1st by meaning and does not appear in the word list at all. Another is 10th in both. Which one wins with the constant 60?
+
+<details><summary>Answer</summary>
+
+The second: 1/70 + 1/70 = 0.0286 against 1/61 = 0.0164. Two average places beat one excellent place. A smaller constant, or more weight for the
+better list, changes that.
+
+</details>
+
 ---
 
 ## Card 2. A larger pool for the reranker
@@ -117,7 +233,7 @@ the passage and borrows its words.
 reorder the pieces that search hands over. On the tuning half the answering piece was among its 20 pieces for 39 of 60 questions. For the
 other 21 even a perfect reranker had nothing to find.
 
-**Prediction** (written on 28 December 2026, after Card 1 and before these runs)
+**Prediction** (written on 28 December 2026, after the runs of Card 1 on the generated questions and before these runs)
 
 | Configuration | What changes | I expect | Because |
 |---|---|---|---|
@@ -135,3 +251,77 @@ filings, and more reading does not help.
 - Compared with: `with_rerank`, then `rerank_50`.
 - Questions: `generated_tuning` (60) and `golden_text` (26). The final half stays untouched.
 - Command: `make eval SET=<set> CONFIG="rerank_50 rerank_50_any_words"`
+
+**What came out.** (runs `20261228T125608.747805Z-d512` and `20261228T125135.126909Z-d4bc`) The reranker was not the weak part. With 50 pieces to read, the
+answer reaches the top 10 more often on both question sets.
+
+In each cell the first figure is for the 60 generated questions and the second for the 26 hand-written ones.
+
+| Configuration | Recall@10: 60 / 26 questions | MRR | Answer in top 10 | Time |
+|---|---|---|---|---|
+| `today` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.2 s |
+| `with_rerank` | 0.88 / 0.75 | 0.58 / 0.44 | 0.60 / 0.38 | 1.5 s |
+| `rerank_50` | 0.92 / 0.83 | 0.62 / 0.45 | 0.67 / 0.46 | 3.1 s |
+| `rerank_50_any_words` | 0.92 / 0.87 | 0.61 / 0.45 | 0.65 / 0.46 | 3.0 s |
+
+Won / lost / tied against the parent, 60 first and then 26:
+
+| Configuration | Parent | Recall@10 | MRR | Answer in top 10 |
+|---|---|---|---|---|
+| `with_rerank` | `today` | 3 / 1 / 56; 2 / 0 / 24 | 16 / 14 / 30; 9 / 7 / 10 | 3 / 3 / 54; 3 / 1 / 22 |
+| `rerank_50` | `with_rerank` | 2 / 0 / 58; 4 / 2 / 20 | 7 / 7 / 46; 7 / 10 / 9 | 5 / 1 / 54; 4 / 1 / 21 |
+| `rerank_50_any_words` | `rerank_50` | 0 / 0 / 60; 1 / 0 / 25 | 3 / 4 / 53; 3 / 3 / 20 | 0 / 1 / 59; 1 / 1 / 24 |
+
+How often the answering piece is where it is needed, out of 60 and out of 26:
+
+| Configuration | Among the pieces the reranker reads: 60 / 26 | In the top 10 |
+|---|---|---|
+| `with_rerank` | 39 / 13 | 36 / 12 |
+| `rerank_50` | 48 / 18 | 40 / 14 |
+| `rerank_50_any_words` | 49 / 23 | 39 / 14 |
+
+Against `today`, with both sets counted together:
+
+| Configuration | Score | Won / lost | Chance by luck |
+|---|---|---|---|
+| `rerank_50` | Recall@10 | 10 / 2 | 0.04 |
+| `rerank_50` | MRR | 36 / 19 | 0.03 |
+| `rerank_50` | Answer in top 10 | 14 / 6 | 0.12 |
+| `rerank_50` | Answer among the 8 pieces that reach the writer | 9 / 8 | 1.00 |
+
+"Chance by luck" is the sign test: how often a split at least this uneven would come up if both searches were equally good. Below 0.05 is usually called more than luck. Here several
+scores and configurations are tried, so one of them can pass by accident. That is why the final half has to confirm it.
+
+**Where the answers of the 60 generated questions are lost now** (`rerank_50`)
+
+```text
+ 60 questions
+  ├── 12   the answering piece is not among the 50      search did not find it
+  ├──  8   it is among the 50, but not in the top 10    the reranker put it too low
+  └── 40   it is in the top 10
+```
+
+**Were the predictions right?**
+
+- `rerank_50`: yes. About 46 of 60 answers in the pool were expected and 48 came; 0.65 in the top 10 was expected and 0.67 came.
+- `rerank_50_any_words`: **no.** I expected the best row and it adds nothing. On the hand-written set the pool holds 23 answers instead of 18, and the top 10
+  still holds 14. What I had written down as the sign of a weak reranker happened here: the extra answers are in the pool and stay low.
+- Time: 3.1 seconds instead of the expected 3.5.
+
+**Decision.** `rerank_50` is the best candidate so far. It does not become the default yet, for two reasons. The final half has not confirmed it. And the 8 pieces
+that reach the writer hold the answer no more often than before, so a written answer would hardly get better. The next cards work on the merging of
+the lists, on the invented answer in front of the reranker, and on the number of pieces for the writer.
+
+> **Good practice.** *Follow the answer through the pipeline.* Count at each step how many answers are still there: found by search, in the top 10, among the pieces
+> for the writer. The largest drop shows where to work. One score at the end cannot tell you that.
+>
+> In an interview: "Of 60 answers, search missed 12 and the reranker dropped 8. So I worked on search first."
+
+**Check yourself.** Reading 50 pieces takes twice as long as reading 20. When would you keep 20?
+
+<details><summary>Answer</summary>
+
+When the answer is nearly always among the first 20 already, or when a user waits for the reply and 1.5 seconds more matter. On our questions a pool of 20 holds
+the answer for 39 of 60, so the time is well spent.
+
+</details>

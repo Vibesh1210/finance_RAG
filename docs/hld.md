@@ -731,9 +731,13 @@ The imagined answer is used only as a search text. It is never shown and never c
 
 | Version | Rule | What we saw |
 |---|---|---|
-| `all_words` | A chunk must contain every important word of the question | Finds anything at all for only 4 of the 26 test questions: a full question rarely fits into one chunk |
-| `any_words` | A chunk needs some of the words. Those with the most different words come first | Finds chunks for all 26 |
-| `learned_sparse` | The embedder also gives each word a weight, so that "tariffs" counts more than "company". Chunks are compared by these weights | Built. No chunk set has these weights yet, so it is not measured |
+| `all_words` | A chunk must contain every important word of the question | Finds anything at all for only 4 of the 26 hand-written questions and 1 of 60 generated ones: a full question rarely fits into one chunk |
+| `any_words` | A chunk needs some of the words. Those with the most different words come first | Finds chunks for every question |
+| `learned_sparse` | The embedder also gives each word a weight, so that "tariffs" counts more than "company". Chunks are compared by these weights | Finds chunks for every question. The chunk set `standard` has the weights |
+
+> **Good practice.** *Count how often each part contributes.* Our default is called hybrid, and for 59 of 60 questions its word search returned an empty list. No error showed it, because search by meaning always finds something and the answers looked normal. The traces showed it, since they record which search found each chunk.
+>
+> In an interview: "Our hybrid search was plain vector search in 59 of 60 cases, and nothing failed. Since then I look at the share of questions to which each part contributes, not only at the final score."
 
 **How the lists are combined.** The two searches score on scales that cannot be compared. **Reciprocal rank fusion (RRF)** ignores the scores and uses only positions. A chunk earns 1 / (60 + position) from each list, and the sums decide:
 
@@ -1842,7 +1846,7 @@ Turned down: Gemini, the first choice (same publisher as Gemma, and its free quo
 |---|---|---|
 | All words required | Kept as the baseline | It is what M0 had, so every gain is visible |
 | Any of the words | Built | Small change, no new software |
-| Word weights from bge-m3 | Built, not measured | Gives important words more weight |
+| Word weights from bge-m3 | Built and measured (12.5) | Gives important words more weight |
 | BM25 through a PostgreSQL extension | Turned down | **BM25** is the standard formula of search engines: rare words count more, long texts less. The extensions are expected not to be allowed on Amazon's managed PostgreSQL |
 | A separate search engine | Turned down | A second system to keep equal |
 
@@ -2111,31 +2115,49 @@ The test has a limit of its own. It proves that the judge catches the mistakes w
 
 The full record is [`evaluation_results/report.md`](../evaluation_results/report.md). All scores below are **provisional**.
 
-**Search only, 26 questions of `golden_text`.** Every row had 0 look-ahead leaks and 0 of 38 split answers.
+**Search only, on two question sets.** Measured on 28 December 2026 with the models on the GPU server. In each cell the first figure is for the 60
+questions of the tuning half of `generated`, the second for the 26 questions of `golden_text`. Every row had 0 look-ahead leaks.
 
-| Configuration | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages used | Time p50 | Recall@10 against parent |
-|---|---|---|---|---|---|---|---|---|
-| `today` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 | 0.14 s | Baseline |
-| `meaning_only` | 0.63 | 0.32 | 0.39 | 0.25 | 0.37 | 0.35 | 0.06 s | 0 won, 1 lost: within noise |
-| `keyword_any_words` | 0.67 | 0.45 | 0.48 | 0.38 | 0.46 | 0.46 | 0.09 s | No difference |
-| `with_rerank` | 0.73 | 0.39 | 0.46 | 0.31 | 0.40 | 0.33 | 96.61 s | 2 won, 0 lost: within noise |
-| `with_decompose` | 0.67 | 0.47 | 0.49 | 0.33 | 0.38 | 0.38 | 0.06 s | No difference |
-| `small_chunks` | 0.69 | 0.49 | 0.53 | 0.33 | 0.40 | 0.40 | 0.17 s | 3 won, 2 lost: within noise |
-| `child_chunks` | 0.62 | 0.38 | 0.42 | 0.23 | 0.27 | 0.27 | 0.38 s | 2 won, 4 lost: within noise |
-| `parent_child` | 0.62 | 0.38 | 0.42 | 0.23 | 0.27 | 0.40 | 0.14 s | No difference (parent: `child_chunks`) |
-| `with_dedup` | 0.67 | 0.40 | 0.46 | 0.31 | 0.37 | 0.37 | 0.07 s | No difference |
+| Configuration | Recall@10 | MRR | Answer in top 10 | Answer in passages used | Time p50 |
+|---|---|---|---|---|---|
+| `today` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.58 / 0.33 | 0.2 s |
+| `meaning_only` | 0.85 / 0.69 | 0.56 / 0.31 | 0.60 / 0.31 | 0.58 / 0.31 | 0.2 s |
+| `keyword_any_words` | 0.90 / 0.69 | 0.57 / 0.39 | 0.58 / 0.35 | 0.53 / 0.35 | 0.2 s |
+| `keyword_learned_sparse` | 0.88 / 0.73 | 0.57 / 0.38 | 0.57 / 0.40 | 0.52 / 0.37 | 0.2 s |
+| `with_decompose` | 0.85 / 0.69 | 0.56 / 0.44 | 0.60 / 0.35 | 0.58 / 0.35 | 0.2 s |
+| `with_multi_query` | 0.90 / 0.54 | 0.54 / 0.34 | 0.55 / 0.29 | 0.52 / 0.29 | 5.7 s |
+| `with_hyde` | 0.92 / 0.75 | 0.63 / 0.48 | 0.60 / 0.35 | 0.60 / 0.31 | 5.5 s |
+| `with_rerank` | 0.88 / 0.75 | 0.58 / 0.44 | 0.60 / 0.38 | 0.55 / 0.38 | 1.5 s |
+| `rerank_50` | 0.92 / 0.83 | 0.62 / 0.45 | 0.67 / 0.46 | 0.58 / 0.37 | 3.1 s |
+| `rerank_50_any_words` | 0.92 / 0.87 | 0.61 / 0.45 | 0.65 / 0.46 | 0.58 / 0.37 | 3.0 s |
+| `with_dedup` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.58 / 0.33 | 0.2 s |
+
+What was expected, what came out and why is told on the cards of [The experiments](experiments.md).
 
 **How to read it**
 
-- **One difference passes the sign test.** With `small_chunks`, the first right section stands higher: MRR 0.49 against 0.40, 11 questions won and 2 lost. With this many comparisons, one can pass by luck, so it needs a second question set.
-- **Everything else is within noise.** That does not mean "no effect". It means 26 questions cannot show one.
-- **The three chunk sizes together:** the medium size (400 tokens) ranks best here, very small chunks (200) lose the answering sentence, and larger passages around them bring it back. With 26 questions and draft keys that is a direction to confirm, not a conclusion.
-- **Any word instead of every word** (`keyword_any_words`) put the answering sentence into the top 10 for 5 more questions and lost it for 2: within noise.
-- **The reranker** found the right section for two more questions and lost none, which could be luck; on MRR it won 7 and lost 9. **It has to be measured again.** Its row was made with an older version of the code, when the chunks had no exact token count. A deliberately high estimate then limited the passages, so its "answer in passages used" cannot be compared with the other rows. Its times are no fair measure either: in that run the search alone took 48.84 s for the middle question, against 0.13 s in the later run of `today`.
-- **Parent-child** did what it should: with the same search, the answering sentence reached the writer more often than with the small chunks alone, 0.40 against 0.27 (4 won, 0 lost, still within noise).
-- **It depends on the kind of question.** Recall@10 for `today`: questions about a date 0.88, narrative 0.67, segments 0.62, comparisons between companies 0.38. These groups hold only 4 to 8 questions each.
-- **Finding the section is easier than finding the sentence:** 0.67 against 0.37.
-- **Rebuilding the text lane did not change the baseline.** `today` gives the 0.67 that was measured before R1.
+- **The best row is `rerank_50`:** the reranker reads 50 chunks instead of 20. Against `today`, with both sets counted together, Recall@10 won 10 and lost 2, and MRR
+  won 36 and lost 19. That is more than luck usually gives, and the final half has not confirmed it yet.
+- **An invented answer (`with_hyde`) puts the right section higher:** MRR won 35 and lost 14. It does not bring the answering sentence into the top 10 more often (4 won, 4 lost).
+- **Several wordings (`with_multi_query`) did harm on the hand-written set:** Recall@10 won 0 and lost 5. The LLM had added fiscal years that were not in the question.
+- **The better word searches find more sections and no more answers.** The way the two lists are combined pushes out a chunk that only one search ranks high.
+- **Finding the section is easier than finding the sentence:** 0.85 against 0.60 on the generated set, 0.69 against 0.33 on the hand-written one.
+- **More answers in the top 10 are not yet more answers for the writer.** Only 8 chunks reach it, and `rerank_50` brings the answer there no more often than `today`: 9 won, 8 lost.
+- **The generated questions are easier.** Their writer had just read the passage and borrows its words. That is why both sets are always shown.
+- **It depends on the kind of question.** Recall@10 for `today` on `golden_text`: questions about a date 1.00, narrative 0.67, segments 0.50, comparisons between companies 0.50. These groups
+  hold only 4 to 8 questions each.
+
+**Chunk sizes,** measured on 23 December 2026 on the laptop, on `golden_text`, before eight of its answer keys were repaired. They are not comparable with the table above
+until these chunk sets are built again.
+
+| Configuration | Recall@10 | MRR | Answer in top 10 | Answer in passages used | Time p50 |
+|---|---|---|---|---|---|
+| `small_chunks` | 0.69 | 0.49 | 0.40 | 0.40 | 0.2 s |
+| `child_chunks` | 0.62 | 0.38 | 0.27 | 0.27 | 0.4 s |
+| `parent_child` | 0.62 | 0.38 | 0.27 | 0.40 | 0.1 s |
+
+- **`small_chunks` ranked best then:** the first right section stood higher than with `today`, 11 questions won and 2 lost. With this many comparisons, one can pass by luck.
+- **Parent-child did what it should:** with the same search, the answering sentence reached the writer more often than with the small chunks alone, 0.40 against 0.27 (4 won, 0 lost, within noise).
 
 **Whole answers**
 
@@ -2150,13 +2172,14 @@ The full record is [`evaluation_results/report.md`](../evaluation_results/report
 - **The one wrong number** out of 18 is a question whose key is a rounded figure from a press release ($16,200 million); the system calculated $16,215 million.
 - **The four relationship questions were chosen to fit the stored links,** so they show that the lane works, not that a graph is better.
 
-**Not measured:** six configurations have no row at all: `keyword_learned_sparse`, `with_multi_query`, `with_hyde`, `with_groundedness`, `with_model_router` and `with_agent`. The first needs word weights in a chunk set. The others need an LLM with enough calls. The [status page](status.md#not-measured) says what each one waits for. How they and further experiments will be measured is planned in step EV1, the [evaluation experiments](plans/EV1_evaluation_experiments.md).
+**Not measured:** `with_groundedness`, `with_model_router` and `with_agent` have no row. They need whole answers from the LLM and a judge that has passed its test. The
+[status page](status.md#not-measured) says what each one waits for, and the plan is in step EV1, the [evaluation experiments](plans/EV1_evaluation_experiments.md).
 
-**What we decided from this.** `today` stays the default. The evidence for `small_chunks` is interesting and too thin to act on.
+**What we decided from this.** `today` stays the default until the final half has confirmed a winner. The candidate is `rerank_50`.
 
 > **Good practice.** *Say how sure you are.* Put the number of questions beside each score, and call it provisional until the keys have passed their checks. A bare score invites a decision that 26 questions cannot carry. "Within noise" means "not shown"; it does not mean "no effect".
 >
-> In an interview: "One configuration looked better on 26 questions. I kept the baseline and planned a larger set, because one question moves the score by 0.04."
+> In an interview: "One configuration looked better on 26 questions. I kept the baseline and had a larger set written, because one question moves the score by 0.04."
 
 ### 12.6 What runs where
 
@@ -2483,7 +2506,7 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 | Limit | Consequence |
 |---|---|
 | The numbers lane declines when it meets an unknown word | Some fair questions get passages or a refusal |
-| The default keyword search demands every word | It finds something for 4 of the 26 text questions |
+| The default keyword search demands every word | It finds something for 4 of the 26 hand-written text questions and 1 of 60 generated ones. In practice the default is a search by meaning alone |
 | The code check does not see what a figure refers to | A right figure with a wrong label can pass in the text lane: "net income was $416,161 million" is accepted, although that is revenue. A second check by an LLM, `with_groundedness`, is built and not measured. Full list: LLD, [Answering](lld/answering.md#4-checking-stagescheckpy) |
 | The agent's check reads patterns of words | An unusual sentence can be refused wrongly, or pass wrongly, for example two figures swapped in a "respectively" list. Full list: LLD, [Agent lane](lld/agent_lane.md#still-not-caught) |
 | Growth of a product or segment cannot be calculated | The agent may only repeat a rate that a filing states |
@@ -2495,15 +2518,15 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 
 | Limit | Consequence |
 |---|---|
-| No question set has passed the three checks (12.1) | All scores are provisional |
+| No question set has passed all three checks (12.1). `golden_text` and `generated` have passed the first two; the owner's sample is open | All scores are provisional |
 | Keys are written and checked by AI agents; a person reads only a sample | A mistake that writer and checker both tend to make can remain. 0 wrong of 25 still allows about 2 wrong keys of 40 |
-| 26 questions for search | Most differences cannot be told from luck |
+| 26 hand-written and 60 generated questions for search; 60 more are kept back for the final check | Most differences cannot be told from luck |
 | No answer has been graded | Nothing is known about the quality of written answers |
 | The judge is an agent, not a pinned model | Two gradings of one answer can differ. Self-agreement and the test with planted mistakes measure it (12.4) |
 | One model family writes the questions and grades the answers | Its habits can shape both. Answer keys are quotes that code checks and of which a person reads a sample |
 | The judge is tested only with mistakes that we thought of | It may miss a kind that nobody planted |
 | The agent met a real LLM in a few trials only | One question answered; its behaviour is hardly known |
-| No real model server or GPU was used | Times come from a laptop and say little about a server |
+| The models run on a GPU server, the rest on a laptop, with a tunnel between them | Times include the way through the tunnel. In a data centre they would be shorter |
 
 ### 22.4 Limits of operation
 
@@ -2513,9 +2536,9 @@ Defects that somebody has to correct, and things that wait for somebody, are on 
 
 ### 22.5 Open questions
 
-**Should `small_chunks` or `keyword_any_words` become the default?** A larger, confirmed question set has to decide that (step EV1).
+**Which search becomes the default?** The candidates are in 12.5. The tuning half chooses one, and the final half has to confirm it (step EV1).
 
-> **Good practice.** *Hold out a test set.* Choose a setting on one part of the questions and confirm it on a part that played no role in the choice. The best of many settings owes part of its lead to luck on the questions it was chosen with. The split is planned in EV1, step 1.3, and not built yet.
+> **Good practice.** *Hold out a test set.* Choose a setting on one part of the questions and confirm it on a part that played no role in the choice. The best of many settings owes part of its lead to luck on the questions it was chosen with. Our generated set is split into a tuning half and a final half of 60 questions each ([ADR-0033](adr/ADR-0033-tuning-and-final-half.md)).
 >
 > In an interview: "I would choose settings on a tuning half and quote only the score of the final half, which had no say in the choice."
 
