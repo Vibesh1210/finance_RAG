@@ -7,7 +7,7 @@
 
 today:                       # the same search as before R1; every optional stage off
   router: rules              # rules | model
-  rewrite: off               # off | multi_query | hyde | decompose
+  rewrite: off               # off | multi_query | multi_query_checked | hyde | decompose
   search:
     meaning: on              # on | off
     keyword: all_words       # off | all_words | any_words | learned_sparse
@@ -53,6 +53,10 @@ rerank_50_any_words:         # the first combination: better word search, large 
 with_multi_query:            # results row 6
   based_on: today
   rewrite: multi_query
+
+multi_query_checked:         # code drops a wording with a year that is not in the question
+  based_on: with_multi_query
+  rewrite: multi_query_checked
 
 with_hyde:                   # results row 7
   based_on: today

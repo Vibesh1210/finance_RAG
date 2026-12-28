@@ -27,6 +27,9 @@ configurations:
   with_multi_query:
     plain_name: Several wordings
     purpose: An LLM words the question in several ways, and all of them are searched.
+  multi_query_checked:
+    plain_name: Several wordings, checked
+    purpose: Code throws away a wording that names a year the question does not.
   with_hyde:
     plain_name: Search with an imagined answer
     purpose: An LLM imagines an answer, and the search looks for text that resembles it.

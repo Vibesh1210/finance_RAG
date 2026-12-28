@@ -659,7 +659,7 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 
 | Stage | Versions |
 |---|---|
-| 1 Rewrite | `off`, `multi_query`, `hyde`, `decompose` |
+| 1 Rewrite | `off`, `multi_query`, `multi_query_checked`, `hyde`, `decompose` |
 | 2 Search | meaning: `on` or `off`; keyword: `all_words`, `any_words`, `learned_sparse`, `off` |
 | 3 Rerank | `off`, `cross_encoder` |
 | 4 Context | `top_results`, `parent_expansion`, `dedup` |
@@ -674,6 +674,7 @@ The reason for the decision is written to the trace. The drawing leaves out two 
 |---|---|---|
 | `off` | Searches with the question as it is | No |
 | `multi_query` | Also searches with up to three other wordings, written by an LLM | Yes |
+| `multi_query_checked` | The same, but code throws away a wording that names a year the question does not | Yes |
 | `hyde` | Lets an LLM write an imagined answer, and searches by meaning with that too. An answer often resembles the wanted passage more than a question does. HyDE stands for hypothetical document embeddings | Yes |
 | `decompose` | Runs one search for each company named, when there are two or more | No |
 
@@ -1049,6 +1050,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 | `rerank_50` | `with_rerank` | The reranker reads 50 chunks instead of 20 |
 | `rerank_50_any_words` | `rerank_50` | Keyword version `any_words` |
 | `with_multi_query` | `today` | Several wordings |
+| `multi_query_checked` | `with_multi_query` | Wordings with an invented year are thrown away |
 | `with_hyde` | `today` | Imagined answer |
 | `with_decompose` | `today` | One search per company |
 | `small_chunks` | `today` | Chunks of 400 tokens |

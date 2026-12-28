@@ -396,6 +396,8 @@ def check_rewrite_versions(conn) -> None:
         "off": lambda: run("off", ["original"]),
         "multi_query": lambda: run("multi_query", ["original", "paraphrase", "paraphrase"],
                                    "1. AI dangers at Microsoft\n2. AI regulation at Microsoft"),
+        "multi_query_checked": lambda: run("multi_query_checked", ["original", "paraphrase"],
+                                           "1. AI dangers at Microsoft\n2. AI rules at Microsoft in 1999"),
         "hyde": lambda: run("hyde", ["original", "hypothetical"], "New AI rules may cause harm."),
         "decompose": lambda: run("decompose", ["per_company"] * 2, question=TWO_COMPANIES)})
 

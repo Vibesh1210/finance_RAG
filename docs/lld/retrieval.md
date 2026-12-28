@@ -52,10 +52,11 @@ an error).
 |---|---|---|
 | `off` | The question | No |
 | `multi_query` | The question and up to 3 paraphrases | Yes |
+| `multi_query_checked` | As `multi_query`, without a paraphrase that names a year the question does not (`_years()`). None left: the question alone | Yes |
 | `hyde` | The question and an imagined answer, which is used for meaning search only | Yes |
 | `decompose` | One query per company, each with the full question text and limited to that company | No |
 
-- `multi_query` and `hyde` always keep the original question, so a bad rewrite cannot lose what the
+- `multi_query`, `multi_query_checked` and `hyde` always keep the original question, so a bad rewrite cannot lose what the
   plain question finds.
 - `decompose` works when the question names two or more companies. It **replaces** the search over all
   of them together; that is its purpose, because one company's filings can otherwise crowd out the

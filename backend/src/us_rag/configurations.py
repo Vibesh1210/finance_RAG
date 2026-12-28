@@ -22,7 +22,7 @@ CONFIGURATIONS_FILE = repo_root() / "configurations.yaml"
 
 VERSIONS: dict[str, tuple[str, ...]] = {
     "router": ("rules", "model"),
-    "rewrite": ("off", "multi_query", "hyde", "decompose"),
+    "rewrite": ("off", "multi_query", "multi_query_checked", "hyde", "decompose"),
     "keyword": ("off", "all_words", "any_words", "learned_sparse"),
     "rerank": ("off", "cross_encoder"),
     "context": ("top_results", "parent_expansion", "dedup"),
@@ -62,7 +62,7 @@ class Configuration:
 
     @property
     def rewrite_needs_llm(self) -> bool:
-        return self.rewrite in ("multi_query", "hyde")
+        return self.rewrite in ("multi_query", "multi_query_checked", "hyde")
 
     @property
     def needs_llm(self) -> bool:

@@ -74,7 +74,7 @@ def test_the_real_file_has_every_planned_configuration():
         "today", "meaning_only", "keyword_any_words", "keyword_learned_sparse", "with_rerank",
         "with_multi_query", "with_hyde", "with_decompose", "with_dedup", "small_chunks",
         "child_chunks", "parent_child", "passages_only", "with_groundedness", "with_model_router",
-        "with_agent", "with_graph", "rerank_50", "rerank_50_any_words",
+        "with_agent", "with_graph", "rerank_50", "rerank_50_any_words", "multi_query_checked",
     }
 
 
@@ -103,4 +103,4 @@ def test_needs_llm_and_reranker():
     assert c["today"].needs_llm  # it writes answers
     assert c["with_rerank"].needs_reranker and not c["today"].needs_reranker
     assert not c["with_decompose"].rewrite_needs_llm
-    assert c["with_hyde"].rewrite_needs_llm
+    assert c["with_hyde"].rewrite_needs_llm and c["multi_query_checked"].rewrite_needs_llm

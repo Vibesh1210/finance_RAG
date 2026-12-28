@@ -19,6 +19,10 @@ PARAPHRASES = 3
 _LIST_MARKER = re.compile(r"^\s*(?:\(?\d{1,2}[.):]|[-*•–])\s+")
 
 
+_YEAR = re.compile(r"(?<![\d,.])(?:19|20)\d\d(?!\d|,\d)")
+_SHORT_YEAR = re.compile(r"\bFY ?['’]?(\d\d)(?!\d)", re.IGNORECASE)
+
+
 def off(ctx: QuestionContext) -> list[SearchQuery]:
     """Search with the question as typed."""
     return [SearchQuery(ctx.question)]
@@ -33,6 +37,21 @@ def multi_query(ctx: QuestionContext) -> list[SearchQuery]:
     if not phrasings:
         raise ModelBadReply(llm.name, "prompt rewrite_multi_query", "no usable line in the reply")
     return [SearchQuery(ctx.question), *(SearchQuery(p, "paraphrase") for p in phrasings)]
+
+
+def multi_query_checked(ctx: QuestionContext) -> list[SearchQuery]:
+    """multi_query without the wordings that name a year the question does not. The prompt asks
+    the LLM to keep the period, and it still changed the year in 36 of 258 wordings. If none is
+    left, the plain question is searched: that is this version at work, not a fallback. The LLM's
+    whole reply is in the trace."""
+    original, *wordings = multi_query(ctx)
+    asked = _years(ctx.question)
+    return [original, *(w for w in wordings if _years(w.text) <= asked)]
+
+
+def _years(text: str) -> set[str]:
+    """{"2025"} for "fiscal 2025", "FY2025" and "FY25"."""
+    return {*_YEAR.findall(text), *(f"20{short}" for short in _SHORT_YEAR.findall(text))}
 
 
 def _phrasings(reply: str, question: str) -> list[str]:
@@ -72,4 +91,5 @@ def decompose(ctx: QuestionContext) -> list[SearchQuery]:
     return [SearchQuery(ctx.question, "per_company", (company,)) for company in companies]
 
 
-VERSIONS = {"off": off, "multi_query": multi_query, "hyde": hyde, "decompose": decompose}
+VERSIONS = {"off": off, "multi_query": multi_query, "multi_query_checked": multi_query_checked,
+            "hyde": hyde, "decompose": decompose}
