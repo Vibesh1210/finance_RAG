@@ -21,7 +21,7 @@ generated:
       writer: claude-code:claude-opus-5-6
 golden_text:
   state: agent_checked
-  sha256: 730715a35c86d898e3d9011495c7286f70d983dd6bdc7d1298f5392d5ade5bd0
+  sha256: e6e61345821f1aa08977075ad03380c115a0f79725cb02baacdfdb9e1d1ceefe
   checks:
     source:
       'on': '2026-12-28'

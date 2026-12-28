@@ -232,7 +232,7 @@
   expected: typed_refusal
 
 - id: F31
-  question: Which cloud companies are NVIDIA's largest customers, and what share of its revenue does each of them bring?
+  question: What is NVIDIA's revenue concentration among its largest hyperscaler customers, named one by one with the share of each?
   category: graph
   as_of: 2026-03-01
   expected: typed_refusal

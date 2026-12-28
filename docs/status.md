@@ -168,6 +168,7 @@ table holds what somebody has to correct or try out.
 | **No real model has met version 6 of the agent's prompt,** nor the rule on company, period and metric | The rule may refuse correct answers of a real model, as an earlier one did |
 | Gemini's free quota is about 20 calls a day | An inference from where it stopped on 24 December, not a documented figure. Too few for a results row with an LLM |
 | `cash_and_equivalents` is in the registry, but no question can reach it | Answered as not available |
+| The router knows questions about customers only by certain phrases, such as "concentration among" | "Which cloud companies are NVIDIA's largest customers, and what share of its revenue does each of them bring?" is asked back for a period, although no filing names them |
 | The container cannot answer text questions yet | It needs a chunk set built through the HTTP embedder |
 
 ## Checks that agents do next
