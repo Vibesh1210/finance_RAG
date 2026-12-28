@@ -21,7 +21,7 @@ from us_rag.env import repo_root
 from us_rag.eval import check_records
 from us_rag.eval.key_state import read_states
 from us_rag.eval.question_sets import golden_folder, load_question_set
-from us_rag.eval.results import ResultRow, provisional
+from us_rag.eval.results import ResultRow, provisional, read_rows
 from us_rag.eval.scoring import contains_quote
 from us_rag.graph.names import our_companies
 from us_rag.ingest import chunksets, edgar, narrative
@@ -858,7 +858,8 @@ def evaluation_run(conn: psycopg.Connection) -> Exported:
     rows = [r for r in results.shown_rows() if r.question_set == "golden_text"
             and r.mode == "search_only"]
     row = next(r for r in rows if r.configuration == name)
-    parent = next(r for r in rows if r.run_id == row.compared_run_id)
+    # its own parent run, also when the parent has been measured again since
+    parent = next(r for r in read_rows(repo_root() / "evaluation_results") if r.run_id == row.compared_run_id)
     files = [f"{RUNS}/{r.run_id}/questions.jsonl" for r in (parent, row)]
     before, after = (_scores(file) for file in files)
     judged = results.comparison(row.comparisons["mrr"])

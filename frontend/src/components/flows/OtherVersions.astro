@@ -9,13 +9,13 @@ import { page } from '../../lib/links';
 const rows = measuredRows('golden_text');
 const provisional = (configuration: string) => anyProvisional(rows.filter((entry) => entry.configuration === configuration));
 const row = (configuration: string) => `results.rows.${configuration}.scores.answer_in_passages`;
-type Version = { id: string; name: string; text: string; row?: string; parent?: string };
+type Version = { id: string; name: string; text: string; row: string; parent: string };
 const versions: Version[] = [
   { id: 'decompose', name: 'One search for each company', text: 'A question about two companies becomes two searches, so that one company cannot fill the whole list.', row: 'with_decompose', parent: 'today' },
   { id: 'parent', name: 'Search small, read large', text: 'Small pieces are found more exactly. The LLM then gets the larger passage around each.', row: 'parent_child', parent: 'child_chunks' },
   { id: 'dedup', name: 'Leave out repeats', text: 'A chunk is dropped only if its words and also all its numbers stand in a better one.', row: 'with_dedup', parent: 'today' },
-  { id: 'multi', name: 'Several wordings', text: 'An LLM words the question in other ways, and every wording is searched.' },
-  { id: 'hyde', name: 'Search with an imagined answer', text: 'An answer often resembles the wanted passage more than a question does. The imagined one is never shown.' },
+  { id: 'multi', name: 'Several wordings', text: 'An LLM words the question in other ways, and every wording is searched.', row: 'with_multi_query', parent: 'today' },
+  { id: 'hyde', name: 'Search with an imagined answer', text: 'An answer often resembles the wanted passage more than a question does. The imagined one is never shown.', row: 'with_hyde', parent: 'today' },
 ];
 ---
 <section class="versions-part" data-lane="text">
@@ -39,9 +39,7 @@ const versions: Version[] = [
     <NoteBody id="note-versions" title="Each stage can be exchanged alone" class="versions-lead" link={{ href: page('/results/'), label: 'See all measurements' }}>A score here is the share of answer sentences that reached the passages. {anyProvisional(rows) && 'All of them are provisional. '}{keysInWords(rows)}.</NoteBody>
     {versions.map((version) => (
       <NoteBody id={`note-version-${version.id}`} title={version.name} lane="text">
-        {version.text}{' '}{version.row && version.parent
-          ? <><Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions{provisional(version.row) && ', provisional'}.</>
-          : 'Not measured yet.'}
+        {version.text} <Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions{provisional(version.row) && ', provisional'}.
       </NoteBody>
     ))}
   </div>

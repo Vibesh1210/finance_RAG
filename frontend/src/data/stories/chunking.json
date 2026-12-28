@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T12:28:10+00:00",
- "export_code_version": "0b93625-dirty",
+ "exported_at": "2026-12-28T13:03:33+00:00",
+ "export_code_version": "121571b-dirty",
  "sources": [
   {
    "path": "blobs/AAPL/0000320193-25-000079/aapl-20250927.htm",
@@ -354,7 +354,7 @@
     "average_tokens": 710.5,
     "longest_tokens": 1632,
     "status": "complete",
-    "has_word_weights": false
+    "has_word_weights": true
    },
    {
     "name": "small",

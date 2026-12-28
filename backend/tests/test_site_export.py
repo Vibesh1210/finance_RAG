@@ -137,6 +137,9 @@ def test_every_passage_and_citation_of_a_recording_names_a_known_filing():
 
 # ---- results.json and the report ----
 
+HALVES = ("generated_tuning", "generated_final")
+
+
 def _report_tables():
     """(question set, mode, row) for every row of every table in report.md."""
     text = (repo_root() / "evaluation_results/report.md").read_text(encoding="utf-8")
@@ -155,6 +158,8 @@ def test_results_agree_with_the_report_in_every_score():
                 for r in on_disk(DATA / "results.json")["rows"]}
     seen, compared = set(), 0
     for question_set, mode, row in _report_tables():
+        if question_set in HALVES:  # in the report, and not on the site yet
+            continue
         name = row["Configuration"].split()[0]
         mine = exported[question_set, mode, name]
         seen.add((question_set, mode, name))
@@ -172,7 +177,8 @@ def test_results_agree_with_the_report_in_every_score():
 
 def test_the_export_shows_the_rows_that_the_report_shows():
     rows = newest_rows(read_rows(repo_root() / "evaluation_results"))
-    assert {r["run_id"] for r in on_disk(DATA / "results.json")["rows"]} == {r.run_id for r in rows}
+    assert {r["run_id"] for r in on_disk(DATA / "results.json")["rows"]} == {
+        r.run_id for r in rows if r.question_set not in HALVES}
 
 
 def test_all_configurations_are_there_and_the_unmeasured_say_what_they_need():

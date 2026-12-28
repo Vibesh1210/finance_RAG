@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T12:29:09+00:00",
- "code_version": "0b93625-dirty",
+ "exported_at": "2026-12-28T13:03:30+00:00",
+ "code_version": "121571b-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
+   "sha256": "52e088ab11b5683b4b0e8b842c0a685e18c2be29ade2086a9385b2c505ebaec1"
   },
   {
    "path": "docs/adr/README.md",
@@ -13,7 +13,7 @@
   },
   {
    "path": "docs/hld.md#11-technology-choices",
-   "sha256": "82773e7a688f894242f975a5ae5702a46455b1833cb366da92a626c2e468159b"
+   "sha256": "9ed13500b1378e8f35f4423f86c5f4e9c90815055001fa65dc22d7e763c154e1"
   },
   {
    "path": "docs/hld.md#23-decision-summary",

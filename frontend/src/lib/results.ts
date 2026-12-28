@@ -151,7 +151,8 @@ export function finding(group: Group, score: string): string {
   if (!rows.length) return 'shown, but not compared question by question';
   const winners = rows.filter((row) => passes(row.comparisons[score]));
   if (!winners.length) return 'every change could be luck';
-  return `${listed(winners.map((row) => `“${row.plain}”`))} ${winners.length === 1 ? 'is' : 'are'} more than luck`;
+  // The headline above names them all, and the picture marks them.
+  return winners.length === 1 ? `“${winners[0]!.plain}” is more than luck` : `${winners.length} changes are more than luck`;
 }
 
 export const luckPercent = (chance: number) => `${Math.round(chance * 100)}%`;

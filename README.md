@@ -67,25 +67,29 @@ strict. It was corrected, and the question is now answered.
 <p><a href="https://vibesh1210.github.io/finance_RAG/results/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/measurements-dark.svg">
-  <img width="100%" src="docs/readme/measurements-light.svg" alt="One change of seven passes the test for luck, on 26 questions with provisional answer keys. Smaller chunks: 11 won, 2 lost, passes with a chance by luck of 2%. Split the question: 4 won, 0 lost, 13%. Any word may match: 9 won, 5 lost, 42%. Leave out repeats: 0 won, 0 lost. Very small chunks: 8 won, 8 lost, 100%. Rerank the results: 7 won, 9 lost, 80%. Search by meaning only: 0 won, 3 lost, 25%.">
+  <img width="100%" src="docs/readme/measurements-light.svg" alt="Two changes of ten pass the test for luck, on 26 questions with provisional answer keys. An imagined answer (HyDE): 13 won, 2 lost, passes with a chance by luck of 1%. Smaller chunks: 11 won, 2 lost, passes with 2%. Any word may match: 10 won, 6 lost, 45%. Split the question: 3 won, 0 lost, 25%. Rerank the results: 9 won, 7 lost, 80%. Learned word weights: 10 won, 9 lost, 100%. Very small chunks: 8 won, 8 lost, 100%. Leave out repeats: 0 won, 0 lost. Search by meaning only: 1 won, 2 lost, 100%. Several wordings: 5 won, 8 lost, 58%.">
 </picture>
 </a></p>
 
-| 17&nbsp;of&nbsp;18 | 0 | 60&nbsp;of&nbsp;60 | 11&nbsp;of&nbsp;17 |
+| 17&nbsp;of&nbsp;18 | 0 | 60&nbsp;of&nbsp;60 | 16&nbsp;of&nbsp;19 |
 |:-:|:-:|:-:|:-:|
 | exact figures right | texts from the future | text and figure questions in the right lane | set-ups measured |
 
 > [!NOTE]
-> **All scores are provisional.** AI agents wrote the answer keys, and the keys have not passed their
-> [three checks](docs/adr/ADR-0032-three-checks-no-manual-verification.md) yet: by code, by a second agent, and by the
-> owner on a random sample.
+> **All scores are provisional.** AI agents wrote the answer keys. Code and a second agent have checked those of the text
+> questions; the [third check](docs/adr/ADR-0032-three-checks-no-manual-verification.md), a random sample read by the
+> owner, is still open.
 
 **The method:** change one thing, ask the same 26 questions, and count each as won, lost or tied against the baseline. Won
 means that the right section stands higher in the list (a score called MRR). A significance test then asks how often luck
 alone would split them this way.
 
-**The result:** one change passes, smaller chunks (the pieces of text that are searched), with 11 won, 2 lost and 13 tied.
-Among several comparisons one can pass by luck, so it must win again on new questions before it becomes the default.
+**The result:** two changes pass. With an imagined answer (HyDE), an LLM writes what the answer could look like, and the
+search looks for text like it: 13 won, 2 lost and 11 tied. With smaller chunks (the pieces of text that are searched): 11 won, 2 lost and 13 tied.
+Among several comparisons one can pass by luck, so a change must win again on new questions before it becomes the default.
+
+**Each experiment has a card** with a prediction that was committed before the run, the result, and what it teaches, also
+where the prediction was wrong: [the experiments](docs/experiments.md).
 
 **What the default gets wrong:** questions about suppliers and competitors. They need the graph lane, which is off by
 default, so none of the four reached the right lane. With the graph on, all four did.
@@ -100,8 +104,8 @@ Read more: [all results, and how to read them](docs/hld.md#125-results-so-far), 
 | [Hybrid search](docs/lld/retrieval.md#3-search-searchpy) | By meaning (vectors) and by words, merged by rank | Measured |
 | [Chunk sizes](docs/hld.md#1114-chunk-sizes) | 800, 400 and 200 tokens (word pieces) | Measured |
 | [Parent-child chunks](docs/lld/retrieval.md#5-context-contextpy) | Search small pieces, hand on the larger passage around each | Measured |
-| [Reranking](docs/lld/retrieval.md#4-rerank-rerankpy) | A slower model reads the best results again | Measured once, to be repeated |
-| [Query rewriting](docs/lld/retrieval.md#2-rewrite-rewritepy) | One search per company; several wordings; an imagined answer (HyDE) | First measured, other two not yet |
+| [Reranking](docs/lld/retrieval.md#4-rerank-rerankpy) | A slower model reads the best results again | Measured |
+| [Query rewriting](docs/lld/retrieval.md#2-rewrite-rewritepy) | One search per company; several wordings; an imagined answer (HyDE) | Measured |
 | [Routing](docs/lld/answering.md#2-the-router-routerpy) | Fixed rules pick the lane; an LLM can do it instead | Rules measured, LLM not yet |
 | [Checked generation](docs/lld/answering.md#4-checking-stagescheckpy) | Code compares each figure and citation with its source | Built, written answers not graded yet |
 | [Agent with tools](docs/lld/agent_lane.md) | An LLM plans the steps, code runs five tools and does the sums | Built, not measured yet |

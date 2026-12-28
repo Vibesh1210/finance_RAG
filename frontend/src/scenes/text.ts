@@ -303,7 +303,7 @@ export function textFlow(story: Story, { items, written, withoutLlm, versions }:
       id: 'rewrite', act: REWRITE, title: 'Stage one: rewrite',
       text: 'Stage one can reword the question. By default it does not.',
       active: [stageId('Rewrite'), 'version-off'], lines: [], tokens: limits,
-      notes: { ...start, 'version-off': ['Chosen'], 'version-multi_query': ['Not measured yet'], 'version-hyde': ['Not measured yet'], 'version-decompose': ['For several companies'] },
+      notes: { ...start, 'version-off': ['Chosen'], 'version-multi_query': ['Needs an LLM'], 'version-hyde': ['Needs an LLM'], 'version-decompose': ['For several companies'] },
       panel: { kind: 'table', ref: 'versions' }, term: 'hyde', source: 'HLD 8.4.1',
     },
     {
@@ -456,7 +456,7 @@ export function textFlow(story: Story, { items, written, withoutLlm, versions }:
       ],
     },
     versions: {
-      kind: 'table', caption: 'Four versions of this stage', rows: [
+      kind: 'table', caption: 'Versions of this stage', rows: [
         { label: 'off', value: 'The question is searched as it was asked.' },
         ...[['multi_query', 'with_multi_query'], ['hyde', 'with_hyde'], ['decompose', 'with_decompose']].map(([name, configuration]) => ({ label: name!, value: purpose(configuration!) })),
       ],

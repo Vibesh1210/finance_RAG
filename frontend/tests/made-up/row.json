@@ -2,10 +2,10 @@
   "made_up": true,
   "why": "An invented result for a configuration that has none. Only tests/growth.spec.ts uses it, in a copy of the data.",
   "row": {
-    "configuration": "with_hyde",
+    "configuration": "with_agent",
     "question_set": "golden_text",
     "mode": "search_only",
-    "run_id": "MADE_UP_with_hyde_golden_text",
+    "run_id": "MADE_UP_with_agent_golden_text",
     "code_version": "made-up",
     "finished_at": "2099-01-01T00:00:00+00:00",
     "questions": 26,

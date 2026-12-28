@@ -25,13 +25,13 @@ export default function MeasurementBoard({ groups }: Props) {
   if (!group) return <p class="lead">Search has not been measured yet.</p>;
   const score = wanted && group.scores.includes(wanted) ? wanted : firstScore(group);
   const winsOn = (key: string) => group.rows.some((row) => passes(row.comparisons[key]));
-  const anyWinner = group.scores.some(winsOn);
+  const winners = group.rows.filter((row) => group.scores.some((key) => passes(row.comparisons[key]))).length;
   return (
     <div class="board" data-story>
       <p class="board-answer">
         {answerInWords(group)}{' '}
-        <NoteButton id="note-again" class="term change-again">{anyWinner ? 'It has to win again on other questions.' : 'That does not mean “no effect”.'}</NoteButton>
-        <NoteBody id="note-again">{anyWinner && 'With this many comparisons, one can pass by luck alone. '}“Could be luck” does not mean “no effect”: these questions cannot show one.</NoteBody>
+        <NoteButton id="note-again" class="term change-again">{winners ? `${winners === 1 ? 'It has' : 'They have'} to win again on other questions.` : 'That does not mean “no effect”.'}</NoteButton>
+        <NoteBody id="note-again">{winners > 0 && 'With this many comparisons, one can pass by luck alone. '}“Could be luck” does not mean “no effect”: these questions cannot show one.</NoteBody>
       </p>
       {groups.length > 1 && (
         <div class="board-choice" role="group" aria-label="Question set">

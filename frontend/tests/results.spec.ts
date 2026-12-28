@@ -133,8 +133,16 @@ test('all configurations are in the picture and in the switchboard, and the unme
 
 test('the picture shows what the data says, and only a change that passes the test for luck has colour', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.board-answer')).toContainText('Only one change is more than luck: “Smaller chunks”, better on MRR and nDCG@10.');
-  await expect(page.locator('.changes h3')).toHaveText('MRR: “Smaller chunks” is more than luck');
+  const plain = (row: (typeof searched)[number]) => `“${configurations.find((entry) => entry.name === row.configuration)!.plain_name}”`;
+  const wins = (row: (typeof searched)[number], score: string) => !!row.comparisons[score] && passes({ ...row.comparisons[score]!, chance: row.comparisons[score]!.chance_by_luck });
+  const winners = searched.filter((row) => Object.keys(row.comparisons).some((score) => wins(row, score)));
+  expect(winners.length).toBeGreaterThan(0);
+  const headline = page.locator('.board-answer');
+  await expect(headline).toContainText(winners.length === 1 ? 'Only one change is more than luck: ' : `${winners.length} changes are more than luck: `);
+  await expect(headline).toContainText(winners.length === 1 ? 'It has to win again' : 'They have to win again');
+  for (const row of searched) await (winners.includes(row) ? expect(headline) : expect(headline).not).toContainText(plain(row));
+  const onMrr = searched.filter((row) => wins(row, 'mrr'));
+  await expect(page.locator('.changes h3')).toHaveText(`MRR: ${onMrr.length === 1 ? `${plain(onMrr[0]!)} is` : `${onMrr.length} changes are`} more than luck`);
   const compared = [...new Set(searched.flatMap((row) => Object.keys(row.comparisons)))];
   expect(compared.length).toBeGreaterThanOrEqual(6);
   const fills = { luck: new Set<string>(), more: new Set<string>() };

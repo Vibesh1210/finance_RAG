@@ -2647,7 +2647,7 @@ The reasons in full are in section 11, in [ADR-0025](adr/ADR-0025-staged-text-la
 | **MRR, nDCG, Recall@10** | Scores for search, explained in 12.3 |
 | **p50, p95** | The middle value; the value that 95% of cases stay under |
 | **Planted mistake** | A mistake that code puts into a good answer, to see whether the judge finds it |
-| **Provisional** | Measured with a question set whose answer keys have not passed all three checks (12.1) |
+| **Provisional** | Measured with a question set whose answer keys have not passed the three checks described in 12.1 |
 | **Self-agreement** | How often a grader gives the same answer the same grade twice |
 | **Sign test** | How likely a won-lost split is by luck |
 

@@ -25,8 +25,8 @@ LINKS = re.findall(r"\]\(([^)\s]+)\)", README) + re.findall(r'(?:href|src|srcset
 NUMBER = re.compile(r"\d[\d,.]*\d|\d")
 
 # Which configurations stand behind a row of the table of concepts.
-CONCEPTS = {"Hybrid search": ["today", "meaning_only", "keyword_any_words"], "Chunk sizes": ["small_chunks", "child_chunks"],
-            "Parent-child chunks": ["parent_child"], "Reranking": ["with_rerank"], "Graph": ["with_graph"],
+CONCEPTS = {"Hybrid search": ["today", "meaning_only", "keyword_any_words", "keyword_learned_sparse"], "Chunk sizes": ["small_chunks", "child_chunks"],
+            "Parent-child chunks": ["parent_child"], "Reranking": ["with_rerank", "rerank_50"], "Graph": ["with_graph"],
             "Query rewriting": ["with_decompose", "with_multi_query", "with_hyde"],
             "Routing": ["today", "with_model_router"], "Agent with tools": ["with_agent"]}
 
@@ -56,6 +56,7 @@ def _figures() -> dict[str, list[str]]:
     rows = {(r["question_set"], r["configuration"]): r for r in results["rows"]}
     chunks = rows["golden_text", "small_chunks"]
     moved, exact = chunks["comparisons"]["mrr"], rows["golden_numbers", "today"]["scores"]["exact_match"]
+    imagined = rows["golden_text", "with_hyde"]["comparisons"]["mrr"]
     lanes = [rows[s, "passages_only"]["scores"]["router_accuracy"] for s in ("golden_text", "golden_numbers")]
     leaks = sum(r["scores"]["lookahead_leaks"]["value"] for r in results["rows"])
     measured = [c["measured"] for c in results["coverage"]]
@@ -80,7 +81,7 @@ def _figures() -> dict[str, list[str]]:
         "checking.json": [_load("src/data/stories/checking.json")["items"]["shown_instead"]["text"]],
         "results.json": [
             f"the same {chunks['questions']} questions", f"on {chunks['questions']} questions with provisional",
-            f"{len(moved['better'])} won, {len(moved['worse'])} lost and {moved['same']} tied",
+            *(f"{len(m['better'])} won, {len(m['worse'])} lost and {m['same']} tied" for m in (moved, imagined)),
             f"| {round(exact['value'] * exact['n'])} of {exact['n']} | {leaks} "
             f"| {round(sum(s['value'] * s['n'] for s in lanes))} of {sum(s['n'] for s in lanes)} "
             f"| {sum(measured)} of {len(measured)} |",

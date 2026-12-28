@@ -154,6 +154,8 @@ def test_the_glossary_for_the_site_has_links_instead_of_references():
     for key, parts in site.items():
         text = "".join(p["text"] for p in parts)
         assert "this document" not in text
+        unlinked = " ".join(p["text"] for p in parts if p["target"] is None)
+        assert not re.search(r"\(\d{1,2}\.\d{1,2}\)", unlinked), f"{key}: write 'in 12.1', so that it becomes a link"
         if all(p["target"] is None for p in parts):
             assert text == terms[key]["meaning"]
     assert site["mrr-ndcg-recall10"][-1]["target"] == {

@@ -8,8 +8,12 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 const COPY = 'tests/made-up/copy';
-const NAME = 'with_hyde';
 const { row, made_up: madeUp } = JSON.parse(readFileSync('tests/made-up/row.json', 'utf8'));
+/** A configuration without a result. The real data must not have a row for it either: once it has one, choose another in row.json. */
+const NAME: string = row.configuration;
+const known: { name: string; plain_name: string; needs: string | null }[] = JSON.parse(readFileSync('src/data/configurations.json', 'utf8')).configurations;
+const { plain_name: PLAIN, needs: NEEDS } = known.find((entry) => entry.name === NAME)!;
+const MEASURED = known.filter((entry) => entry.needs === null).length;
 
 type Row = { configuration: string; question_set: string; answer_keys: string; key_state?: string; judge?: string; judge_state?: string };
 type Data = { fixture?: true; answer_keys: string; rows: Row[]; question_sets: { name: string; key_checks?: object }[] };
@@ -53,20 +57,21 @@ test.afterAll(() => rmSync(COPY, { recursive: true, force: true }));
 test('a made-up row fills the hatched place, and without it the hatching is back', async ({ browser }) => {
   test.setTimeout(180_000);
   expect(madeUp).toBe(true);
+  expect(NEEDS, `${NAME} has a real result now`).not.toBeNull();
 
   const grown = await build(browser, (data) => { data.rows.push(row); });
   const filled = grown.locator(`.change-row[data-configuration="${NAME}"]`);
   await expect(grown.locator(`.hatch[data-configuration="${NAME}"]`)).toHaveCount(0);
   await expect(filled.locator('.change-value')).toHaveText('0.81 provisional, 26 questions');
-  await expect(grown.locator('.changes h3')).toHaveText('Recall@10: “Search with an imagined answer” is more than luck');
+  await expect(grown.locator('.changes h3')).toHaveText(`Recall@10: “${PLAIN}” is more than luck`);
   await expect(filled.locator('.mark-better')).toHaveCount(1);
   await expect(filled.locator('.square.won')).toHaveCount(7);
   await expect(grown.locator(`.switchboard tr[data-configuration="${NAME}"] .state`)).toHaveText('Measured');
-  await expect(grown.getByText('12 of 17 configurations have a result.')).toHaveCount(1);
-  await expect(grown.locator('.board-answer')).toContainText('“Search with an imagined answer”, better on Recall@10');
-  await expect(grown.locator(`#verdict-${NAME} strong`)).toHaveText('with_hyde: 7 won, 0 lost, 19 tied');
+  await expect(grown.getByText(`${MEASURED + 1} of ${known.length} configurations have a result.`)).toHaveCount(1);
+  await expect(grown.locator('.board-answer')).toContainText(`“${PLAIN}”, better on Recall@10`);
+  await expect(grown.locator(`#verdict-${NAME} strong`)).toHaveText(`${NAME}: 7 won, 0 lost, 19 tied`);
   await expect(grown.locator('.score-tables caption', { hasText: 'made up score' })).toHaveCount(1); // a score nobody has described
-  await expect(grown.locator('.results-banner')).toContainText('Provisional. The answer keys were written by AI agents and are not checked yet. With 26 questions, small differences cannot be told from luck.');
+  await expect(grown.locator('.results-banner')).toContainText(/Provisional\. The answer keys were written .*With 26 questions, small differences cannot be told from luck\./);
   await expect(grown.locator('[data-test-data]')).toHaveCount(1);
 
   const back = await build(browser, (data) => {
@@ -76,7 +81,7 @@ test('a made-up row fills the hatched place, and without it the hatching is back
     for (const entry of data.rows) { entry.answer_keys = 'confirmed'; delete entry.key_state; }
   });
   await expect(back.locator(`.waiting .hatch[data-configuration="${NAME}"]`)).toHaveCount(1);
-  await expect(back.locator(`#change-${NAME}`)).toContainText('Not measured yet. Needs: An LLM with enough calls');
+  await expect(back.locator(`#change-${NAME}`)).toContainText(`Not measured yet. Needs: ${NEEDS}`);
   await expect(back.locator(`.change-row[data-configuration="${NAME}"]`)).toHaveCount(0);
   await expect(back.locator(`.switchboard tr[data-configuration="${NAME}"] .state .hatch`)).toHaveCount(1);
   await expect(back.locator('.results-banner')).toHaveAttribute('data-state', 'confirmed');

@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:40+00:00",
- "export_code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T13:03:34+00:00",
+ "export_code_version": "121571b-dirty",
  "sources": [
   {
    "path": "database: chunks, documents",
@@ -25,11 +25,11 @@
   },
   {
    "path": "golden/factual_v0.yaml",
-   "sha256": "3891dc2a367864b51fa0651d84780367dc980573ad0cf17e83a4c0cd9896976e"
+   "sha256": "427b4f9419f72221f563fc6aeb15b25593d333f289380653fe261f6a2a5e420b"
   },
   {
    "path": "golden/quotes_v0.yaml",
-   "sha256": "9b66b7058905fdfccc3eab21387b0940e080df2f714a0b055b39f5e436b71923"
+   "sha256": "2d25be131e2d5330071d947f1d775792a7fbb8d46741307380ad2d564f38d98b"
   },
   {
    "path": "traces/site_export/aapl-risks-written.jsonl",

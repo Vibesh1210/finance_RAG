@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { BASE } from './site.config';
 
-/** Another port lets two copies of the repository run their checks at the same time. */
+/** Another port lets two runs work at the same time. A run uses this port and the ones 100 and 200 above it, so choose for example 4722. */
 const PORT = Number(process.env.SITE_PORT ?? 4322);
 /** Live mode needs a development server of its own, and the tests start a fake API behind it. */
 export const LIVE_PORT = Number(process.env.LIVE_PORT ?? PORT + 100);

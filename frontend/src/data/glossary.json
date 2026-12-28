@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T12:26:34+00:00",
- "code_version": "0b93625-dirty",
+ "exported_at": "2026-12-28T13:30:06+00:00",
+ "code_version": "7a791c9-dirty",
  "sources": [
   {
    "path": "docs/hld.md#24-glossary",
-   "sha256": "b2844ad538285e7ec96ac2556c686dbbedc0514b239d85cb14aea1b218e7a875"
+   "sha256": "4107fcd1d4868cd4f7e04ebe670b8b0108635a13740f6f924698a8eb0de9b8d7"
   }
  ],
  "terms": [
@@ -412,7 +412,7 @@
    "id": "provisional",
    "term": "Provisional",
    "group": "Evaluation",
-   "meaning": "Measured with a question set whose answer keys have not passed all three checks (12.1)",
+   "meaning": "Measured with a question set whose answer keys have not passed the three checks described in 12.1",
    "source": "docs/hld.md#evaluation"
   },
   {

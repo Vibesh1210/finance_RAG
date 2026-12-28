@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T12:26:36+00:00",
- "export_code_version": "0b93625-dirty",
+ "exported_at": "2026-12-28T13:03:34+00:00",
+ "export_code_version": "121571b-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
+   "sha256": "52e088ab11b5683b4b0e8b842c0a685e18c2be29ade2086a9385b2c505ebaec1"
   },
   {
    "path": "blobs/JNJ/0000200406-24-000075/jnj-20240630.htm",

@@ -50,7 +50,8 @@ NUMBER_WORDS = "No One Two Three Four Five Six Seven Eight Nine Ten".split()
 CHANGES = {"small_chunks": "Smaller chunks", "with_decompose": "Split the question",
            "keyword_any_words": "Any word may match", "with_dedup": "Leave out repeats",
            "child_chunks": "Very small chunks", "with_rerank": "Rerank the results",
-           "meaning_only": "Search by meaning only"}
+           "meaning_only": "Search by meaning only", "keyword_learned_sparse": "Learned word weights",
+           "with_multi_query": "Several wordings", "with_hyde": "An imagined answer (HyDE)"}
 
 
 # ---------------------------------------------------------------- data
@@ -539,7 +540,7 @@ def measurements(picture: Picture, data: dict) -> None:
         picture.text(32, 48, title, 22, 700)
         picture.text(32, 74, f"{questions} questions, asked before and after each change. Won: the right section now "
                      "stands higher in the list.", 14, 400, "quiet")
-        picture.text(32, 95, "Provisional: the answer keys are drafts and not checked yet.", 14, 650)
+        picture.text(32, 95, "Provisional: a person has not read a sample of the answer keys yet.", 14, 650)
         axis, top, high = 402, 146, 46
         picture.rect(axis - 60, 119, 12, 12, "surface", "text", 1.8, 1.5)
         picture.text(axis - 43, 130, "lost", 13.5, 500)
@@ -589,7 +590,7 @@ PICTURES = {
     "question": (question, 500, "One recorded question travels through the system to an answer with its source"),
     "design": (design, 604, "The parts of the system, from the question to the database"),
     "dates": (dates, 250, "One figure of Johnson & Johnson, and the two days on which it was published"),
-    "measurements": (measurements, 512, "What each change to the search did, question by question"),
+    "measurements": (measurements, None, "What each change to the search did, question by question"),
 }
 
 
@@ -604,6 +605,7 @@ def main() -> int:
     letters, old = Letters(), []
     OUT.mkdir(exist_ok=True)
     for name, (draw, height, title) in PICTURES.items():
+        height = height or 190 + 46 * len(data["changes"])  # one line for each change
         for theme in ("light", "dark"):
             picture = Picture(letters, theme == "dark", height, title)
             draw(picture, data)
