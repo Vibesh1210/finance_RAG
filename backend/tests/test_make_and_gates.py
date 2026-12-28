@@ -84,7 +84,7 @@ def test_a_learning_note_becomes_a_pdf_without_editing_the_makefile(tmp_path):
     notes = tmp_path / "docs/learning"
     notes.mkdir(parents=True)
     (notes / "README.md").write_text("# Learning notes\n")
-    assert "--style reading" not in _make("docs-pdf", folder=tmp_path)
+    assert "--out docs/learning/" not in _make("docs-pdf", folder=tmp_path)
 
     for name in ("chunking", "recall_at_k"):
         (notes / f"{name}.md").write_text(f"# {name}\n")

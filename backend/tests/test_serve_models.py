@@ -3,6 +3,7 @@ server over a local socket. Only the models behind the server are stand-ins."""
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 from datetime import date
 
@@ -13,7 +14,7 @@ from local_server import running
 
 from us_rag.configurations import get_configuration
 from us_rag.ingest.chunksets import build_chunk_set
-from us_rag.models import serve_models
+from us_rag.models import model_server, serve_models
 from us_rag.models.base import ModelBadReply, ModelSet, ModelUnavailable
 from us_rag.models.http_embedder import HttpEmbedder
 from us_rag.models.http_reranker import HttpReranker
@@ -79,6 +80,47 @@ def test_health_and_the_sparse_check_pass(address):
     _embedder(address).check_sparse()
     served = httpx.get(f"{address}/v1/models").json()["data"]
     assert [m["id"] for m in served] == ["stand-in-embedder", "stand-in-reranker"]
+
+
+# ---- one connection for many requests ----
+
+
+@pytest.fixture
+def ports():
+    """Where each request came from: a connection keeps its port, a new one gets another."""
+    return []
+
+
+def _noting(ports: list[int]) -> FastAPI:
+    app = _app()
+
+    @app.middleware("http")
+    async def note(request, call_next):
+        ports.append(request.client.port)
+        return await call_next(request)
+
+    return app
+
+
+def test_requests_of_one_client_share_a_connection(ports):
+    """Through a tunnel a new connection costs more time than the model needs for a question."""
+    with running(_noting(ports)) as url:
+        embedder = _embedder(url, batch_size=1)
+        embedder.embed(TEXTS)
+        embedder.embed(TEXTS)
+    assert len(ports) == 6 and len(set(ports)) == 1
+
+
+def test_an_idle_connection_is_dropped_before_the_server_closes_it(ports, monkeypatch):
+    """Otherwise a request could be sent just when the server hangs up, and fail."""
+    assert model_server.IDLE_LIMIT < 5  # seconds; the default of uvicorn, which vLLM uses as well
+    monkeypatch.setattr(model_server, "IDLE_LIMIT", 0.05)
+    with running(_noting(ports)) as url:
+        embedder = _embedder(url)
+        embedder.embed(["x"])
+        time.sleep(0.1)
+        embedder.embed(["x"])
+    assert len(set(ports)) == 2
 
 
 # ---- the server refuses, and the client says why ----

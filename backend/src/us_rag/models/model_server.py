@@ -18,6 +18,9 @@ from us_rag.models.base import (
 )
 
 HEALTH_TIMEOUT = 5.0  # seconds
+# An idle connection is dropped after this many seconds. It must be less than the 5 after which the
+# servers (uvicorn, and vLLM on top of it) hang up, or a request could meet a closing connection.
+IDLE_LIMIT = 4.0
 TRANSPORT: httpx.BaseTransport | None = None  # tests put an httpx.MockTransport here
 
 
@@ -27,6 +30,9 @@ class ModelServer:
     Messages never contain the API key or a password written in the URL. Texts of library
     exceptions are left out (only their type is named), because some quote request headers;
     `from None` keeps them out of tracebacks as well.
+
+    The connection stays open between requests. Opening one takes several round trips, which
+    through a tunnel is more time than the model needs for a question.
     """
 
     def __init__(self, *, model: str, url: str, timeout: float, api_key: str | None = None):
@@ -35,6 +41,8 @@ class ModelServer:
         # the settings file says "no /v1 at the end", many servers' own docs say the opposite
         self._root = (url or "").rstrip("/").removesuffix("/v1").rstrip("/")
         self.address = _without_password(self._root)
+        self._client = httpx.Client(transport=TRANSPORT,
+                                    limits=httpx.Limits(keepalive_expiry=IDLE_LIMIT))
 
     def request(self, method: str, path: str, body: dict | None = None, *,
                 timeout: float | None = None) -> Any:
@@ -42,9 +50,8 @@ class ModelServer:
         limit = timeout or self.timeout
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         try:
-            with httpx.Client(transport=TRANSPORT, timeout=limit) as client:
-                reply = client.request(method, f"{self._root}/v1/{path}", json=body,
-                                       headers=headers)
+            reply = self._client.request(method, f"{self._root}/v1/{path}", json=body,
+                                         headers=headers, timeout=limit)
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             raise self._error(ModelUnavailable, f"cannot connect ({type(exc).__name__}); is the "
                               "server running and the SSH tunnel open?") from None
