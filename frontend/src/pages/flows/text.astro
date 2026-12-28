@@ -1,0 +1,46 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/text.ts. */
+import OtherVersions from '../../components/flows/OtherVersions.astro';
+import TextFlowPlayer from '../../components/flows/TextFlowPlayer.tsx';
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug, termsOf, textOffStep } from '../../lib/flows';
+import { repositoryFile, shortDate } from '../../lib/links';
+import { textFlowItemsSchema } from '../../scenes/text-items';
+
+const flow = flowBySlug('text');
+const { runs, written } = textFlowItemsSchema.parse(flow.story.items);
+const PARTS = { default: 'Default search', any_words: 'Search by any word, fusion, context', rerank: 'Reranking' };
+const recordings = [
+  ...runs.map((run) => ({ what: PARTS[run.part], id: run.run_id, code: run.code_version, at: run.recorded_at })),
+  { what: 'Written answer', id: `recording ${written.recording}`, code: written.code_version, at: written.recorded_at },
+];
+const recording = `Run ${flow.story.run_id}, code ${flow.story.code_version}.`;
+const terms = termsOf({ ...flow.scene, steps: [...flow.scene.steps, textOffStep] });
+---
+<Flow flow={flow}>
+  <TextFlowPlayer slot="player" client:load scene={flow.scene} offStep={textOffStep} panels={flow.panels} terms={terms} recording={recording} />
+
+  <details data-explains>
+    <summary>The four recordings behind this picture</summary>
+    <p class="runs-label" data-story>{flow.story.label}</p>
+    <p>The question is the same in all of them. The passages differ in order, so the labels of the written answer belong only to its own run.</p>
+    <ul class="runs" data-story>
+      {recordings.map((entry) => <li>{entry.what}<br /><span class="mono quiet">{entry.id}</span><br /><span class="quiet small">{shortDate(entry.at)}, code {entry.code}</span></li>)}
+    </ul>
+  </details>
+
+  <OtherVersions slot="more" />
+
+  <Questions slot="questions" of="text" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#84-text-lane')}>High-level design: text lane</a></li>
+    <li><a href={repositoryFile('docs/lld/retrieval.md')}>Low-level design: retrieval</a></li>
+    <li><a href={repositoryFile('docs/lld/answering.md')}>Low-level design: answering</a></li>
+  </ul>
+</Flow>
+
+<style>
+  .runs { overflow-wrap: anywhere; }
+</style>

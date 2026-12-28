@@ -1,0 +1,148 @@
+---
+import FutureExplorer from '../components/future/FutureExplorer.tsx';
+import PitchCard from '../components/future/PitchCard.astro';
+import Note, { NoteBody, NoteButton } from '../components/Note.tsx';
+import Base from '../layouts/Base.astro';
+import { dataFile } from '../lib/data';
+import { amount, futureCards, sourceOf } from '../lib/future';
+import { repositoryFile } from '../lib/links';
+import { decisionsSchema, futureSchema } from '../lib/schemas';
+import { checkPlaces, futureMap, futurePlaces } from '../scenes/future-map';
+import '../styles/future.css';
+
+const data = futureSchema.parse(dataFile('future'));
+const cards = futureCards(data, futureMap.nodes);
+checkPlaces(cards.map((card) => card.id));
+const { scale } = data;
+const [reports, ...amounts] = scale.sizes as [typeof scale.sizes[0], ...typeof scale.sizes];
+const strains = [...scale.strains].sort((a, b) => a.order - b.order);
+const inside = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+/** Side of today's square, as a share of the later one: the areas are to scale. */
+const side = Math.sqrt(amount(reports.today) / amount(reports.later));
+
+const changing = decisionsSchema.parse(dataFile('decisions')).decisions.filter((entry) => entry.would_change && entry.would_change_source);
+const noRoom = cards.filter((card) => card.noRoom);
+const waitsFor = (id: string, key: string) => cards.find((card) => card.id === id)?.fields.find((field) => field.key === key)?.text;
+---
+<Base title="Future" description="What could be added to the system, why each part has to wait, and where the design has room for it. None of it is built.">
+  <div class="wrap future">
+    <div class="page-head">
+      <div>
+        <h1>What comes next</h1>
+        <p class="lead"><span class="unbuilt">Not built</span> Each dashed outline is an idea, not a feature. Choose one to see why it waits.</p>
+      </div>
+      <p class="js-only"><a class="button strong" href={`?card=${cards[0]!.id}`} data-pitch={cards[0]!.id}>Start the pitch</a></p>
+    </div>
+
+    <section id="future-map" aria-labelledby="future-map-title">
+      <h2 id="future-map-title" class="visually-hidden">Today's system, and the parts that are missing</h2>
+      <ul class="future-legend">
+        <li><svg width="34" height="20" aria-hidden="true"><rect x="1" y="1" width="32" height="18" rx="3" /></svg>In the system today</li>
+        <li><svg class="dashed" width="34" height="20" aria-hidden="true"><rect x="1" y="1" width="32" height="18" rx="3" /></svg>Not built, with a place to plug in</li>
+        <li><svg class="crossed" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>No room in today's design</li>
+      </ul>
+      <FutureExplorer client:load scene={futureMap} places={futurePlaces} cards={cards} />
+    </section>
+
+    <section class="section scale" id="strains" aria-labelledby="strains-title" data-story>
+      <h2 id="strains-title">What would strain first if it grew</h2>
+      <p><span class="unbuilt">{scale.label}</span> <a class="future-source" href={sourceOf(scale.source).href}>{sourceOf(scale.source).label}</a></p>
+      <div class="scale-picture">
+        <figure class="noted">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <rect class="later" x="2" y="2" width="196" height="196" />
+            <rect class="today" x="2" y={198 - 196 * side} width={196 * side} height={196 * side} />
+          </svg>
+          <figcaption><strong>{reports.today}</strong> reports today. <span class="later">{reports.later} with {inside(scale.later)}.</span></figcaption>
+          <Note id="amounts" title={`${scale.today} and later`} about="the amounts behind the two squares">
+            {reports.what}, drawn to scale. {amounts.map((size) => `${size.what}: ${inside(size.today)} today, ${inside(size.later)} later.`).join(' ')}
+          </Note>
+        </figure>
+        <ol class="strains">
+          {strains.map((entry) => (
+            <li>
+              <div class="noted">
+                <strong>{entry.strain}</strong>
+                <NoteButton id={`note-strain-${entry.order}`}><span class="visually-hidden">Note: what would change</span></NoteButton>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div class="picture-notes">
+        {strains.map((entry) => <NoteBody id={`note-strain-${entry.order}`} title={entry.strain}>What would change: {inside(entry.change)}.</NoteBody>)}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="cards-title">
+      <h2 id="cards-title">What each part would take</h2>
+      {data.groups.map((group) => (
+        <section class="future-group" aria-labelledby={`group-${group.id}`}>
+          <h3 id={`group-${group.id}`}>{group.title}</h3>
+          <div>{cards.filter((card) => card.group === group.id).map((card) => <PitchCard card={card} />)}</div>
+        </section>
+      ))}
+    </section>
+
+    <section class="section">
+      <p class="remember-label quiet small">Picture to remember</p>
+      <p class="remember">Each new part is an outline. It has a box to plug into, or the design must change.</p>
+      <div class="future-folds">
+        <details data-explains>
+          <summary>Not planned, by choice</summary>
+          <dl class="future-list" data-story>
+            {data.left_out.map((entry) => (
+              <div>
+                <dt>{entry.topic}</dt>
+                <dd>{entry.why}.</dd>
+                <dd class="quiet">{entry.brings_it_in ? `Would come in if: ${entry.brings_it_in}.` : 'No condition is named.'}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="small"><a href={sourceOf(data.left_out[0]!.source).href}><span data-story>{sourceOf(data.left_out[0]!.source).label}</span></a></p>
+        </details>
+        {changing.length > 0 && (
+          <details data-explains>
+            <summary>What would change the design</summary>
+            <p>These choices are made and built. Each one names what would overturn it.</p>
+            <dl class="future-list" data-story>
+              {changing.map((entry) => (
+                <div>
+                  <dt>{entry.title}</dt>
+                  <dd>{entry.would_change}</dd>
+                  <dd><a class="future-source" href={sourceOf(entry.would_change_source!).href}>{sourceOf(entry.would_change_source!).label}</a></dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
+      </div>
+    </section>
+
+    <div class="flow-end future-end">
+      <section>
+        <h2>Check yourself</h2>
+        <details>
+          <summary>Which ideas have no room in today's design?</summary>
+          <ul data-story>{noRoom.map((card) => <li><a href={`#${card.id}`}>{card.title}</a></li>)}</ul>
+        </details>
+        <details>
+          <summary>Why do the answers not appear while they are written?</summary>
+          <p data-story>{waitsFor('streaming', 'why_not_yet')}</p>
+        </details>
+        <details>
+          <summary>What is ready for the day the models move to another machine?</summary>
+          <p data-story>{waitsFor('gpu-models', 'room_left')}</p>
+        </details>
+      </section>
+      <section>
+        <h2>Where this comes from</h2>
+        <ul>
+          <li><a href={repositoryFile('docs/hld.md#21-future-scope')}>High-level design: future scope</a></li>
+          <li><a href={repositoryFile('docs/hld.md#22-known-limits-risks-and-open-questions')}>High-level design: known limits, risks and open questions</a></li>
+          <li><a href={repositoryFile('docs/status.md#the-steps')}>Status page: the order of the steps</a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</Base>

@@ -1,0 +1,23 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/chunking.ts. */
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { longDate, repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('chunking');
+const { story } = flow;
+---
+<Flow flow={flow} recorded={`Real text and a real vector, read from the database on ${longDate(story.exported_at)}.`}>
+  <Questions slot="questions" of="chunking" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#812-indexing-pipeline')}>High-level design: indexing pipeline</a></li>
+    <li><a href={repositoryFile('docs/hld.md#95-indexing-filings-into-a-chunk-set')}>High-level design: indexing filings into a chunk set</a></li>
+    <li><a href={repositoryFile('docs/lld/ingestion.md#8-chunk-sets-ingestchunksetspy')}>Low-level design: chunk sets</a></li>
+    <li><a href={repositoryFile('docs/lld/retrieval.md')}>Low-level design: how the chunks are searched</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

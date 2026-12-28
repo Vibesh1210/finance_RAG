@@ -1,0 +1,2215 @@
+# Generated questions (HLD §12.1). Written by a model, filtered by code. Whether the set
+# can be trusted stands in set_states.yaml: code, a second agent and a random sample read
+# by the owner check it (ADR-0032).
+# Always reported apart from the hand-written questions.
+status: draft
+model: claude-code:claude-opus-5-6
+prompt_version: write_question.v1+write_question_agent.v1
+seed: 1
+passages_used: 168
+rejected_counts:
+  quote_not_found: 1
+  over_company_share: 47
+questions:
+- id: G001
+  question: When will Apple pay out the dividend it announced with its results in August 2024, and by
+    what date must investors own the stock to get it?
+  as_of: 2024-08-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000080
+    section: EX-99.1
+    quote: The dividend is payable on August 15, 2024 to shareholders of record as of the close of business
+      on August 12, 2024.
+  kind: event
+- id: G002
+  question: After the board's decision in June 2024, how much of its own stock is Caterpillar allowed
+    to buy back in total?
+  as_of: 2024-06-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-24-071748
+    section: EX-99.1
+    quote: With the new authorization, Caterpillar Inc. may repurchase up to approximately $21.8 billion
+      of its common stock.
+  kind: figure
+- id: G003
+  question: What does Costco blame for fewer members staying on when their memberships came due, as reported
+    for the third quarter of fiscal 2025?
+  as_of: 2025-06-05
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-25-000033
+    section: Part I Item 2 (MD&A)
+    quote: Our renewal rates were negatively impacted by sign-ups from a digital promotion in the fall
+      of 2023 entering the renewal calculation this quarter and higher penetration of online sign-ups
+      in recent years.
+  kind: reason
+- id: G004
+  question: How many people sit on Deere's board after Brian Sikes joined in December 2025, and how many
+    of them come from outside the company?
+  as_of: 2025-12-05
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-25-118224
+    section: EX-99.1
+    quote: With Sikes’ appointment, the size of Deere’s board has increased to 11 members, 10 of whom
+      are independent, non-employee directors.
+  kind: figure
+- id: G005
+  question: At which other organizations was Mr. Morikis, the former Sherwin-Williams chief featured in
+    Johnson & Johnson's September 2025 announcement, already a director?
+  as_of: 2025-09-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000190
+    section: EX-99.1
+    quote: Mr. Morikis currently serves on the Board of Directors of United Parcel Service, Inc., General
+      Mills, Inc. and Whirlpool Corporation and as Chairman of the Board of Directors for University Hospitals
+      Health System, Inc.
+  kind: event
+- id: G006
+  question: Could JPMorganChase's lawsuits end up costing more than the money it has set aside for them,
+    according to its fiscal 2025 risk disclosures?
+  as_of: 2026-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001628280-26-008131
+    section: Item 1A
+    quote: In addition, the extent of JPMorganChase’s exposure to legal matters is unpredictable and could,
+      in some cases, exceed the amount of reserves that JPMorganChase has established for those matters.
+  kind: risk
+- id: G007
+  question: How might Microsoft's profitability suffer if it moved further toward making both the hardware
+    and the software itself, as described in the third quarter of fiscal 2025?
+  as_of: 2025-05-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-061046
+    section: Part II Item 1A (Risk Factors)
+    quote: Shifting a portion of our business to a vertically-integrated model may increase our cost of
+      revenue and reduce our operating margins.
+  kind: risk
+- id: G008
+  question: Why did NVIDIA pay a larger share of its profit in tax in the third quarter of fiscal 2024
+    than a year earlier?
+  as_of: 2023-11-22
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-23-000227
+    section: Part I Item 2 (MD&A)
+    quote: The effective tax rate increased due to a decreased impact of tax benefits from the foreign-derived
+      intangible income deduction, stock-based compensation, and the U.S. federal research tax credit,
+      relative to the increase in income before income tax.
+  kind: reason
+- id: G009
+  question: Besides the main shareholder lawsuit against Walmart's directors and officers, which other
+    cases and investors would give up their claims under the October 2024 deal?
+  as_of: 2024-10-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000166
+    section: EX-99.2
+    quote: WHEREAS, the Released Plaintiffs’ Claims include a release of the claims asserted in the Abt
+      Action and the Nguyen Action, and a release of the claims of Walmart stockholders Rhode Island Laborers’
+      Pension Fund, Erste Asset Management GmbH, Debbie Spellman, James Hays, Laborers’ Local 1298 Pension
+      and Annuity Funds, Joseph Crognale, and Margaret McLaughlin.
+  kind: event
+- id: G010
+  question: How big does a one-off item usually have to be before ExxonMobil strips it out of its adjusted
+    profit, as explained in January 2025?
+  as_of: 2025-01-08
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000003
+    section: EX-99.1
+    quote: Earnings (loss) excluding Identified Items, are earnings (loss) excluding individually significant
+      non-operational events with, typically, an absolute corporate total earnings impact of at least
+      $250 million in a given quarter.
+  kind: figure
+- id: G011
+  question: What dangers did Apple warn investors in February 2024 could make its results turn out differently
+    from what it expected?
+  as_of: 2024-02-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000005
+    section: EX-99.1
+    quote: 'Risks and uncertainties include without limitation: effects of global and regional economic
+      conditions, including as a result of government policies, war, terrorism, natural disasters, and
+      public health issues; risks relating to the design, manufacture, introduction, and transition of
+      products and services in highly competitive and rapidly changing markets, including from reliance
+      on third parties for components, technology, manufacturing, applications, and content; risks relating
+      to information technology system failures, network disruptions, and failure to protect, loss of,
+      or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government
+      investigations, and complex and changing laws and regulations.'
+  kind: risk
+- id: G012
+  question: Which end markets does Caterpillar's Energy & Transportation business sell to, as defined
+    in October 2024?
+  as_of: 2024-10-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-24-000050
+    section: EX-99.2
+    quote: 'Energy & Transportation: A segment primarily responsible for supporting customers using reciprocating
+      engines, turbines, diesel-electric locomotives and related services across industries serving Oil
+      and Gas, Power Generation, Industrial and Transportation applications, including marine- and rail-related
+      businesses as well as product support of on-highway engines.'
+  kind: segment
+- id: G013
+  question: How much profit did Costco make in its full fiscal year 2023, reported in September 2023,
+    and how did that compare with the year before?
+  as_of: 2023-09-27
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-23-000038
+    section: EX-99.1
+    quote: Net income for the 53-week fiscal year was $6.292 billion, $14.16 per diluted share, compared
+      to $5.844 billion, $13.14 per diluted share, in the 52-week prior year.
+  kind: figure
+- id: G014
+  question: What new job was Cory Reed given in Deere's management reshuffle of September 2025?
+  as_of: 2025-09-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-25-011829
+    section: EX-99.1
+    quote: In addition, Cory Reed has been named president, Lifecycle Solutions, Supply Management, and
+      Customer Success.
+  kind: event
+- id: G015
+  question: For what purposes do Johnson & Johnson's own executives rely on adjusted profit numbers, as
+    explained with the July 2025 results?
+  as_of: 2025-07-17
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000170
+    section: EX-99.2
+    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
+      of the Company's businesses, including allocating resources and evaluating results relative to employee
+      performance compensation targets.
+  kind: reason
+- id: G016
+  question: What changed in early 2023 about how JPMorgan Chase's consumer bank and its Payments business
+    share the income and costs of Merchant Services?
+  as_of: 2024-01-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-24-000063
+    section: EX-99
+    quote: In the first quarter of 2023, the allocations of revenue and expense to CCB associated with
+      a Merchant Services revenue sharing agreement were discontinued and are now retained in Payments
+      in CIB.
+  - accession: 0000019617-24-000049
+    section: EX-99.2
+    quote: In the first quarter of 2023, the allocations of revenue and expense to CCB associated with
+      a Merchant Services revenue sharing agreement were discontinued and are now retained in Payments
+      in CIB.
+  kind: segment
+- id: G017
+  question: As of March 2024, had Microsoft discovered any sign that the Midnight Blizzard hackers broke
+    into the services it runs for clients?
+  as_of: 2024-03-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001193125-24-062997
+    section: EX-99.1
+    quote: To date we have found no evidence that Microsoft-hosted customer-facing systems have been compromised.
+  kind: event
+- id: G018
+  question: What could go wrong for NVIDIA if its chip manufacturing partners served rivals first, according
+    to its second-quarter fiscal 2024 risk disclosures?
+  as_of: 2023-08-26
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-23-000175
+    section: Part II Item 1A (Risk Factors)
+    quote: delays in product shipments, shortages, a decrease in product quality and/or higher expenses
+      in the event our subcontractors or foundries prioritize our competitors’ or other customers’ orders
+      over ours;
+  kind: risk
+- id: G019
+  question: Why does Walmart also report same-store growth with gasoline stripped out, as explained in
+    its August 2023 results?
+  as_of: 2023-08-18
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-23-000088
+    section: EX-99.1
+    quote: Comparable sales excluding fuel is also an important, separate metric that indicates the performance
+      of our existing stores and clubs without considering fuel, which is volatile and unpredictable.
+  kind: reason
+- id: G020
+  question: What dragged down ExxonMobil's profit over the first nine months of 2025 compared with the
+    year before?
+  as_of: 2025-11-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000059
+    section: EX-99.1
+    quote: Weaker crude prices, bottom-of-cycle chemical margins, higher depreciation, growth costs, and
+      lower base volumes from strategic divestments decreased earnings.
+  kind: reason
+- id: G021
+  question: How did Apple's business in Greater China do in the third quarter of fiscal 2024 against a
+    year earlier, and which product was mainly behind it?
+  as_of: 2024-08-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000081
+    section: Part I Item 2 (MD&A)
+    quote: Greater China net sales decreased during the third quarter of 2024 compared to the third quarter
+      of 2023 due primarily to lower net sales of iPhone.
+  kind: segment
+- id: G022
+  question: Which board committees was Nazzic Keene assigned to when Caterpillar named the former SAIC
+    chief as a director in October 2024?
+  as_of: 2024-10-12
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-24-000047
+    section: EX-99.1
+    quote: Keene will serve on Caterpillar’s Nominating & Governance Committee and Compensation & Human
+      Resources Committee.
+  kind: event
+- id: G023
+  question: What one-time cost had held back Costco's profit in the year-ago quarter that its May 2024
+    results were compared with?
+  as_of: 2024-05-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000026
+    section: EX-99.1
+    quote: Last year's third quarter net income was $1.30 billion, $2.93 per diluted share, which included
+      a non-recurring charge to merchandise costs of $298 million pretax, $0.50 per diluted share, primarily
+      for the discontinuation of our charter shipping activities.
+  kind: reason
+- id: G024
+  question: Which US states joined the federal competition regulator in suing Deere over equipment repairs,
+    as disclosed in its first quarter of fiscal 2025, and in which court?
+  as_of: 2025-02-28
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-25-001714
+    section: Part II Item 1A (Risk Factors)
+    quote: In addition, the FTC, along with the Attorneys General of the States of Arizona, Illinois,
+      Michigan, Minnesota, and Wisconsin, filed a lawsuit against us in the United States District Court
+      for the Northern District of Illinois Western Division alleging similar claims.
+  kind: event
+- id: G025
+  question: How did Johnson & Johnson's medical device business perform in the first quarter of 2024 with
+    currency effects stripped out, and which product lines contributed most?
+  as_of: 2024-04-17
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-24-000031
+    section: EX-99.1
+    quote: MedTech worldwide operational sales grew 6.3%* driven primarily by electrophysiology products
+      and Abiomed in Cardiovascular, previously referred to as Interventional Solutions, and wound closure
+      products in General Surgery.
+  - accession: 0000200406-24-000036
+    section: EX-99.1
+    quote: MedTech worldwide operational sales grew 6.3%* driven primarily by electrophysiology products
+      and Abiomed in Cardiovascular, previously referred to as Interventional Solutions, and wound closure
+      products in General Surgery.
+  kind: segment
+- id: G026
+  question: According to JPMorgan Chase's January 2025 leadership announcement, when does Daniel Pinto
+    step down from the posts of president and operating chief?
+  as_of: 2025-01-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001193125-25-006009
+    section: EX-99.1
+    quote: Pinto will relinquish his responsibilities as President and COO as of June 30, 2025.
+  kind: event
+- id: G027
+  question: How much cash did Microsoft hand back to its investors through buybacks and dividends in the
+    second quarter of fiscal 2025?
+  as_of: 2025-01-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-010484
+    section: EX-99.1
+    quote: Microsoft returned $9.7 billion to shareholders in the form of dividends and share repurchases
+      in the second quarter of fiscal year 2025.
+  kind: figure
+- id: G028
+  question: What did NVIDIA say in its November 2023 results release about how Mercedes-Benz uses its
+    Omniverse software?
+  as_of: 2023-11-22
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-23-000225
+    section: EX-99.1
+    quote: Announced that Mercedes-Benz is using NVIDIA Omniverse to create digital twins to help plan,
+      design, build and operate its manufacturing and assembly facilities around the world.
+  kind: event
+- id: G029
+  question: How large were Walmart's sales in China in the first quarter of fiscal 2024, and how fast
+    did they grow when exchange rate moves are ignored?
+  as_of: 2023-05-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-23-000043
+    section: EX-99.2
+    quote: 'China1 Net Sales (cc): $5.3 billion, +28.3%'
+  kind: segment
+- id: G030
+  question: How much did the newly acquired Pioneer business add to Exxon Mobil's profit in the second
+    quarter of 2024 after the deal was completed?
+  as_of: 2024-08-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-24-000048
+    section: EX-99.1
+    quote: Pioneer operations contributed $0.5 billion to consolidated earnings post-close (May-June),
+      which excludes $0.2 billion of one-time items related to the acquisition.
+  kind: segment
+- id: G031
+  question: What did Apple's finance chief credit for the highest-ever profit per share in the first quarter
+    of fiscal 2025?
+  as_of: 2025-01-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000007
+    section: EX-99.1
+    quote: “Our record revenue and strong operating margins drove EPS to a new all-time record with double-digit
+      growth and allowed us to return over $30 billion to shareholders,” said Kevan Parekh, Apple’s CFO.
+  kind: reason
+- id: G032
+  question: What would happen to Caterpillar's funding if Moody's, S&P or Fitch lowered its rating, according
+    to its fiscal 2024 annual report?
+  as_of: 2025-02-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000008
+    section: Item 7
+    quote: A downgrade of our credit ratings by any of the major credit rating agencies could result in
+      increased borrowing costs and could make access to certain credit markets more difficult.
+  kind: risk
+- id: G033
+  question: What share of Costco's sales came from selling fuel in fiscal 2024?
+  as_of: 2024-10-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000049
+    section: Item 1
+    quote: Our gasoline business represented approximately 12% of total net sales in 2024.
+  kind: figure
+- id: G034
+  question: How did sales at Deere's construction and forestry division in the second quarter of fiscal
+    2025 compare with the same quarter a year earlier?
+  as_of: 2025-05-16
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-25-007795
+    section: EX-99.2
+    quote: Construction and Forestry 2Q 2025 Results $ in millions $3,844 $2,947 2Q 2024 2Q 2025 Net Sales
+      23%
+  kind: segment
+- id: G035
+  question: After the prepackaged bankruptcy plan was thrown out, how much certainty could Johnson & Johnson
+    give investors in April 2025 about how and when the case would end and what it would cost?
+  as_of: 2025-04-04
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000106
+    section: EX-99
+    quote: The Company cannot predict the timing, ultimate outcome or financial impact of this matter,
+      or any other ongoing or future litigation.
+  kind: risk
+- id: G036
+  question: Why should investors not read JPMorgan Chase's June 2024 stress test numbers as a normal outlook,
+    and who set the conditions behind them?
+  as_of: 2024-06-29
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-24-000435
+    section: EX-99
+    quote: The results presented here contain forward-looking statements within the meaning of the Private
+      Securities Litigation Reform Act of 1995, including projections that represent estimates based on
+      the hypothetical, severely adverse economic and market scenarios and assumptions under the Supervisory
+      Severely Adverse Scenario prescribed by the Federal Reserve.
+  kind: reason
+- id: G037
+  question: What operating profit did Microsoft report for its full fiscal year 2025 in the July 2025
+    results release, and how quickly did it grow with and without currency effects?
+  as_of: 2025-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-100226
+    section: EX-99.1
+    quote: Operating income was $128.5 billion and increased 17% (up 18% in constant currency)
+  kind: figure
+- id: G038
+  question: What damage could NVIDIA suffer if it is unable to get hold of enough product for its buyers,
+    according to its report for the second quarter of fiscal 2025?
+  as_of: 2024-08-29
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000264
+    section: Part II Item 1A (Risk Factors)
+    quote: If we cannot procure sufficient supply to meet demand or otherwise fail to fulfill our customers’
+      orders on a timely basis, or at all, our customer relationships could be damaged, we could lose
+      revenue and market share and our reputation could be harmed.
+  kind: risk
+- id: G039
+  question: Why did Walmart's financing activities swing from a cash inflow to an outflow in the first
+    quarter of fiscal 2025?
+  as_of: 2024-06-08
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000105
+    section: Part I Item 2 (MD&A)
+    quote: The change in net financing cash flows is primarily due to lapping debt issuances in the prior
+      year, partially offset by an increase in short-term borrowings.
+  kind: reason
+- id: G040
+  question: Besides the influences it can already name, what does Exxon Mobil warn might still sway its
+    fourth-quarter 2025 results without being fully known yet?
+  as_of: 2026-01-08
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-26-000030
+    section: EX-99.1
+    quote: Furthermore, additional factors may exist that will be relevant to 4Q 2025 results that are
+      not currently known or fully understood, including our participation in joint ventures or developments
+      operated by third parties and other factors cited in Item 1A. Risk Factors of our most recent Annual
+      and Quarterly Reports available on the Investors page of our website at www.exxonmobil.com.
+  kind: risk
+- id: G041
+  question: What new share buyback did Apple's directors approve alongside the results for the second
+    quarter of fiscal 2025?
+  as_of: 2025-05-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000055
+    section: EX-99.1
+    quote: The board of directors has also authorized an additional program to repurchase up to $100 billion
+      of the Company’s common stock.
+  kind: event
+- id: G042
+  question: What did Caterpillar's directors decide in June 2025 about the payout to shareholders, and
+    when will the money arrive?
+  as_of: 2025-06-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-25-058891
+    section: EX-99.1
+    quote: 'IRVING, Texas, June 11, 2025 – The Board of Directors of Caterpillar Inc. (NYSE: CAT) voted
+      today to raise the quarterly dividend by 10 cents, a seven percent increase, to one dollar and fifty-one
+      cents ($1.51) per share of common stock, payable Aug. 20 to shareholders of record at close of business
+      July 21.'
+  kind: event
+- id: G043
+  question: Which threats did Costco name in its December 2024 earnings release that might push its business
+    off the course it expects?
+  as_of: 2024-12-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000075
+    section: EX-99.1
+    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
+      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
+      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
+      breaches of security or privacy of member or business information, conditions affecting the acquisition,
+      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
+      associated with employees (generally including health-care costs and wages), workforce interruptions,
+      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
+      effective internal control over financial reporting, regulatory and other impacts related to environmental
+      and social matters, public-health related factors, and other risks identified from time to time
+      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
+  kind: risk
+- id: G044
+  question: Why did Deere predict in August 2024 that its lending arm would earn more in fiscal 2024 than
+    in the year before, and what was holding it back?
+  as_of: 2024-08-16
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-012287
+    section: EX-99.1
+    quote: Results are expected to be higher than fiscal year 2023 due to income earned on higher average
+      portfolio balances, partially offset by a higher provision for credit losses and less-favorable
+      financing spreads.
+  kind: reason
+- id: G046
+  question: How big were JPMorgan Chase's balance sheet and its equity base at the end of the first quarter
+    of 2025?
+  as_of: 2025-07-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000509
+    section: EX-99
+    quote: JPMorganChase had $4.4 trillion in assets and $351 billion in stockholders’ equity as of March
+      31, 2025.
+  kind: figure
+- id: G047
+  question: According to Microsoft's fiscal 2024 annual report, since when has Judson Althoff held the
+    top commercial job at the company?
+  as_of: 2024-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-087843
+    section: Item 1
+    quote: Mr. Althoff was appointed Executive Vice President and Chief Commercial Officer in July 2021.
+  kind: event
+- id: G048
+  question: Why did NVIDIA sell much less data center hardware to Chinese customers in the fourth quarter
+    of fiscal 2024?
+  as_of: 2024-02-22
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000028
+    section: EX-99.2
+    quote: Data Center sales to China declined significantly in the fourth quarter due to U.S. government
+      licensing requirements.
+  kind: reason
+- id: G049
+  question: Why does Walmart give shareholders currency-neutral figures alongside its reported results
+    for the third quarter of fiscal 2024?
+  as_of: 2023-11-17
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-23-000124
+    section: EX-99.2
+    quote: The disclosure of constant currency amounts or results permits investors to better understand
+      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
+  - accession: 0000104169-23-000124
+    section: EX-99.1
+    quote: The disclosure of constant currency amounts or results permits investors to better understand
+      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
+  kind: reason
+- id: G050
+  question: How much cash did ExxonMobil's investing activities consume in the first quarter of 2024,
+    and how did that compare with a year earlier?
+  as_of: 2024-04-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-24-000029
+    section: Part I Item 2 (MD&A)
+    quote: Investing activities for the first three months of 2024 used net cash of $4.6 billion, a decrease
+      of $0.3 billion compared to the prior year.
+  kind: figure
+- id: G051
+  question: When would Apple pay out the dividend it announced with its fiscal fourth quarter 2023 results,
+    and by what date did investors need to own the stock?
+  as_of: 2023-11-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-23-000104
+    section: EX-99.1
+    quote: The dividend is payable on November 16, 2023 to shareholders of record as of the close of business
+      on November 13, 2023.
+  kind: event
+- id: G052
+  question: As of the second quarter of 2024, how large a restructuring bill did Caterpillar forecast
+    for the full year?
+  as_of: 2024-08-08
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-24-000045
+    section: Part I Item 2 (MD&A)
+    quote: In 2024, we expect to incur about $450 million of restructuring costs.
+  kind: figure
+- id: G053
+  question: What was behind the growth in Costco's income from member dues in the first quarter of fiscal
+    2025?
+  as_of: 2024-12-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000079
+    section: Part I Item 2 (MD&A)
+    quote: Membership fee revenue increased 8% to $1,166, driven by new member sign-ups and upgrades to
+      Executive Membership;
+  kind: reason
+- id: G054
+  question: In its November 2023 outlook, how much profit did Deere expect its financing business to earn
+    in fiscal 2024?
+  as_of: 2023-11-23
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-23-019292
+    section: EX-99.1
+    quote: Fiscal-year 2024 net income attributable to Deere & Company for the financial services operations
+      is forecast to be approximately $770 million.
+  kind: segment
+- id: G055
+  question: How did the pre-tax profitability of Johnson & Johnson's medical device business in the first
+    quarter of fiscal 2025 compare with a year earlier?
+  as_of: 2025-04-24
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000119
+    section: Part I Item 2 (MD&A)
+    quote: The MedTech segment income before tax as a percent of sales in the fiscal first quarter of
+      2025 was 17.7% versus 19.4% for the same period a year ago.
+  kind: segment
+- id: G056
+  question: How does JPMorgan Chase explain the higher losses it wrote off on credit cards in 2024?
+  as_of: 2025-02-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000270
+    section: Item 7
+    quote: Net charge-offs increased for the year ended December 31, 2024 compared to the prior year reflecting
+      the seasoning of vintages originated in recent years, credit normalization and balance growth.
+  kind: reason
+- id: G057
+  question: What was the one-off charge that Microsoft took in the second quarter of fiscal 2023 for,
+    and when had it made the underlying decisions public?
+  as_of: 2024-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-087835
+    section: EX-99.1
+    quote: In the second quarter of fiscal year 2023, Microsoft recorded costs related to decisions announced
+      on January 18th, 2023, including employee severance expenses, impairment charges resulting from
+      changes to our hardware portfolio, and costs related to lease consolidation activities.
+  kind: event
+- id: G058
+  question: What could go wrong financially for NVIDIA if it has ordered too much stock and production,
+    as described in its first quarter of fiscal 2024?
+  as_of: 2023-05-27
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-23-000093
+    section: Part I Item 2 (MD&A)
+    quote: We may incur inventory provisions or impairments if our inventory or supply or capacity commitments
+      are misaligned with demand for our products.
+  kind: risk
+- id: G059
+  question: How many Walmart shares were expected to be in issue before and after the split announced
+    in January 2024?
+  as_of: 2024-01-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000004
+    section: EX-99.1
+    quote: The company expects that the stock split will increase the number of shares of Walmart’s outstanding
+      common stock from approximately 2.7 billion shares to approximately 8.1 billion shares.
+  kind: figure
+- id: G060
+  question: How much did ExxonMobil's chemicals business earn in the first quarter of 2025 against the
+    year-ago period?
+  as_of: 2025-05-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000022
+    section: EX-99.1
+    quote: Chemical Products earnings were $273 million compared to $785 million in the same quarter last
+      year.
+  kind: segment
+- id: G061
+  question: What might Apple face if it loses the competition-law cases and probes it described in the
+    second quarter of fiscal 2024?
+  as_of: 2024-05-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000069
+    section: Part II Item 1A (Risk Factors)
+    quote: If such investigations or litigation are resolved against the Company, the Company can be exposed
+      to significant fines and may be required to make further changes to its business practices, all
+      of which could materially adversely affect the Company’s business, reputation, results of operations
+      and financial condition.
+  kind: risk
+- id: G062
+  question: As explained in Caterpillar's second quarter 2025 report, at what point do mark-to-market
+    differences on its retirement plans hit profit?
+  as_of: 2025-08-07
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000040
+    section: Part I Item 2 (MD&A)
+    quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
+      in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
+  kind: event
+- id: G063
+  question: Why did Costco earn less interest on its money in fiscal 2025 than the year before?
+  as_of: 2025-10-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-25-000101
+    section: Item 7
+    quote: The decrease in interest income in 2025 was due to lower interest rates, partially offset by
+      higher cash balances.
+  kind: reason
+- id: G064
+  question: What helped and what held back profit at Deere's lending arm in the second quarter and first
+    half of fiscal 2024?
+  as_of: 2024-05-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-008770
+    section: Part I Item 2 (MD&A)
+    quote: Financial services net income in both periods increased due to income earned on higher average
+      portfolio balances, partially offset by a higher provision for credit losses and less favorable
+      financing spreads. The results of both periods were also affected by a correction of the accounting
+      treatment for financing incentives offered to John Deere dealers.
+  kind: segment
+- id: G065
+  question: What overhaul of its surgical business did Johnson & Johnson begin in fiscal 2025, and what
+    was it meant to achieve?
+  as_of: 2025-10-23
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000209
+    section: Part I Item 2 (MD&A)
+    quote: In fiscal 2025, the company initiated a restructuring program of its Surgery franchise within
+      the MedTech segment to simplify and focus operations by exiting certain non-strategic product lines
+      and optimize select sites across the network.
+  - accession: 0000200406-25-000201
+    section: EX-99.2
+    quote: In fiscal 2025, the company initiated a restructuring program of its Surgery franchise within
+      the MedTech segment to simplify and focus operations by exiting certain non-strategic product lines
+      and optimize select sites across the network.
+  kind: event
+- id: G066
+  question: What was JPMorgan Chase's common equity tier 1 ratio under the standardized approach at the
+    end of the fourth quarter of 2024?
+  as_of: 2025-01-16
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000042
+    section: EX-99
+    quote: 4Q24 3Q24 4Q23 Risk-based capital metrics1 CET1 capital $276 $273 $251 CET1 capital ratio –
+      Standardized 15.7% 15.3% 15.0%
+  kind: figure
+- id: G067
+  question: In Microsoft's October 2023 bond swap for Activision Blizzard debt, what happens to the related
+    request for bondholder approval if Microsoft calls off or changes a swap?
+  as_of: 2023-10-17
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-23-109428
+    section: EX-99.1
+    quote: Any such termination, withdrawal, amendment or extension by Microsoft will automatically terminate,
+      withdraw, amend or extend the corresponding Consent Solicitation, as applicable.
+  kind: event
+- id: G068
+  question: How did NVIDIA's car-related business perform in the first quarter of fiscal 2025?
+  as_of: 2024-05-23
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000113
+    section: EX-99.1
+    quote: First-quarter Automotive revenue was $329 million, up 17% from the previous quarter and up
+      11% from a year ago.
+  kind: segment
+- id: G069
+  question: Why did Walmart's operations generate more cash in fiscal 2025 than in fiscal 2024?
+  as_of: 2025-03-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-25-000021
+    section: Item 7
+    quote: The increase in net cash provided by operating activities in fiscal 2025, when compared to
+      the previous fiscal year, is primarily due to an increase in cash provided by operating income and
+      lapping the payment of accrued opioid legal charges in the prior year, partially offset by increased
+      inventory purchases.
+  kind: reason
+- id: G070
+  question: Which two producing areas made up for ExxonMobil's asset sales and entitlement losses in 2025,
+    and what output did each of them achieve?
+  as_of: 2026-02-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-26-000045
+    section: Item 7
+    quote: Permian reached 1.6 million net oil-equivalent barrels per day and Guyana production exceeded
+      700 thousand gross oil-equivalent barrels per day, more than offsetting impacts from divestments
+      and entitlements.
+  kind: segment
+- id: G071
+  question: Why did Apple pay tax at a steeper rate in its fiscal 2025 third quarter than in the same
+    quarter a year earlier?
+  as_of: 2025-08-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000073
+    section: Part I Item 2 (MD&A)
+    quote: The Company’s effective tax rate for the third quarter of 2025 was higher compared to the third
+      quarter of 2024 due primarily to the impact from foreign currency revaluations of unrecognized tax
+      benefits.
+  kind: reason
+- id: G072
+  question: According to the retail sales statistics Caterpillar published in February 2024, when did
+    the company give up its forestry equipment business?
+  as_of: 2024-02-06
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-24-000005
+    section: EX-99.2
+    quote: Effective September 2019, Caterpillar has divested its Forestry product segment.
+  kind: event
+- id: G073
+  question: How many stores did Costco have worldwide in October 2024, and how were they spread across
+    countries?
+  as_of: 2024-10-18
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000052
+    section: EX-99.1
+    quote: Costco currently operates 891 warehouses, including 614 in the United States and Puerto Rico,
+      108 in Canada, 40 in Mexico, 35 in Japan, 29 in the United Kingdom, 19 in Korea, 15 in Australia,
+      14 in Taiwan, seven in China, five in Spain, two in France, and one each in Iceland, New Zealand
+      and Sweden.
+  - accession: 0000909832-24-000043
+    section: EX-99.1
+    quote: Costco currently operates 891 warehouses, including 614 in the United States and Puerto Rico,
+      108 in Canada, 40 in Mexico, 35 in Japan, 29 in the United Kingdom, 19 in Korea, 15 in Australia,
+      14 in Taiwan, seven in China, five in Spain, two in France, and one each in Iceland, New Zealand
+      and Sweden.
+  kind: figure
+- id: G074
+  question: Who did Deere name as a new director in November 2024?
+  as_of: 2024-11-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-014080
+    section: EX-99.1
+    quote: 'MOLINE, Illinois (Nov. 1, 2024) – Deere & Company (NYSE: DE) today announced the appointment
+      of R. Preston Feight to the company''s board of directors.'
+  kind: event
+- id: G075
+  question: Which former corporate chief joined Johnson & Johnson's board, as listed among its news in
+    the October 2025 earnings release?
+  as_of: 2025-10-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000201
+    section: EX-99.1
+    quote: Johnson & Johnson Elects John Morikis, Retired Chairman, President and Chief Executive Officer
+      of The Sherwin-Williams Company, to its Board of Directors
+  kind: event
+- id: G076
+  question: How much profit did First Republic contribute to JPMorgan Chase in the first quarter of 2024?
+  as_of: 2024-04-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-24-000315
+    section: EX-99.1
+    quote: Net income attributable to First Republic was $668 million.
+  kind: figure
+- id: G077
+  question: What was the deadline Microsoft set in October 2023 for Activision Blizzard bondholders to
+    swap their debt?
+  as_of: 2023-10-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001193125-23-265616
+    section: EX-99.1
+    quote: The Exchange Offers and Consent Solicitations will expire at 5:00 p.m., New York City time,
+      on November 14, 2023, unless extended (the “Expiration Date”).
+  kind: event
+- id: G078
+  question: In its fiscal 2025 annual report, why does NVIDIA think conventional programming cannot deliver
+    self-driving cars?
+  as_of: 2025-02-27
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-25-000023
+    section: Item 1
+    quote: The algorithms required for autonomous driving - such as perception, localization, and planning
+      - are too complex for legacy hand-coded approaches and will use multiple neural networks instead.
+  kind: reason
+- id: G079
+  question: As of April 2023, how many shoppers did Walmart serve in a typical week, and across how many
+    shops and nations?
+  as_of: 2023-04-05
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-23-000026
+    section: EX-99.1
+    quote: Each week, approximately 240 million customers and members visit more than 10,500 stores and
+      numerous eCommerce websites in 20 countries.
+  kind: figure
+- id: G080
+  question: Beyond the uncertainties it could already name, what else did ExxonMobil warn in October 2025
+    might sway its third-quarter 2025 earnings?
+  as_of: 2025-10-07
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000055
+    section: EX-99.1
+    quote: Furthermore, additional factors may exist that will be relevant to 3Q 2025 results that are
+      not currently known or fully understood, including our participation in joint ventures or developments
+      operated by third parties and other factors cited in Item 1A. Risk Factors of our most recent Annual
+      and Quarterly Reports available on the Investors page of our website at www.exxonmobil.com.
+  kind: risk
+- id: G081
+  question: What could Apple face if it falls short of the EU's Digital Markets Act, and how might the
+    issue spread beyond Europe, as described in its fiscal 2025 first quarter?
+  as_of: 2025-02-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000008
+    section: Part II Item 1A (Risk Factors)
+    quote: The DMA provides for significant fines and penalties for noncompliance, and other jurisdictions
+      may seek to require the Company to make changes to its business.
+  kind: risk
+- id: G082
+  question: What dragged down earnings at Caterpillar's financing business in the third quarter of 2025,
+    and what cushioned the drop?
+  as_of: 2025-10-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000043
+    section: EX-99.1
+    quote: The decrease was mainly due to a higher provision for credit losses at Cat Financial of $15
+      million, higher SG&A expenses of $7 million and an unfavorable impact from equity securities at
+      Insurance Services of $6 million, partially offset by a favorable impact from higher average earning
+      assets of $23 million.
+  kind: segment
+- id: G083
+  question: Why should investors not rely on Costco's July 2025 same-store growth numbers in place of
+    its official revenue?
+  as_of: 2025-07-17
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-25-000061
+    section: EX-99.1
+    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
+      foreign exchange are intended as supplemental information and are not a substitute for net sales
+      presented in accordance with U.S. GAAP.
+  kind: reason
+- id: G084
+  question: In its fiscal 2024 annual report, why did Deere expect the North American market for building
+    machinery to shrink in 2025?
+  as_of: 2024-12-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-016169
+    section: Item 7
+    quote: The decline is due to projected modest growth in single family housing starts and U.S. government
+      infrastructure spending, which is expected to be more than offset by further slowdowns in multi-family
+      housing developments, non-residential buildings, and reduced spending in oil and gas.
+  kind: reason
+- id: G085
+  question: How did Johnson & Johnson's heart device business perform in the third quarter of fiscal 2024,
+    with the Shockwave purchase counted in?
+  as_of: 2024-10-24
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-24-000096
+    section: Part I Item 2 (MD&A)
+    quote: The Cardiovascular franchise, which includes sales from Shockwave Medical (Shockwave) acquired
+      on May 31, 2024, achieved operational sales growth of 26.5% as compared to the prior year fiscal
+      third quarter.
+  kind: segment
+- id: G086
+  question: How much did JPMorgan Chase still have at stake in Russia at the end of the first quarter
+    of 2024, and what was behind it?
+  as_of: 2024-05-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-24-000326
+    section: Part I Item 2 (MD&A)
+    quote: The Firm continues to monitor its exposure to Russia which was approximately $350 million as
+      of March 31, 2024, driven by cash placed with the central bank.
+  kind: figure
+- id: G087
+  question: What penalties or setbacks could Microsoft suffer from selling to the public sector, according
+    to its fiscal 2025 first-quarter report?
+  as_of: 2024-10-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-118967
+    section: Part II Item 1A (Risk Factors)
+    quote: For instance, we may be subject to government audits and investigations relating to these contracts,
+      we could be suspended or debarred as a governmental contractor, we could incur civil and criminal
+      fines and penalties, and under certain circumstances contracts may be rescinded.
+  kind: risk
+- id: G088
+  question: What was fuelling the expansion of NVIDIA's Data Center business in the second quarter of
+    fiscal 2025?
+  as_of: 2024-08-29
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000262
+    section: EX-99.2
+    quote: The strong sequential and year-on-year growth was driven by demand for our Hopper GPU computing
+      platform for training and inferencing of large language models, recommendation engines, and generative
+      AI applications.
+  - accession: 0001045810-24-000264
+    section: Part I Item 2 (MD&A)
+    quote: The strong sequential and year-on-year growth was driven by demand for our Hopper GPU computing
+      platform for training and inferencing of large language models, recommendation engines, and generative
+      AI applications.
+  kind: segment
+- id: G089
+  question: Why did Walmart's operations bring in so much more cash in the first half of fiscal 2024 than
+    a year earlier?
+  as_of: 2023-09-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-23-000097
+    section: Part I Item 2 (MD&A)
+    quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
+      payments.
+  - accession: 0000104169-23-000088
+    section: EX-99.1
+    quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
+      payments.
+  - accession: 0000104169-23-000088
+    section: EX-99.2
+    quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
+      payments.
+  kind: reason
+- id: G090
+  question: What made ExxonMobil's central overhead and funding costs climb in the first quarter of 2025?
+  as_of: 2025-05-06
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000024
+    section: Part I Item 2 (MD&A)
+    quote: Corporate and Financing expenses were $798 million for the first quarter of 2025, $436 million
+      higher than the first quarter of 2024, due to lower interest income, unfavorable foreign exchange
+      effects and increased pension-related expenses.
+  kind: reason
+- id: G091
+  question: How much had Apple committed to pay the partners and suppliers that build its products at
+    the end of fiscal 2025, and how much of that falls due within a year?
+  as_of: 2025-11-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000079
+    section: Item 7
+    quote: As of September 27, 2025, the Company had manufacturing purchase obligations of $56.2 billion,
+      with $55.4 billion payable within 12 months.
+  kind: figure
+- id: G092
+  question: How did the profitability of Caterpillar's Resource Industries business in the third quarter
+    of 2025 compare with a year earlier?
+  as_of: 2025-11-04
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000048
+    section: Part I Item 2 (MD&A)
+    quote: Resource Industries’ segment profit was $499 million in the third quarter of 2025, a decrease
+      of $120 million, or 19 percent, compared with $619 million in the third quarter of 2024.
+  kind: segment
+- id: G093
+  question: What explains the growth in Costco's income from member dues in the first quarter of fiscal
+    2024?
+  as_of: 2023-12-21
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-23-000065
+    section: Part I Item 2 (MD&A)
+    quote: Membership fee revenue increased 8%, driven by new member sign-ups, upgrades to Executive Membership,
+      and a higher renewal rate.
+  kind: reason
+- id: G094
+  question: What consequences could Deere face if it loses court cases or government probes, according
+    to its third-quarter fiscal 2025 disclosures?
+  as_of: 2025-08-29
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-25-011789
+    section: Part II Item 1A (Risk Factors)
+    quote: Adverse decisions in one or more of these claims, actions, inquiries, or investigations could
+      require us to pay substantial damages or fines, undertake service actions, initiate recall campaigns,
+      or take other costly actions.
+  kind: risk
+- id: G095
+  question: Why did Johnson & Johnson's immunology drug sales shrink in the second quarter of 2025?
+  as_of: 2025-07-25
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000178
+    section: Part I Item 2 (MD&A)
+    quote: Immunology products experienced an operational decline of 16.0% as compared to the same period
+      a year ago primarily due to the decline of STELARA (ustekinumab) sales driven by the impact of biosimilar
+      competition and Medicare Part D redesign.
+  kind: reason
+- id: G096
+  question: Into which main divisions did JPMorgan Chase split its results when reporting for the second
+    quarter of 2025?
+  as_of: 2025-08-06
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000615
+    section: Part I Item 2 (MD&A)
+    quote: There are three reportable business segments – Consumer & Community Banking, Commercial & Investment
+      Bank, and Asset & Wealth Management – with the remaining activities in Corporate.
+  kind: segment
+- id: G097
+  question: What pushed Microsoft's operating costs up in the second quarter of fiscal 2024, and what
+    softened the rise?
+  as_of: 2024-01-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-008814
+    section: Part I Item 2 (MD&A)
+    quote: Operating expenses increased $505 million or 3% driven by Gaming, with 11 points of growth
+      from the Activision Blizzard acquisition, offset in part by 7 points of favorable impact from the
+      prior year Q2 charge.
+  kind: reason
+- id: G098
+  question: As of November 2024, when did Nvidia expect to start delivering its Blackwell chips in volume?
+  as_of: 2024-11-21
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000315
+    section: EX-99.2
+    quote: Blackwell production shipments are scheduled to begin in the fourth quarter of fiscal 2025
+      and will continue to ramp into fiscal 2026.
+  kind: event
+- id: G099
+  question: How much did foreign exchange movements cost Walmart in sales in the third quarter and first
+    nine months of fiscal 2025?
+  as_of: 2024-12-07
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000178
+    section: Part I Item 2 (MD&A)
+    quote: Net sales for the three and nine months ended October 31, 2024 were negatively affected by
+      $1.2 billion and $1.1 billion, respectively, due to fluctuations in currency exchange rates.
+  kind: figure
+- id: G100
+  question: On what date in 2024 did ExxonMobil complete its takeover of Pioneer, as noted in its third-quarter
+    2024 report?
+  as_of: 2024-11-05
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-24-000068
+    section: Part I Item 2 (MD&A)
+    quote: Heritage Permian basin assets exclude assets acquired as part of the acquisition of Pioneer
+      that closed May 3, 2024.
+  kind: event
+- id: G101
+  question: How did Apple's business in Greater China perform in the first quarter of fiscal 2024, and
+    which products were behind it?
+  as_of: 2024-02-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000006
+    section: Part I Item 2 (MD&A)
+    quote: Greater China net sales decreased 13% or $3.1 billion during the first quarter of 2024 compared
+      to the same quarter in 2023 due primarily to lower net sales of iPhone, iPad and Wearables, Home
+      and Accessories.
+  kind: segment
+- id: G102
+  question: What did Caterpillar earn per share in the first quarter of 2025, and what was the figure
+    a year before?
+  as_of: 2025-05-08
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000016
+    section: Part I Item 2 (MD&A)
+    quote: First-quarter 2025 profit per share was $4.20, compared with $5.75 profit per share in the
+      first quarter of 2024.
+  kind: figure
+- id: G103
+  question: Which factors did Costco warn in April 2025 could make its future results turn out differently
+    from what it expects?
+  as_of: 2025-04-17
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-25-000023
+    section: EX-99.1
+    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
+      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
+      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
+      breaches of security or privacy of member or business information, conditions affecting the acquisition,
+      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
+      associated with employees (generally including health-care costs and wages), workforce interruptions,
+      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
+      effective internal control over financial reporting, regulatory and other impacts related to environmental
+      and social matters, public-health related factors, and other risks identified from time to time
+      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
+  kind: risk
+- id: G104
+  question: Why did Deere sell less construction and forestry equipment in the second quarter of fiscal
+    2025?
+  as_of: 2025-05-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-25-008218
+    section: Part I Item 2 (MD&A)
+    quote: Construction and forestry sales decreased for the quarter due to lower shipment volumes (primarily
+      in the U.S. and Brazil) driven by economic uncertainties and elevated interest rates.
+  kind: reason
+- id: G105
+  question: What did Johnson & Johnson say in 2025 it plans to do with its Orthopaedics unit, and when
+    did it make this public?
+  as_of: 2026-02-12
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-26-000016
+    section: Item 7
+    quote: In October 2025, the Company announced its intention to separate its Orthopaedics business.
+  - accession: 0000200406-26-000016
+    section: Item 1
+    quote: In October 2025, the Company announced its intention to separate its Orthopaedics business.
+  kind: event
+- id: G106
+  question: What is the lowest liquidity coverage ratio that JPMorgan Chase and its main bank subsidiary
+    were allowed to have as of the second quarter of 2024?
+  as_of: 2024-08-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-24-000453
+    section: Part I Item 2 (MD&A)
+    quote: The LCR for both the Firm and JPMorgan Chase Bank, N.A. is required to be a minimum of 100%.
+  kind: figure
+- id: G107
+  question: How fast did Microsoft's server and cloud business grow in fiscal 2025, and what contribution
+    did Azure make?
+  as_of: 2025-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-100235
+    section: Item 7
+    quote: Server products and cloud services revenue increased 23% driven by Azure and other cloud services
+      revenue growth of 34%.
+  kind: segment
+- id: G108
+  question: What did Nvidia report in February 2025 about Toyota's use of its automotive technology?
+  as_of: 2025-02-27
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-25-000021
+    section: EX-99.1
+    quote: Announced that Toyota, the world’s largest automaker, will build its next-generation vehicles
+      on NVIDIA DRIVE AGX Orin™ running the safety-certified NVIDIA DriveOS operating system.
+  kind: event
+- id: G109
+  question: How much did sales at Walmart's international division grow in the second quarter and first
+    half of fiscal 2025?
+  as_of: 2024-08-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000141
+    section: Part I Item 2 (MD&A)
+    quote: Net sales for the Walmart International segment increased $2.0 billion or 7.1% and $5.2 billion
+      or 9.6% for the three and six months ended July 31, 2024, respectively, when compared to the same
+      periods in the previous fiscal year.
+  kind: segment
+- id: G110
+  question: As of the third quarter of 2025, how much did ExxonMobil expect to spend on capital projects
+    for the full year, leaving takeovers aside?
+  as_of: 2025-11-04
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000061
+    section: Part I Item 2 (MD&A)
+    quote: The Corporation plans to invest slightly below the lower end of the $27 billion to $29 billion
+      range in 2025, excluding acquisitions.
+  kind: figure
+- id: G111
+  question: What danger did Apple see in fiscal 2024 in depending on only one or a few suppliers for some
+    parts?
+  as_of: 2024-11-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000123
+    section: Item 1A
+    quote: Because the Company currently obtains certain components from single or limited sources, the
+      Company is subject to significant supply and pricing risks.
+  kind: risk
+- id: G112
+  question: Besides Caterpillar's own internal networks, what else did the company warn in fiscal 2025
+    that hackers might go after?
+  as_of: 2026-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-26-000008
+    section: Item 1A
+    quote: Cybersecurity attacks could also include attacks targeting customer data or the security, integrity
+      and/or reliability of the hardware and software installed in our products.
+  kind: risk
+- id: G113
+  question: How did profitability on goods sold develop in Costco's Other International business in the
+    second quarter of fiscal 2024, and what was behind it?
+  as_of: 2024-03-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000017
+    section: Part I Item 2 (MD&A)
+    quote: Gross margin decreased in our Other International segment, primarily due to increased 2% rewards
+      and warehouse ancillary and other businesses, partially offset by increases in core merchandise
+      categories.
+  kind: segment
+- id: G114
+  question: What new types of rivals beyond traditional machinery makers does Deere see entering the farm
+    equipment market in fiscal 2025, and what is drawing them in?
+  as_of: 2025-12-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-25-122321
+    section: Item 1
+    quote: As technology increasingly enables enhanced productivity in agriculture, the industry is also
+      attracting non-traditional competitors, including technology-focused companies and start-up ventures.
+  kind: risk
+- id: G115
+  question: Which takeover did Johnson & Johnson pay for with the money from its 2024 bond sale, and when
+    was that deal completed?
+  as_of: 2025-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000038
+    section: Item 7
+    quote: The net proceeds from this offering were used to fund the Shockwave acquisition which closed
+      on May 31, 2024, and for general corporate purposes.
+  kind: event
+- id: G116
+  question: How large was the part of JPMorgan Chase's wholesale book that fell into the regulators' problem
+    categories at the end of the first quarter of 2025, and what share of the whole book was that?
+  as_of: 2025-05-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000421
+    section: Part I Item 2 (MD&A)
+    quote: Total criticized exposure, excluding loans held-for-sale and loans at fair value, was $45.5
+      billion and $44.7 billion as of March 31, 2025 and December 31, 2024, representing approximately
+      3.5% of total wholesale credit exposure as of both period ends; of the $45.5 billion, $40.7 billion
+      was performing.
+  kind: figure
+- id: G117
+  question: According to Microsoft's report for the first quarter of fiscal 2024, when did the Activision
+    Blizzard deal close and how much did Microsoft pay?
+  as_of: 2023-10-25
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-23-054855
+    section: Part I Item 2 (MD&A)
+    quote: On October 13, 2023, we completed our acquisition of Activision Blizzard, Inc. for a cash payment
+      of $61.8 billion, net of cash acquired.
+  kind: event
+- id: G118
+  question: Why did NVIDIA lose more money in the "All Other" category, outside its two main segments,
+    in the first quarter of fiscal 2025 than a year earlier?
+  as_of: 2024-05-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000124
+    section: Part I Item 2 (MD&A)
+    quote: All Other operating loss – The year-on-year increase was due to an increase in stock-based
+      compensation expense.
+  kind: reason
+- id: G119
+  question: In what ways could natural catastrophes and similar crises hurt Walmart's supply chain, costs
+    and shoppers' spending power, as the company saw it in fiscal 2024?
+  as_of: 2024-03-16
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000056
+    section: Item 1A
+    quote: Moreover, these disasters and events can negatively impact consumers' disposable income, the
+      temporary or long-term disruption in the supply of products from some suppliers, the disruption
+      in the transport of goods from overseas, the disruption or delay in the delivery of goods to our
+      distribution and fulfillment centers or stores within a country in which we are operating, the reduction
+      in the availability of products in our stores, increases in the costs of procuring products as a
+      result of either reduced availability or economic sanctions, increased transportation costs (whether
+      due to fuel prices, fuel supply or otherwise), the disruption (whether directly or indirectly) of
+      critical infrastructure systems, banking systems, utility services or energy availability to our
+      stores, clubs and our facilities and the disruption in our communications with our stores, clubs
+      and our other facilities.
+  kind: risk
+- id: G120
+  question: At the end of 2024, how much did ExxonMobil plan to spend per year on environmental measures
+    in 2025 and 2026, and how much of it would be capital investment?
+  as_of: 2025-02-20
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000010
+    section: Item 7
+    quote: As the Corporation progresses its emission-reduction plans, worldwide environmental expenditures
+      are expected to increase to approximately $12 billion annually in 2025 and 2026, with capital expenditures
+      expected to account for approximately 55 percent of the total in each year.
+  kind: figure
+- id: G125
+  question: How does tough FDA oversight weigh on Johnson & Johnson when it wants to bring new medicines
+    and devices to market, according to its fiscal 2025 annual report?
+  as_of: 2026-02-12
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-26-000016
+    section: Item 1
+    quote: The exercise of broad regulatory powers by the U.S. Food and Drug Administration (the U.S.
+      FDA) continues to result in increases in the amounts of testing and documentation required for U.S.
+      FDA approval of new drugs and devices and a corresponding increase in the expense of product introduction.
+  kind: risk
+rejected:
+- id: G045
+  question: What happened to Johnson & Johnson's Varipulse procedures in the United States in January
+    2025?
+  as_of: 2025-01-23
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000003
+    section: EX-99.1
+    quote: On January 5, 2025, Johnson & Johnson MedTech temporarily paused the U.S. External Evaluation
+      and all U.S. VARIPULSE cases.
+  kind: event
+  reason: quote_not_found
+- id: G121
+  question: What explains the change in the profit margin rate of Apple's Services business in the second
+    quarter of fiscal 2025 versus the year before?
+  as_of: 2025-05-03
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000057
+    section: Part I Item 2 (MD&A)
+    quote: Services gross margin percentage increased during the second quarter and first six months of
+      2025 compared to the same periods in 2024 due primarily to a different mix of services, partially
+      offset by higher Services costs and weakness in foreign currencies relative to the U.S. dollar.
+  kind: reason
+  reason: over_company_share
+- id: G122
+  question: Besides machines, what digital offerings does Caterpillar's mining-focused Resource Industries
+    unit sell, as described for fiscal 2024?
+  as_of: 2025-02-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000008
+    section: Item 1
+    quote: In addition to equipment, Resource Industries also develops and sells technology products and
+      services to provide customers fleet management systems, equipment management analytics and autonomous
+      machine capabilities.
+  kind: segment
+  reason: over_company_share
+- id: G123
+  question: Why does Costco regard its own label, Kirkland Signature, as good for its business compared
+    with name brands, as of fiscal 2024?
+  as_of: 2024-10-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000049
+    section: Item 1
+    quote: We believe that Kirkland Signature products are high quality, offered at prices that are generally
+      lower than national brands, and help lower costs, differentiate our merchandise offerings, and generally
+      earn higher margins.
+  kind: reason
+  reason: over_company_share
+- id: G124
+  question: What foreign public-sector debt did Deere buy in the first quarter of fiscal 2024, and how
+    much did it put in?
+  as_of: 2024-03-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-002149
+    section: Part I Item 2 (MD&A)
+    quote: In the first quarter, we invested $128 in U.S. dollar denominated bonds issued by the central
+      bank of Argentina.
+  kind: event
+  reason: over_company_share
+- id: G126
+  question: Under what circumstances could supervisors stop JPMorgan Chase's bank subsidiary from sending
+    cash up to its parent, as described for fiscal 2025?
+  as_of: 2026-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001628280-26-008131
+    section: Item 1
+    quote: The OCC and the Federal Reserve also have authority to prohibit or limit the payment of dividends
+      of a bank subsidiary that they supervise if, in the banking regulator’s opinion, payment of a dividend
+      would constitute an unsafe or unsound practice in light of the financial condition of the bank.
+  kind: risk
+  reason: over_company_share
+- id: G127
+  question: How did Microsoft's LinkedIn perform on sales in the first nine months of fiscal 2024, and
+    which parts of it contributed?
+  as_of: 2024-04-26
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-048288
+    section: Part I Item 2 (MD&A)
+    quote: LinkedIn revenue increased $1.0 billion or 9% driven by growth across all lines of business
+      – Talent Solutions, Premium Subscriptions, Marketing Solutions, and Sales Solutions.
+  kind: segment
+  reason: over_company_share
+- id: G128
+  question: Why did NVIDIA's financing outflows change in fiscal 2024 compared with the year before?
+  as_of: 2024-02-22
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000029
+    section: Item 7
+    quote: Cash used in financing activities increased in fiscal year 2024 compared to fiscal year 2023,
+      due to a debt repayment and higher tax payments related to RSUs, partially offset by lower share
+      repurchases.
+  kind: reason
+  reason: over_company_share
+- id: G129
+  question: When and how did Walmart first expand abroad, and in how many countries was its international
+    business active at the end of fiscal 2025?
+  as_of: 2025-03-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-25-000021
+    section: Item 1
+    quote: In 1991, we began our first international initiative when we entered into a joint venture in
+      Mexico and, as of January 31, 2025, our Walmart International segment conducted business in 18 countries.
+  kind: event
+  reason: over_company_share
+- id: G130
+  question: Which abilities of its own does ExxonMobil say it needs for its plans to work out if the world
+    moves to cleaner energy, according to its fiscal 2025 risk disclosures?
+  as_of: 2026-02-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-26-000045
+    section: Item 1A
+    quote: The success of our strategy in a lower-emissions future will also depend on our ability to
+      recognize key signposts of changes in the global energy system on a timely basis, and our corresponding
+      ability to direct investment to the technologies and businesses, at the appropriate stage of development,
+      to best capitalize on our competitive strengths.
+  kind: risk
+  reason: over_company_share
+- id: G131
+  question: How big was the exceptional tax hit Apple took in the fourth quarter of fiscal 2024 over the
+    European state aid case, and what was it made up of?
+  as_of: 2024-11-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000120
+    section: EX-99.1
+    quote: As a result, during the fourth quarter of 2024 the Company recorded a one-time income tax charge
+      of $10.2 billion, net, which represents $15.8 billion payable to Ireland via release of restricted
+      funds held in escrow, partially offset by a U.S. foreign tax credit of $4.8 billion and a decrease
+      in unrecognized tax benefits of $823 million.
+  kind: figure
+  reason: over_company_share
+- id: G132
+  question: How much had Caterpillar set aside for rebates still owed to its dealers at the end of 2025,
+    and how does that compare with a year earlier?
+  as_of: 2026-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-26-000008
+    section: Item 7
+    quote: The amount of accrued post-sale discounts was $2.5 billion and $2.2 billion at December 31,
+      2025 and 2024, respectively.
+  kind: figure
+  reason: over_company_share
+- id: G133
+  question: Why did Costco earn less interest on its money in fiscal 2025?
+  as_of: 2025-10-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-25-000101
+    section: Item 7
+    quote: The decrease in interest income in 2025 was due to lower interest rates, partially offset by
+      higher cash balances.
+  kind: reason
+  reason: over_company_share
+- id: G134
+  question: What would a downgrade by the rating agencies mean for Deere's funding, as the company described
+    it in the third quarter of fiscal 2024?
+  as_of: 2024-08-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-012529
+    section: Part I Item 2 (MD&A)
+    quote: Lower credit ratings generally result in higher borrowing costs, including costs of derivative
+      transactions, and reduced access to debt capital markets.
+  kind: risk
+  reason: over_company_share
+- id: G135
+  question: In its FY2024 annual report, where outside the U.S. does Johnson & Johnson see privacy regulators
+    getting tougher, and what kinds of misconduct have led to penalties there?
+  as_of: 2025-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000038
+    section: Item 1
+    quote: Of note is the increased enforcement activity by data protection authorities in various jurisdictions,
+      particularly in the European Union, where significant fines have been levied on companies for data
+      breaches, violations of privacy requirements, and unlawful cross-border data transfers.
+  kind: risk
+  reason: over_company_share
+- id: G136
+  question: What share of JPMorgan Chase's open jobs in 2024 went to people hired from outside the bank
+    instead of current staff?
+  as_of: 2025-02-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000270
+    section: Item 1
+    quote: During 2024, approximately 56% of the Firm’s employment opportunities were filled by external
+      candidates, with the remainder filled by existing employees.
+  kind: figure
+  reason: over_company_share
+- id: G137
+  question: How did LinkedIn perform for Microsoft in the second quarter of fiscal 2025, and which of
+    its activities contributed?
+  as_of: 2025-01-30
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-010491
+    section: Part I Item 2 (MD&A)
+    quote: LinkedIn revenue increased $392 million or 9% driven by growth across all lines of business
+      – Marketing Solutions, Talent Solutions, Premium Subscriptions, and Sales Solutions.
+  kind: segment
+  reason: over_company_share
+- id: G138
+  question: Why did NVIDIA pay a larger portion of its pre-tax profit in tax in the third quarter of fiscal
+    2025 than a year earlier?
+  as_of: 2024-11-21
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000316
+    section: Part I Item 2 (MD&A)
+    quote: The effective tax rate increased primarily due to a lower percentage of tax benefits from the
+      foreign-derived intangible income deduction relative to the increase in income before income tax
+      and a discrete benefit in fiscal year 2024 due to an IRS audit resolution.
+  kind: reason
+  reason: over_company_share
+- id: G139
+  question: How much of Walmart's total sales came from its business outside the United States in fiscal
+    2024?
+  as_of: 2024-03-16
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000056
+    section: Item 1A
+    quote: During fiscal 2024, our Walmart International operations generated approximately 18% of our
+      consolidated net sales.
+  kind: figure
+  reason: over_company_share
+- id: G140
+  question: According to ExxonMobil's FY2024 annual report, how much does the company think it will spend
+    per year on environmental measures in 2025 and 2026, and how much of that would be capital investment?
+  as_of: 2025-02-20
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000010
+    section: Item 7
+    quote: As the Corporation progresses its emission-reduction plans, worldwide environmental expenditures
+      are expected to increase to approximately $12 billion annually in 2025 and 2026, with capital expenditures
+      expected to account for approximately 55 percent of the total in each year.
+  kind: figure
+  reason: over_company_share
+- id: G141
+  question: How could Apple's own newly launched devices and services end up hurting its sales and profitability,
+    according to its FY2025 risk disclosures?
+  as_of: 2025-11-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000079
+    section: Item 1A
+    quote: New products, services and technologies may replace or supersede existing offerings and may
+      produce lower revenues and lower profit margins.
+  kind: risk
+  reason: over_company_share
+- id: G142
+  question: How did Caterpillar's construction equipment segment do in 2024 compared with the year before
+    in terms of revenue?
+  as_of: 2025-02-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-25-000008
+    section: Item 7
+    quote: Construction Industries’ total sales were $25.455 billion in 2024, a decrease of $1.963 billion,
+      or 7 percent, compared with $27.418 billion in 2023.
+  kind: segment
+  reason: over_company_share
+- id: G143
+  question: What consequences could Costco face if hackers got into the systems that handle its shoppers'
+    card details, as described in its FY2024 annual report?
+  as_of: 2024-10-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-24-000049
+    section: Item 1A
+    quote: If our internal systems are breached or compromised, we may be liable for card re-issuance
+      costs, subject to fines and higher transaction fees and lose our ability to accept card payments
+      from our members, and our business and operating results could be adversely affected.
+  kind: risk
+  reason: over_company_share
+- id: G144
+  question: Why did Deere create its Leap Ambitions, as explained in its FY2024 annual report?
+  as_of: 2024-12-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-016169
+    section: Item 1
+    quote: Our Leap Ambitions are a framework designed to boost economic value and sustainability for
+      our customers.
+  kind: reason
+  reason: over_company_share
+- id: G145
+  question: What did Johnson & Johnson say during 2025 about the future of its hip and knee implant business,
+    and when did it say so?
+  as_of: 2026-02-12
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-26-000016
+    section: Item 7
+    quote: In October 2025, the Company announced its intention to separate its Orthopaedics business.
+  - accession: 0000200406-26-000016
+    section: Item 1
+    quote: In October 2025, the Company announced its intention to separate its Orthopaedics business.
+  kind: event
+  reason: over_company_share
+- id: G146
+  question: Why does JPMorgan Chase, in its FY2025 annual report, consider the full face value of its
+    unused corporate credit lines and guarantees a poor guide to what it will really have to fund?
+  as_of: 2026-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001628280-26-008131
+    section: Item 7
+    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
+      or expired without being drawn upon or a default occurring.
+  kind: reason
+  reason: over_company_share
+- id: G147
+  question: How large was Microsoft's pile of cash and liquid holdings at the end of fiscal 2024, and
+    what was it one year before?
+  as_of: 2024-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-087843
+    section: Item 7
+    quote: Cash, cash equivalents, and short-term investments totaled $75.5 billion and $111.3 billion
+      as of June 30, 2024 and 2023, respectively.
+  kind: figure
+  reason: over_company_share
+- id: G148
+  question: According to NVIDIA's FY2025 annual report, when was Ajay Puri hired and when was he promoted
+    to the post he holds now?
+  as_of: 2025-02-27
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-25-000023
+    section: Item 1
+    quote: Ajay K. Puri joined NVIDIA in 2005 as Senior Vice President, Worldwide Sales and became Executive
+      Vice President, Worldwide Field Operations in 2009.
+  kind: event
+  reason: over_company_share
+- id: G149
+  question: What was behind the rise in the revenue Walmart earns on top of merchandise sales in fiscal
+    2025?
+  as_of: 2025-03-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-25-000021
+    section: Item 7
+    quote: Membership and other income increased $1.0 billion and $0.1 billion for fiscal 2025 and fiscal
+      2024, primarily driven by growth in membership fee income globally.
+  kind: reason
+  reason: over_company_share
+- id: G150
+  question: According to ExxonMobil's FY2025 annual report, when do its yearly, quarterly and current
+    reports appear online for investors once they have gone to the regulator?
+  as_of: 2026-02-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-26-000045
+    section: Item 1
+    quote: Our annual report on Form 10-K, quarterly reports on Form 10-Q, current reports on Form 8-K,
+      and any amendments to those reports filed or furnished pursuant to Section 13(a) of the Securities
+      Exchange Act of 1934 are made available through our website as soon as reasonably practical after
+      we electronically file or furnish the reports to the Securities and Exchange Commission (SEC).
+  kind: event
+  reason: over_company_share
+- id: G151
+  question: What did Apple alter in its American App Store rules, as reported for FY2024, about app makers
+    telling users of other ways to pay?
+  as_of: 2024-11-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000123
+    section: Item 1A
+    quote: For example, in the U.S. the Company has implemented changes to how developers communicate
+      with consumers within apps on the U.S. storefront of the iOS and iPadOS App Store regarding alternative
+      purchasing mechanisms.
+  kind: event
+  reason: over_company_share
+- id: G152
+  question: Beyond weaker demand, what extra costs or write-downs could a long downturn bring for Caterpillar,
+    according to its FY2025 annual report?
+  as_of: 2026-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000018230-26-000008
+    section: Item 1A
+    quote: A prolonged period of economic weakness may also result in increased expenses due to higher
+      allowances for doubtful accounts and potential goodwill and asset impairment charges.
+  kind: risk
+  reason: over_company_share
+- id: G153
+  question: How might a shift in where Costco makes its profits around the world hurt its tax bill, according
+    to its FY2025 annual report?
+  as_of: 2025-10-09
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000909832-25-000101
+    section: Item 1A
+    quote: As tax rates vary among countries, a change in earnings attributable to the various jurisdictions
+      in which we operate could result in an unfavorable change in our overall tax provision.
+  kind: risk
+  reason: over_company_share
+- id: G154
+  question: Why did Deere set aside more money for customers failing to repay their financing in fiscal
+    2025?
+  as_of: 2025-12-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-25-122321
+    section: Item 7
+    quote: During 2025, the allowance for credit losses increased, primarily due to higher expected losses
+      on agriculture and turf customer accounts as a result of elevated delinquencies and a decline in
+      market conditions.
+  kind: reason
+  reason: over_company_share
+- id: G155
+  question: Does Johnson & Johnson have outside insurers to absorb the cost of lawsuits over harmful products,
+    according to its FY2024 annual report, or does it carry that exposure itself?
+  as_of: 2025-02-14
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000200406-25-000038
+    section: Item 1A
+    quote: The Company does not purchase third-party product liability insurance; however, the Company
+      utilizes a wholly owned captive insurance company subject to certain limits.
+  kind: risk
+  reason: over_company_share
+- id: G156
+  question: Why do JPMorgan Chase's profits swing because of the instruments it uses to hedge its loan
+    book, even when its real credit risk has not moved in the same way, according to its FY2024 annual
+    report?
+  as_of: 2025-02-15
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000019617-25-000270
+    section: Item 7
+    quote: This asymmetry in accounting treatment, between loans and lending-related commitments and the
+      credit derivatives used in credit portfolio management activities, causes earnings volatility that
+      is not representative, in the Firm’s view, of the true changes in value of the Firm’s overall credit
+      exposure.
+  kind: reason
+  reason: over_company_share
+- id: G157
+  question: What legal safeguard could Microsoft forfeit if the underlying code of its software became
+    public, according to its FY2025 risk disclosures?
+  as_of: 2025-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-100235
+    section: Item 1A
+    quote: If our source code leaks, we might lose future trade secret protection for that code.
+  kind: risk
+  reason: over_company_share
+- id: G158
+  question: What steps had NVIDIA taken by the end of fiscal year 2024 to secure more production for its
+    chips?
+  as_of: 2024-02-22
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000029
+    section: Item 1A
+    quote: We have increased our supply and capacity purchases with existing suppliers, added new vendors
+      and entered into prepaid manufacturing and capacity agreements.
+  - accession: 0001045810-24-000029
+    section: Item 7
+    quote: We have increased our supply and capacity purchases with existing suppliers, added new vendors
+      and entered into prepaid manufacturing and capacity agreements.
+  kind: event
+  reason: over_company_share
+- id: G159
+  question: What financial exposure could Walmart face if shoppers' credit or debit card data were stolen,
+    according to its fiscal 2024 risk disclosures?
+  as_of: 2024-03-16
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000104169-24-000056
+    section: Item 1A
+    quote: In certain circumstances, our contracts with payment card processors and payment card networks
+      (such as Visa, Mastercard, American Express and Discover) generally require us to adhere to payment
+      card network rules which could make us liable to payment card issuers and others if information
+      in connection with payment cards and payment card transactions that we process is compromised, which
+      liabilities could be substantial.
+  kind: risk
+  reason: over_company_share
+- id: G160
+  question: How might ExxonMobil's business suffer if its public image deteriorated, as described for
+    fiscal 2024?
+  as_of: 2025-02-20
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000034088-25-000010
+    section: Item 1A
+    quote: Negative impacts on our reputation could in turn make it more difficult for us to compete successfully
+      for new opportunities, obtain necessary regulatory approvals, obtain financing, and attract talent,
+      or they could reduce consumer demand for our branded products.
+  kind: risk
+  reason: over_company_share
+- id: G161
+  question: Why can parts for Apple devices built on novel technology be scarce at first, according to
+    the company in fiscal 2025?
+  as_of: 2025-11-01
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-25-000079
+    section: Item 1
+    quote: When a component or product uses new technologies, initial capacity constraints may exist until
+      the suppliers’ yields have matured or their manufacturing capacities have increased.
+  - accession: 0000320193-25-000079
+    section: Item 1A
+    quote: When a component or product uses new technologies, initial capacity constraints may exist until
+      the suppliers’ yields have matured or their manufacturing capacities have increased.
+  kind: reason
+  reason: over_company_share
+- id: G162
+  question: Why did Deere say in fiscal 2024 that government measures affecting currencies and crop prices
+    could hurt its sales of farm machinery?
+  as_of: 2024-12-13
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001558370-24-016169
+    section: Item 1A
+    quote: Our agricultural equipment sales could be harmed by such policies because farm income influences
+      sales of agricultural equipment around the world.
+  kind: reason
+  reason: over_company_share
+- id: G163
+  question: What did Microsoft say in fiscal 2024 was pushing its expenses higher and might squeeze its
+    profitability?
+  as_of: 2024-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-24-087843
+    section: Item 7
+    quote: The investments we are making in cloud and AI infrastructure and devices will continue to increase
+      our operating costs and may decrease our operating margins.
+  kind: reason
+  reason: over_company_share
+- id: G164
+  question: How could tighter rules on selling AI chips abroad affect NVIDIA's position against rivals,
+    as seen in fiscal 2025?
+  as_of: 2025-02-27
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-25-000023
+    section: Item 1A
+    quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
+      and are increasingly likely to be further tightened, would further restrict our ability to export
+      our technology, products, or services even though competitors may not be subject to similar restrictions,
+      creating a competitive disadvantage for us and negatively impacting our business and financial results.
+  kind: risk
+  reason: over_company_share
+- id: G165
+  question: In which of its regional segments did Apple count its business in India in fiscal 2024?
+  as_of: 2024-11-02
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000320193-24-000123
+    section: Item 1
+    quote: Europe includes European countries, as well as India, the Middle East and Africa.
+  kind: segment
+  reason: over_company_share
+- id: G166
+  question: Could untrue stories in the press or online still hurt Deere, according to its fiscal 2025
+    risk disclosures, and what would they harm?
+  as_of: 2025-12-19
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001104659-25-122321
+    section: Item 1A
+    quote: Negative claims or publicity across media channels involving us, our products or services,
+      our culture and values, our stance on environmental, social, and governance topics, customer data,
+      or any of our key employees or suppliers, may damage our reputation and brand image, regardless
+      of whether such claims are accurate.
+  kind: risk
+  reason: over_company_share
+- id: G167
+  question: Which social and environmental topics did Microsoft release public reports about as of fiscal
+    2025, and where can they be found?
+  as_of: 2025-07-31
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0000950170-25-100235
+    section: Item 1
+    quote: We publish a variety of reports and resources related to our Corporate Social Responsibility
+      programs and progress on our Reports Hub website, www.microsoft.com/corporate-responsibility/reports-hub,
+      including reports on responsible AI, sustainability, responsible sourcing, accessibility, digital
+      trust, and public policy engagement.
+  kind: event
+  reason: over_company_share
+- id: G168
+  question: As of the end of fiscal year 2024, how much borrowed money did NVIDIA have to pay back during
+    the following fiscal year?
+  as_of: 2024-02-22
+  group: plain
+  status: draft
+  quotes:
+  - accession: 0001045810-24-000029
+    section: Item 7
+    quote: We believe that we have sufficient liquidity to meet our operating requirements for at least
+      the next twelve months, and for the foreseeable future, including our future supply obligations
+      and $1.3 billion of debt repayment due in fiscal year 2025 and share purchases.
+  kind: figure
+  reason: over_company_share

@@ -1,26 +1,26 @@
 """U13 headline extraction (plan 2e): 8-K Item 2.02 press releases → three
-preliminary facts each (revenue, net income, diluted EPS), 100% human-gated.
+preliminary facts each (revenue, net income, diluted EPS), each one checked twice.
 
 The division of labor is the whole design (pins U13 + no-LLM-arithmetic):
 - The LLM READS: it copies the numbers verbatim with their source sentences.
   It never computes, never converts units, never fills gaps.
 - The CODE normalizes: units.parse_quantity, fail-closed — a number whose scale
   is not stated in its own sentence is rejected, never guessed.
-- The HUMAN verifies: every staged row is checked against the actual release
-  before it may be inserted ([HUMAN], ~1.5–2 h for ~80 releases).
+- Code and a SECOND AGENT check every staged row against the release before it may be
+  inserted (eval/check_records.py, ADR-0032; until then a person was to do it).
 
 Workflow:
   1. python -m us_rag.ingest.headline extract   → writes fixtures/u13_staged.json
      (requires GEMINI_API_KEY — free tier suffices; model from GEMINI_MODEL)
-  2. [HUMAN] reviews every row against the release; sets "verified": true
-     (corrections: fix value_text/quote from the release, leave verified false,
-     rerun `normalize` to recompute, then verify)
-  3. python -m us_rag.ingest.headline normalize → recompute value_usd from
-     value_text after human edits
+  2. make records-tasks KIND=releases, then make records-take: code finds the quote and
+     the figure in the release, a second agent reads both (a refused row: an agent
+     corrects value_text and quote from the release, then step 3 and step 2 again)
+  3. python -m us_rag.ingest.headline normalize → recompute the value from
+     value_text after a correction
   4. python -m us_rag.ingest.headline insert    → facts rows, source='8K-EX99',
-     preliminary=TRUE, human_verified=TRUE at insert (the append-only trigger
-     forbids post-insert flag flips — ADR-0005), knowledge_time = the
-     8-K acceptance datetime.
+     preliminary=TRUE, human_verified=FALSE, because no person verified them (the
+     record of the two checks is golden/record_checks.yaml), knowledge_time = the
+     8-K acceptance datetime. Rows without a value are left out.
 
 Rows are keyed (accession, concept): extract and insert are both idempotent.
 """
@@ -157,7 +157,7 @@ def _llm_extract(release: dict) -> dict:
     load_env()
     if not os.environ.get("GEMINI_API_KEY"):
         raise RuntimeError(
-            "GEMINI_API_KEY is empty — [HUMAN] task: free key from"
+            "GEMINI_API_KEY is empty — the owner has to add a free key from"
             " https://aistudio.google.com into .env, then rerun"
         )
     client = genai.Client()  # reads GEMINI_API_KEY from the environment
@@ -209,7 +209,6 @@ def stage_rows(release: dict, extraction: dict) -> list[dict]:
             "metric": metric,
             "concept": concept,
             "unit": unit,
-            "verified": False,
         }
         if not found or not found.get("value_text"):
             row["error"] = f"not extracted: {extraction.get('note', 'no value returned')}"
@@ -224,7 +223,7 @@ def stage_rows(release: dict, extraction: dict) -> list[dict]:
     return rows
 
 
-def _load_staged() -> list[dict]:
+def load_staged() -> list[dict]:
     if STAGED_PATH.exists():
         return json.loads(STAGED_PATH.read_text())
     return []
@@ -235,7 +234,7 @@ def _write_staged(rows: list[dict]) -> None:
 
 
 def cmd_extract() -> None:
-    staged = _load_staged()
+    staged = load_staged()
     have = {(r["accession"], r["metric"]) for r in staged}
     with connect() as conn:
         releases = select_releases(conn)
@@ -254,11 +253,11 @@ def cmd_extract() -> None:
         time.sleep(REQUEST_SPACING)
     errors = [r for r in staged if "error" in r]
     print(f"staged total: {len(staged)} rows, {len(errors)} need attention")
-    print(f"[HUMAN] next: verify every row in {STAGED_PATH.relative_to(repo_root())}")
+    print("next: make records-tasks KIND=releases (code and a second agent check every row)")
 
 
 def cmd_normalize() -> None:
-    staged = _load_staged()
+    staged = load_staged()
     for row in staged:
         if "value_text" in row:
             try:
@@ -271,15 +270,31 @@ def cmd_normalize() -> None:
     print(f"renormalized {len(staged)} rows")
 
 
+def unchecked_rows(rows: list[dict]) -> list[tuple[dict, str]]:
+    """The rows that code or the second agent has not passed, each with the reason."""
+    from us_rag.eval import check_records
+    from us_rag.eval.question_sets import golden_folder
+
+    found = []
+    for row in rows:
+        why = check_records.release_problem(row, release_text(row["exhibit_path"])) or (
+            check_records.problem(golden_folder(), "releases", *check_records.release_claim(row)))
+        if why:
+            found.append((row, why))
+    return found
+
+
 def cmd_insert() -> None:
-    staged = _load_staged()
-    unverified = [r for r in staged if not r.get("verified")]
-    if unverified:
+    everything = load_staged()
+    staged = [r for r in everything if "error" not in r and "value" in r]
+    if unchecked := unchecked_rows(staged):
+        first, why = unchecked[0]
         sys.exit(
-            f"REFUSING: {len(unverified)} staged rows are not verified — U13 requires "
-            "100% human verification before insert (first unverified: "
-            f"{unverified[0]['ticker']} {unverified[0]['fiscal']} {unverified[0]['metric']})"
+            f"REFUSING: {len(unchecked)} of {len(staged)} staged rows have not passed both checks "
+            f"(U13, ADR-0032: make records-tasks KIND=releases). First: {first['ticker']} "
+            f"{first['fiscal']} {first['metric']}: {why}"
         )
+    print(f"{len(everything) - len(staged)} rows without a usable value are left out")
     inserted = skipped = 0
     from us_rag.store.asof import insert_fact
 
@@ -315,7 +330,7 @@ def cmd_insert() -> None:
                 accession=row["accession"],
                 source="8K-EX99",
                 preliminary=True,
-                human_verified=True,  # verified BEFORE insert; the trigger forbids flips
+                human_verified=False,  # code and a second agent checked it, not a person
             )
             inserted += 1
         conn.commit()

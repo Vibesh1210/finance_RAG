@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "last_updated": "2026-12-24",
+  "entries": [
+    {
+      "id": "tests",
+      "label": "Test data",
+      "value": 1,
+      "total": 1,
+      "display": "1",
+      "all_passed": true,
+      "path": "docs/status.md",
+      "line": 1,
+      "text": "Test data"
+    }
+  ]
+}

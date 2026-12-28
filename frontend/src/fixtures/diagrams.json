@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "diagrams": [
+    {
+      "id": "8-3-numbers-lane",
+      "section": "8.3",
+      "title": "Numbers lane",
+      "labels": [
+        "Look up the dates"
+      ],
+      "text": "test data",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+      "note": null,
+      "source": "docs/hld.md#83-numbers-lane"
+    }
+  ]
+}

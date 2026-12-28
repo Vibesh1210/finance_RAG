@@ -1,0 +1,129 @@
+---
+/**
+ * The measuring dashboard (plan 2.4). The page follows the rows of results.json: a new row, a first
+ * row and confirmed answer keys all appear without a change here (tests/growth.spec.ts).
+ * A new kind of chart gets a component in src/components/results and leaves the list in src/lib/coming.ts.
+ */
+import Fact from '../components/Fact.astro';
+import FlowPlayer from '../components/FlowPlayer.tsx';
+import Coming from '../components/results/Coming.astro';
+import LearnScores from '../components/results/LearnScores.tsx';
+import MeasurementBoard from '../components/results/MeasurementBoard.tsx';
+import ScoreTables from '../components/results/ScoreTables.astro';
+import SignTest from '../components/results/SignTest.tsx';
+import Switchboard from '../components/results/Switchboard.astro';
+import WholeAnswers from '../components/results/WholeAnswers.astro';
+import Questions from '../components/practice/Questions.astro';
+import Term from '../components/Term.astro';
+import Base from '../layouts/Base.astro';
+import { dataFile, scoreDetails, scoreTexts, story } from '../lib/data';
+import { anyProvisional } from '../lib/key-state';
+import { termsOf } from '../lib/flows';
+import { repositoryFile } from '../lib/links';
+import { workedExample } from '../lib/made-up';
+import { banner, measuredNames, passes, searchGroups } from '../lib/results';
+import { checkScene, resolveScene } from '../lib/scene';
+import { configurationsSchema, resultsSchema } from '../lib/schemas';
+import { evaluationItemsSchema, evaluationRun } from '../scenes/evaluation-run';
+import '../styles/results.css';
+
+const results = resultsSchema.parse(dataFile('results'));
+const { configurations } = configurationsSchema.parse(dataFile('configurations'));
+const groups = searchGroups(results, configurations, scoreTexts, scoreDetails);
+const notice = banner(results);
+
+const evaluation = story('evaluation-run');
+const run = evaluationRun(evaluation, evaluationItemsSchema.parse(evaluation.items));
+checkScene(run.scene, run.panels, run.values);
+const scene = resolveScene(run.scene, run.values);
+const runIsProvisional = anyProvisional(results.rows.filter((row) => row.run_id === evaluation.run_id));
+
+/** Real splits to try in the sign test come first, then the ones of the high-level design. Each split stands once. */
+const real = (groups[0]?.rows ?? []).flatMap((row) => Object.values(row.comparisons).filter(passes)
+  .map(({ better, worse }) => ({ won: better.length, lost: worse.length, from: row.plain })));
+const splits = [...real.slice(0, 2), ...workedExample.splits].filter((split, i, all) => all.findIndex(({ won, lost }) => won === split.won && lost === split.lost) === i);
+
+const remarks: Record<string, string> = {
+  golden_numbers: `The one miss: the answer key says ${story('numbers').values.miss_key}, a rounded figure from a press release. The system calculated ${story('numbers').values.q4_answer_value} from four filings.`,
+  golden_text: 'For these questions “answered” says only that passages were shown. Nobody has graded whether they answer the question.',
+  relationships: 'By default the graph lane is off, so all of them miss their lane. They were chosen to fit the stored links: they show that the graph lane works, not that a graph is better.',
+};
+const tabs = [
+  ['scores', 'Did a change help?'], ['whole-answers', 'Whole answers'], ['learn', 'Learn the scores'], ['run', 'How a run works'],
+] as const;
+---
+<Base title="Results" description="What was measured, configuration by configuration, and what the scores can and cannot prove." wide>
+  <div class="results-banner" data-state={notice.state} data-top-bar data-story role="note"><p class="wrap"><strong>{notice.lead}</strong> {notice.text}</p></div>
+  <div class="wrap results">
+    <h1>What was measured, and what it can prove</h1>
+    <nav class="tabs" aria-label="Parts of this page" data-tabs>
+      {tabs.map(([id, label]) => <a href={`#${id}`} id={`tab-${id}`}>{label}</a>)}
+    </nav>
+
+    <section class="tab-panel" id="scores" data-open>
+      <h2>{tabs[0][1]}</h2>
+      <p>Every <Term id="configuration">configuration</Term> changes one thing and answers the same questions.</p>
+      <MeasurementBoard client:load groups={groups} />
+      <section class="luck" id="luck">
+        <h3>Could it be luck?</h3>
+        <p>The <Term id="sign-test">sign test</Term>: if a change did nothing, each question that differs would be a coin toss.</p>
+        <SignTest client:visible questions={Math.max(...groups.map((group) => group.questions.length), 20)} splits={splits} limit={evaluation.values.limit!} />
+      </section>
+      <div class="folds">
+        <details id="switchboard">
+          <summary>What was changed</summary>
+          <p class="prose">Read a row from left to right: these are the versions of each stage. Exactly one cell differs from the parent, so a different score has one possible cause. <span data-story>{measuredNames(results).size} of {configurations.length} configurations have a result.</span></p>
+          <Switchboard results={results} configurations={configurations} />
+        </details>
+        <ScoreTables groups={groups} />
+      </div>
+    </section>
+
+    <section class="tab-panel" id="whole-answers">
+      <h2>{tabs[1][1]}</h2>
+      <p>Here the system went all the way to a reply. One square is one question, filled if it went right.</p>
+      <WholeAnswers results={results} configurations={configurations} remarks={remarks} />
+      <p class="quiet small">Code scored these replies. The quality of written text has not been graded yet.</p>
+    </section>
+
+    <section class="tab-panel" id="learn">
+      <h2>{tabs[2][1]}</h2>
+      <p>Finding the right section is easier than finding the right sentence. Press a score to see it.</p>
+      <LearnScores client:visible example={workedExample}
+        texts={Object.fromEntries(workedExample.scores.flatMap(({ score }) => (scoreTexts[score] ? [[score, scoreTexts[score]]] : [])))} />
+    </section>
+
+    <section class="tab-panel" id="run">
+      <h2>{tabs[3][1]}</h2>
+      <FlowPlayer client:visible scene={scene} panels={run.panels} terms={termsOf(scene)} main={false}
+        recording={`Run ${evaluation.run_id}.${runIsProvisional ? ' Its scores are provisional.' : ''} Playback is slowed down.`} />
+      <div class="to-remember">
+        <p class="remember-label quiet small">Picture to remember</p>
+        <p class="remember">{scene.remember}</p>
+      </div>
+      <section id="to-come">
+        <h3>Not measured yet</h3>
+        <p>Each of these starts with a written prediction and ends as a chart on this page. The drawings show the form of a chart, not data.</p>
+        <Coming />
+      </section>
+      <section class="check-yourself">
+        <h3>Check yourself</h3>
+        <Questions of="evaluation-run" />
+      </section>
+    </section>
+
+    <details class="results-sources">
+      <summary>Where this comes from</summary>
+      <ul>
+        <li><a href={repositoryFile('evaluation_results/report.md')}>The full report, written by the evaluation program</a></li>
+        <li><a href={repositoryFile('docs/hld.md#12-evaluation')}>High-level design: evaluation</a></li>
+        <li><a href={repositoryFile('docs/lld/testing_and_evaluation.md')}>Low-level design: testing and evaluation</a></li>
+        <li><a href={repositoryFile('docs/plans/EV1_evaluation_experiments.md')}>The plan of the experiments to come</a></li>
+      </ul>
+      <p class="quiet small">Exported with code <Fact id="results.code_version" />.</p>
+    </details>
+  </div>
+</Base>
+<script>
+  import '../scripts/tabs';
+</script>

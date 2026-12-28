@@ -1,0 +1,47 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/as-of.ts. */
+import AsOfPlayer from '../../components/flows/as-of/AsOfPlayer';
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug, termsOf } from '../../lib/flows';
+import { longDate, page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
+import { asOfItemsSchema } from '../../lib/schemas';
+import { asOfDrag } from '../../scenes/as-of';
+
+const flow = flowBySlug('as-of');
+const { story } = flow;
+const items = asOfItemsSchema.parse(story.items);
+const { reason, askable } = items;
+---
+<Flow flow={flow}>
+  <AsOfPlayer
+    slot="player" client:load
+    scene={flow.scene} panels={flow.panels} terms={termsOf(flow.scene)}
+    recording={`One real question, recorded on ${flow.recordedOn}. Run ${story.run_id}, code ${story.code_version}.`}
+    drag={asOfDrag(items)}
+  />
+
+  <details data-explains>
+    <summary>One question, asked on two dates</summary>
+    <p data-story>“{askable[0]!.question}” was asked twice, before and after the report was public:</p>
+    <ul data-story>
+      {askable.map((entry) => <li>As of {longDate(entry.as_of)}: {OUTCOMES[entry.status].word.toLowerCase()}. <a href={page(`/ask/${entry.recording}/`)}>Open the reply as of {longDate(entry.as_of)}</a></li>)}
+    </ul>
+  </details>
+  <details data-explains>
+    <summary>Why the figure was revised</summary>
+    <p data-story>The report of the revision says so itself, under “{reason.heading}”. The sales taken out of the earlier period were {reason.separated_sales.display}.</p>
+    <blockquote data-story>{reason.quote}</blockquote>
+  </details>
+
+  <Questions slot="questions" of="as-of" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#104-two-clocks-the-as-of-rule')}>High-level design: two clocks</a></li>
+    <li><a href={repositoryFile('docs/lld/data_model.md#3-the-as-of-read-rule')}>Low-level design: the as-of read rule</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

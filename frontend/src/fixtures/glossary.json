@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "terms": [
+    {
+      "id": "as-of-date",
+      "term": "As-of date",
+      "meaning": "The date whose knowledge is used; nothing published later may appear.",
+      "group": "Finance and data",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "fiscal-year",
+      "term": "Fiscal year",
+      "meaning": "A company's own accounting year, which may end in any month.",
+      "group": "Finance and data",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "xbrl",
+      "term": "XBRL",
+      "meaning": "The format in which figures are tagged for computers.",
+      "group": "Finance and data",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "fact",
+      "term": "Fact",
+      "meaning": "One tagged figure from a filing.",
+      "group": "Finance and data",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "accession-number",
+      "term": "Accession number",
+      "meaning": "The SEC's ID of one filing.",
+      "group": "Finance and data",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "lane",
+      "term": "Lane",
+      "meaning": "One complete path from question to answer.",
+      "group": "Project",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "trace",
+      "term": "Trace",
+      "meaning": "One record of everything that happened for one question.",
+      "group": "Project",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "rag",
+      "term": "RAG",
+      "meaning": "Retrieval-augmented generation: find the source, then answer from it.",
+      "group": "Search",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "reranker",
+      "term": "Reranker",
+      "meaning": "A model that reads question and passage together and scores them.",
+      "group": "Search",
+      "source": "docs/hld.md#24-glossary"
+    },
+    {
+      "id": "llm",
+      "term": "LLM",
+      "meaning": "Large language model: a model that reads and writes text.",
+      "group": "Models and agents",
+      "source": "docs/hld.md#24-glossary"
+    }
+  ]
+}

@@ -1,0 +1,343 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Future scope",
+ "description": "Cards written by hand from HLD section 21 (site_export/texts.yaml); the wording waits for the owner's approval. Each of the six fields has its own source. part is the box of the architecture diagram it plugs into, or null. scale is HLD section 18, an estimate and not something built. left_out is HLD section 21.3.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "exported_at",
+  "code_version",
+  "sources",
+  "groups",
+  "cards",
+  "scale",
+  "left_out"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "exported_at": {
+   "description": "Not part of the content: the only thing that differs between two exports without a change, with the exporter's code version",
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "code_version": {
+   "description": "The code that wrote this file",
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "description": "Where the values come from. `path#section` is one section of a document, hashed by itself. sha256 is null for a database, which has no hash.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "minItems": 0
+  },
+  "groups": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "cards": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "group",
+     "title",
+     "part",
+     "one_breath",
+     "today",
+     "next",
+     "why_not_yet",
+     "brings_it_in",
+     "room_left"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "group": {
+      "type": "string",
+      "minLength": 1
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "part": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "one_breath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "source"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "source": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "today": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "source"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "source": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "next": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "source"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "source": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "why_not_yet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "source"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "source": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "brings_it_in": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "source"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "source": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "room_left": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text",
+       "source"
+      ],
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "source": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  "scale": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "label",
+    "today",
+    "later",
+    "sizes",
+    "strains",
+    "source"
+   ],
+   "properties": {
+    "label": {
+     "type": "string",
+     "minLength": 1
+    },
+    "today": {
+     "type": "string",
+     "minLength": 1
+    },
+    "later": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sizes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "what",
+       "today",
+       "later"
+      ],
+      "properties": {
+       "what": {
+        "type": "string",
+        "minLength": 1
+       },
+       "today": {
+        "type": "string",
+        "minLength": 1
+       },
+       "later": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
+    },
+    "strains": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "order",
+       "strain",
+       "change"
+      ],
+      "properties": {
+       "order": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "strain": {
+        "type": "string",
+        "minLength": 1
+       },
+       "change": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
+    },
+    "source": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "left_out": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "topic",
+     "why",
+     "brings_it_in",
+     "source"
+    ],
+    "properties": {
+     "topic": {
+      "type": "string",
+      "minLength": 1
+     },
+     "why": {
+      "type": "string",
+      "minLength": 1
+     },
+     "brings_it_in": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "source": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ }
+}

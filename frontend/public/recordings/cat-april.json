@@ -1,0 +1,806 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:11+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/cat-april.jsonl",
+   "sha256": "2cb344a75312769eb1d4d10deaababff4fc3f7820103fb143944a21d1c86bbc1"
+  }
+ ],
+ "id": "cat-april",
+ "group": "passages",
+ "teaches": "The press release was public, the quarterly report was not",
+ "request": {
+  "question": "As of late April 2024, what quarterly revenue had Caterpillar reported for the first quarter of 2024?",
+  "as_of": "2024-04-28",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "narrative",
+  "text": "No language model was used. The most relevant passages are:\n\n[0000018230-24-000016 · EX-99.1] Exhibit 99.1\nCaterpillar Inc.\n1Q 2024 Earnings Release\nFOR IMMEDIATE RELEASE\nCaterpillar Reports First-Quarter 2024 Results\nFirst Quarter\n($ in billions except profit per share)\n2024\n2023\nSales and Revenues\n$15.8\n$15.9\nProfit Per Share\n$5.75\n$3.74\nAdjusted Profit Per Share\n$5.60\n$4.91\nPlease see a reconciliation of GAAP to non-GAAP financial measures in the appendix on pages 12 and 13.\n●\nFirst-quarter 2024 profit per share of $5.75; adjusted profit per share of $5.60\n●\nEnterprise operating cash flow was $2.1 billion in the first quarter of 2024\n●\nDeployed $5.1 billion of cash for share repurchases and dividends in the first quarter\nIRVING, Texas, April 25, 2024 – Caterpillar Inc. (NYSE: CAT) announced first-quarter 2024 results. Sales and revenues for the first quarter of 2024 were $15.8 billion, about flat to the first quarter of 2023, due to lower sales volume, which was mostly offset by favorable price realization.\nOperating profit margin was 22.3% for the first quarter of 2024, compared with 17.2% for the first quarter of 2023. Adjusted operating profit margin was 22.2% for the first quarter of 2024, compared with 21.1% for the first quarter of 2023. First-quarter 2024 profit per share was $5.75, compared with first-quarter 2023 profit per share of $3.74. Adjusted profit per share in the first quarter of 2024 was $5.60, compared with first-quarter 2023 adjusted profit per share of $4.91. In the first quarter of 2024 and 2023, adjusted operating profit margin and adjusted profit per share excluded restructuring income/costs.\nFor the three months ended March 31, 2024, enterprise operating cash flow was $2.1 billion, and the company ended the first quarter with $5.0 billion of enterprise cash. In the quarter, the company deployed $4.5 billion of cash for repurchases of Caterpillar common stock and $0.6 billion of cash for dividends.\n“I’m pleased with our team’s performance that resulted in higher adjusted operating profit margin, record adjusted profit per share and strong ME&T free cash flow. Our strong balance sheet and ME&T free cash flow allowed us to deploy a record $5.1 billion of cash for share repurchases and dividends in the first quarter,” said Chairman and CEO Jim Umpleby. \"We continue to execute our strategy for long-term profitable growth.”\n(more)\n2\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.\n\n[0000018230-24-000016 · EX-99.1] At the end of the first quarter of 2024, past dues at Cat Financial were 1.78%, compared with 2.00% at the end of the first quarter of 2023. Write-offs, net of recoveries, were $55 million for the first quarter of 2024, compared with $10 million for the first quarter of 2023. As of March 31, 2024, Cat Financial's allowance for credit losses totaled $281 million, or 1.01% of finance receivables, compared with $331 million, or 1.18% of finance receivables at December 31, 2023.\nCorporate Items and Eliminations\nExpense for corporate items and eliminations was $440 million in the first quarter of 2024, a decrease of $543 million from the first quarter of 2023, primarily driven by the absence of the impact of the divestiture of the company's Longwall business in 2023.\n(more)\n10\nNotes\ni.Glossary of terms is included on the Caterpillar website at https://investors.caterpillar.com/overview/default.aspx.\nii.Sales of equipment to end users is demonstrated by the company’s Rolling 3 Month Retail Sales Statistics filed in a Form 8-K on Thursday, April 25, 2024.\niii.Information on non-GAAP financial measures is included in the appendix on pages 12 and 13.\niv.Some amounts within this report are rounded to the millions or billions and may not add.\nv.Caterpillar will conduct a teleconference and live webcast, with a slide presentation, beginning at 7:30 a.m. Central Time on Thursday, April 25, 2024, to discuss its 2024 first-quarter results. The accompanying slides will be available before the webcast on the Caterpillar website at https://investors.caterpillar.com/events-presentations/default.aspx.\nAbout Caterpillar\nWith 2023 sales and revenues of $67.1 billion, Caterpillar Inc. is the world’s leading manufacturer of construction and mining equipment, off-highway diesel and natural gas engines, industrial gas turbines and diesel-electric locomotives. For nearly 100 years, we’ve been helping customers build a better, more sustainable world and are committed and contributing to a reduced-carbon future. Our innovative products and services, backed by our global dealer network, provide exceptional value that helps customers succeed. Caterpillar does business on every continent, principally operating through three primary segments – Construction Industries, Resource Industries and Energy & Transportation – and providing financing and related services through our Financial Products segment. Visit us at caterpillar.com or join the conversation on our social media channels at caterpillar.com/en/news/social-media.html.\nCaterpillar’s latest financial results are also available online:\nhttps://investors.caterpillar.com/overview/default.aspx\nhttps://investors.caterpillar.com/financials/quarterly-results/default.aspx (live broadcast/replays of quarterly conference call)\nCaterpillar investor relations contact: Ryan Fiedler, +1 224-551-4074 or [e-mail address left out]\nCaterpillar media contact: Tiffany Heikkila, +1 832-573-0958 or [e-mail address left out]\n(more)\n11\nForward-Looking Statements\n\n[0000018230-24-000016 · EX-99.1] “I’m pleased with our team’s performance that resulted in higher adjusted operating profit margin, record adjusted profit per share and strong ME&T free cash flow. Our strong balance sheet and ME&T free cash flow allowed us to deploy a record $5.1 billion of cash for share repurchases and dividends in the first quarter,” said Chairman and CEO Jim Umpleby. \"We continue to execute our strategy for long-term profitable growth.”\n(more)\n2\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.\nTotal sales and revenues for the first quarter of 2024 were $15.799 billion, a decrease of $63 million, or about flat, compared with $15.862 billion in the first quarter of 2023. Lower sales volume of $684 million and unfavorable currency impacts of $30 million, primarily related to the Australian dollar, were mostly offset by favorable price realization of $575 million and higher Financial Products' revenues of $76 million. The decrease in sales volume was primarily driven by lower sales of equipment to end users; there was not a significant impact from changes in dealer inventories.\nIn the three primary segments, sales were higher in Energy & Transportation and lower in Construction Industries and Resource Industries.\nSales and Revenues by Segment\n(Millions of dollars)\nFirst Quarter 2023\nSalesVolume\nPriceRealization\nCurrency\nInter-Segment / Other\nFirst Quarter 2024\n$Change\n%Change\nConstruction Industries\n$\n6,746\n$\n(464)\n$\n199\n$\n(22)\n$\n(35)\n$\n6,424\n$\n(322)\n(5%)\nResource Industries\n3,427\n(425)\n173\n(11)\n29\n3,193\n(234)\n(7%)\nEnergy & Transportation\n6,254\n231\n202\n(1)\n(5)\n6,681\n427\n7%\nAll Other Segment\n111\n(1)\n—\n—\n(1)\n109\n(2)\n(2%)\nCorporate Items and Eliminations\n(1,439)\n(25)\n1\n4\n12\n(1,447)\n(8)\nMachinery, Energy & Transportation\n15,099\n(684)\n575\n(30)\n—\n14,960\n(139)\n(1%)\nFinancial Products Segment\n902\n—\n—\n—\n89\n991\n89\n10%\nCorporate Items and Eliminations\n(139)\n—\n—\n—\n(13)\n(152)\n(13)\nFinancial Products Revenues\n763\n—\n—\n—\n76\n839\n76\n10%\nConsolidated Sales and Revenues\n$\n15,862\n$\n(684)\n$\n575\n$\n(30)\n$\n76\n$\n15,799\n$\n(63)\n—%\n(more)\n3\nSales and Revenues by Geographic Region\nNorth America\nLatin America\nEAME\nAsia/Pacific\nExternal Sales and Revenues\nInter-Segment\nTotal Sales and Revenues\n(Millions of dollars)\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\nFirst Quarter 2024\nConstruction Industries\n$\n3,833\n6%\n$\n595\n(1%)\n$\n996\n(25%)\n$\n993\n(14%)\n$\n6,417\n(4%)\n$\n7\n(83%)\n$\n6,424\n(5%)\nResource Industries\n1,264\n(3%)\n476\n—%\n465\n(22%)\n891\n(9%)\n3,096\n(8%)\n97\n43%\n3,193\n(7%)\nEnergy & Transportation\n2,951\n15%\n408\n7%\n1,294\n(7%)\n834\n16%\n5,487\n9%\n1,194\n—%\n6,681\n7%\nAll Other Segment\n18\n—%\n(1)\n—%\n4\n—%\n13\n—%\n34\n(3%)\n75\n(1%)\n109\n(2%)\nCorporate Items and Eliminations\n(58)\n(2)\n(11)\n(3)\n(74)\n(1,373)\n(1,447)\nMachinery, Energy & Transportation\n8,008\n7%\n1,476\n2%\n2,748\n(17%)\n2,728\n(5%)\n14,960\n(1%)\n—\n—%\n14,960\n(1%)\nFinancial Products Segment\n659\n15%\n101\n(3%)\n123\n8%\n108\n(1%)\n991\n10%\n—\n—%\n991\n10%\nCorporate Items and Eliminations\n(94)\n(18)\n(19)\n(21)\n(152)\n—\n(152)\nFinancial Products Revenues\n565\n15%\n83\n(3%)\n104\n8%\n87\n(2%)\n839\n10%\n—\n—%\n839\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000018230-24-000016 · EX-99.1]"
+  ],
+  "reason": "no_llm",
+  "trace_id": "a130f9e070514f5388cd6a15ead1344c",
+  "trace": {
+   "question": "As of late April 2024, what quarterly revenue had Caterpillar reported for the first quarter of 2024?",
+   "as_of": "2024-04-28",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "a130f9e070514f5388cd6a15ead1344c",
+   "started_at": "2026-12-24T16:06:11.085280+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": {
+    "name": "standard",
+    "table_name": "chunks",
+    "embedder_identity": "BAAI/bge-m3/in-process/2048/normalized"
+   },
+   "routing": {
+    "version": "rules",
+    "route": "narrative",
+    "first_route": "narrative",
+    "reason": "point-in-time preliminary → press-release retrieval",
+    "confidence": 0.7,
+    "tickers": [
+     "CAT"
+    ],
+    "ms": 10.6
+   },
+   "stages": [
+    {
+     "stage": "rewrite",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {},
+     "output": {
+      "queries": [
+       {
+        "text": "As of late April 2024, what quarterly revenue had Caterpillar reported for the first quarter of 2024?",
+        "kind": "original",
+        "company_ids": null,
+        "keyword": true
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "search",
+     "version": "meaning+all_words",
+     "attempt": 1,
+     "ms": 234.3,
+     "input": {
+      "queries": 1,
+      "companies": [
+       2
+      ],
+      "leg_k": 50,
+      "top_k": 20
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 331,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 337,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 332,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 333,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 306,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 312,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 351,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.2",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 304,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 327,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.2",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 344,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 305,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 324,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 336,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 348,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 334,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 345,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 307,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 319,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 323,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 318,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "rerank",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "chunk_ids": [
+       331,
+       337,
+       332,
+       333,
+       306,
+       312,
+       351,
+       304,
+       327,
+       344,
+       305,
+       324,
+       336,
+       348,
+       334,
+       345,
+       307,
+       319,
+       323,
+       318
+      ]
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 331,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 337,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 332,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 333,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 306,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 312,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 351,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.2",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 304,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 327,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.2",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 344,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 305,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 324,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 336,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 348,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 334,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 345,
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 307,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 319,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 323,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 318,
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "context",
+     "version": "top_results",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passages_k": 8,
+      "token_budget": 6000
+     },
+     "output": {
+      "passages": [
+       {
+        "passage_id": "p1",
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         331
+        ],
+        "parent_id": null,
+        "tokens": 661
+       },
+       {
+        "passage_id": "p2",
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         337
+        ],
+        "parent_id": null,
+        "tokens": 753
+       },
+       {
+        "passage_id": "p3",
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         332
+        ],
+        "parent_id": null,
+        "tokens": 920
+       },
+       {
+        "passage_id": "p4",
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         333
+        ],
+        "parent_id": null,
+        "tokens": 871
+       },
+       {
+        "passage_id": "p5",
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         306
+        ],
+        "parent_id": null,
+        "tokens": 912
+       },
+       {
+        "passage_id": "p6",
+        "accession": "0000018230-24-000005",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         312
+        ],
+        "parent_id": null,
+        "tokens": 738
+       },
+       {
+        "passage_id": "p7",
+        "accession": "0000018230-24-000016",
+        "section": "EX-99.2",
+        "chunk_ids": [
+         351
+        ],
+        "parent_id": null,
+        "tokens": 894
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "generate",
+     "version": "written",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7"
+      ],
+      "feedback": null
+     },
+     "output": {},
+     "error": "ModelUnavailable: LLM at not configured: set LLM_URL or LLM_PROVIDER"
+    },
+    {
+     "stage": "generate",
+     "version": "passages",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7"
+      ],
+      "feedback": null
+     },
+     "output": {
+      "mode": "passages",
+      "cited": [
+       "p1",
+       "p2",
+       "p3"
+      ],
+      "no_answer": false,
+      "prompt_version": null,
+      "text": null
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [
+    "generate: written -> passages (LLM at not configured: set LLM_URL or LLM_PROVIDER)"
+   ],
+   "outcome": {
+    "status": "answered",
+    "route": "narrative",
+    "text": "No language model was used. The most relevant passages are:\n\n[0000018230-24-000016 · EX-99.1] Exhibit 99.1\nCaterpillar Inc.\n1Q 2024 Earnings Release\nFOR IMMEDIATE RELEASE\nCaterpillar Reports First-Quarter 2024 Results\nFirst Quarter\n($ in billions except profit per share)\n2024\n2023\nSales and Revenues\n$15.8\n$15.9\nProfit Per Share\n$5.75\n$3.74\nAdjusted Profit Per Share\n$5.60\n$4.91\nPlease see a reconciliation of GAAP to non-GAAP financial measures in the appendix on pages 12 and 13.\n●\nFirst-quarter 2024 profit per share of $5.75; adjusted profit per share of $5.60\n●\nEnterprise operating cash flow was $2.1 billion in the first quarter of 2024\n●\nDeployed $5.1 billion of cash for share repurchases and dividends in the first quarter\nIRVING, Texas, April 25, 2024 – Caterpillar Inc. (NYSE: CAT) announced first-quarter 2024 results. Sales and revenues for the first quarter of 2024 were $15.8 billion, about flat to the first quarter of 2023, due to lower sales volume, which was mostly offset by favorable price realization.\nOperating profit margin was 22.3% for the first quarter of 2024, compared with 17.2% for the first quarter of 2023. Adjusted operating profit margin was 22.2% for the first quarter of 2024, compared with 21.1% for the first quarter of 2023. First-quarter 2024 profit per share was $5.75, compared with first-quarter 2023 profit per share of $3.74. Adjusted profit per share in the first quarter of 2024 was $5.60, compared with first-quarter 2023 adjusted profit per share of $4.91. In the first quarter of 2024 and 2023, adjusted operating profit margin and adjusted profit per share excluded restructuring income/costs.\nFor the three months ended March 31, 2024, enterprise operating cash flow was $2.1 billion, and the company ended the first quarter with $5.0 billion of enterprise cash. In the quarter, the company deployed $4.5 billion of cash for repurchases of Caterpillar common stock and $0.6 billion of cash for dividends.\n“I’m pleased with our team’s performance that resulted in higher adjusted operating profit margin, record adjusted profit per share and strong ME&T free cash flow. Our strong balance sheet and ME&T free cash flow allowed us to deploy a record $5.1 billion of cash for share repurchases and dividends in the first quarter,” said Chairman and CEO Jim Umpleby. \"We continue to execute our strategy for long-term profitable growth.”\n(more)\n2\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.\n\n[0000018230-24-000016 · EX-99.1] At the end of the first quarter of 2024, past dues at Cat Financial were 1.78%, compared with 2.00% at the end of the first quarter of 2023. Write-offs, net of recoveries, were $55 million for the first quarter of 2024, compared with $10 million for the first quarter of 2023. As of March 31, 2024, Cat Financial's allowance for credit losses totaled $281 million, or 1.01% of finance receivables, compared with $331 million, or 1.18% of finance receivables at December 31, 2023.\nCorporate Items and Eliminations\nExpense for corporate items and eliminations was $440 million in the first quarter of 2024, a decrease of $543 million from the first quarter of 2023, primarily driven by the absence of the impact of the divestiture of the company's Longwall business in 2023.\n(more)\n10\nNotes\ni.Glossary of terms is included on the Caterpillar website at [address]\nii.Sales of equipment to end users is demonstrated by the company’s Rolling 3 Month Retail Sales Statistics filed in a Form 8-K on Thursday, April 25, 2024.\niii.Information on non-GAAP financial measures is included in the appendix on pages 12 and 13.\niv.Some amounts within this report are rounded to the millions or billions and may not add.\nv.Caterpillar will conduct a teleconference and live webcast, with a slide presentation, beginning at 7:30 a.m. Central Time on Thursday, April 25, 2024, to discuss its 2024 first-quarter results. The accompanying slides will be available before the webcast on the Caterpillar website at [address]\nAbout Caterpillar\nWith 2023 sales and revenues of $67.1 billion, Caterpillar Inc. is the world’s leading manufacturer of construction and mining equipment, off-highway diesel and natural gas engines, industrial gas turbines and diesel-electric locomotives. For nearly 100 years, we’ve been helping customers build a better, more sustainable world and are committed and contributing to a reduced-carbon future. Our innovative products and services, backed by our global dealer network, provide exceptional value that helps customers succeed. Caterpillar does business on every continent, principally operating through three primary segments – Construction Industries, Resource Industries and Energy & Transportation – and providing financing and related services through our Financial Products segment. Visit us at caterpillar.com or join the conversation on our social media channels at caterpillar.com/en/news/social-media.html.\nCaterpillar’s latest financial results are also available online:\n[address]\n[address] (live broadcast/replays of quarterly conference call)\nCaterpillar investor relations contact: Ryan Fiedler, +1 224-551-4074 or [e-mail address left out]\nCaterpillar media contact: Tiffany Heikkila, +1 832-573-0958 or [e-mail address left out]\n(more)\n11\nForward-Looking Statements\n\n[0000018230-24-000016 · EX-99.1] “I’m pleased with our team’s performance that resulted in higher adjusted operating profit margin, record adjusted profit per share and strong ME&T free cash flow. Our strong balance sheet and ME&T free cash flow allowed us to deploy a record $5.1 billion of cash for share repurchases and dividends in the first quarter,” said Chairman and CEO Jim Umpleby. \"We continue to execute our strategy for long-term profitable growth.”\n(more)\n2\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.\nTotal sales and revenues for the first quarter of 2024 were $15.799 billion, a decrease of $63 million, or about flat, compared with $15.862 billion in the first quarter of 2023. Lower sales volume of $684 million and unfavorable currency impacts of $30 million, primarily related to the Australian dollar, were mostly offset by favorable price realization of $575 million and higher Financial Products' revenues of $76 million. The decrease in sales volume was primarily driven by lower sales of equipment to end users; there was not a significant impact from changes in dealer inventories.\nIn the three primary segments, sales were higher in Energy & Transportation and lower in Construction Industries and Resource Industries.\nSales and Revenues by Segment\n(Millions of dollars)\nFirst Quarter 2023\nSalesVolume\nPriceRealization\nCurrency\nInter-Segment / Other\nFirst Quarter 2024\n$Change\n%Change\nConstruction Industries\n$\n6,746\n$\n(464)\n$\n199\n$\n(22)\n$\n(35)\n$\n6,424\n$\n(322)\n(5%)\nResource Industries\n3,427\n(425)\n173\n(11)\n29\n3,193\n(234)\n(7%)\nEnergy & Transportation\n6,254\n231\n202\n(1)\n(5)\n6,681\n427\n7%\nAll Other Segment\n111\n(1)\n—\n—\n(1)\n109\n(2)\n(2%)\nCorporate Items and Eliminations\n(1,439)\n(25)\n1\n4\n12\n(1,447)\n(8)\nMachinery, Energy & Transportation\n15,099\n(684)\n575\n(30)\n—\n14,960\n(139)\n(1%)\nFinancial Products Segment\n902\n—\n—\n—\n89\n991\n89\n10%\nCorporate Items and Eliminations\n(139)\n—\n—\n—\n(13)\n(152)\n(13)\nFinancial Products Revenues\n763\n—\n—\n—\n76\n839\n76\n10%\nConsolidated Sales and Revenues\n$\n15,862\n$\n(684)\n$\n575\n$\n(30)\n$\n76\n$\n15,799\n$\n(63)\n—%\n(more)\n3\nSales and Revenues by Geographic Region\nNorth America\nLatin America\nEAME\nAsia/Pacific\nExternal Sales and Revenues\nInter-Segment\nTotal Sales and Revenues\n(Millions of dollars)\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\nFirst Quarter 2024\nConstruction Industries\n$\n3,833\n6%\n$\n595\n(1%)\n$\n996\n(25%)\n$\n993\n(14%)\n$\n6,417\n(4%)\n$\n7\n(83%)\n$\n6,424\n(5%)\nResource Industries\n1,264\n(3%)\n476\n—%\n465\n(22%)\n891\n(9%)\n3,096\n(8%)\n97\n43%\n3,193\n(7%)\nEnergy & Transportation\n2,951\n15%\n408\n7%\n1,294\n(7%)\n834\n16%\n5,487\n9%\n1,194\n—%\n6,681\n7%\nAll Other Segment\n18\n—%\n(1)\n—%\n4\n—%\n13\n—%\n34\n(3%)\n75\n(1%)\n109\n(2%)\nCorporate Items and Eliminations\n(58)\n(2)\n(11)\n(3)\n(74)\n(1,373)\n(1,447)\nMachinery, Energy & Transportation\n8,008\n7%\n1,476\n2%\n2,748\n(17%)\n2,728\n(5%)\n14,960\n(1%)\n—\n—%\n14,960\n(1%)\nFinancial Products Segment\n659\n15%\n101\n(3%)\n123\n8%\n108\n(1%)\n991\n10%\n—\n—%\n991\n10%\nCorporate Items and Eliminations\n(94)\n(18)\n(19)\n(21)\n(152)\n—\n(152)\nFinancial Products Revenues\n565\n15%\n83\n(3%)\n104\n8%\n87\n(2%)\n839\n10%\n—\n—%\n839\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000018230-24-000016 · EX-99.1]"
+    ],
+    "reason": "no_llm"
+   },
+   "total_ms": 245.4
+  }
+ },
+ "filings": {
+  "0000018230-24-000005": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "8-K",
+   "public_at": "2024-02-05T11:31:52Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000005/cat-20240205.htm"
+  },
+  "0000018230-24-000016": {
+   "ticker": "CAT",
+   "company": "Caterpillar",
+   "form": "8-K",
+   "public_at": "2024-04-25T10:31:31Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823024000016/cat-20240425.htm"
+  }
+ },
+ "passages": {
+  "331": {
+   "text": "Exhibit 99.1\nCaterpillar Inc.\n1Q 2024 Earnings Release\nFOR IMMEDIATE RELEASE\nCaterpillar Reports First-Quarter 2024 Results\nFirst Quarter\n($ in billions except profit per share)\n2024\n2023\nSales and Revenues\n$15.8\n$15.9\nProfit Per Share\n$5.75\n$3.74\nAdjusted Profit Per Share\n$5.60\n$4.91\nPlease see a reconciliation of GAAP to non-GAAP financial measures in the appendix on pages 12 and 13.\n●\nFirst-quarter 2024 profit per share of $5.75; adjusted profit per share of $5.60\n●\nEnterprise operating cash flow was $2.1 billion in the first quarter of 2024\n●\nDeployed $5.1 billion of cash for share repurchases and dividends in the first quarter\nIRVING, Texas, April 25, 2024 – Caterpillar Inc. (NYSE: CAT) announced first-quarter 2024 results. Sales and revenues for the first quarter of 2024 were $15.8 billion, about flat to the first quarter of 2023, due to lower sales volume, which was mostly offset by favorable price realization.\nOperating profit margin was 22.3% for the first quarter of 2024, compared with 17.2% for the first quarter of 2023. Adjusted operating profit margin was 22.2% for the first quarter of 2024, compared with 21.1% for the first quarter of 2023. First-quarter 2024 profit per share was $5.75, compared with first-quarter 2023 profit per share of $3.74. Adjusted profit per share in the first quarter of 2024 was $5.60, compared with first-quarter 2023 adjusted profit per share of $4.91. In the first quarter of 2024 and 2023, adjusted operating profit margin and adjusted profit per share excluded restructuring income/costs.\nFor the three months ended March 31, 2024, enterprise operating cash flow was $2.1 billion, and the company ended the first quarter with $5.0 billion of enterprise cash. In the quarter, the company deployed $4.5 billion of cash for repurchases of Caterpillar common stock and $0.6 billion of cash for dividends.\n“I’m pleased with our team’s performance that resulted in higher adjusted operating profit margin, record adjusted profit per share and strong ME&T free cash flow. Our strong balance sheet and ME&T free cash flow allowed us to deploy a record $5.1 billion of cash for share repurchases and dividends in the first quarter,” said Chairman and CEO Jim Umpleby. \"We continue to execute our strategy for long-term profitable growth.”\n(more)\n2\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.",
+   "accession": "0000018230-24-000016",
+   "section": "EX-99.1"
+  },
+  "337": {
+   "text": "At the end of the first quarter of 2024, past dues at Cat Financial were 1.78%, compared with 2.00% at the end of the first quarter of 2023. Write-offs, net of recoveries, were $55 million for the first quarter of 2024, compared with $10 million for the first quarter of 2023. As of March 31, 2024, Cat Financial's allowance for credit losses totaled $281 million, or 1.01% of finance receivables, compared with $331 million, or 1.18% of finance receivables at December 31, 2023.\nCorporate Items and Eliminations\nExpense for corporate items and eliminations was $440 million in the first quarter of 2024, a decrease of $543 million from the first quarter of 2023, primarily driven by the absence of the impact of the divestiture of the company's Longwall business in 2023.\n(more)\n10\nNotes\ni.Glossary of terms is included on the Caterpillar website at https://investors.caterpillar.com/overview/default.aspx.\nii.Sales of equipment to end users is demonstrated by the company’s Rolling 3 Month Retail Sales Statistics filed in a Form 8-K on Thursday, April 25, 2024.\niii.Information on non-GAAP financial measures is included in the appendix on pages 12 and 13.\niv.Some amounts within this report are rounded to the millions or billions and may not add.\nv.Caterpillar will conduct a teleconference and live webcast, with a slide presentation, beginning at 7:30 a.m. Central Time on Thursday, April 25, 2024, to discuss its 2024 first-quarter results. The accompanying slides will be available before the webcast on the Caterpillar website at https://investors.caterpillar.com/events-presentations/default.aspx.\nAbout Caterpillar\nWith 2023 sales and revenues of $67.1 billion, Caterpillar Inc. is the world’s leading manufacturer of construction and mining equipment, off-highway diesel and natural gas engines, industrial gas turbines and diesel-electric locomotives. For nearly 100 years, we’ve been helping customers build a better, more sustainable world and are committed and contributing to a reduced-carbon future. Our innovative products and services, backed by our global dealer network, provide exceptional value that helps customers succeed. Caterpillar does business on every continent, principally operating through three primary segments – Construction Industries, Resource Industries and Energy & Transportation – and providing financing and related services through our Financial Products segment. Visit us at caterpillar.com or join the conversation on our social media channels at caterpillar.com/en/news/social-media.html.\nCaterpillar’s latest financial results are also available online:\nhttps://investors.caterpillar.com/overview/default.aspx\nhttps://investors.caterpillar.com/financials/quarterly-results/default.aspx (live broadcast/replays of quarterly conference call)\nCaterpillar investor relations contact: Ryan Fiedler, +1 224-551-4074 or [e-mail address left out]\nCaterpillar media contact: Tiffany Heikkila, +1 832-573-0958 or [e-mail address left out]\n(more)\n11\nForward-Looking Statements",
+   "accession": "0000018230-24-000016",
+   "section": "EX-99.1"
+  },
+  "332": {
+   "text": "“I’m pleased with our team’s performance that resulted in higher adjusted operating profit margin, record adjusted profit per share and strong ME&T free cash flow. Our strong balance sheet and ME&T free cash flow allowed us to deploy a record $5.1 billion of cash for share repurchases and dividends in the first quarter,” said Chairman and CEO Jim Umpleby. \"We continue to execute our strategy for long-term profitable growth.”\n(more)\n2\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.\nTotal sales and revenues for the first quarter of 2024 were $15.799 billion, a decrease of $63 million, or about flat, compared with $15.862 billion in the first quarter of 2023. Lower sales volume of $684 million and unfavorable currency impacts of $30 million, primarily related to the Australian dollar, were mostly offset by favorable price realization of $575 million and higher Financial Products' revenues of $76 million. The decrease in sales volume was primarily driven by lower sales of equipment to end users; there was not a significant impact from changes in dealer inventories.\nIn the three primary segments, sales were higher in Energy & Transportation and lower in Construction Industries and Resource Industries.\nSales and Revenues by Segment\n(Millions of dollars)\nFirst Quarter 2023\nSalesVolume\nPriceRealization\nCurrency\nInter-Segment / Other\nFirst Quarter 2024\n$Change\n%Change\nConstruction Industries\n$\n6,746\n$\n(464)\n$\n199\n$\n(22)\n$\n(35)\n$\n6,424\n$\n(322)\n(5%)\nResource Industries\n3,427\n(425)\n173\n(11)\n29\n3,193\n(234)\n(7%)\nEnergy & Transportation\n6,254\n231\n202\n(1)\n(5)\n6,681\n427\n7%\nAll Other Segment\n111\n(1)\n—\n—\n(1)\n109\n(2)\n(2%)\nCorporate Items and Eliminations\n(1,439)\n(25)\n1\n4\n12\n(1,447)\n(8)\nMachinery, Energy & Transportation\n15,099\n(684)\n575\n(30)\n—\n14,960\n(139)\n(1%)\nFinancial Products Segment\n902\n—\n—\n—\n89\n991\n89\n10%\nCorporate Items and Eliminations\n(139)\n—\n—\n—\n(13)\n(152)\n(13)\nFinancial Products Revenues\n763\n—\n—\n—\n76\n839\n76\n10%\nConsolidated Sales and Revenues\n$\n15,862\n$\n(684)\n$\n575\n$\n(30)\n$\n76\n$\n15,799\n$\n(63)\n—%\n(more)\n3\nSales and Revenues by Geographic Region\nNorth America\nLatin America\nEAME\nAsia/Pacific\nExternal Sales and Revenues\nInter-Segment\nTotal Sales and Revenues\n(Millions of dollars)\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\nFirst Quarter 2024\nConstruction Industries\n$\n3,833\n6%\n$\n595\n(1%)\n$\n996\n(25%)\n$\n993\n(14%)\n$\n6,417\n(4%)\n$\n7\n(83%)\n$\n6,424\n(5%)\nResource Industries\n1,264\n(3%)\n476\n—%\n465\n(22%)\n891\n(9%)\n3,096\n(8%)\n97\n43%\n3,193\n(7%)\nEnergy & Transportation\n2,951\n15%\n408\n7%\n1,294\n(7%)\n834\n16%\n5,487\n9%\n1,194\n—%\n6,681\n7%\nAll Other Segment\n18\n—%\n(1)\n—%\n4\n—%\n13\n—%\n34\n(3%)\n75\n(1%)\n109\n(2%)\nCorporate Items and Eliminations\n(58)\n(2)\n(11)\n(3)\n(74)\n(1,373)\n(1,447)\nMachinery, Energy & Transportation\n8,008\n7%\n1,476\n2%\n2,748\n(17%)\n2,728\n(5%)\n14,960\n(1%)\n—\n—%\n14,960\n(1%)\nFinancial Products Segment\n659\n15%\n101\n(3%)\n123\n8%\n108\n(1%)\n991\n10%\n—\n—%\n991\n10%\nCorporate Items and Eliminations\n(94)\n(18)\n(19)\n(21)\n(152)\n—\n(152)\nFinancial Products Revenues\n565\n15%\n83\n(3%)\n104\n8%\n87\n(2%)\n839\n10%\n—\n—%\n839",
+   "accession": "0000018230-24-000016",
+   "section": "EX-99.1"
+  },
+  "333": {
+   "text": "—%\n13\n—%\n34\n(3%)\n75\n(1%)\n109\n(2%)\nCorporate Items and Eliminations\n(58)\n(2)\n(11)\n(3)\n(74)\n(1,373)\n(1,447)\nMachinery, Energy & Transportation\n8,008\n7%\n1,476\n2%\n2,748\n(17%)\n2,728\n(5%)\n14,960\n(1%)\n—\n—%\n14,960\n(1%)\nFinancial Products Segment\n659\n15%\n101\n(3%)\n123\n8%\n108\n(1%)\n991\n10%\n—\n—%\n991\n10%\nCorporate Items and Eliminations\n(94)\n(18)\n(19)\n(21)\n(152)\n—\n(152)\nFinancial Products Revenues\n565\n15%\n83\n(3%)\n104\n8%\n87\n(2%)\n839\n10%\n—\n—%\n839\n10%\nConsolidated Sales and Revenues\n$\n8,573\n8%\n$\n1,559\n1%\n$\n2,852\n(17%)\n$\n2,815\n(5%)\n$\n15,799\n—%\n$\n—\n—%\n$\n15,799\n—%\nFirst Quarter 2023\nConstruction Industries\n$\n3,608\n$\n599\n$\n1,336\n$\n1,161\n$\n6,704\n$\n42\n$\n6,746\nResource Industries\n1,308\n474\n599\n978\n3,359\n68\n3,427\nEnergy & Transportation\n2,572\n380\n1,384\n719\n5,055\n1,199\n6,254\nAll Other Segment\n18\n—\n4\n13\n35\n76\n111\nCorporate Items and Eliminations\n(48)\n—\n(1)\n(5)\n(54)\n(1,385)\n(1,439)\nMachinery, Energy & Transportation\n7,458\n1,453\n3,322\n2,866\n15,099\n—\n15,099\nFinancial Products Segment\n575\n104\n114\n109\n902\n—\n902\nCorporate Items and Eliminations\n(83)\n(18)\n(18)\n(20)\n(139)\n—\n(139)\nFinancial Products Revenues\n492\n86\n96\n89\n763\n—\n763\nConsolidated Sales and Revenues\n$\n7,950\n$\n1,539\n$\n3,418\n$\n2,955\n$\n15,862\n$\n—\n$\n15,862\n(more)\n4\nConsolidated Operating Profit\nThe chart above graphically illustrates reasons for the change in consolidated operating profit between the first quarter of 2023 (at left) and the first quarter of 2024 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees. The bar titled Other includes consolidating adjustments and Machinery, Energy & Transportation’s other operating (income) expenses.\nOperating profit for the first quarter of 2024 was $3.519 billion, an increase of $788 million, or 29%, compared with $2.731 billion in the first quarter of 2023. The increase was primarily due to the absence of the impact of the divestiture of the company's Longwall business in 2023 of $586 million and favorable price realization of $575 million, partially offset by the profit impact of lower sales volume of $268 million.\nProfit (Loss) by Segment\n(Millions of dollars)\nFirst Quarter 2024\nFirst Quarter 2023\n$Change\n%\nChange\nConstruction Industries\n$\n1,764\n$\n1,790\n$\n(26)\n(1\n%)\nResource Industries\n730\n764\n(34)\n(4\n%)\nEnergy & Transportation\n1,301\n1,057\n244\n23\n%\nAll Other Segment\n24\n11\n13\n118\n%\nCorporate Items and Eliminations\n(415)\n(1,008)\n593\nMachinery, Energy & Transportation\n3,404\n2,614\n790\n30\n%\nFinancial Products Segment\n293\n232\n61\n26\n%\nCorporate Items and Eliminations\n(25)\n25\n(50)\nFinancial Products\n268\n257\n11\n4\n%\nConsolidating Adjustments\n(153)\n(140)\n(13)\nConsolidated Operating Profit\n$\n3,519\n$\n2,731\n$\n788\n29\n%\n(more)\n5\nOther Profit/Loss and Tax Items\n•Other income (expense) in the first quarter of 2024 was income of $156 million, compared with income of $32 million in the first quarter of 2023. The change was primarily driven by favorable impacts from foreign currency exchange.\n•The effective tax rate for the first quarter of 2024 was 19.5% compared to 26.9% for the first quarter of 2023. Excluding the discrete items discussed below, the first quarter 2024 estimated annual tax rate was 22.5% compared with 23.0% for the first quarter of 2023.",
+   "accession": "0000018230-24-000016",
+   "section": "EX-99.1"
+  },
+  "306": {
+   "text": "For the full year of 2023, enterprise operating cash flow was $12.9 billion. During the year, the company repurchased $5.0 billion of Caterpillar common stock and paid dividends of $2.6 billion. Liquidity remained strong with an enterprise cash balance of $7.0 billion at the end of 2023.\n(more)\n3\nCONSOLIDATED RESULTS\nConsolidated Sales and Revenues\nThe chart above graphically illustrates reasons for the change in consolidated sales and revenues between the fourth quarter of 2022 (at left) and the fourth quarter of 2023 (at right). Caterpillar management utilizes these charts internally to visually communicate with the company’s board of directors and employees.\nTotal sales and revenues for the fourth quarter of 2023 were $17.070 billion, an increase of $473 million, or 3%, compared with $16.597 billion in the fourth quarter of 2022. The increase was due to favorable price realization, higher Financial Products' segment revenues and favorable currency impacts primarily related to the euro, partially offset by lower sales volume. The decrease in sales volume was driven by the impact from changes in dealer inventories, partially offset by higher sales of equipment to end users. Dealer inventory decreased by $900 million during the fourth quarter of 2023, compared with an increase of $700 million during the fourth quarter of 2022.\nIn the three primary segments, sales were higher in Energy & Transportation and lower in Construction Industries and Resource Industries.\nSales and Revenues by Segment\n(Millions of dollars)\nFourth Quarter 2022\nSalesVolume\nPriceRealization\nCurrency\nInter-Segment / Other\nFourth Quarter 2023\n$Change\n%Change\nConstruction Industries\n$\n6,845\n$\n(809)\n$\n445\n$\n38\n$\n—\n$\n6,519\n$\n(326)\n(5%)\nResource Industries\n3,436\n(440)\n239\n8\n(1)\n3,242\n(194)\n(6%)\nEnergy & Transportation\n6,823\n561\n305\n54\n(74)\n7,669\n846\n12%\nAll Other Segment\n111\n5\n(7)\n1\n6\n116\n5\n5%\nCorporate Items and Eliminations\n(1,344)\n(38)\n—\n4\n69\n(1,309)\n35\nMachinery, Energy & Transportation\n15,871\n(721)\n982\n105\n—\n16,237\n366\n2%\nFinancial Products Segment\n853\n—\n—\n—\n128\n981\n128\n15%\nCorporate Items and Eliminations\n(127)\n—\n—\n—\n(21)\n(148)\n(21)\nFinancial Products Revenues\n726\n—\n—\n—\n107\n833\n107\n15%\nConsolidated Sales and Revenues\n$\n16,597\n$\n(721)\n$\n982\n$\n105\n$\n107\n$\n17,070\n$\n473\n3%\n(more)\n4\nSales and Revenues by Geographic Region\nNorth America\nLatin America\nEAME\nAsia/Pacific\nExternal Sales and Revenues\nInter-Segment\nTotal Sales and Revenues\n(Millions of dollars)\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\n$\n% Chg\nFourth Quarter 2023\nConstruction Industries\n$\n3,689\n4%\n$\n587\n(25%)\n$\n1,129\n(18%)\n$\n1,083\n(4%)\n$\n6,488\n(5%)\n$\n31\n—%\n$\n6,519\n(5%)\nResource Industries\n1,240\n(9%)\n529\n5%\n445\n(25%)\n939\n6%\n3,153\n(6%)\n89\n(1%)\n3,242\n(6%)\nEnergy & Transportation\n3,324\n31%\n684\n10%\n1,638\n5%\n942\n(1%)\n6,588\n16%\n1,081\n(6%)\n7,669\n12%\nAll Other Segment\n15\n25%\n—\n(100%)\n5\n106%\n12\n(88%)\n32\n(3%)\n84\n8%\n116\n5%\nCorporate Items and Eliminations\n(18)\n(2)\n(2)\n(2)\n(24)\n(1,285)\n(1,309)\nMachinery, Energy & Transportation\n8,250\n11%\n1,798\n(6%)\n3,215\n(7%)\n2,974\n(3%)\n16,237\n2%\n—\n—%\n16,237\n2%\nFinancial Products Segment\n645\n18%\n100\n2%\n127\n23%\n109\n5%\n981\n15%\n—%\n981\n15%\nCorporate Items and Eliminations\n(88)\n(17)\n(22)\n(21)\n(148)\n(148)\nFinancial Products Revenues\n557\n17%\n83\n6%\n105\n21%\n88\n2%\n833\n15%\n—\n—%\n833\n15%\nConsolidated Sales and Revenues\n$\n8,807\n11%\n$\n1,881\n(5%)\n$",
+   "accession": "0000018230-24-000005",
+   "section": "EX-99.1"
+  },
+  "312": {
+   "text": "At the end of 2023, past dues at Cat Financial were 1.79%, compared with 1.89% at the end of 2022. Write-offs, net of recoveries, were $65 million for 2023, compared with $46 million for 2022. As of December 31, 2023, Cat Financial's allowance for credit losses totaled $331 million, or 1.18% of finance receivables, compared with $346 million, or 1.29% of finance receivables, at December 31, 2022.\nCorporate Items and Eliminations\nExpense for corporate items and eliminations was $484 million in the fourth quarter of 2023, a decrease of $1.108 billion from the fourth quarter of 2022, primarily driven by the absence of a 2022 goodwill impairment charge related to the Rail division.\n(more)\n11\nNotes\ni.Glossary of terms is included on the Caterpillar website at https://investors.caterpillar.com/overview/default.aspx.\nii.Sales of equipment to end users is demonstrated by the company’s Rolling 3 Month Retail Sales Statistics filed in a Form 8-K on Monday, Feb. 5, 2024.\niii.Information on non-GAAP financial measures is included in the appendix on page 13.\niv.Some amounts within this report are rounded to the millions or billions and may not add.\nv.Caterpillar will conduct a teleconference and live webcast, with a slide presentation, beginning at 7:30 a.m. Central Time on Monday, Feb. 5, 2024, to discuss its 2023 fourth-quarter and full-year results. The accompanying slides will be available before the webcast on the Caterpillar website at https://investors.caterpillar.com/events-presentations/default.aspx.\nAbout Caterpillar\nWith 2023 sales and revenues of $67.1 billion, Caterpillar Inc. is the world’s leading manufacturer of construction and mining equipment, off-highway diesel and natural gas engines, industrial gas turbines and diesel-electric locomotives. For nearly 100 years, we’ve been helping customers build a better, more sustainable world and are committed and contributing to a reduced-carbon future. Our innovative products and services, backed by our global dealer network, provide exceptional value that helps customers succeed. Caterpillar does business on every continent, principally operating through three primary segments – Construction Industries, Resource Industries and Energy & Transportation – and providing financing and related services through our Financial Products segment. Visit us at caterpillar.com or join the conversation on our social media channels at caterpillar.com/en/news/social-media.html.\nCaterpillar’s latest financial results are also available online:\nhttps://investors.caterpillar.com/overview/default.aspx\nhttps://investors.caterpillar.com/financials/quarterly-results/default.aspx (live broadcast/replays of quarterly conference call)\nCaterpillar investor relations contact: Ryan Fiedler, +1 224-551-4074 or [e-mail address left out]\nCaterpillar media contact: Tiffany Heikkila, +1 832-573-0958 or [e-mail address left out]\n(more)\n12\nForward-Looking Statements",
+   "accession": "0000018230-24-000005",
+   "section": "EX-99.1"
+  },
+  "351": {
+   "text": "EXHIBIT 99.2\nCaterpillar Inc. (“Caterpillar”, “we” or “our”) is furnishing supplemental information concerning (i) retail sales of machines to end users and (ii) retail sales of power systems (including reciprocating and turbine engines and locomotives) to end users and Original Equipment Manufacturers (“OEMs”). Caterpillar sells the majority of its machinery and power systems to independently owned and operated dealers and OEMs to meet the demands of their customers, the end users. Caterpillar believes that this supplemental information may help readers better understand Caterpillar’s business and the industries it serves, particularly in light of the time delay between Caterpillar’s sales to dealers and dealers’ sales to end users.\nIn this report, we are providing information by geographic region for retail sales of machines in each of our Resource Industries and Construction Industries reportable segments, as well as information regarding retail sales of our machines globally. For our Energy & Transportation reportable segment, we are providing retail sales information by major end use.\nThe information presented in this report is primarily based on unaudited reports that are voluntarily provided to Caterpillar by its independent dealers and which are not subject to Caterpillar’s internal controls over financial reporting. Accordingly, the data collected from such third parties may not be accurate and/or complete. As such, the information presented in this report is intended solely to convey an approximate indication of the trends, direction and magnitude of retail sales and is not intended to be an estimate, approximation or prediction of, or substitute for, Caterpillar’s audited financial statements filed with the U.S. Securities and Exchange Commission. This information is furnished under this report with the U.S. Securities and Exchange Commission. Caterpillar does not undertake to update or adjust prior period information.\nCaterpillar Inc.Quarterly Retail Sales Statistics\nMachines and E&T Combined\n1st Quarter 2024\n4th Quarter 2023\n3rd Quarter 2023\n2nd Quarter 2023\nWorld\nDOWN 5%\nUP 8%\nUP 13%\nUP 16%\nMachines\n1st Quarter 2024\n4th Quarter 2023\n3rd Quarter 2023\n2nd Quarter 2023\nAsia/Pacific\nDOWN 10%\nDOWN 5%\nDOWN 14%\nUP 2%\nEAME\nDOWN 29%\nDOWN 3%\nDOWN 1%\nDOWN 10%\nLatin America\nUP 4%\nDOWN 1%\nDOWN 5%\nUNCHANGED\nNorth America\nDOWN 1%\nUP 11%\nUP 25%\nUP 21%\nWorld\nDOWN 9%\nUP 3%\nUP 7%\nUP 8%\nResource Industries (RI)\n1st Quarter 2024\n4th Quarter 2023\n3rd Quarter 2023\n2nd Quarter 2023\nAsia/Pacific\nDOWN 16%\nDOWN 1%\nDOWN 10%\nUP 31%\nEAME\nDOWN 39%\nUP 1%\nDOWN 6%\nDOWN 10%\nLatin America\nUP 38%\nUP 1%\nUP 3%\nUP 28%\nNorth America\nDOWN 17%\nUP 3%\nUP 49%\nUP 47%\nWorld\nDOWN 17%\nUP 1%\nUP 10%\nUP 26%\nConstruction Industries (CI)\n1st Quarter 2024\n4th Quarter 2023\n3rd Quarter 2023\n2nd Quarter 2023\nAsia/Pacific\nDOWN 6%\nDOWN 8%\nDOWN 17%\nDOWN 14%\nEAME\nDOWN 24%\nDOWN 5%\nUP 1%\nDOWN 9%\nLatin America\nDOWN 10%\nDOWN 1%\nDOWN 9%\nDOWN 8%\nNorth America\nUP 4%\nUP 13%\nUP 20%\nUP 16%\nWorld\nDOWN 5%\nUP 4%\nUP 6%\nUP 3%\nReported in dollars and based on unit sales as reported primarily by dealers.\nEnergy & Transportation (E&T) Retail Sales by industry for the quarter ended as indicated compared with the same period of the prior year:\nEnergy & Transportation (E&T)\n1st Quarter 2024\n4th Quarter 2023\n3rd Quarter 2023\n2nd Quarter 2023\nPower Gen\nUP 9%\nUP 26%\nUP 44%\nUP 30%\nIndustrial\nDOWN 39%\nDOWN 21%\nUP 6%\nUP 39%\nTransportation\nUP 45%\nUP 54%\nUP 3%\nUP 48%\nOil & Gas\nUP 35%\nUP 25%",
+   "accession": "0000018230-24-000016",
+   "section": "EX-99.2"
+  }
+ },
+ "recorded_at": "2026-12-24T16:06:11.085280+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": [
+  "An e-mail address in the text is shown as '[e-mail address left out]'."
+ ]
+}

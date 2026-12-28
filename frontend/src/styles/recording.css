@@ -1,0 +1,74 @@
+/* One reply of the system: question, outcome, answer, sources, passages, trace. */
+
+.reply { display: grid; gap: var(--s5); max-width: 820px; }
+.reply > * { min-width: 0; }
+.reply-question { max-width: 26em; text-wrap: balance; scroll-margin-top: var(--s5); }
+.reply-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); margin-top: var(--s2); color: var(--quiet); }
+
+.lane-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--lane); color: var(--lane); font-size: 14px; font-weight: 700; line-height: 1; vertical-align: 1px; }
+.lane-letter.text { border-left-width: 5px; border-radius: 3px; }
+.lane-letter.agent { border-width: 3px; border-style: double; border-radius: 3px; }
+.lane-letter.graph { border-radius: 50%; }
+
+/* The result has the same frame for every outcome: a refusal is a result, not an error. */
+.reply-result { display: grid; gap: var(--s3); padding-left: var(--s4); border-left: 3px solid var(--lane); }
+.reply-result > * { min-width: 0; }
+.reply-outcome svg { vertical-align: -4px; margin-right: var(--s1); }
+.reply-text { font-size: var(--size-step); font-weight: 450; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.reply-ref { display: inline-block; min-width: 24px; margin-inline: 2px; padding: 0 5px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); font-size: 14px; font-weight: 600; line-height: 22px; text-align: center; text-decoration: none; vertical-align: 1px; position: relative; }
+.reply-ref::after { content: ''; position: absolute; inset: -10px -4px; } /* a larger place to press */
+.reply-ref:hover { border-color: var(--ink); }
+.reply-mark { white-space: nowrap; }
+
+.reply-sources { margin-top: var(--s2); padding: 0; list-style: none; counter-reset: source; border-top: 1px solid var(--line); }
+.reply-sources li { counter-increment: source; position: relative; padding: var(--s3) 0 var(--s3) 36px; border-bottom: 1px solid var(--line); }
+.reply-sources li::before { content: counter(source); position: absolute; left: 0; font-weight: 600; }
+.reply-sources li:target { box-shadow: inset 3px 0 0 var(--lane); padding-left: 36px; }
+.reply-sources li:target::before { left: 12px; }
+.reply-source-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); color: var(--quiet); font-size: var(--size-small); }
+.reply-source-line a { color: var(--ink); padding-block: 4px; }
+
+.reply-passage { padding-block: var(--s3); border-top: 1px solid var(--line); }
+.reply-passage blockquote { margin: var(--s1) 0 0; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.reply details summary { min-height: 44px; }
+
+.reply-mode { padding-bottom: var(--s2); }
+.reply-label { max-width: 62ch; margin-top: var(--s3); padding: var(--s2) var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius-box); font-size: 15px; line-height: 1.5; }
+.reply-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+.reply > section > .small { margin-block: var(--s1) var(--s3); }
+.reply-missing { padding-left: var(--s4); border-left: 3px solid var(--line-strong); }
+
+/* The trace: one line for each step, with a bar for its time. Each line opens. */
+.reply-trace ol { margin: var(--s3) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.reply-trace li { border-bottom: 1px solid var(--line); }
+.trace-step > summary { display: grid; grid-template-columns: 16px 9em minmax(0, 1fr) 72px 4.5em; gap: 0 var(--s3); padding-block: 10px; font-size: 15px; font-weight: 400; line-height: 1.5; list-style: none; }
+.trace-step > summary::-webkit-details-marker { display: none; }
+.trace-step > summary::before { content: ''; grid-row: 1; width: 7px; height: 7px; margin-top: 6px; border: solid var(--quiet); border-width: 0 2px 2px 0; rotate: -45deg; }
+.trace-step[open] > summary::before { rotate: 45deg; margin-top: 4px; }
+.trace-step > summary:hover { text-decoration: none; background: var(--surface); }
+.trace-name { grid-column: 2; font-weight: 600; }
+.trace-name::first-letter { text-transform: uppercase; }
+.trace-what { grid-column: 3; }
+.trace-what > span { display: block; overflow-wrap: anywhere; }
+.trace-bar { grid-column: 4; grid-row: 1; height: 5px; margin-top: 9px; }
+.trace-bar > span { display: block; height: 100%; min-width: 0; background: var(--lane); }
+.trace-time { grid-column: 5; grid-row: 1; text-align: right; }
+.reply-trace li.skipped summary { color: var(--quiet); }
+.trace-total { display: flex; justify-content: space-between; margin-top: var(--s2); font-size: 15px; }
+.trace-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s4) var(--s5); padding: var(--s1) 0 0 28px; }
+.trace-more > * { min-width: 0; }
+.trace-half dl { margin-top: var(--s1); border-top: 1px solid var(--line); }
+.trace-half dl > div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: var(--s3); padding-block: 5px; border-bottom: 1px solid var(--line); font-size: var(--size-small); line-height: 1.5; }
+.trace-half dt { color: var(--quiet); }
+.trace-half dt::first-letter { text-transform: uppercase; }
+.trace-half dd { overflow-wrap: anywhere; }
+.trace-json { grid-column: 1 / -1; font-size: var(--size-small); }
+.reply-raw { max-height: 420px; margin: 0; overflow: auto; padding: var(--s3); border: 1px solid var(--line-strong); border-radius: var(--radius-box); background: var(--surface); font-size: 13px; line-height: 1.5; }
+.reply-foot > p { overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+  .reply-source-line a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -7px; }
+  .trace-step > summary { grid-template-columns: 16px minmax(0, 1fr) 56px 4.2em; }
+  .trace-bar { grid-column: 3; }
+  .trace-time { grid-column: 4; }
+  .trace-what { grid-column: 2 / -1; grid-row: 2; }
+}

@@ -1,0 +1,60 @@
+---
+/** The versions of a stage that the main picture does not use: a still each, and in its note what was measured. */
+import Fact from '../Fact.astro';
+import { NoteBody, NoteButton } from '../Note.tsx';
+import { measuredRows } from '../../lib/data';
+import { anyProvisional, keysInWords } from '../../lib/key-state';
+import { page } from '../../lib/links';
+
+const rows = measuredRows('golden_text');
+const provisional = (configuration: string) => anyProvisional(rows.filter((entry) => entry.configuration === configuration));
+const row = (configuration: string) => `results.rows.${configuration}.scores.answer_in_passages`;
+type Version = { id: string; name: string; text: string; row: string; parent: string };
+const versions: Version[] = [
+  { id: 'decompose', name: 'One search for each company', text: 'A question about two companies becomes two searches, so that one company cannot fill the whole list.', row: 'with_decompose', parent: 'today' },
+  { id: 'parent', name: 'Search small, read large', text: 'Small pieces are found more exactly. The LLM then gets the larger passage around each.', row: 'parent_child', parent: 'child_chunks' },
+  { id: 'dedup', name: 'Leave out repeats', text: 'A chunk is dropped only if its words and also all its numbers stand in a better one.', row: 'with_dedup', parent: 'today' },
+  { id: 'multi', name: 'Several wordings', text: 'An LLM words the question in other ways, and every wording is searched.', row: 'with_multi_query', parent: 'today' },
+  { id: 'hyde', name: 'Search with an imagined answer', text: 'An answer often resembles the wanted passage more than a question does. The imagined one is never shown.', row: 'with_hyde', parent: 'today' },
+];
+---
+<section class="versions-part" data-lane="text">
+  <h2><NoteButton id="note-versions" class="term">Other versions</NoteButton></h2>
+  <ul class="versions">
+    {versions.map((version) => (
+      <li class="noted">
+        <svg viewBox="0 0 200 88" aria-hidden="true" data-lane="text">
+          {version.id === 'decompose' && <><rect class="box" x="6" y="32" width="40" height="24" /><path class="way" d="M46 38L84 22M46 50L84 66" /><rect class="box lit" x="84" y="10" width="40" height="24" /><rect class="box lit" x="84" y="54" width="40" height="24" /><path class="way" d="M124 22H152M124 66H152" /><path class="rows" d="M154 14h38M154 22h38M154 30h38M154 58h38M154 66h38M154 74h38" /></>}
+          {version.id === 'parent' && <><rect class="box" x="60" y="6" width="80" height="76" /><path class="rows" d="M70 18h60M70 70h60M70 60h60M70 28h60" /><rect class="box lit" x="68" y="36" width="64" height="16" /></>}
+          {version.id === 'dedup' && <><rect class="box lit" x="14" y="12" width="74" height="64" /><rect class="box gone" x="112" y="12" width="74" height="64" /><path class="rows" d="M24 28h54M24 44h54M24 60h54M122 28h54M122 44h54M122 60h54" /><path class="strike" d="M108 80L190 8" /></>}
+          {version.id === 'multi' && <><rect class="box" x="8" y="32" width="48" height="24" /><path class="way" d="M56 38L92 18M56 44H92M56 50L92 70" /><rect class="box lit" x="92" y="8" width="92" height="20" /><rect class="box lit" x="92" y="34" width="92" height="20" /><rect class="box lit" x="92" y="60" width="92" height="20" /></>}
+          {version.id === 'hyde' && <><rect class="box" x="8" y="32" width="44" height="24" /><path class="way" d="M52 44H74M130 44H152" /><rect class="box gone lit" x="74" y="16" width="56" height="56" /><path class="rows" d="M84 30h36M84 44h36M84 58h36" /><rect class="box" x="152" y="16" width="40" height="56" /><path class="rows" d="M160 30h24M160 44h24M160 58h24" /></>}
+        </svg>
+        <span>{version.name}</span>
+        <NoteButton id={`note-version-${version.id}`} lane="text"><span class="visually-hidden">Note: {version.name}</span></NoteButton>
+      </li>
+    ))}
+  </ul>
+  <div class="picture-notes">
+    <NoteBody id="note-versions" title="Each stage can be exchanged alone" class="versions-lead" link={{ href: page('/results/'), label: 'See all measurements' }}>A score here is the share of answer sentences that reached the passages. {anyProvisional(rows) && 'All of them are provisional. '}{keysInWords(rows)}.</NoteBody>
+    {versions.map((version) => (
+      <NoteBody id={`note-version-${version.id}`} title={version.name} lane="text">
+        {version.text} <Fact id={`${row(version.row)}.display`} />, against <Fact id={`${row(version.parent)}.display`} /> without it. <Fact id={`${row(version.row)}.n`} /> questions{provisional(version.row) && ', provisional'}.
+      </NoteBody>
+    ))}
+  </div>
+</section>
+
+<style>
+  .versions-part { padding-top: var(--s7); }
+  .versions-part h2 { font-size: 20px; }
+  .versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); margin-top: var(--s4); padding: 0; list-style: none; }
+  .versions li { position: relative; display: grid; align-content: start; gap: var(--s2); padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-box); font-size: 16px; font-weight: 550; line-height: 1.3; }
+  svg { display: block; width: 100%; max-width: 190px; height: auto; }
+  svg :is(path, rect) { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  svg .box { fill: var(--surface); rx: 3px; }
+  svg .box.lit { stroke: var(--lane); stroke-width: 2; }
+  svg .box.gone { stroke-dasharray: 5 4; }
+  svg .way { stroke: var(--lane); }
+  svg .strike { stroke: var(--ink); stroke-width: 2.5; }
+</style>

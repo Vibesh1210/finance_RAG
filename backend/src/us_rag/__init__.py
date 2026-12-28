@@ -1,1 +1,1 @@
-"""US Equity Financial RAG — see docs/production/README.md."""
+"""US Equity Financial RAG — see docs/hld.md."""

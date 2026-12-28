@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "counts": {
+    "filings_registered": 389,
+    "filings_used": 350,
+    "facts": 41175,
+    "supersession_links": 405,
+    "companies": 10,
+    "graph_links": 129,
+    "graph_companies": 106,
+    "graph_filings": 7
+  },
+  "chunk_sets": [
+    {
+      "name": "standard",
+      "chunks": 7037,
+      "parents": 0,
+      "target_tokens": 800,
+      "overlap_tokens": 100,
+      "parent_target_tokens": null,
+      "average_tokens": 710.5,
+      "longest_tokens": 1632,
+      "status": "complete",
+      "has_word_weights": false
+    }
+  ],
+  "companies": [
+    {
+      "ticker": "AAPL",
+      "name": "Apple Inc.",
+      "short_name": "Apple",
+      "fiscal_years": [
+        {
+          "label": "FY2025",
+          "start": "2024-09-29",
+          "end": "2025-09-27"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+# Questions about suppliers and competitors, for the relationship graph (R1, HLD §12.1).
+#
+# DRAFT for the owner to confirm (`status: draft` -> `status: confirmed`). Written by an AI.
+# `entities`: the companies the answer must name. They were read from the quoted sentences of
+# filings, and the same sentences are where the stored links come from. So this set shows that
+# the links are found and shown correctly. It cannot show what the link extraction missed.
+# Companies are written as the graph names them. `quotes`: the sentence that names them, and
+# the filing it is in.
+
+- id: R01
+  question: Who are NVIDIA's suppliers?
+  category: suppliers
+  as_of: 2026-03-01
+  expected: answer
+  route: graph
+  entities: [TSMC, Samsung, SK Hynix, Micron Technology, Hon Hai Precision Industry, Wistron Corporation, Fabrinet]
+  quotes:
+    - {accession: 0001045810-25-000023, section: Item 1, quote: "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd., or Samsung, to produce our semiconductor wafers."}
+    - {accession: 0001045810-25-000023, section: Item 1, quote: "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung."}
+    - {accession: 0001045810-25-000023, section: Item 1, quote: "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products."}
+  status: draft
+
+- id: R02
+  question: Who are NVIDIA's competitors?
+  category: competitors
+  as_of: 2026-03-01
+  expected: answer
+  route: graph
+  entities: [AMD, Huawei, Intel, Alibaba Group, Alphabet, Amazon, Baidu, Microsoft]
+  quotes:
+    - {accession: 0001045810-25-000023, section: Item 1, quote: "such as Advanced Micro Devices, Inc., or AMD, Huawei Technologies Co. Ltd., or Huawei, and Intel Corporation, or Intel"}
+    - {accession: 0001045810-25-000023, section: Item 1, quote: "such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei, and Microsoft Corporation, or Microsoft"}
+  status: draft
+
+- id: R03
+  question: Which companies does Costco name as competitors?
+  category: competitors
+  as_of: 2026-03-01
+  expected: answer
+  route: graph
+  entities: [Walmart, Target, Kroger, Amazon, Sam's Club, BJ's Wholesale Club]
+  quotes:
+    - {accession: 0000909832-25-000101, section: Item 1, quote: "Walmart, Target, Kroger, and Amazon are among our significant general merchandise retail competitors in the U.S."}
+    - {accession: 0000909832-25-000101, section: Item 1, quote: "We also compete with other warehouse clubs, including Walmart's Sam's Club and BJ's Wholesale Club in the U.S."}
+  status: draft
+
+- id: R04
+  question: Which companies name Costco as a competitor?
+  category: named_by_others
+  as_of: 2026-03-01
+  expected: answer
+  route: graph
+  entities: [Walmart]
+  quotes:
+    - {accession: 0000104169-24-000056, section: Item 1, quote: "Sam's Club competes with other membership-only warehouse clubs, the largest of which is Costco"}
+  status: draft

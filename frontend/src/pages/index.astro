@@ -1,0 +1,66 @@
+---
+import Fact from '../components/Fact.astro';
+import Doors from '../components/home/Doors.astro';
+import Evidence from '../components/home/Evidence.astro';
+import LivingPicture from '../components/home/LivingPicture.tsx';
+import Note, { NoteBody, NoteButton } from '../components/Note.tsx';
+import Base from '../layouts/Base.astro';
+import { dataFile, recording, story } from '../lib/data';
+import { longDate, page } from '../lib/links';
+import { homeNotes, tellings } from '../scenes/home';
+import '../styles/home.css';
+
+const shown = recording('aapl-net-sales-fy2025');
+const told = tellings(shown, recording('aapl-risks-written'), recording('jpm-margin'));
+const later = story('as-of').values;
+const notes = homeNotes(shown, { quarter: story('numbers').values.q4_answer_value!, before: later.first_value!, after: later.second_value! });
+---
+<Base description="A question-answering system over SEC filings that gives the exact figure with its source, or an honest no." wide>
+  <div class="wrap home">
+    <div class="home-head">
+      <h1>The exact figure with its source, or an honest no.</h1>
+      <p class="lead">Ask about the official filings of <Fact id="corpus.counts.companies" /> large US companies. Code finds the numbers. A language model only reads and writes, and code checks what it wrote.</p>
+      <p class="home-hint"><i aria-hidden="true" /><span class="by-pointer">Point at a marked box to read more.</span><span class="by-touch">Tap a marked box to read more.</span></p>
+    </div>
+
+    <LivingPicture client:load told={told} notes={notes} />
+
+    <section class="home-part">
+      <h2>What it reads</h2>
+      <ul class="collection">
+        <li class="cell noted">
+          <strong><Fact id="corpus.counts.companies" /></strong> companies
+          <Note id="companies" title="Different kinds of business" about="companies">A bank, an oil company, shops, makers of machines, medicines and software. Their years end on different dates, and they name the same line differently.</Note>
+        </li>
+        <li class="cell noted">
+          <strong><Fact id="corpus.counts.filings_used" /></strong> filings
+          <Note id="filings" title="Official reports" about="filings" link={{ href: page('/flows/ingestion/'), label: 'Follow one filing' }}>Annual reports, quarterly reports and announcements, as the companies sent them to the US market regulator, the SEC.</Note>
+        </li>
+        <li class="cell noted" data-lane="numbers">
+          <strong><Fact id="corpus.counts.facts" /></strong> figures
+          <Note id="facts" title="Figures with a tag" about="figures" lane="numbers" link={{ href: page('/flows/numbers/'), label: 'See how one is found' }}>Each was tagged by the company itself, and is stored with its period, its filing and the day it became public. Nothing is ever overwritten.</Note>
+        </li>
+        <li class="cell noted" data-lane="text">
+          <strong><Fact id="corpus.chunk_sets.standard.chunks" /></strong> passages
+          <Note id="passages" title="Pieces of text" about="passages" lane="text" link={{ href: page('/flows/chunking/'), label: 'See how text is cut' }}>The sentences of the filings, cut into pieces that repeat their edges. They can be searched by meaning and by words.</Note>
+        </li>
+      </ul>
+    </section>
+
+    <section class="home-part">
+      <div class="home-line">
+        <h2>Measured so far: one square, one question</h2>
+        <p class="tests">
+          <NoteButton id="note-tests" class="term"><Fact id="status.entries.tests.display" /> tests pass</NoteButton>
+          <NoteBody id="note-tests" title="Tests of the code">The answering side also has a gate, a fixed list of checks: <Fact id="status.entries.gate-r1.display" /> pass. State of <span data-story>{longDate(String(dataFile('status').last_updated))}</span>.</NoteBody>
+        </p>
+      </div>
+      <Evidence />
+    </section>
+
+    <section class="home-part">
+      <h2>Look inside</h2>
+      <Doors />
+    </section>
+  </div>
+</Base>

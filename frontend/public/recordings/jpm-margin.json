@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:13+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/jpm-margin.jsonl",
+   "sha256": "fa3008aba76edf6c1ccdf7f74dc0ba4dcb3f94e00f8046ed45da8a5571713eb8"
+  }
+ ],
+ "id": "jpm-margin",
+ "group": "declined",
+ "teaches": "A bank has no gross margin",
+ "request": {
+  "question": "Compare JPMorgan's gross margin to Apple's for fiscal 2025.",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "clarify",
+  "route": "clarify",
+  "text": "That's ambiguous: JPMorgan is a bank — no gross margin; not comparable. Could you specify?",
+  "citations": [],
+  "reason": "JPMorgan is a bank — no gross margin; not comparable",
+  "trace_id": "91c9d8272bff4b5898afb6fa71ff5eb0",
+  "trace": {
+   "question": "Compare JPMorgan's gross margin to Apple's for fiscal 2025.",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "91c9d8272bff4b5898afb6fa71ff5eb0",
+   "started_at": "2026-12-24T16:06:13.250542+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "clarify",
+    "first_route": "clarify",
+    "reason": "JPMorgan is a bank — no gross margin; not comparable",
+    "confidence": 0.75,
+    "tickers": [
+     "AAPL",
+     "JPM"
+    ],
+    "ms": 10.0
+   },
+   "stages": [],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "clarify",
+    "route": "clarify",
+    "text": "That's ambiguous: JPMorgan is a bank — no gross margin; not comparable. Could you specify?",
+    "citations": [],
+    "reason": "JPMorgan is a bank — no gross margin; not comparable"
+   },
+   "total_ms": 10.1
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:13.250542+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

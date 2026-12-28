@@ -9,6 +9,9 @@ dependencies = [
     "lxml>=6.1.1",
     "google-genai>=1.0",
     "pyyaml>=6.0",
+    "fastapi>=0.168",
+    "uvicorn>=0.58",
+    "mcp>=2.4,<3",
 ]
 
 [dependency-groups]
@@ -18,7 +21,10 @@ dev = [
     "ruff>=0.6",
 ]
 embed = [
+    "huggingface-hub>=1.24",
     "sentence-transformers>=5.6.0",
+    "tokenizers>=0.22",
+    "torch>=2.13",
 ]
 
 [tool.ruff]

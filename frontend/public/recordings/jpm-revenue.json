@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:06+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/jpm-revenue.jsonl",
+   "sha256": "f3fa0a911e4f1a4dc8182b961ca377664e51fe50269898f50cfe347ba2dfdc4e"
+  }
+ ],
+ "id": "jpm-revenue",
+ "group": "figures",
+ "teaches": "A warning beside the figure",
+ "request": {
+  "question": "What was JPMorgan Chase's total net revenue for fiscal year 2025?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "metric",
+  "text": "JPM's revenue for FY2025 was $182,447 million (not directly comparable with other companies) [0001628280-26-008131 · FY2025 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0001628280-26-008131 · FY2025 · as-of 2026-03-01]"
+  ],
+  "reason": "JPM total net revenue (bank) — not comparable to an industrial 'revenue'; answer must caveat",
+  "trace_id": "0e93fd9af7e34c0e88ba4e2bec4eac68",
+  "trace": {
+   "question": "What was JPMorgan Chase's total net revenue for fiscal year 2025?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "0e93fd9af7e34c0e88ba4e2bec4eac68",
+   "started_at": "2026-12-24T16:06:06.282348+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "JPM"
+    ],
+    "ms": 6.9
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "MetricResult",
+     "result": {
+      "metric_key": "revenue",
+      "ticker": "JPM",
+      "value": "182447000000",
+      "unit": "USD",
+      "comparable": false,
+      "period_end": "2025-12-31",
+      "citation": {
+       "accession": "0001628280-26-008131",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      },
+      "caveat": "JPM total net revenue (bank) — not comparable to an industrial 'revenue'; answer must caveat",
+      "computation": null,
+      "inputs": []
+     },
+     "query": {
+      "template": "metric_value",
+      "parameters": {
+       "ticker": "JPM",
+       "metric_key": "revenue",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      }
+     }
+    }
+   ],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "metric",
+    "text": "JPM's revenue for FY2025 was $182,447 million (not directly comparable with other companies) [0001628280-26-008131 · FY2025 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0001628280-26-008131 · FY2025 · as-of 2026-03-01]"
+    ],
+    "reason": "JPM total net revenue (bank) — not comparable to an industrial 'revenue'; answer must caveat"
+   },
+   "total_ms": 16.6
+  }
+ },
+ "filings": {
+  "0001628280-26-008131": {
+   "ticker": "JPM",
+   "company": "JPMorgan",
+   "form": "10-K",
+   "public_at": "2026-02-13T21:20:00Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:06.282348+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

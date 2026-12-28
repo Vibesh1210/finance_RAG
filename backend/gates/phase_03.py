@@ -4,8 +4,8 @@ The look-ahead check (check 3) is the cardinal one — it gates every deploy (de
 It runs REAL retrieval, so it needs bge-m3 locally (the 'embed' group); this is local
 compute, not an external data-API call, so it stays within the fixtures-only CI rule.
 
-Status: the recall-baseline check (5) fails until the golden bank is [HUMAN]-verified and
-`golden/thresholds.yaml` is frozen (ADR-0012) — expected, mirrors phase_02.
+Status: the recall-baseline check (5) fails until the set golden_text has passed its three
+checks (ADR-0032) and `golden/thresholds.yaml` is frozen (ADR-0012) — expected, mirrors phase_02.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from us_rag.eval.harness import (
     sparse_retriever,
 )
 from us_rag.eval.lookahead import scan
+from us_rag.eval.question_sets import set_state
 
 FACTUAL = ROOT / "golden" / "factual_v0.yaml"
 QUANT = ROOT / "golden" / "quant_v0.yaml"
@@ -101,7 +102,8 @@ def check_recall_baseline() -> None:
     thresholds = load_thresholds(THRESHOLDS)
     if not thresholds:
         raise AssertionError(
-            "[HUMAN] recall baseline not frozen — verify the 60-question golden bank, then "
+            f"recall baseline not frozen — golden_text is {set_state('golden_text').state}; when it is "
+            "confirmed (make keys-source SET=golden_text and what it names next), "
             "record fused/dense/sparse baselines in golden/thresholds.yaml (ratchet-up only)"
         )
     fac = load_bank(FACTUAL, "factual")
@@ -119,6 +121,6 @@ run_gate(
         ("2. leakage lint: no question leaks its own answer", check_leakage_lint),
         ("3. LOOK-AHEAD: no retrieved chunk newer than as_of (cardinal rule)", check_look_ahead),
         ("4. hybrid (RRF) retrieval beats each single leg", check_rrf_beats_legs),
-        ("5. recall@10 >= frozen baseline on factual_v0 [HUMAN: freeze after verify]", check_recall_baseline),
+        ("5. recall@10 >= frozen baseline on factual_v0 [freeze once golden_text is confirmed]", check_recall_baseline),
     ],
 )

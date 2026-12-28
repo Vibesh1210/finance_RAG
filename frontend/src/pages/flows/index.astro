@@ -1,0 +1,32 @@
+---
+import Note from '../../components/Note.tsx';
+import { SceneView } from '../../components/SceneView';
+import Base from '../../layouts/Base.astro';
+import { flows } from '../../lib/flows';
+import { page } from '../../lib/links';
+
+const STILL = 3; // the step shown as the still picture of a flow
+---
+<Base title="Flows" description="Step-by-step pictures that follow one real question or one real filing through the system.">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Flows</h1>
+        <p class="lead">Each one follows a real question or a real filing, step by step.</p>
+      </div>
+    </div>
+    <ul class="flow-list">
+      {flows.map((flow) => (
+        <li class="noted" data-lane={flow.scene.lane}>
+          <a href={page(`/flows/${flow.slug}/`)}>
+            {/* So small, a label could not be read. The shapes and the lanes are what one remembers. */}
+            <div class="still" data-story><SceneView scene={flow.scene} picture={flow.scene.steps[flow.still ?? STILL]!} shape="wide" still /></div>
+            <h2>{flow.title}</h2>
+            <p>{flow.short}</p>
+          </a>
+          <Note id={`flow-${flow.slug}`} press="corner" lane={flow.scene.lane} title={flow.title}>{flow.claim}</Note>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>

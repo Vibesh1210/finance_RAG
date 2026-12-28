@@ -1,0 +1,2183 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "One recorded question",
+ "description": "response is the body of POST /query with include_trace, cleaned by the API's own code. Decided here: filings also covers the filings named inside the trace; llm is the model that wrote, or null; label warns about an older run; notes says what was masked; export_code_version is the exporter's.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "exported_at",
+  "export_code_version",
+  "code_version",
+  "sources",
+  "id",
+  "group",
+  "teaches",
+  "request",
+  "response",
+  "filings",
+  "passages",
+  "recorded_at",
+  "llm",
+  "label",
+  "notes"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "exported_at": {
+   "description": "Not part of the content: the only thing that differs between two exports without a change, with the exporter's code version",
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "export_code_version": {
+   "description": "The code that wrote this file",
+   "type": "string",
+   "minLength": 1
+  },
+  "code_version": {
+   "description": "The code that gave the recorded answer; null if nothing was recorded",
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  },
+  "sources": {
+   "description": "Where the values come from. `path#section` is one section of a document, hashed by itself. sha256 is null for a database, which has no hash.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "minItems": 0
+  },
+  "id": {
+   "type": "string",
+   "minLength": 1
+  },
+  "group": {
+   "type": "string",
+   "minLength": 1
+  },
+  "teaches": {
+   "type": "string",
+   "minLength": 1
+  },
+  "request": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "question",
+    "as_of",
+    "configuration"
+   ],
+   "properties": {
+    "question": {
+     "type": "string",
+     "minLength": 1
+    },
+    "as_of": {
+     "type": "string",
+     "format": "date"
+    },
+    "configuration": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "response": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "route",
+    "text",
+    "citations",
+    "reason",
+    "trace_id",
+    "trace"
+   ],
+   "properties": {
+    "status": {
+     "enum": [
+      "answered",
+      "abstained",
+      "refused",
+      "clarify"
+     ]
+    },
+    "route": {
+     "type": "string",
+     "minLength": 1
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "citations": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1
+    },
+    "trace_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "trace": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "question",
+      "as_of",
+      "configuration",
+      "models",
+      "trace_id",
+      "started_at",
+      "trace_version",
+      "code_version",
+      "chunk_set",
+      "routing",
+      "stages",
+      "numbers",
+      "llm_calls",
+      "checks",
+      "agent_steps",
+      "fallbacks",
+      "outcome",
+      "total_ms"
+     ],
+     "properties": {
+      "question": {
+       "type": "string",
+       "minLength": 1
+      },
+      "as_of": {
+       "type": "string",
+       "format": "date"
+      },
+      "configuration": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "based_on",
+        "router",
+        "rewrite",
+        "meaning",
+        "keyword",
+        "rerank",
+        "context",
+        "generate",
+        "check",
+        "chunk_set",
+        "agent",
+        "graph",
+        "leg_k",
+        "search_top_k",
+        "passages_k"
+       ],
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "based_on": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        },
+        "router": {
+         "type": "string",
+         "minLength": 1
+        },
+        "rewrite": {
+         "type": "string",
+         "minLength": 1
+        },
+        "meaning": {
+         "type": "boolean"
+        },
+        "keyword": {
+         "type": "string",
+         "minLength": 1
+        },
+        "rerank": {
+         "type": "string",
+         "minLength": 1
+        },
+        "context": {
+         "type": "string",
+         "minLength": 1
+        },
+        "generate": {
+         "type": "string",
+         "minLength": 1
+        },
+        "check": {
+         "type": "string",
+         "minLength": 1
+        },
+        "chunk_set": {
+         "type": "string",
+         "minLength": 1
+        },
+        "agent": {
+         "type": "boolean"
+        },
+        "graph": {
+         "type": "boolean"
+        },
+        "leg_k": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "search_top_k": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "passages_k": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "models": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [],
+       "properties": {
+        "embedder": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        },
+        "reranker": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        },
+        "llm": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        }
+       }
+      },
+      "trace_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "started_at": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+      },
+      "trace_version": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "code_version": {
+       "type": "string",
+       "minLength": 1
+      },
+      "chunk_set": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "table_name",
+        "embedder_identity"
+       ],
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "table_name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "embedder_identity": {
+         "type": "string",
+         "minLength": 1
+        }
+       }
+      },
+      "routing": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "version",
+        "route",
+        "reason",
+        "tickers"
+       ],
+       "properties": {
+        "version": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "route": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "first_route": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "reason": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "confidence": {
+         "type": "number"
+        },
+        "tickers": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "ms": {
+         "type": "number"
+        },
+        "segment": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        },
+        "missing": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "metric_key",
+           "ticker",
+           "reason",
+           "detail",
+           "reported",
+           "needs"
+          ],
+          "properties": {
+           "metric_key": {
+            "type": "string",
+            "minLength": 1
+           },
+           "ticker": {
+            "type": "string",
+            "minLength": 1
+           },
+           "reason": {
+            "type": "string",
+            "minLength": 1
+           },
+           "detail": {
+            "type": "string"
+           },
+           "reported": {
+            "type": "array",
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "format": "date"
+             }
+            }
+           },
+           "needs": {
+            "type": "array",
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "format": "date"
+             }
+            }
+           }
+          }
+         }
+        },
+        "escalated": {
+         "type": "string"
+        }
+       }
+      },
+      "stages": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "stage",
+         "version",
+         "attempt",
+         "ms",
+         "input",
+         "output",
+         "error"
+        ],
+        "properties": {
+         "stage": {
+          "type": "string",
+          "minLength": 1
+         },
+         "version": {
+          "type": "string",
+          "minLength": 1
+         },
+         "attempt": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "ms": {
+          "type": "number"
+         },
+         "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+           "queries": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "companies": {
+            "type": "array",
+            "items": {
+             "type": [
+              "integer",
+              "string"
+             ]
+            }
+           },
+           "leg_k": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "top_k": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "chunk_ids": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "passages_k": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "token_budget": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "entities": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "directions": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "relations": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "shared": {
+            "type": "boolean"
+           },
+           "passage_ids": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "feedback": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          }
+         },
+         "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+           "queries": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "text",
+              "kind",
+              "company_ids",
+              "keyword"
+             ],
+             "properties": {
+              "text": {
+               "type": "string",
+               "minLength": 1
+              },
+              "kind": {
+               "type": "string",
+               "minLength": 1
+              },
+              "company_ids": {
+               "type": [
+                "array",
+                "null"
+               ],
+               "items": {
+                "type": "integer",
+                "minimum": 0
+               }
+              },
+              "keyword": {
+               "type": "boolean"
+              }
+             }
+            }
+           },
+           "candidates": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "chunk_id",
+              "accession",
+              "section",
+              "fused_rank",
+              "fused_score",
+              "dense_rank",
+              "keyword_rank",
+              "rerank_rank",
+              "rerank_score"
+             ],
+             "properties": {
+              "chunk_id": {
+               "type": "integer",
+               "minimum": 0
+              },
+              "accession": {
+               "type": "string",
+               "pattern": "^\\d{10}-\\d{2}-\\d{6}$"
+              },
+              "section": {
+               "type": "string",
+               "minLength": 1
+              },
+              "fused_rank": {
+               "type": "integer",
+               "minimum": 0
+              },
+              "fused_score": {
+               "type": "number"
+              },
+              "dense_rank": {
+               "type": [
+                "integer",
+                "null"
+               ],
+               "minimum": 0
+              },
+              "keyword_rank": {
+               "type": [
+                "integer",
+                "null"
+               ],
+               "minimum": 0
+              },
+              "rerank_rank": {
+               "type": [
+                "integer",
+                "null"
+               ],
+               "minimum": 0
+              },
+              "rerank_score": {
+               "type": [
+                "number",
+                "null"
+               ]
+              }
+             }
+            }
+           },
+           "passages": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "passage_id",
+              "accession",
+              "section",
+              "chunk_ids",
+              "parent_id",
+              "tokens"
+             ],
+             "properties": {
+              "passage_id": {
+               "type": "string",
+               "minLength": 1
+              },
+              "accession": {
+               "type": "string",
+               "pattern": "^\\d{10}-\\d{2}-\\d{6}$"
+              },
+              "section": {
+               "type": "string",
+               "minLength": 1
+              },
+              "chunk_ids": {
+               "type": "array",
+               "items": {
+                "type": "integer",
+                "minimum": 0
+               }
+              },
+              "parent_id": {
+               "type": [
+                "integer",
+                "null"
+               ],
+               "minimum": 0
+              },
+              "tokens": {
+               "type": "integer",
+               "minimum": 0
+              }
+             }
+            }
+           },
+           "links": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "mode": {
+            "type": "string",
+            "minLength": 1
+           },
+           "cited": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "no_answer": {
+            "type": "boolean"
+           },
+           "prompt_version": {
+            "type": [
+             "string",
+             "null"
+            ],
+            "minLength": 1
+           },
+           "text": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "ok": {
+            "type": "boolean"
+           },
+           "numbers_checked": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "numbers_excused": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "failures": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "kind",
+              "detail"
+             ],
+             "properties": {
+              "kind": {
+               "type": "string",
+               "minLength": 1
+              },
+              "detail": {
+               "type": "string",
+               "minLength": 1
+              }
+             }
+            }
+           }
+          }
+         },
+         "error": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       }
+      },
+      "numbers": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "type",
+         "result",
+         "query"
+        ],
+        "properties": {
+         "type": {
+          "type": "string",
+          "minLength": 1
+         },
+         "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+           "metric_key": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "ticker": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "unit": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "period_end": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "caveat": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "source": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "computation": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "metric": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "period": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "result_id": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "reason": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "detail": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "value": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "comparable": {
+            "type": "boolean"
+           },
+           "preliminary": {
+            "type": "boolean"
+           },
+           "derived": {
+            "type": "boolean"
+           },
+           "fiscal_year": {
+            "type": [
+             "integer",
+             "null"
+            ],
+            "minimum": 0
+           },
+           "also_called": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "about": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "ticker",
+              "metric",
+              "period",
+              "period_end",
+              "also_called"
+             ],
+             "properties": {
+              "ticker": {
+               "type": "string",
+               "minLength": 1
+              },
+              "metric": {
+               "type": "string",
+               "minLength": 1
+              },
+              "period": {
+               "type": [
+                "string",
+                "null"
+               ],
+               "minLength": 1
+              },
+              "period_end": {
+               "type": [
+                "string",
+                "null"
+               ],
+               "minLength": 1
+              },
+              "also_called": {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "minLength": 1
+               }
+              }
+             }
+            }
+           },
+           "totals": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [],
+             "properties": {
+              "label": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "value": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "period": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "period_end": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "citation": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "caveat": {
+               "type": [
+                "string",
+                "null"
+               ]
+              }
+             }
+            }
+           },
+           "citation": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+               "accession": {
+                "type": "string",
+                "minLength": 1
+               },
+               "period": {
+                "type": "string",
+                "minLength": 1
+               },
+               "as_of": {
+                "type": "string",
+                "format": "date"
+               }
+              }
+             }
+            ]
+           },
+           "citations": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [],
+               "properties": {
+                "accession": {
+                 "type": "string",
+                 "minLength": 1
+                },
+                "period": {
+                 "type": "string",
+                 "minLength": 1
+                },
+                "as_of": {
+                 "type": "string",
+                 "format": "date"
+                }
+               }
+              }
+             ]
+            }
+           },
+           "inputs": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "string",
+               "minLength": 1
+              },
+              {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [],
+               "properties": {
+                "metric_key": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "ticker": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "unit": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "period_end": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "caveat": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "source": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "computation": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "label": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "metric": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "period": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "result_id": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "reason": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "detail": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                },
+                "comparable": {
+                 "type": "boolean"
+                },
+                "preliminary": {
+                 "type": "boolean"
+                },
+                "derived": {
+                 "type": "boolean"
+                },
+                "fiscal_year": {
+                 "type": [
+                  "integer",
+                  "null"
+                 ],
+                 "minimum": 0
+                },
+                "also_called": {
+                 "type": "array",
+                 "items": {
+                  "type": "string",
+                  "minLength": 1
+                 }
+                },
+                "about": {
+                 "type": "array",
+                 "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                   "ticker",
+                   "metric",
+                   "period",
+                   "period_end",
+                   "also_called"
+                  ],
+                  "properties": {
+                   "ticker": {
+                    "type": "string",
+                    "minLength": 1
+                   },
+                   "metric": {
+                    "type": "string",
+                    "minLength": 1
+                   },
+                   "period": {
+                    "type": [
+                     "string",
+                     "null"
+                    ],
+                    "minLength": 1
+                   },
+                   "period_end": {
+                    "type": [
+                     "string",
+                     "null"
+                    ],
+                    "minLength": 1
+                   },
+                   "also_called": {
+                    "type": "array",
+                    "items": {
+                     "type": "string",
+                     "minLength": 1
+                    }
+                   }
+                  }
+                 }
+                },
+                "totals": {
+                 "type": "array",
+                 "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [],
+                  "properties": {
+                   "label": {
+                    "type": [
+                     "string",
+                     "null"
+                    ]
+                   },
+                   "value": {
+                    "type": [
+                     "string",
+                     "null"
+                    ]
+                   },
+                   "period": {
+                    "type": [
+                     "string",
+                     "null"
+                    ]
+                   },
+                   "period_end": {
+                    "type": [
+                     "string",
+                     "null"
+                    ]
+                   },
+                   "citation": {
+                    "type": [
+                     "string",
+                     "null"
+                    ]
+                   },
+                   "caveat": {
+                    "type": [
+                     "string",
+                     "null"
+                    ]
+                   }
+                  }
+                 }
+                },
+                "citation": {
+                 "anyOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object",
+                   "additionalProperties": false,
+                   "required": [],
+                   "properties": {
+                    "accession": {
+                     "type": "string",
+                     "minLength": 1
+                    },
+                    "period": {
+                     "type": "string",
+                     "minLength": 1
+                    },
+                    "as_of": {
+                     "type": "string",
+                     "format": "date"
+                    }
+                   }
+                  }
+                 ]
+                },
+                "citations": {
+                 "type": "array",
+                 "items": {
+                  "anyOf": [
+                   {
+                    "type": "string"
+                   },
+                   {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                     "accession": {
+                      "type": "string",
+                      "minLength": 1
+                     },
+                     "period": {
+                      "type": "string",
+                      "minLength": 1
+                     },
+                     "as_of": {
+                      "type": "string",
+                      "format": "date"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "inputs": {
+                 "type": "array",
+                 "items": {
+                  "anyOf": [
+                   {
+                    "type": "string",
+                    "minLength": 1
+                   },
+                   {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                     "metric_key": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "ticker": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "unit": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "period_end": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "caveat": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "source": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "computation": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "label": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "metric": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "period": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "result_id": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "reason": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "detail": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "value": {
+                      "type": [
+                       "string",
+                       "null"
+                      ]
+                     },
+                     "comparable": {
+                      "type": "boolean"
+                     },
+                     "preliminary": {
+                      "type": "boolean"
+                     },
+                     "derived": {
+                      "type": "boolean"
+                     },
+                     "fiscal_year": {
+                      "type": [
+                       "integer",
+                       "null"
+                      ],
+                      "minimum": 0
+                     },
+                     "also_called": {
+                      "type": "array",
+                      "items": {
+                       "type": "string",
+                       "minLength": 1
+                      }
+                     },
+                     "about": {
+                      "type": "array",
+                      "items": {
+                       "type": "object",
+                       "additionalProperties": false,
+                       "required": [
+                        "ticker",
+                        "metric",
+                        "period",
+                        "period_end",
+                        "also_called"
+                       ],
+                       "properties": {
+                        "ticker": {
+                         "type": "string",
+                         "minLength": 1
+                        },
+                        "metric": {
+                         "type": "string",
+                         "minLength": 1
+                        },
+                        "period": {
+                         "type": [
+                          "string",
+                          "null"
+                         ],
+                         "minLength": 1
+                        },
+                        "period_end": {
+                         "type": [
+                          "string",
+                          "null"
+                         ],
+                         "minLength": 1
+                        },
+                        "also_called": {
+                         "type": "array",
+                         "items": {
+                          "type": "string",
+                          "minLength": 1
+                         }
+                        }
+                       }
+                      }
+                     },
+                     "totals": {
+                      "type": "array",
+                      "items": {
+                       "type": "object",
+                       "additionalProperties": false,
+                       "required": [],
+                       "properties": {
+                        "label": {
+                         "type": [
+                          "string",
+                          "null"
+                         ]
+                        },
+                        "value": {
+                         "type": [
+                          "string",
+                          "null"
+                         ]
+                        },
+                        "period": {
+                         "type": [
+                          "string",
+                          "null"
+                         ]
+                        },
+                        "period_end": {
+                         "type": [
+                          "string",
+                          "null"
+                         ]
+                        },
+                        "citation": {
+                         "type": [
+                          "string",
+                          "null"
+                         ]
+                        },
+                        "caveat": {
+                         "type": [
+                          "string",
+                          "null"
+                         ]
+                        }
+                       }
+                      }
+                     },
+                     "citation": {
+                      "anyOf": [
+                       {
+                        "type": "string"
+                       },
+                       {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [],
+                        "properties": {
+                         "accession": {
+                          "type": "string",
+                          "minLength": 1
+                         },
+                         "period": {
+                          "type": "string",
+                          "minLength": 1
+                         },
+                         "as_of": {
+                          "type": "string",
+                          "format": "date"
+                         }
+                        }
+                       }
+                      ]
+                     },
+                     "citations": {
+                      "type": "array",
+                      "items": {
+                       "anyOf": [
+                        {
+                         "type": "string"
+                        },
+                        {
+                         "type": "object",
+                         "additionalProperties": false,
+                         "required": [],
+                         "properties": {
+                          "accession": {
+                           "type": "string",
+                           "minLength": 1
+                          },
+                          "period": {
+                           "type": "string",
+                           "minLength": 1
+                          },
+                          "as_of": {
+                           "type": "string",
+                           "format": "date"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     "inputs": {
+                      "type": "array",
+                      "items": {
+                       "type": "null"
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             ]
+            }
+           }
+          }
+         },
+         "query": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "template",
+           "parameters"
+          ],
+          "properties": {
+           "template": {
+            "type": "string",
+            "minLength": 1
+           },
+           "parameters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+             "ticker": {
+              "type": "string",
+              "minLength": 1
+             },
+             "metric_key": {
+              "type": "string",
+              "minLength": 1
+             },
+             "period": {
+              "type": "string",
+              "minLength": 1
+             },
+             "as_of": {
+              "type": "string",
+              "minLength": 1
+             },
+             "computation": {
+              "type": "string",
+              "minLength": 1
+             },
+             "company": {
+              "type": "string",
+              "minLength": 1
+             },
+             "metric": {
+              "type": "string",
+              "minLength": 1
+             },
+             "fiscal_year": {
+              "type": "integer",
+              "minimum": 0
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "llm_calls": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "purpose",
+         "prompt_version",
+         "model",
+         "prompt_tokens",
+         "completion_tokens",
+         "ms",
+         "finish_reason",
+         "reply",
+         "error",
+         "adjustments"
+        ],
+        "properties": {
+         "purpose": {
+          "type": "string",
+          "minLength": 1
+         },
+         "prompt_version": {
+          "type": "string",
+          "minLength": 1
+         },
+         "model": {
+          "type": "string",
+          "minLength": 1
+         },
+         "prompt_tokens": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "completion_tokens": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "ms": {
+          "type": "number"
+         },
+         "finish_reason": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "minLength": 1
+         },
+         "reply": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "error": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "adjustments": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "checks": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "lane",
+         "attempt",
+         "ok",
+         "numbers_checked",
+         "numbers_excused",
+         "failures"
+        ],
+        "properties": {
+         "lane": {
+          "type": "string",
+          "minLength": 1
+         },
+         "attempt": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "ok": {
+          "type": "boolean"
+         },
+         "numbers_checked": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "numbers_excused": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "failures": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "kind",
+            "detail"
+           ],
+           "properties": {
+            "kind": {
+             "type": "string",
+             "minLength": 1
+            },
+            "detail": {
+             "type": "string",
+             "minLength": 1
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "agent_steps": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "step",
+         "action",
+         "arguments",
+         "result_ids",
+         "error",
+         "ms",
+         "results",
+         "metrics_not_looked_up",
+         "prompt_version",
+         "prompt_tokens",
+         "completion_tokens"
+        ],
+        "properties": {
+         "step": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "action": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "minLength": 1
+         },
+         "arguments": {
+          "description": "A text where the API left out words of a model that were not checked",
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+             "company": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "metric": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "period": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "query": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "operation": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "answer": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "question": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "action": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "last_n": {
+              "type": "integer",
+              "minimum": 0
+             },
+             "companies": {
+              "type": "array",
+              "items": {
+               "type": "string",
+               "minLength": 1
+              }
+             },
+             "inputs": {
+              "type": "array",
+              "items": {
+               "type": "string",
+               "minLength": 1
+              }
+             },
+             "citations": {
+              "type": "array",
+              "items": {
+               "type": "string",
+               "minLength": 1
+              }
+             }
+            }
+           }
+          ]
+         },
+         "result_ids": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "error": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "ms": {
+          "type": "number"
+         },
+         "results": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "id",
+            "label",
+            "value",
+            "unit",
+            "computation",
+            "caveat",
+            "citations"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "minLength": 1
+            },
+            "label": {
+             "type": "string",
+             "minLength": 1
+            },
+            "value": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "unit": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "computation": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "caveat": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "citations": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "minLength": 1
+             }
+            }
+           }
+          }
+         },
+         "metrics_not_looked_up": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "prompt_version": {
+          "type": "string",
+          "minLength": 1
+         },
+         "prompt_tokens": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "completion_tokens": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         }
+        }
+       }
+      },
+      "fallbacks": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "outcome": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "status",
+        "route",
+        "text",
+        "citations",
+        "reason"
+       ],
+       "properties": {
+        "status": {
+         "type": "string",
+         "minLength": 1
+        },
+        "route": {
+         "type": "string",
+         "minLength": 1
+        },
+        "text": {
+         "type": "string",
+         "minLength": 1
+        },
+        "citations": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "reason": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        }
+       }
+      },
+      "total_ms": {
+       "type": "number"
+      }
+     }
+    }
+   }
+  },
+  "filings": {
+   "description": "accession -> the filing; every filing named in this file",
+   "type": "object",
+   "patternProperties": {
+    "^\\d{10}-\\d{2}-\\d{6}$": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ticker",
+      "company",
+      "form",
+      "public_at",
+      "url"
+     ],
+     "properties": {
+      "ticker": {
+       "type": "string",
+       "minLength": 1
+      },
+      "company": {
+       "type": "string",
+       "minLength": 1
+      },
+      "form": {
+       "type": "string",
+       "minLength": 1
+      },
+      "public_at": {
+       "description": "When the SEC made it public",
+       "type": "string",
+       "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+      },
+      "url": {
+       "type": "string",
+       "pattern": "^https://www\\.sec\\.gov/Archives/edgar/data/"
+      }
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "passages": {
+   "description": "chunk ID -> text; the passages handed on for the answer",
+   "type": "object",
+   "patternProperties": {
+    "^\\d+$": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "text",
+      "accession",
+      "section"
+     ],
+     "properties": {
+      "text": {
+       "type": "string",
+       "minLength": 1
+      },
+      "accession": {
+       "type": "string",
+       "pattern": "^\\d{10}-\\d{2}-\\d{6}$"
+      },
+      "section": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "recorded_at": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "llm": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  },
+  "label": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  }
+ }
+}

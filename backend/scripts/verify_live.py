@@ -1,4 +1,4 @@
-"""[HUMAN] one-time check: committed CIK snapshot vs live SEC data.
+"""One-time check, run by an agent or a person: committed CIK snapshot vs live SEC data.
 
 Makes ONE network call to https://www.sec.gov/files/company_tickers.json using the
 fair-access User-Agent from .env, re-derives the universe from the LIVE data through
@@ -44,7 +44,7 @@ live_path.unlink()
 
 if derived_from_live != committed:
     print("MISMATCH — universe derived from LIVE SEC data differs from committed universe.json.")
-    print("Refresh the snapshot + universe deliberately, then record it in an ADR (docs/production/adr/):")
+    print("Refresh the snapshot + universe deliberately, then record it in an ADR (docs/adr/):")
     print("  curl -H \"User-Agent: $SEC_EDGAR_USER_AGENT\" -o fixtures/company_tickers.json \\")
     print("       https://www.sec.gov/files/company_tickers.json")
     print("  uv run python backend/scripts/build_universe.py")

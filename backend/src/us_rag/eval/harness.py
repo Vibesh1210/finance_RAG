@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 
 import yaml
@@ -85,14 +86,17 @@ def _company_ids(conn, ticker: str | None):
     return [resolve_one(conn, ticker).company_id]
 
 
-def _keys_for(conn, chunk_ids: list[int]) -> list[tuple[str, str]]:
+def _keys_for(conn, chunk_ids: list[int], as_of: date | datetime) -> list[tuple[str, str]]:
+    """The legs applied the as-of date already; it is here again so that this statement does not
+    depend on its caller for it. A chunk that was not public yet is left out."""
     if not chunk_ids:
         return []
     rows = {
         r[0]: (r[1], r[2])
         for r in conn.execute(
-            "SELECT chunk_id, accession, section FROM chunks WHERE chunk_id = ANY(%s)",
-            [chunk_ids],
+            "SELECT chunk_id, accession, section FROM chunks"
+            " WHERE knowledge_time <= %s AND chunk_id = ANY(%s)",
+            [as_of, chunk_ids],
         ).fetchall()
     }
     return _dedup([rows[c] for c in chunk_ids if c in rows])
@@ -115,7 +119,7 @@ def dense_retriever(conn) -> RetrieverFn:
             conn, embed_query(q.question), q.as_of, k=LEG_K,
             company_ids=_company_ids(conn, q.company),
         )
-        return _keys_for(conn, ids)
+        return _keys_for(conn, ids, q.as_of)
 
     return fn
 
@@ -125,7 +129,7 @@ def sparse_retriever(conn) -> RetrieverFn:
         ids = sparse_leg(
             conn, q.question, q.as_of, k=LEG_K, company_ids=_company_ids(conn, q.company)
         )
-        return _keys_for(conn, ids)
+        return _keys_for(conn, ids, q.as_of)
 
     return fn
 

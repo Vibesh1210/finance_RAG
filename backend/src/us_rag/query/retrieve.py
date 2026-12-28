@@ -10,8 +10,8 @@ the point-in-time guarantee the look-ahead gate (§9) enforces in CI. `as_of` is
 required keyword — there is no silent default, so a caller can never *forget* to be
 point-in-time correct.
 
-Reranking (cross-encoder over the fused top-20) is deferred to M1/Phase 8; this is the
-M0 retriever.
+This is the retriever from before R1, kept for gates 3 to 5 and the first evaluation. Questions
+are answered through query/stages/ (search.py, and rerank.py for the cross-encoder).
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 import psycopg
+
+from us_rag.models.in_process_embedder import load_sentence_transformer
 
 RRF_K = 60          # reciprocal-rank-fusion constant (design §6.1)
 LEG_K = 50          # each leg returns its top-50 before fusion
@@ -46,20 +48,13 @@ class Hit:
 
 # ---- query embedding (bge-m3, loaded once, CPU-safe — mirrors ingest defaults) ----
 
-_model = None
-
-
 def _embedder():
     """Lazily load bge-m3 once and reuse it. Same CPU-safe defaults as the ingestion
-    backfill (ADR-0011) so query and corpus vectors come from one config."""
-    global _model
-    if _model is None:
-        from sentence_transformers import SentenceTransformer  # heavy import, on purpose
-
-        device = os.environ.get("US_RAG_EMBED_DEVICE", "cpu")
-        _model = SentenceTransformer("BAAI/bge-m3", device=device)
-        _model.max_seq_length = int(os.environ.get("US_RAG_EMBED_MAXLEN", "2048"))
-    return _model
+    backfill (ADR-0011) so query and corpus vectors come from one config. The loaded model is
+    shared with the gateway's in-process embedder: two copies do not fit in 8 GB."""
+    return load_sentence_transformer(
+        "BAAI/bge-m3", os.environ.get("US_RAG_EMBED_DEVICE", "cpu"),
+        int(os.environ.get("US_RAG_EMBED_MAXLEN", "2048")))
 
 
 def embed_query(text: str) -> list[float]:
@@ -162,12 +157,14 @@ def retrieve(
         row[0]: row
         for row in conn.execute(
             "SELECT chunk_id, accession, company_id, doc_type, section, knowledge_time, text"
-            " FROM chunks WHERE chunk_id = ANY(%s)",
-            [ids],
+            " FROM chunks WHERE knowledge_time <= %s AND chunk_id = ANY(%s)",
+            [as_of, ids],
         ).fetchall()
     }
     hits = []
     for cid, score in fused:
+        if cid not in meta:  # not public on the date: never returned, whoever passed the ID
+            continue
         m = meta[cid]
         hits.append(
             Hit(

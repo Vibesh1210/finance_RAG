@@ -1,0 +1,162 @@
+# Questions that need several steps, for the agent lane (R1, HLD §8.5 and §12.1).
+#
+# DRAFT for the owner to confirm (`status: draft` -> `status: confirmed`). Written by an AI.
+# `numbers`: exact values that must be among the results. They were computed from the facts in
+# our database on 24 December 2026, with a read-only query as of the question's date; `from`
+# shows the stored values (US dollars) and the arithmetic. They have NOT been compared with the
+# filings, so they can only show that the system computes correctly from what it holds.
+# Ratios are rounded to four decimals, and scored at that precision.
+# `either_sign`: a difference may be computed in either direction.
+# `quotes`: a sentence the text part of the answer should rest on.
+
+- id: S01
+  question: How fast did NVIDIA's revenue grow in fiscal 2025?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "1.1420", unit: ratio}]
+  from: (130497000000 - 60922000000) / 60922000000 = 1.14203
+  quotes: []
+  status: draft
+
+- id: S02
+  question: How did Apple's gross margin in fiscal 2025 compare with fiscal 2024?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "0.4691", unit: ratio}, {value: "0.4621", unit: ratio}]
+  from: 195201000000 / 416161000000 = 0.46905; 180683000000 / 391035000000 = 0.46206
+  quotes: []
+  status: draft
+
+- id: S03
+  question: How much more revenue did Walmart report than Costco for fiscal year 2025?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "405750000000", unit: USD, either_sign: true}]
+  from: 680985000000 - 275235000000
+  quotes: []
+  status: draft
+
+- id: S04
+  question: How much operating cash flow did Microsoft have left after capital expenditure in fiscal 2025?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "71611000000", unit: USD, either_sign: true}]
+  from: 136162000000 - 64551000000
+  quotes: []
+  status: draft
+
+- id: S05
+  question: Which company kept a larger share of its revenue as operating income in fiscal 2025, Apple or Microsoft?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "0.3197", unit: ratio}, {value: "0.4562", unit: ratio}]
+  from: Apple 133050000000 / 416161000000 = 0.31971; Microsoft 128528000000 / 281724000000 = 0.45622
+  quotes: []
+  status: draft
+
+- id: S06
+  question: By what percentage did Deere's revenue change in fiscal 2025, and what reason did management give for its net sales?
+  category: number_and_reason
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "-0.1166", unit: ratio}]
+  from: (45684000000 - 51716000000) / 51716000000 = -0.11664
+  quotes: [{accession: "0001104659-25-122321", section: "Item 7", quote: "Net sales decreased in 2025 primarily due to lower sales volumes driven by declining market conditions"}]
+  status: draft
+
+- id: S07
+  question: By what percentage did ExxonMobil's net income change from fiscal 2024 to fiscal 2025?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "-0.1436", unit: ratio}]
+  from: (28844000000 - 33680000000) / 33680000000 = -0.14359
+  quotes: []
+  status: draft
+
+- id: S08
+  question: How fast did Costco's net income grow in fiscal 2025?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "0.0994", unit: ratio}]
+  from: (8099000000 - 7367000000) / 7367000000 = 0.09936
+  quotes: []
+  status: draft
+
+- id: S09
+  question: What was the growth rate of Johnson & Johnson's revenue in fiscal 2025?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "0.0605", unit: ratio}]
+  from: (94193000000 - 88821000000) / 88821000000 = 0.06048
+  quotes: []
+  status: draft
+
+- id: S10
+  question: What did Walmart and Costco each say drove their net sales growth in fiscal 2025?
+  category: comparison_in_words
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: []
+  quotes:
+    - {accession: "0000104169-25-000021", section: "Item 7", quote: "The increases in net sales were primarily due to increases in comparable sales of 4.8% and 5.5% for fiscal 2025 and 2024, respectively."}
+    - {accession: "0000909832-25-000101", section: "Item 7", quote: "Net sales increased 8% to $269,912, driven by an increase in comparable sales and sales at new warehouses"}
+  status: draft
+
+- id: S11
+  question: Why did Caterpillar's operating profit fall in fiscal 2025?
+  category: number_and_reason
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: []
+  quotes: [{accession: "0000018230-26-000008", section: "Item 7", quote: "The decrease was primarily due to unfavorable manufacturing costs of $2.148 billion and unfavorable price realization of $817 million"}]
+  status: draft
+
+- id: S12
+  question: What share of its revenue did Microsoft keep as net income in fiscal 2025, compared with fiscal 2024?
+  category: calculation
+  as_of: 2026-03-01
+  expected: answer
+  route: agent
+  numbers: [{value: "0.3615", unit: ratio}, {value: "0.3596", unit: ratio}]
+  from: 101832000000 / 281724000000 = 0.36146; 88136000000 / 245122000000 = 0.35956
+  quotes: []
+  status: draft
+
+- id: S13
+  question: How much did JPMorgan's gross margin change between fiscal 2024 and fiscal 2025?
+  category: must_decline
+  as_of: 2026-03-01
+  expected: abstain   # a bank has no gross profit: our registry holds "no comparable mapping"
+  route: agent
+  numbers: []
+  quotes: []
+  status: draft
+
+- id: S14
+  question: How fast did Apple's revenue grow in fiscal 2025?
+  category: must_decline
+  as_of: 2025-10-01   # the annual report became public on 31 October 2025
+  expected: abstain   # answering would mean looking into the future
+  route: agent
+  numbers: []
+  quotes: []
+  status: draft

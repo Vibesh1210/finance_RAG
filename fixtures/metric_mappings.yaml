@@ -15,13 +15,33 @@
 - {metric_key: revenue, company: JNJ, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: revenue, company: JPM, us_gaap_tag: Revenues, unit: USD, comparable: false, provenance: "JPM total net revenue (bank) — not comparable to an industrial 'revenue'; answer must caveat", verified_by: "phase4-auto; [HUMAN] pending"}
 
+# ---- net sales and sales: only a figure that the company's own filing calls by that name ----
+# The default abstains. COST, DE, XOM and CAT have such a line (COST 269,912, DE 38,917 and CAT
+# 63,980 million for FY2025) but no loaded fact holds it; MSFT, NVDA and JPM report revenue. Total
+# revenue is never given in its place.
+- {metric_key: net_sales, us_gaap_tag: null, unit: USD, comparable: false, provenance: "no loaded fact holds a figure the filing calls net sales — abstain, never total revenue", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: net_sales, company: AAPL, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Total net sales', the top line: FY2025 416,161 million (0000320193-25-000079)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: net_sales, company: WMT, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Net sales', without membership and other income: FY2025 674,538 million (0000104169-25-000021)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, us_gaap_tag: null, unit: USD, comparable: false, provenance: "no loaded fact holds a figure the filing calls sales — abstain, never total revenue", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, company: AAPL, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Total net sales', the top line: FY2025 416,161 million (0000320193-25-000079)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, company: WMT, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Net sales', without membership and other income: FY2025 674,538 million (0000104169-25-000021)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: sales, company: JNJ, us_gaap_tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, comparable: true, provenance: "'Sales to customers', the top line; 'worldwide sales' in Item 7: FY2025 94,193 million (0000200406-26-000016)", verified_by: "r1-auto; [HUMAN] pending"}
+
 # ---- flow metrics (income statement) ----
 - {metric_key: net_income, us_gaap_tag: NetIncomeLoss, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
+# CAT reports no NetIncomeLoss. In every loaded filing ProfitLoss less the noncontrolling
+# interest equals this tag (FY2025: 8,882 + 2 = 8,884 million, 0000018230-26-000008).
+- {metric_key: net_income, company: CAT, us_gaap_tag: NetIncomeLossAvailableToCommonStockholdersBasic, unit: USD, comparable: true, provenance: "CAT profit attributable to common stockholders", verified_by: "r1-auto; [HUMAN] pending"}
 - {metric_key: diluted_eps, us_gaap_tag: EarningsPerShareDiluted, unit: USD/shares, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: operating_income, us_gaap_tag: OperatingIncomeLoss, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: gross_profit, us_gaap_tag: GrossProfit, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: gross_profit, company: JPM, us_gaap_tag: null, unit: USD, comparable: false, provenance: "banks have no gross profit — abstain, never compute", verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: cost_of_revenue, us_gaap_tag: CostOfGoodsAndServicesSold, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
+# These three put the income-statement line under CostOfRevenue. CAT also reports the default
+# tag, for a small part of its costs: FY2025 49 million against 44,752 million.
+- {metric_key: cost_of_revenue, company: CAT, us_gaap_tag: CostOfRevenue, unit: USD, comparable: true, provenance: "us-gaap:CostOfRevenue (0000018230-26-000008)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: cost_of_revenue, company: WMT, us_gaap_tag: CostOfRevenue, unit: USD, comparable: true, provenance: "us-gaap:CostOfRevenue (0000104169-25-000021)", verified_by: "r1-auto; [HUMAN] pending"}
+- {metric_key: cost_of_revenue, company: NVDA, us_gaap_tag: CostOfRevenue, unit: USD, comparable: true, provenance: "us-gaap:CostOfRevenue (0001045810-25-000023)", verified_by: "r1-auto; [HUMAN] pending"}
 - {metric_key: cost_of_revenue, company: JPM, us_gaap_tag: null, unit: USD, comparable: false, provenance: "banks have no cost of revenue — abstain", verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: operating_cash_flow, us_gaap_tag: NetCashProvidedByUsedInOperatingActivities, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}
 - {metric_key: capital_expenditure, us_gaap_tag: PaymentsToAcquirePropertyPlantAndEquipment, unit: USD, comparable: true, verified_by: "phase4-auto; [HUMAN] pending"}

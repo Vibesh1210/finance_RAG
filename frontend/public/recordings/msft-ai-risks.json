@@ -1,0 +1,911 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:11+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/msft-ai-risks.jsonl",
+   "sha256": "7db1d0aaa07c8c1fa88d376451c5f3db97234d8fcc45773e96877a084396beff"
+  }
+ ],
+ "id": "msft-ai-risks",
+ "group": "passages",
+ "teaches": "The best passages, without an LLM",
+ "request": {
+  "question": "What risks did Microsoft disclose related to artificial intelligence?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "narrative",
+  "text": "No language model was used. The most relevant passages are:\n\n[0000950170-25-061032 · EX-99.1] Microsoft (Nasdaq “MSFT” @microsoft) creates platforms and tools powered by AI to deliver innovative solutions that meet the evolving needs of our customers. The technology company is committed to making AI available broadly and doing so responsibly, with a mission to empower every person and every organization on the planet to achieve more.\nForward-Looking Statements\nStatements in this release that are “forward-looking statements” are based on current expectations and assumptions that are subject to risks and uncertainties. Actual results could differ materially because of factors such as:\nintense competition in all of our markets that may adversely affect our results of operations;\nfocus on cloud-based and AI services presenting execution and competitive risks;\nsignificant investments in products and services that may not achieve expected returns;\nacquisitions, joint ventures, and strategic alliances that may have an adverse effect on our business;\nimpairment of goodwill or amortizable intangible assets causing a significant charge to earnings;\ncyberattacks and security vulnerabilities that could lead to reduced revenue, increased costs, liability claims, or harm to our reputation or competitive position;\ndisclosure and misuse of personal data that could cause liability and harm to our reputation;\nthe possibility that we may not be able to protect information stored in our products and services from use by others;\nabuse of our advertising, professional, marketplace, or gaming platforms that may harm our reputation or user engagement;\nproducts and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\n\n[0000950170-24-048268 · EX-99.1] issues about the use of artificial intelligence in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nquality or supply problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and operating results;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at http://www.microsoft.com/en-us/investor.\nAll information in this release is as of March 31, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400\nNote to editors: For more information, news and perspectives from Microsoft, please visit the Microsoft News Center at http://www.microsoft.com/news. Web links, telephone numbers, and titles were correct at time of publication, but may since have changed. Shareholder and financial information, as well as today’s 2:30 p.m. Pacific time conference call with investors and analysts, is available at http://www.microsoft.com/en-us/investor.\nMICROSOFT CORPORATION\nINCOME STATEMENTS\n(In millions, except per share amounts) (Unaudited)\nThree Months EndedMarch 31,\nNine Months EndedMarch 31,\n2024\n2023\n2024\n2023\nRevenue:\nProduct\n$17,080\n$15,588\n$51,556\n$47,846\nService and other\n\n[0000950170-25-010484 · EX-99.1] products and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange; and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at http://www.microsoft.com/en-us/investor.\nAll information in this release is as of December 31, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000950170-25-061032 · EX-99.1]",
+   "[0000950170-24-048268 · EX-99.1]",
+   "[0000950170-25-010484 · EX-99.1]"
+  ],
+  "reason": "no_llm",
+  "trace_id": "0d8b12fd03404edcbba69738d373cd8a",
+  "trace": {
+   "question": "What risks did Microsoft disclose related to artificial intelligence?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "0d8b12fd03404edcbba69738d373cd8a",
+   "started_at": "2026-12-24T16:06:10.347399+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": {
+    "name": "standard",
+    "table_name": "chunks",
+    "embedder_identity": "BAAI/bge-m3/in-process/2048/normalized"
+   },
+   "routing": {
+    "version": "rules",
+    "route": "narrative",
+    "first_route": "narrative",
+    "reason": "qualitative / narrative question",
+    "confidence": 0.85,
+    "tickers": [
+     "MSFT"
+    ],
+    "ms": 14.6
+   },
+   "stages": [
+    {
+     "stage": "rewrite",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {},
+     "output": {
+      "queries": [
+       {
+        "text": "What risks did Microsoft disclose related to artificial intelligence?",
+        "kind": "original",
+        "company_ids": null,
+        "keyword": true
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "search",
+     "version": "meaning+all_words",
+     "attempt": 1,
+     "ms": 604.1,
+     "input": {
+      "queries": 1,
+      "companies": [
+       7
+      ],
+      "leg_k": 50,
+      "top_k": 20
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 4833,
+        "accession": "0000950170-25-061032",
+        "section": "EX-99.1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4404,
+        "accession": "0000950170-24-048268",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4756,
+        "accession": "0000950170-25-010484",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4600,
+        "accession": "0000950170-24-118955",
+        "section": "EX-99.1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4455,
+        "accession": "0000950170-24-048288",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4326,
+        "accession": "0000950170-24-008809",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4454,
+        "accession": "0000950170-24-048288",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4378,
+        "accession": "0000950170-24-008814",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4377,
+        "accession": "0000950170-24-008814",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4911,
+        "accession": "0000950170-25-100226",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4480,
+        "accession": "0000950170-24-087835",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4646,
+        "accession": "0000950170-24-118967",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4647,
+        "accession": "0000950170-24-118967",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4805,
+        "accession": "0000950170-25-010491",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4885,
+        "accession": "0000950170-25-061046",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4538,
+        "accession": "0000950170-24-087843",
+        "section": "Item 1A",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4537,
+        "accession": "0000950170-24-087843",
+        "section": "Item 1A",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4884,
+        "accession": "0000950170-25-061046",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4804,
+        "accession": "0000950170-25-010491",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4956,
+        "accession": "0000950170-25-100235",
+        "section": "Item 1A",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "rerank",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "chunk_ids": [
+       4833,
+       4404,
+       4756,
+       4600,
+       4455,
+       4326,
+       4454,
+       4378,
+       4377,
+       4911,
+       4480,
+       4646,
+       4647,
+       4805,
+       4885,
+       4538,
+       4537,
+       4884,
+       4804,
+       4956
+      ]
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 4833,
+        "accession": "0000950170-25-061032",
+        "section": "EX-99.1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4404,
+        "accession": "0000950170-24-048268",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4756,
+        "accession": "0000950170-25-010484",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4600,
+        "accession": "0000950170-24-118955",
+        "section": "EX-99.1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4455,
+        "accession": "0000950170-24-048288",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4326,
+        "accession": "0000950170-24-008809",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4454,
+        "accession": "0000950170-24-048288",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4378,
+        "accession": "0000950170-24-008814",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4377,
+        "accession": "0000950170-24-008814",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4911,
+        "accession": "0000950170-25-100226",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4480,
+        "accession": "0000950170-24-087835",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4646,
+        "accession": "0000950170-24-118967",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4647,
+        "accession": "0000950170-24-118967",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4805,
+        "accession": "0000950170-25-010491",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4885,
+        "accession": "0000950170-25-061046",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4538,
+        "accession": "0000950170-24-087843",
+        "section": "Item 1A",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4537,
+        "accession": "0000950170-24-087843",
+        "section": "Item 1A",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4884,
+        "accession": "0000950170-25-061046",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4804,
+        "accession": "0000950170-25-010491",
+        "section": "Part II Item 1A (Risk Factors)",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4956,
+        "accession": "0000950170-25-100235",
+        "section": "Item 1A",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "context",
+     "version": "top_results",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passages_k": 8,
+      "token_budget": 6000
+     },
+     "output": {
+      "passages": [
+       {
+        "passage_id": "p1",
+        "accession": "0000950170-25-061032",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         4833
+        ],
+        "parent_id": null,
+        "tokens": 648
+       },
+       {
+        "passage_id": "p2",
+        "accession": "0000950170-24-048268",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         4404
+        ],
+        "parent_id": null,
+        "tokens": 727
+       },
+       {
+        "passage_id": "p3",
+        "accession": "0000950170-25-010484",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         4756
+        ],
+        "parent_id": null,
+        "tokens": 606
+       },
+       {
+        "passage_id": "p4",
+        "accession": "0000950170-24-118955",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         4600
+        ],
+        "parent_id": null,
+        "tokens": 606
+       },
+       {
+        "passage_id": "p5",
+        "accession": "0000950170-24-048288",
+        "section": "Part II Item 1A (Risk Factors)",
+        "chunk_ids": [
+         4455
+        ],
+        "parent_id": null,
+        "tokens": 955
+       },
+       {
+        "passage_id": "p6",
+        "accession": "0000950170-24-008809",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         4326
+        ],
+        "parent_id": null,
+        "tokens": 593
+       },
+       {
+        "passage_id": "p7",
+        "accession": "0000950170-24-048288",
+        "section": "Part II Item 1A (Risk Factors)",
+        "chunk_ids": [
+         4454
+        ],
+        "parent_id": null,
+        "tokens": 479
+       },
+       {
+        "passage_id": "p8",
+        "accession": "0000950170-24-008814",
+        "section": "Part II Item 1A (Risk Factors)",
+        "chunk_ids": [
+         4378
+        ],
+        "parent_id": null,
+        "tokens": 960
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "generate",
+     "version": "written",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8"
+      ],
+      "feedback": null
+     },
+     "output": {},
+     "error": "ModelUnavailable: LLM at not configured: set LLM_URL or LLM_PROVIDER"
+    },
+    {
+     "stage": "generate",
+     "version": "passages",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8"
+      ],
+      "feedback": null
+     },
+     "output": {
+      "mode": "passages",
+      "cited": [
+       "p1",
+       "p2",
+       "p3"
+      ],
+      "no_answer": false,
+      "prompt_version": null,
+      "text": null
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [
+    "generate: written -> passages (LLM at not configured: set LLM_URL or LLM_PROVIDER)"
+   ],
+   "outcome": {
+    "status": "answered",
+    "route": "narrative",
+    "text": "No language model was used. The most relevant passages are:\n\n[0000950170-25-061032 · EX-99.1] Microsoft (Nasdaq “MSFT” @microsoft) creates platforms and tools powered by AI to deliver innovative solutions that meet the evolving needs of our customers. The technology company is committed to making AI available broadly and doing so responsibly, with a mission to empower every person and every organization on the planet to achieve more.\nForward-Looking Statements\nStatements in this release that are “forward-looking statements” are based on current expectations and assumptions that are subject to risks and uncertainties. Actual results could differ materially because of factors such as:\nintense competition in all of our markets that may adversely affect our results of operations;\nfocus on cloud-based and AI services presenting execution and competitive risks;\nsignificant investments in products and services that may not achieve expected returns;\nacquisitions, joint ventures, and strategic alliances that may have an adverse effect on our business;\nimpairment of goodwill or amortizable intangible assets causing a significant charge to earnings;\ncyberattacks and security vulnerabilities that could lead to reduced revenue, increased costs, liability claims, or harm to our reputation or competitive position;\ndisclosure and misuse of personal data that could cause liability and harm to our reputation;\nthe possibility that we may not be able to protect information stored in our products and services from use by others;\nabuse of our advertising, professional, marketplace, or gaming platforms that may harm our reputation or user engagement;\nproducts and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\n\n[0000950170-24-048268 · EX-99.1] issues about the use of artificial intelligence in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nquality or supply problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and operating results;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at [address]\nAll information in this release is as of March 31, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400\nNote to editors: For more information, news and perspectives from Microsoft, please visit the Microsoft News Center at [address] Web links, telephone numbers, and titles were correct at time of publication, but may since have changed. Shareholder and financial information, as well as today’s 2:30 p.m. Pacific time conference call with investors and analysts, is available at [address]\nMICROSOFT CORPORATION\nINCOME STATEMENTS\n(In millions, except per share amounts) (Unaudited)\nThree Months EndedMarch 31,\nNine Months EndedMarch 31,\n2024\n2023\n2024\n2023\nRevenue:\nProduct\n$17,080\n$15,588\n$51,556\n$47,846\nService and other\n\n[0000950170-25-010484 · EX-99.1] products and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange; and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at [address]\nAll information in this release is as of December 31, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000950170-25-061032 · EX-99.1]",
+     "[0000950170-24-048268 · EX-99.1]",
+     "[0000950170-25-010484 · EX-99.1]"
+    ],
+    "reason": "no_llm"
+   },
+   "total_ms": 619.2
+  }
+ },
+ "filings": {
+  "0000950170-24-008809": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2024-01-30T21:03:17Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024008809/msft-20240130.htm"
+  },
+  "0000950170-24-008814": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-Q",
+   "public_at": "2024-01-30T21:05:46Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024008814/msft-20231231.htm"
+  },
+  "0000950170-24-048268": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2024-04-25T20:03:19Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024048268/msft-20240425.htm"
+  },
+  "0000950170-24-048288": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-Q",
+   "public_at": "2024-04-25T20:06:24Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024048288/msft-20240331.htm"
+  },
+  "0000950170-24-087835": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2024-07-30T20:03:22Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087835/msft-20240730.htm"
+  },
+  "0000950170-24-087843": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-K",
+   "public_at": "2024-07-30T20:06:22Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm"
+  },
+  "0000950170-24-118955": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2024-10-30T20:04:07Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024118955/msft-20241030.htm"
+  },
+  "0000950170-24-118967": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-Q",
+   "public_at": "2024-10-30T20:07:17Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024118967/msft-20240930.htm"
+  },
+  "0000950170-25-010484": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2025-01-29T21:08:56Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025010484/msft-20250129.htm"
+  },
+  "0000950170-25-010491": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-Q",
+   "public_at": "2025-01-29T21:11:54Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025010491/msft-20241231.htm"
+  },
+  "0000950170-25-061032": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2025-04-30T20:06:03Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025061032/msft-20250430.htm"
+  },
+  "0000950170-25-061046": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-Q",
+   "public_at": "2025-04-30T20:08:52Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025061046/msft-20250331.htm"
+  },
+  "0000950170-25-100226": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "8-K",
+   "public_at": "2025-07-30T20:08:53Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100226/msft-20250730.htm"
+  },
+  "0000950170-25-100235": {
+   "ticker": "MSFT",
+   "company": "Microsoft",
+   "form": "10-K",
+   "public_at": "2025-07-30T20:11:40Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm"
+  }
+ },
+ "passages": {
+  "4833": {
+   "text": "Microsoft (Nasdaq “MSFT” @microsoft) creates platforms and tools powered by AI to deliver innovative solutions that meet the evolving needs of our customers. The technology company is committed to making AI available broadly and doing so responsibly, with a mission to empower every person and every organization on the planet to achieve more.\nForward-Looking Statements\nStatements in this release that are “forward-looking statements” are based on current expectations and assumptions that are subject to risks and uncertainties. Actual results could differ materially because of factors such as:\nintense competition in all of our markets that may adversely affect our results of operations;\nfocus on cloud-based and AI services presenting execution and competitive risks;\nsignificant investments in products and services that may not achieve expected returns;\nacquisitions, joint ventures, and strategic alliances that may have an adverse effect on our business;\nimpairment of goodwill or amortizable intangible assets causing a significant charge to earnings;\ncyberattacks and security vulnerabilities that could lead to reduced revenue, increased costs, liability claims, or harm to our reputation or competitive position;\ndisclosure and misuse of personal data that could cause liability and harm to our reputation;\nthe possibility that we may not be able to protect information stored in our products and services from use by others;\nabuse of our advertising, professional, marketplace, or gaming platforms that may harm our reputation or user engagement;\nproducts and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;",
+   "accession": "0000950170-25-061032",
+   "section": "EX-99.1"
+  },
+  "4404": {
+   "text": "issues about the use of artificial intelligence in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nquality or supply problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and operating results;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at http://www.microsoft.com/en-us/investor.\nAll information in this release is as of March 31, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400\nNote to editors: For more information, news and perspectives from Microsoft, please visit the Microsoft News Center at http://www.microsoft.com/news. Web links, telephone numbers, and titles were correct at time of publication, but may since have changed. Shareholder and financial information, as well as today’s 2:30 p.m. Pacific time conference call with investors and analysts, is available at http://www.microsoft.com/en-us/investor.\nMICROSOFT CORPORATION\nINCOME STATEMENTS\n(In millions, except per share amounts) (Unaudited)\nThree Months EndedMarch 31,\nNine Months EndedMarch 31,\n2024\n2023\n2024\n2023\nRevenue:\nProduct\n$17,080\n$15,588\n$51,556\n$47,846\nService and other",
+   "accession": "0000950170-24-048268",
+   "section": "EX-99.1"
+  },
+  "4756": {
+   "text": "products and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange; and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at http://www.microsoft.com/en-us/investor.\nAll information in this release is as of December 31, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400",
+   "accession": "0000950170-25-010484",
+   "section": "EX-99.1"
+  },
+  "4600": {
+   "text": "products and services, how they are used by customers, and how third-party products and services interact with them, presenting security, privacy, and execution risks;\nissues about the use of AI in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nsupply or quality problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nsustainability regulations and expectations that may expose us to increased costs and legal and reputational risk;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and results of operations;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at http://www.microsoft.com/en-us/investor.\nAll information in this release is as of September 30, 2024. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400",
+   "accession": "0000950170-24-118955",
+   "section": "EX-99.1"
+  },
+  "4455": {
+   "text": "Issues in the development and use of AI may result in reputational or competitive harm or liability. We are building AI into many of our offerings, including our productivity services, and we are also making AI available for our customers to use in solutions that they build. This AI may be developed by Microsoft or others, including our strategic partner, OpenAI. We expect these elements of our business to grow. We envision a future in which AI operating in our devices, applications, and the cloud helps our customers be more productive in their work and personal lives. As with many innovations, AI presents risks and challenges that could affect its adoption, and therefore our business. AI algorithms or training methodologies may be flawed. Datasets may be overbroad, insufficient, or contain biased information. Content generated by AI systems may be offensive, illegal, or otherwise harmful. Ineffective or inadequate AI development or deployment practices by Microsoft or others could result in incidents that impair the acceptance of AI solutions or cause harm to individuals, customers, or society, or result in our products and services not working as intended. Human review of certain outputs may be required. Our implementation of AI systems could result in legal liability, regulatory action, brand, reputational, or competitive harm, or other adverse impacts. These risks may arise from current copyright infringement and other claims related to AI training and output, new and proposed legislation and regulations, such as the European Union’s (“EU”) AI Act and the U.S.’s AI Executive Order, and new applications of data protection, privacy, intellectual property, and other laws. Some AI scenarios present ethical issues or may have broad impacts on society. If we enable or offer AI solutions that have unintended consequences, unintended usage or customization by our customers and partners, are contrary to our responsible AI principles, or are otherwise controversial because of their impact on human rights, privacy, employment, or other social, economic, or political issues, we may experience brand or reputational harm, adversely affecting our business and consolidated financial statements.\nOPERATIONAL RISKS\nWe may have excessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure. Our increasing user traffic, growth in services, and the complexity of our products and services demand more computing power. We spend substantial amounts to build, purchase, or lease datacenters and equipment and to upgrade our technology and network infrastructure to handle more traffic on our websites and in our datacenters. Our datacenters depend on the availability of permitted and buildable land, predictable energy, networking supplies, and servers, including graphics processing units (“GPUs”) and other components. The cost or availability of these dependencies could be adversely affected by a variety of factors, including the transition to a clean energy economy, local and regional environmental regulations, and geopolitical disruptions. These demands continue to increase as we introduce new products and services and support the growth and the augmentation of existing services such as Bing, Azure, Microsoft Account services, Microsoft 365, Microsoft Teams, Dynamics 365, OneDrive, SharePoint Online, Skype, Xbox, and Outlook.com through the incorporation of AI features and/or functionality. We are rapidly growing our business of providing a platform and back-end hosting for services provided by third parties to their end users. Maintaining, securing, and expanding this infrastructure is expensive and complex, and requires development of principles for datacenter builds in geographies with higher safety and reliability risks. It requires that we maintain an Internet connectivity infrastructure and storage and compute capacity that is robust and reliable within competitive and regulatory constraints that continue to evolve. Inefficiencies or operational failures, including temporary or permanent loss of customer data, insufficient Internet connectivity, insufficient or unavailable power or water supply, or inadequate storage and compute capacity, could diminish the quality of our products, services, and user experience resulting in contractual liability, claims by customers and other third parties, regulatory actions, damage to our reputation, and loss of current and potential users, subscribers, and advertisers, each of which may adversely impact our consolidated financial statements.",
+   "accession": "0000950170-24-048288",
+   "section": "Part II Item 1A (Risk Factors)"
+  },
+  "4326": {
+   "text": "abuse of our advertising, professional, marketplace, or gaming platforms that may harm our reputation or user engagement;\nthe development of the internet of things presenting security, privacy, and execution risks;\nissues about the use of artificial intelligence in our offerings that may result in reputational or competitive harm, or legal liability;\nexcessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure;\nquality or supply problems;\ngovernment enforcement under competition laws and new market regulation may limit how we design and market our products;\npotential consequences of trade and anti-corruption laws;\npotential consequences of existing and increasing legal and regulatory requirements;\nlaws and regulations relating to the handling of personal data that may impede the adoption of our services or result in increased costs, legal claims, fines, or reputational damage;\nclaims against us that may result in adverse outcomes in legal disputes;\nuncertainties relating to our business with government customers;\nadditional tax liabilities;\nan inability to protect and utilize our intellectual property may harm our business and operating results;\nclaims that Microsoft has infringed the intellectual property rights of others;\ndamage to our reputation or our brands that may harm our business and operating results;\nadverse economic or market conditions that may harm our business;\ncatastrophic events or geo-political conditions, such as the COVID-19 pandemic, that may disrupt our business;\nexposure to increased economic and operational uncertainties from operating a global business, including the effects of foreign currency exchange and\nthe dependence of our business on our ability to attract and retain talented employees.\nFor more information about risks and uncertainties associated with Microsoft’s business, please refer to the “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and “Risk Factors” sections of Microsoft’s SEC filings, including, but not limited to, its annual report on Form 10-K and quarterly reports on Form 10-Q, copies of which may be obtained by contacting Microsoft’s Investor Relations department at (800) 285-7772 or at Microsoft’s Investor Relations website at http://www.microsoft.com/en-us/investor.\nAll information in this release is as of December 31, 2023. The company undertakes no duty to update any forward-looking statement to conform the statement to actual results or changes in the company’s expectations.\nFor more information, press only:\nMicrosoft Media Relations, WE Communications for Microsoft, (425) 638-7777, [e-mail address left out]\nFor more information, financial analysts and investors only:\nBrett Iversen, Vice President, Investor Relations, (425) 706-4400",
+   "accession": "0000950170-24-008809",
+   "section": "EX-99.1"
+  },
+  "4454": {
+   "text": "Issues in the development and use of AI may result in reputational or competitive harm or liability. We are building AI into many of our offerings, including our productivity services, and we are also making AI available for our customers to use in solutions that they build. This AI may be developed by Microsoft or others, including our strategic partner, OpenAI. We expect these elements of our business to grow. We envision a future in which AI operating in our devices, applications, and the cloud helps our customers be more productive in their work and personal lives. As with many innovations, AI presents risks and challenges that could affect its adoption, and therefore our business. AI algorithms or training methodologies may be flawed. Datasets may be overbroad, insufficient, or contain biased information. Content generated by AI systems may be offensive, illegal, or otherwise harmful. Ineffective or inadequate AI development or deployment practices by Microsoft or others could result in incidents that impair the acceptance of AI solutions or cause harm to individuals, customers, or society, or result in our products and services not working as intended. Human review of certain outputs may be required. Our implementation of AI systems could result in legal liability, regulatory action, brand, reputational, or competitive harm, or other adverse impacts. These risks may arise from current copyright infringement and other claims related to AI training and output, new and proposed legislation and regulations, such as the European Union’s (“EU”) AI Act and the U.S.’s AI Executive Order, and new applications of data protection, privacy, intellectual property, and other laws. Some AI scenarios present ethical issues or may have broad impacts on society. If we enable or offer AI solutions that have unintended consequences, unintended usage or customization by our customers and partners, are contrary to our responsible AI principles, or are otherwise controversial because of their impact on human rights, privacy, employment, or other social, economic, or political issues, we may experience brand or reputational harm, adversely affecting our business and consolidated financial statements.\nOPERATIONAL RISKS",
+   "accession": "0000950170-24-048288",
+   "section": "Part II Item 1A (Risk Factors)"
+  },
+  "4378": {
+   "text": "Issues in the development and use of AI may result in reputational or competitive harm or liability. We are building AI into many of our offerings, including our productivity services, and we are also making AI available for our customers to use in solutions that they build. This AI may be developed by Microsoft or others, including our strategic partner, OpenAI. We expect these elements of our business to grow. We envision a future in which AI operating in our devices, applications, and the cloud helps our customers be more productive in their work and personal lives. As with many innovations, AI presents risks and challenges that could affect its adoption, and therefore our business. AI algorithms or training methodologies may be flawed. Datasets may be overbroad, insufficient, or contain biased information. Content generated by AI systems may be offensive, illegal, or otherwise harmful. Ineffective or inadequate AI development or deployment practices by Microsoft or others could result in incidents that impair the acceptance of AI solutions or cause harm to individuals, customers, or society, or result in our products and services not working as intended. Human review of certain outputs may be required. Our implementation of AI systems could result in legal liability, regulatory action, brand, reputational, or competitive harm, or other adverse impacts. These risks may arise from current copyright infringement and other claims related to AI training and output, new and proposed legislation and regulations, such as the European Union's (\"EU\") AI Act and the U.S.’s AI Executive Order, and new applications of data protection, privacy, intellectual property, and other laws. Some AI scenarios present ethical issues or may have broad impacts on society. If we enable or offer AI solutions that have unintended consequences, unintended usage or\n55\nPART II\nItem 1A\ncustomization by our customers and partners, are contrary to our responsible AI principles, or are otherwise controversial because of their impact on human rights, privacy, employment, or other social, economic, or political issues, we may experience brand or reputational harm, adversely affecting our business and consolidated financial statements.\nOPERATIONAL RISKS\nWe may have excessive outages, data losses, and disruptions of our online services if we fail to maintain an adequate operations infrastructure. Our increasing user traffic, growth in services, and the complexity of our products and services demand more computing power. We spend substantial amounts to build, purchase, or lease datacenters and equipment and to upgrade our technology and network infrastructure to handle more traffic on our websites and in our datacenters. Our datacenters depend on the availability of permitted and buildable land, predictable energy, networking supplies, and servers, including graphics processing units (“GPUs”) and other components. The cost or availability of these dependencies could be adversely affected by a variety of factors, including the transition to a clean energy economy, local and regional environmental regulations, and geopolitical disruptions. These demands continue to increase as we introduce new products and services and support the growth and the augmentation of existing services such as Bing, Azure, Microsoft Account services, Microsoft 365, Microsoft Teams, Dynamics 365, OneDrive, SharePoint Online, Skype, Xbox, and Outlook.com through the incorporation of AI features and/or functionality. We are rapidly growing our business of providing a platform and back-end hosting for services provided by third parties to their end users. Maintaining, securing, and expanding this infrastructure is expensive and complex, and requires development of principles for datacenter builds in geographies with higher safety and reliability risks. It requires that we maintain an Internet connectivity infrastructure and storage and compute capacity that is robust and reliable within competitive and regulatory constraints that continue to evolve. Inefficiencies or operational failures, including temporary or permanent loss of customer data, insufficient Internet connectivity, insufficient or unavailable power supply, or inadequate storage and compute capacity, could diminish the quality of our products, services, and user experience resulting in contractual liability, claims by customers and other third parties, regulatory actions, damage to our reputation, and loss of current and potential users, subscribers, and advertisers, each of which may adversely impact our consolidated financial statements.",
+   "accession": "0000950170-24-008814",
+   "section": "Part II Item 1A (Risk Factors)"
+  }
+ },
+ "recorded_at": "2026-12-24T16:06:10.347399+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": [
+  "An e-mail address in the text is shown as '[e-mail address left out]'."
+ ]
+}

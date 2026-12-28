@@ -1,0 +1,8 @@
+---
+/** A figure in page text. It reads the exported data, so a page can never disagree with it. */
+import { fact } from '../lib/data';
+
+type Props = { id: string };
+const { id } = Astro.props;
+---
+<span data-fact={id}>{fact(id)}</span>

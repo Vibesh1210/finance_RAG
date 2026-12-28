@@ -1,0 +1,178 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The decisions",
+ "description": "Choice and reason are HLD section 23, word for word. title, group, turned_down, would_change and asked_often are written by hand from the documents named beside them (site_export/texts.yaml) and wait for the owner's approval. Null: the documents name nothing.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "exported_at",
+  "code_version",
+  "sources",
+  "decisions",
+  "adrs"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "exported_at": {
+   "description": "Not part of the content: the only thing that differs between two exports without a change, with the exporter's code version",
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "code_version": {
+   "description": "The code that wrote this file",
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "description": "Where the values come from. `path#section` is one section of a document, hashed by itself. sha256 is null for a database, which has no hash.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "minItems": 0
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "group",
+     "choice",
+     "reason",
+     "asked_often",
+     "turned_down",
+     "turned_down_source",
+     "would_change",
+     "would_change_source",
+     "adr",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "group": {
+      "enum": [
+       "data",
+       "search",
+       "models",
+       "trust",
+       "measurement"
+      ]
+     },
+     "choice": {
+      "type": "string",
+      "minLength": 1
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 1
+     },
+     "asked_often": {
+      "type": "boolean"
+     },
+     "turned_down": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "turned_down_source": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "would_change": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "would_change_source": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "adr": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1
+     },
+     "source": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "adrs": {
+   "description": "The decision records in force, from docs/adr/README.md",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "type",
+     "path"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "type": {
+      "type": "string",
+      "minLength": 1
+     },
+     "path": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ }
+}

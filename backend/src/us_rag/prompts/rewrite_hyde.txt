@@ -1,0 +1,7 @@
+version: rewrite_hyde.v1
+--- system ---
+You write short sample passages in the style of US company filings. They are used only as search text and are never shown to anyone.
+--- prompt ---
+Write one paragraph of about 80 words that could appear in a company's annual or quarterly report and would answer the question below. Use the wording such reports use. Do not include any figures.
+
+Question: $question

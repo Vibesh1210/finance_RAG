@@ -1,0 +1,285 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-28T14:17:45+00:00",
+ "export_code_version": "8db71cb-dirty",
+ "sources": [
+  {
+   "path": "database: chunk_sets",
+   "sha256": null
+  },
+  {
+   "path": "evaluation_results/results.jsonl",
+   "sha256": "b50b448af42466a64aae38223097929b944ca4cea3579d3698a456e335086b5a"
+  },
+  {
+   "path": "evaluation_results/runs/20261228T125135.126909Z-d4bc_today_golden_text/questions.jsonl",
+   "sha256": "6db0872d228bb3570540ceddc69fa95d72444c7e708e99e030fac836fff43c61"
+  },
+  {
+   "path": "evaluation_results/runs/20261228T140314.707784Z-7712_small_chunks_golden_text/questions.jsonl",
+   "sha256": "902d1fe8ecf1b10dfc72dc5cde09ca308a49e95559003175067c9f611a120c9a"
+  },
+  {
+   "path": "golden/factual_v0.yaml",
+   "sha256": "427b4f9419f72221f563fc6aeb15b25593d333f289380653fe261f6a2a5e420b"
+  }
+ ],
+ "id": "evaluation-run",
+ "question": null,
+ "as_of": "2026-03-01",
+ "run_id": "20261228T140314.707784Z-7712_small_chunks_golden_text",
+ "trace_id": null,
+ "recorded_at": null,
+ "code_version": null,
+ "label": "Provisional: the answer keys have not passed all three checks",
+ "items": {
+  "row": {
+   "configuration": "small_chunks",
+   "run_id": "20261228T140314.707784Z-7712_small_chunks_golden_text",
+   "code_version": "8db71cb-dirty",
+   "finished_at": "2026-12-28T14:03:28+00:00"
+  },
+  "parent": {
+   "configuration": "today",
+   "run_id": "20261228T125135.126909Z-d4bc_today_golden_text",
+   "code_version": "121571b-dirty",
+   "finished_at": "2026-12-28T12:51:43+00:00"
+  },
+  "changed": {
+   "stage": "chunk_set",
+   "from": "standard",
+   "to": "small"
+  },
+  "score": "mrr",
+  "squares": [
+   {
+    "id": "F01",
+    "question": "As of late April 2024, what quarterly revenue had Caterpillar reported for the first quarter of 2024?",
+    "outcome": "same",
+    "parent": "1.00",
+    "changed": "1.00"
+   },
+   {
+    "id": "F02",
+    "question": "As of November 1, 2024, what third-quarter revenue had Caterpillar announced?",
+    "outcome": "same",
+    "parent": "1.00",
+    "changed": "1.00"
+   },
+   {
+    "id": "F03",
+    "question": "As of October 1, 2024, what full-year net sales had Costco announced for fiscal 2024?",
+    "outcome": "better",
+    "parent": "0.20",
+    "changed": "0.33"
+   },
+   {
+    "id": "F04",
+    "question": "As of February 5, 2025, what fourth-quarter 2024 revenue had Caterpillar reported?",
+    "outcome": "same",
+    "parent": "1.00",
+    "changed": "1.00"
+   },
+   {
+    "id": "F05",
+    "question": "As of November 1, 2025, what third-quarter revenue had Caterpillar announced for 2025?",
+    "outcome": "same",
+    "parent": "1.00",
+    "changed": "1.00"
+   },
+   {
+    "id": "F06",
+    "question": "How did Johnson & Johnson account for the separation of its consumer-health business (Kenvue), and how did it affect the comparative revenue figures?",
+    "outcome": "better",
+    "parent": "0.20",
+    "changed": "0.33"
+   },
+   {
+    "id": "F07",
+    "question": "How did NVIDIA's ten-for-one stock split affect its reported per-share amounts?",
+    "outcome": "worse",
+    "parent": "0.50",
+    "changed": "0.14"
+   },
+   {
+    "id": "F08",
+    "question": "As of May 2024, how did NVIDIA's most recent annual report describe its business?",
+    "outcome": "worse",
+    "parent": "1.00",
+    "changed": "0.00"
+   },
+   {
+    "id": "F09",
+    "question": "What did NVIDIA report for its Data Center segment revenue in fiscal 2025?",
+    "outcome": "same",
+    "parent": "0.00",
+    "changed": "0.00"
+   },
+   {
+    "id": "F10",
+    "question": "How did Apple's Services revenue compare to its Products revenue in fiscal 2025?",
+    "outcome": "worse",
+    "parent": "0.11",
+    "changed": "0.10"
+   },
+   {
+    "id": "F11",
+    "question": "What was Microsoft's Intelligent Cloud segment revenue in fiscal 2025?",
+    "outcome": "same",
+    "parent": "1.00",
+    "changed": "1.00"
+   },
+   {
+    "id": "F12",
+    "question": "How much membership fee income did Costco report in fiscal 2025?",
+    "outcome": "same",
+    "parent": "0.00",
+    "changed": "0.00"
+   },
+   {
+    "id": "F13",
+    "question": "How did Caterpillar's Construction Industries segment perform in fiscal 2025?",
+    "outcome": "better",
+    "parent": "0.00",
+    "changed": "0.10"
+   },
+   {
+    "id": "F14",
+    "question": "What did Deere report for its Production and Precision Agriculture segment in fiscal 2025?",
+    "outcome": "same",
+    "parent": "0.00",
+    "changed": "0.00"
+   },
+   {
+    "id": "F15",
+    "question": "How did JPMorgan's Consumer & Community Banking segment perform in fiscal 2025?",
+    "outcome": "better",
+    "parent": "0.25",
+    "changed": "1.00"
+   },
+   {
+    "id": "F16",
+    "question": "How did Walmart U.S. compare to Walmart International by net sales in fiscal 2025?",
+    "outcome": "better",
+    "parent": "0.10",
+    "changed": "0.25"
+   },
+   {
+    "id": "F17",
+    "question": "Compare Apple's and Microsoft's total revenue for fiscal year 2025.",
+    "outcome": "better",
+    "parent": "0.11",
+    "changed": "0.12"
+   },
+   {
+    "id": "F18",
+    "question": "Compare Walmart's and Costco's total revenue for fiscal year 2025.",
+    "outcome": "better",
+    "parent": "0.25",
+    "changed": "0.50"
+   },
+   {
+    "id": "F19",
+    "question": "Compare Caterpillar's and Deere's revenue for fiscal year 2025.",
+    "outcome": "better",
+    "parent": "0.20",
+    "changed": "0.50"
+   },
+   {
+    "id": "F20",
+    "question": "How do NVIDIA and Microsoft each describe their exposure to AI and cloud demand in fiscal 2025?",
+    "outcome": "same",
+    "parent": "0.00",
+    "changed": "0.00"
+   },
+   {
+    "id": "F23",
+    "question": "What risks did Apple disclose about its supply chain and manufacturing concentration?",
+    "outcome": "same",
+    "parent": "1.00",
+    "changed": "1.00"
+   },
+   {
+    "id": "F24",
+    "question": "What did NVIDIA say about competition and export-control risks?",
+    "outcome": "better",
+    "parent": "0.25",
+    "changed": "1.00"
+   },
+   {
+    "id": "F25",
+    "question": "What climate-related and regulatory risks did ExxonMobil disclose?",
+    "outcome": "better",
+    "parent": "0.17",
+    "changed": "0.20"
+   },
+   {
+    "id": "F26",
+    "question": "What did Walmart's management say about gross margin and comparable sales trends?",
+    "outcome": "worse",
+    "parent": "0.33",
+    "changed": "0.00"
+   },
+   {
+    "id": "F27",
+    "question": "What did Costco's management discussion say about membership renewal and fee trends?",
+    "outcome": "same",
+    "parent": "0.00",
+    "changed": "0.00"
+   },
+   {
+    "id": "F28",
+    "question": "What risks did Microsoft disclose related to artificial intelligence?",
+    "outcome": "better",
+    "parent": "0.07",
+    "changed": "0.17"
+   }
+  ],
+  "comparison": {
+   "better": [
+    "F03",
+    "F06",
+    "F13",
+    "F15",
+    "F16",
+    "F17",
+    "F18",
+    "F19",
+    "F24",
+    "F25",
+    "F28"
+   ],
+   "worse": [
+    "F07",
+    "F08",
+    "F10",
+    "F26"
+   ],
+   "same": 11,
+   "verdict": "within noise",
+   "chance_by_luck": 0.1185
+  }
+ },
+ "values": {
+  "configuration": "small_chunks",
+  "parent": "today",
+  "target_tokens": "400",
+  "questions": "26",
+  "won": "11",
+  "lost": "4",
+  "tied": "11",
+  "chance": "12 percent",
+  "limit": "5 percent",
+  "verdict": "within noise",
+  "parent_score": "0.37",
+  "score": "0.41",
+  "comparisons_made": "86"
+ },
+ "missing": [
+  {
+   "what": "trace_id",
+   "why": "A run holds one trace per question"
+  }
+ ],
+ "filings": {}
+}

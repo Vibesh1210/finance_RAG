@@ -1,0 +1,41 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/graph.ts. */
+import Questions from '../../components/practice/Questions.astro';
+import Term from '../../components/Term.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { longDate, page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
+import { graphItemsSchema } from '../../lib/schemas';
+
+const flow = flowBySlug('graph');
+const { story } = flow;
+const { no_link: noLink, without_embedder: alone } = graphItemsSchema.parse(story.items);
+---
+<Flow flow={flow} trust={story.label}>
+  <details data-explains>
+    <summary>If no link is stored</summary>
+    <p data-story>“{noLink.question}”, asked as of {longDate(noLink.as_of)}: {OUTCOMES[noLink.status].word.toLowerCase()}. The reply was: “{noLink.answer}” <a href={page(`/ask/${noLink.recording}/`)}>Open the recorded reply</a></p>
+  </details>
+  <details data-explains>
+    <summary>Without any model</summary>
+    <p data-story>“{alone.question}” was asked again with no model at all, not even the <Term id="embedder-embedding-vector">embedder</Term>. {OUTCOMES[alone.status].word}, by the graph lane: “{alone.answer.split('\n')[0]}”.</p>
+  </details>
+
+  <Questions slot="questions" of="graph" />
+
+  <div slot="sources">
+    <ul>
+      <li><a href={repositoryFile('docs/hld.md#87-graphrag-example')}>High-level design: GraphRAG example</a></li>
+      <li><a href={repositoryFile('docs/lld/graph_example.md')}>Low-level design: graph example</a></li>
+    </ul>
+    <details data-explains>
+      <summary>The filings behind the links</summary>
+      <ul>
+        {Object.entries(story.filings).map(([accession, filing]) => (
+          <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+        ))}
+      </ul>
+    </details>
+  </div>
+</Flow>

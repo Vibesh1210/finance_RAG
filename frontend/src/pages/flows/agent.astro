@@ -1,0 +1,21 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/agent.ts. */
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('agent');
+const { story } = flow;
+---
+<Flow flow={flow} recorded={`One real question, recorded on ${flow.recordedOn}.`} trust={story.label}>
+  <Questions slot="questions" of="agent" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#85-agent-lane')}>High-level design: agent lane</a></li>
+    <li><a href={repositoryFile('docs/lld/agent_lane.md')}>Low-level design: agent lane</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

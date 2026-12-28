@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:05+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/aapl-net-sales-fy2025.jsonl",
+   "sha256": "8b2799c1695e78a6ea081b66f39a4bfd6834f10918618ca48f835f82c35b7651"
+  }
+ ],
+ "id": "aapl-net-sales-fy2025",
+ "group": "figures",
+ "teaches": "An exact figure",
+ "request": {
+  "question": "What was Apple's total net sales for fiscal year 2025?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "metric",
+  "text": "AAPL's net sales for FY2025 was $416,161 million [0000320193-25-000079 · FY2025 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000320193-25-000079 · FY2025 · as-of 2026-03-01]"
+  ],
+  "reason": null,
+  "trace_id": "791f9c15156b4c3285776da8278031e1",
+  "trace": {
+   "question": "What was Apple's total net sales for fiscal year 2025?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "791f9c15156b4c3285776da8278031e1",
+   "started_at": "2026-12-24T16:06:05.032989+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "AAPL"
+    ],
+    "ms": 169.1
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "MetricResult",
+     "result": {
+      "metric_key": "revenue",
+      "ticker": "AAPL",
+      "value": "416161000000",
+      "unit": "USD",
+      "comparable": true,
+      "period_end": "2025-09-27",
+      "citation": {
+       "accession": "0000320193-25-000079",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      },
+      "caveat": null,
+      "computation": null,
+      "inputs": []
+     },
+     "query": {
+      "template": "metric_value",
+      "parameters": {
+       "ticker": "AAPL",
+       "metric_key": "revenue",
+       "period": "FY2025",
+       "as_of": "2026-03-01"
+      }
+     }
+    }
+   ],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "metric",
+    "text": "AAPL's net sales for FY2025 was $416,161 million [0000320193-25-000079 · FY2025 · as-of 2026-03-01]. This is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000320193-25-000079 · FY2025 · as-of 2026-03-01]"
+    ],
+    "reason": null
+   },
+   "total_ms": 229.2
+  }
+ },
+ "filings": {
+  "0000320193-25-000079": {
+   "ticker": "AAPL",
+   "company": "Apple",
+   "form": "10-K",
+   "public_at": "2025-10-31T10:01:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:05.032989+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

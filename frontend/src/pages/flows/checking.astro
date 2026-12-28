@@ -1,0 +1,17 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/checking.ts. */
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { page, repositoryFile } from '../../lib/links';
+---
+<Flow flow={flowBySlug('checking')}>
+  <Questions slot="questions" of="checking" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#846-stage-6-check')}>High-level design: the check</a></li>
+    <li><a href={repositoryFile('docs/lld/answering.md')}>Low-level design: answering</a></li>
+    <li><a href={repositoryFile('docs/lld/agent_lane.md')}>Low-level design: agent lane, the final check</a></li>
+    <li><a href={page('/flows/text/')}>The flow before it: how the right passages are found</a></li>
+  </ul>
+</Flow>

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "exported_at": "2026-12-24T00:00:00Z",
+  "code_version": "fixture",
+  "sources": [],
+  "answer_keys": "draft",
+  "rows": [],
+  "question_sets": [],
+  "coverage": [
+    {
+      "configuration": "today",
+      "measured": false,
+      "sets": []
+    },
+    {
+      "configuration": "with_rerank",
+      "measured": false,
+      "sets": []
+    }
+  ]
+}

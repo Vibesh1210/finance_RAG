@@ -1,0 +1,133 @@
+# Answer keys by quote for the 26 text questions of factual_v0.yaml (R1, HLD §10.3 and §12.1).
+#
+# Each quote was copied from the stored filing text, and code checked that it is there word for word
+# (spacing, case and quotation marks ignored). How far the keys have been checked stands in
+# set_states.yaml (ADR-0032); the `status:` lines here mean nothing. A key never names a chunk, so
+# it scores every chunk set. `note` says what is special about a key, or how it was repaired.
+
+- id: F01
+  status: draft
+  quotes: [{accession: "0000018230-24-000016", section: "EX-99.1", quote: "Sales and revenues for the first quarter of 2024 were $15.8 billion"}]
+- id: F02
+  status: draft
+  quotes: [{accession: "0000018230-24-000050", section: "EX-99.1", quote: "Sales and revenues for the third quarter of 2024 were $16.1 billion"}]
+- id: F03
+  status: draft
+  quotes: [{accession: "0000909832-24-000043", section: "EX-99.1", quote: "For the 52-week fiscal year, the Company reported net sales of $249.6 billion"}]
+- id: F04
+  status: draft
+  quotes: [{accession: "0000018230-25-000004", section: "EX-99.1", quote: "Sales and revenues for the fourth quarter of 2024 were $16.2 billion"}]
+- id: F05
+  status: draft
+  quotes: [{accession: "0000018230-25-000043", section: "EX-99.1", quote: "Sales and revenues for the third quarter of 2025 were $17.6 billion"}]
+- id: F06
+  status: draft
+  quotes:
+    - {accession: "0000200406-25-000038", section: "Item 7", quote: "Prior periods disclosed herein were recast to reflect the continuing operations of the Company."}
+    - {accession: "0000200406-25-000038", section: "Item 7", quote: "This resulted in a gain on the exchange offer of $21.0 billion that was recorded in Net earnings from discontinued operations"}
+- id: F07
+  status: draft
+  note: >-
+    Repaired on 2026-12-28. The key named the fiscal 2025 10-K, Item 7, which does not mention the
+    split. NVIDIA states it in the same words in three quarterly commentaries.
+  quotes:
+    - {accession: "0001045810-24-000262", section: "EX-99.2", quote: "All share and per share amounts presented have been retroactively adjusted to reflect the stock split."}
+    - {accession: "0001045810-24-000315", section: "EX-99.2", quote: "All share and per share amounts presented have been retroactively adjusted to reflect the stock split."}
+    - {accession: "0001045810-25-000021", section: "EX-99.2", quote: "All share and per share amounts presented have been retroactively adjusted to reflect the stock split."}
+- id: F08
+  status: draft
+  note: Repaired on 2026-12-28. The question also asked for the share count, which the stored text does not state.
+  quotes: [{accession: "0001045810-24-000029", section: "Item 7", quote: "NVIDIA pioneered accelerated computing to help solve the most challenging computational problems."}]
+- id: F09
+  status: draft
+  note: Repaired on 2026-12-28. The key named the 10-K, Item 7, whose stored text gives only the growth rate.
+  quotes: [{accession: "0001045810-25-000021", section: "EX-99.2", quote: "Data Center revenue for fiscal 2025 was $115.2 billion, up 142% from a year ago."}]
+- id: F10
+  status: draft
+  note: >-
+    Repaired on 2026-12-28. The 10-K's Item 7 gives Services but no Products figure. The press release has
+    both (fourth quarter, then the year).
+  quotes: [{accession: "0000320193-25-000077", section: "EX-99.1", quote: "Products $ 73,716 $ 69,958 $ 307,003 $ 294,866 Services 28,750 24,972 109,158 96,169"}]
+- id: F11
+  status: draft
+  note: A table row.
+  quotes: [{accession: "0000950170-25-100235", section: "Item 7", quote: "Intelligent Cloud Revenue $ 106,265 $ 87,464 21%"}]
+- id: F12
+  status: draft
+  quotes: [{accession: "0000909832-25-000101", section: "Item 7", quote: "Membership fee revenue increased 10% to $5,323"}]
+- id: F13
+  status: draft
+  quotes:
+    - {accession: "0000018230-26-000008", section: "Item 7", quote: "Construction Industries’ total sales were $25.060 billion in 2025, a decrease of $395 million, or 2 percent"}
+    - {accession: "0000018230-26-000008", section: "Item 7", quote: "Construction Industries’ profit was $4.675 billion in 2025, a decrease of $1.490 billion, or 24 percent"}
+- id: F14
+  status: draft
+  note: A table row.
+  quotes: [{accession: "0001104659-25-122321", section: "Item 7", quote: "Net sales $ 17,311 $ 20,834 -17"}]
+- id: F15
+  status: draft
+  note: Repaired on 2026-12-28. The table that names the segment, in place of a sentence that does not.
+  quotes: [{accession: "0001628280-26-008131", section: "Item 7", quote: "Consumer & Community Banking Commercial & Investment Bank Asset & Wealth Management (in millions, except ratios) 2025 2024 2023 2025 2024 2023 2025 2024 2023 Total net revenue $ 76,029 $ 71,507 $ 70,148 $ 78,454 $ 70,114 $ 64,353 $ 24,073 $ 21,578 $ 19,827 Total noninterest expense 40,267 38,036 34,819 38,216 35,353 33,972 15,332 14,414 12,780 Pre-provision profit 35,762 33,471 35,329 40,238 34,761 30,381 8,741 7,164 7,047 Provision for credit losses 11,493 (a) 9,974 6,899 2,615 762 2,091 97 (68) 159 Net income 18,245 17,603 21,232"}]
+- id: F16
+  status: draft
+  note: Repaired on 2026-12-28. Two sentences that name the segments, in place of table rows that do not.
+  quotes:
+    - {accession: "0000104169-25-000021", section: "Item 1", quote: "Walmart U.S. had net sales of $462.4 billion for fiscal 2025"}
+    - {accession: "0000104169-25-000021", section: "Item 1", quote: "Walmart International had net sales of $121.9 billion for fiscal 2025"}
+- id: F17
+  status: draft
+  note: Table rows.
+  quotes:
+    - {accession: "0000320193-25-000079", section: "Item 7", quote: "Total net sales $ 416,161 6 % $ 391,035"}
+    - {accession: "0000950170-25-100235", section: "Item 7", quote: "Revenue $ 281,724 $ 245,122 15%"}
+- id: F18
+  status: draft
+  note: >-
+    Repaired on 2026-12-28. Costco's Item 7 gives net sales but no total; the press release does
+    (fourth quarter, then the year: $275,235 million).
+  quotes:
+    - {accession: "0000104169-25-000021", section: "Item 7", quote: "Total revenues 680,985 648,125 611,289"}
+    - {accession: "0000909832-25-000093", section: "EX-99.1", quote: "Total revenue 86,156 79,697 275,235 254,453"}
+- id: F19
+  status: draft
+  quotes:
+    - {accession: "0000018230-26-000008", section: "Item 7", quote: "Total sales and revenues for 2025 were $67.589 billion, an increase of $2.780 billion, or 4 percent"}
+    - {accession: "0001104659-25-122321", section: "Item 7", quote: "Net sales and revenues $ 45,684 $ 51,716 $ 61,251"}
+- id: F20
+  status: draft
+  note: An open question; other sentences could answer it as well.
+  quotes:
+    - {accession: "0001045810-25-000023", section: "Item 7", quote: "Advancements in accelerated computing and generative AI models, along with the growth in model complexity and scale, have driven increased demand for our Data Center systems."}
+    - {accession: "0000950170-25-100235", section: "Item 7", quote: "increase our server capacity to meet the evolving needs of our customers, particularly given the growing demand for AI services"}
+- id: F23
+  status: draft
+  note: An open question; other sentences could answer it as well.
+  quotes:
+    - {accession: "0000320193-25-000079", section: "Item 1A", quote: "The Company relies on single-source partners in the U.S., Asia and Europe to supply and manufacture many components"}
+    - {accession: "0000320193-25-000079", section: "Item 1A", quote: "A significant majority of the Company’s manufacturing is performed in whole or in part by outsourcing partners located primarily in China mainland, India, Japan, South Korea, Taiwan and Vietnam"}
+- id: F24
+  status: draft
+  note: An open question; other sentences could answer it as well.
+  quotes:
+    - {accession: "0001045810-25-000023", section: "Item 1A", quote: "Our target markets remain competitive, and competition may intensify with expanding and changing product and service offerings"}
+    - {accession: "0001045810-25-000023", section: "Item 1A", quote: "Our competitive position has been harmed by the existing export controls"}
+- id: F25
+  status: draft
+  note: An open question; other sentences could answer it as well.
+  quotes:
+    - {accession: "0000034088-25-000010", section: "Item 1A", quote: "a number of countries have adopted, or are considering the adoption of, regulatory frameworks to report on or reduce greenhouse gas emissions"}
+    - {accession: "0000034088-25-000010", section: "Item 1A", quote: "Government actions intended to reduce greenhouse gas emissions include adoption of cap and trade regimes, carbon taxes"}
+- id: F26
+  status: draft
+  quotes:
+    - {accession: "0000104169-25-000021", section: "Item 7", quote: 'Gross profit as a percentage of net sales ("gross profit rate") increased 40 and 27 basis points for fiscal 2025 and 2024, respectively'}
+    - {accession: "0000104169-25-000021", section: "Item 7", quote: "Walmart U.S. comparable sales increased 4.8% and 5.5% in fiscal 2025 and 2024, respectively."}
+- id: F27
+  status: draft
+  quotes:
+    - {accession: "0000909832-25-000101", section: "Item 7", quote: "At the end of 2025, our member renewal rates were 92.3% in the U.S. and Canada and 89.8% worldwide."}
+    - {accession: "0000909832-25-000101", section: "Item 7", quote: "Membership fee revenue increased 10% in 2025, driven by new member sign-ups and membership fee increases."}
+- id: F28
+  status: draft
+  note: An open question; other sentences could answer it as well.
+  quotes: [{accession: "0000950170-25-100235", section: "Item 1A", quote: "AI algorithms or training methodologies may be flawed. Datasets may be overbroad, insufficient, or contain biased or inaccurate information."}]

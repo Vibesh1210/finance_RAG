@@ -1,0 +1,94 @@
+---
+/**
+ * What this is, how it was built, what is real and what is recorded, and the limits (plan 2.9, HLD 22).
+ * The page is a sheet: a row for each question, and every cell carries its explanation as a note.
+ */
+import type { NoteLink } from '../components/Note.tsx';
+import Note from '../components/Note.tsx';
+import { NAVIGATION, REPOSITORY } from '../../site.config';
+import Term from '../components/Term.astro';
+import Base from '../layouts/Base.astro';
+import { dataFile, fact, measuredRows } from '../lib/data';
+import { anyProvisional, keysInWords } from '../lib/key-state';
+import { longDate, page, repositoryFile } from '../lib/links';
+import { recordingIndexSchema } from '../lib/schemas';
+import '../styles/reference.css';
+
+const index = recordingIndexSchema.parse(dataFile('recordings/index'));
+const recorded = index.recordings.filter((entry) => entry.recorded);
+const days = [...new Set(recorded.map((entry) => entry.recorded_at!.slice(0, 10)))].sort();
+const written = recorded.filter((entry) => entry.llm);
+const measured = measuredRows();
+const link = (path: string, label: string): NoteLink | undefined => (NAVIGATION.some((entry) => entry.path === path && entry.built) ? { href: page(path), label } : undefined);
+
+/** `state`: how a thing on this site came about. It is drawn as the edge of the cell. */
+type Cell = { id: string; name: string; of?: string; state?: 'real' | 'recorded' | 'made-up'; note: string; link?: NoteLink };
+const rows: { id: string; title: string; cells: Cell[] }[] = [
+  { id: 'what', title: 'What it is', cells: [
+    { id: 'companies', name: `${fact('corpus.counts.companies')} large US companies`, note: 'It reads their official filings. It first finds the source and then answers from that source only.' },
+    { id: 'figures', name: 'Figures from code', note: 'Exact figures come from tables and code, never from a model.' },
+    { id: 'learning', name: 'A learning project', note: 'It is not a product. It gives sourced information, not investment advice.' },
+  ] },
+  { id: 'how', title: 'How it was built', cells: [
+    { id: 'python', name: 'Plain Python, one database', note: 'One PostgreSQL database holds figures, text and vectors. No framework hides the steps.' },
+    { id: 'steps', name: 'Step by step', note: 'Each step was planned first, built, and closed by a gate: a script that proves that the step still works.' },
+    { id: 'choices', name: 'Choices on record', note: 'Each larger choice has a record with its reason.', link: link('/decisions/', 'Read the decisions') },
+    { id: 'site', name: 'A site of static pages', note: 'Its figures come from data files that the system exports. Invented examples are marked.' },
+  ] },
+  { id: 'who-did-what', title: 'Who did what', cells: [
+    { id: 'code', name: 'AI agents wrote the code', note: 'The system was designed with AI coding agents and built by them, under the direction of the project\'s owner.' },
+    { id: 'questions', name: 'AI agents write the questions', note: 'They write the question sets and the answer key of each question.' },
+    { id: 'grades', name: 'Code and an AI agent grade', note: 'Code scores search and figures. Written answers are graded by another AI agent, a Claude Code agent. It has to find mistakes that were planted on purpose before its grades count.' },
+    { id: 'checks', name: 'Three checks for each set', note: 'Code compares the keys with their sources, a second AI agent reads them, and a person reads a sample. Until a set has passed all three, its scores say “provisional”.' },
+  ] },
+  { id: 'real', title: 'What you see here', cells: [
+    { id: 'filings', name: 'Real', of: 'filings and figures', state: 'real', note: 'They come from the public archive of the SEC, the US stock-market regulator. Each answer links to its filing.' },
+    { id: 'answers', name: 'Recorded', of: 'questions and answers', state: 'recorded', note: `${recorded.length} real replies of the system, saved on ${days.map(longDate).join(' and ')}, ${written.length} of them with text written by a language model. Nothing is asked live while you read.`, link: link('/ask/', 'See the replies') },
+    { id: 'flows', name: 'Recorded', of: 'flows, slowed down', state: 'recorded', note: 'They are real runs. The values in each step come from a recorded run or from the stored filings.' },
+    { id: 'scores', name: anyProvisional(measured) ? 'Provisional' : 'Real', of: 'scores', state: 'recorded', note: `They are real measurements. ${keysInWords(measured)}.`, link: link('/results/', 'See the results') },
+    { id: 'examples', name: 'Made up', of: 'worked examples', state: 'made-up', note: 'They teach how a score works and are marked where they stand.' },
+    { id: 'version', name: longDate(String(dataFile('results').exported_at)), of: 'date of the data', note: `Exported with code ${fact('results.code_version')}. Each recording names its own version.` },
+  ] },
+  { id: 'limits', title: 'What it cannot do', cells: [
+    { id: 'content', name: 'No share prices, no estimates', note: 'It holds only these companies and the filings of a few years. Figures for products and segments come from text, not from the table of facts.' },
+    { id: 'behaviour', name: 'Refuses some fair questions', note: 'One unknown word can hold back a figure, so some fair questions get passages or a refusal. The check of written text sees that a number stands in the source. It can miss that the number means something else.' },
+    { id: 'evidence', name: 'Few test questions', note: 'There are few test questions, so most differences between versions cannot be told from luck. No written answer has been graded.' },
+    { id: 'operation', name: 'Runs on one laptop', note: 'No language model is hosted for it, and there is no public service. Times measured on the laptop say little about a server.' },
+  ] },
+];
+---
+<Base title="About" description="What this project is, how it was built, what on this site is recorded, and what the system cannot do.">
+  <div class="wrap about">
+    <div class="page-head">
+      <div>
+        <h1>About this project</h1>
+        <p class="lead">A <Term id="rag">RAG</Term> system that answers questions about company filings, built to learn how such systems are made and measured.</p>
+      </div>
+    </div>
+
+    <div class="sheet" data-story>
+      {rows.map((row) => (
+        <section id={row.id}>
+          <h2>{row.title}</h2>
+          <ul>
+            {row.cells.map((cell) => (
+              <li class="noted" data-state={cell.state}>
+                <p><strong>{cell.name}</strong>{cell.of && <> <span>{cell.of}</span></>}</p>
+                <Note id={`about-${cell.id}`} about={cell.of ? `${cell.name}, ${cell.of}` : cell.name} link={cell.link}>{cell.note}</Note>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+
+    <section class="about-links">
+      <h2>Code and sources</h2>
+      <ul>
+        <li>Code, design documents and decision records are public: <a href={REPOSITORY}>the repository on GitHub</a> of the account <a href="https://github.com/Vibesh1210">Vibesh1210</a>.</li>
+        <li><a href={repositoryFile('docs/hld.md#22-known-limits-risks-and-open-questions')}>High-level design: known limits</a></li>
+        <li><a href={repositoryFile('docs/status.md')}>Status: where the project stands</a></li>
+      </ul>
+    </section>
+  </div>
+</Base>

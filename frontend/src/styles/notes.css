@@ -1,0 +1,91 @@
+/* The cell note: components/Note.tsx, PictureNotes.tsx, Term.astro and scripts/notes.ts. */
+
+/* A box with a note. The button lies over it, or only over its corner when the box is a link. */
+.noted { position: relative; }
+.note-press { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; border-radius: 3px; background: none; cursor: help; }
+.note-press.over { inset: auto; }
+.note-press.corner { inset: 0 0 auto auto; width: 44px; height: 44px; }
+
+/* Two wordings of one hint: "Point at a box" and "Tap a box". */
+.by-touch { display: none; }
+@media (hover: none) { .by-touch { display: inline; } .by-pointer { display: none; } }
+
+/* The triangle. It takes the colour of its lane, and never the red of time. */
+.note-press::after {
+  content: ''; position: absolute; top: 0; right: 0; width: 13px; height: 13px;
+  background: var(--quiet); clip-path: polygon(0 0, 100% 0, 100% 100%); transform-origin: 100% 0;
+  transition: transform var(--time-light) var(--move);
+}
+.note-press[data-lane]::after { background: var(--lane); }
+/* In a drawing the corner of the graph lane is round, so its triangle stands a little further in. */
+.note-press.over[data-lane='graph']::after, .map-button[data-lane='graph']::after { top: 5px; right: 5px; }
+.note-press:hover::after, .noted:hover > .note-press::after, .note-press:focus-visible::after, .note-press:has(+ .cell-note:popover-open)::after { transform: scale(1.55); }
+@media (max-width: 759px) { .note-press.over::after { width: 11px; height: 11px; } }
+
+.cell-note {
+  width: max-content; max-width: min(340px, calc(100vw - 2 * var(--s4)));
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-box);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-menu);
+  font: 400 15px / 1.5 var(--sans); text-align: left; text-wrap: pretty; overflow-wrap: break-word;
+}
+.cell-note[data-lane] { border-top: 3px solid var(--lane); }
+.cell-note strong { display: block; font-weight: 640; }
+.cell-note a { font-weight: 550; }
+
+/* Beside the box if there is room, else below or above it. Never on it. Chrome tries only five other places, so no list is longer. */
+@supports (position-area: right) {
+  .cell-note { inset: auto; margin: var(--s2); position-area: right span-bottom; position-try-fallbacks: right span-top, left span-bottom, left span-top, bottom, top; }
+  .term + .cell-note, .step-term + .cell-note { position-area: bottom span-right; position-try-fallbacks: bottom span-left, bottom, top span-right, top span-left, top; }
+}
+
+/* On a phone the note lies at the lower edge, above the bar of a player (--bar), within reach of the thumb. */
+@media (max-width: 759px) {
+  :root:not(.no-js) .cell-note {
+    position-area: none; position: fixed; inset: auto 0 var(--bar, 0px) 0; width: auto; max-width: none; margin: 0;
+    padding: var(--s4) var(--edge) calc(var(--s4) + env(safe-area-inset-bottom));
+    border-width: 2px 0 0; border-color: var(--quiet); border-radius: 0; font-size: 16px;
+  }
+  :root:not(.no-js) .cell-note[data-lane] { border-top-color: var(--lane); }
+  :root:not(.no-js) .cell-note[data-edge='top'] { inset: 0 0 auto 0; border-width: 0 0 2px; }
+  .cell-note a { display: flex; align-items: center; min-height: 44px; width: fit-content; }
+  .cell-note { padding-bottom: var(--s2); }
+}
+@supports not (position-area: right) {
+  .cell-note { position: fixed; inset: auto 0 0 0; max-width: none; width: auto; margin: 0; border-width: 2px 0 0; border-radius: 0; }
+}
+
+/* "Show notes": every note stands open, under its box or below its picture. */
+:root[data-notes='shown'] .cell-note {
+  display: block; position: static; width: auto; max-width: 60ch; border-radius: 0; margin: var(--s2) 0 0; padding: 0; border: 0;
+  background: none; box-shadow: none; color: var(--ink); font-size: 15px;
+}
+:root[data-notes='shown'] .term + .cell-note { display: inline; margin: 0; font: inherit; color: var(--quiet); }
+/* In a sentence the definition is enough. The footer leads to the glossary. */
+:root[data-notes='shown'] .term + .cell-note :is(strong, .more) { display: none; }
+:root[data-notes='shown'] .term + .cell-note::before { content: '\00a0('; }
+:root[data-notes='shown'] .term + .cell-note::after { content: ')'; }
+:root[data-notes='shown'] .cell-note[data-marked] { background: color-mix(in srgb, var(--lane) 14%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lane) 14%, transparent); }
+:root[data-notes='shown'] .noted > .cell-note a { position: relative; z-index: 2; }
+
+:root[data-notes='shown'] .picture-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s4) var(--s6); margin-top: var(--s4); }
+:root[data-notes='shown'] .picture-notes .cell-note { margin: 0; padding-top: var(--s2); border-top: 2px solid var(--line-strong); }
+:root[data-notes='shown'] .picture-notes .cell-note[data-lane] { border-top-color: var(--lane); }
+
+/* A glossary term in running text. The underline is its mark, because a triangle would push the words apart. */
+.term {
+  display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: help;
+  text-decoration: underline dotted 1.5px var(--quiet); text-underline-offset: 0.22em;
+}
+.term:hover { text-decoration-color: var(--ink); }
+
+/* The switch in the header is a cell with a note itself. */
+.control.notes-switch { position: relative; display: inline-flex; align-items: center; gap: var(--s2); padding-inline: var(--s3); font-size: var(--size-small); font-weight: 550; white-space: nowrap; }
+.notes-switch svg { flex: none; }
+.notes-switch .fold { fill: currentColor; }
+.notes-switch[aria-pressed='true'] .cell { fill: var(--ink); }
+.notes-switch[aria-pressed='true'] .fold { fill: var(--page); }
+@media (max-width: 1099px) {
+  .control.notes-switch { padding-inline: 0; justify-content: center; }
+  .notes-switch .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

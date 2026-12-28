@@ -1,0 +1,29 @@
+{
+  "made_up": true,
+  "why": "Invented to show how the scores work. No figure in this file is a result.",
+  "source": "docs/hld.md#123-metrics",
+  "key": ["A", "B"],
+  "positions": [
+    { "position": 1, "section": null, "sentence": false },
+    { "position": 2, "section": null, "sentence": false },
+    { "position": 3, "section": "A", "sentence": false },
+    { "position": 4, "section": null, "sentence": false },
+    { "position": 5, "section": null, "sentence": false },
+    { "position": 6, "section": "A", "sentence": true },
+    { "position": 7, "section": null, "sentence": false },
+    { "position": 8, "section": null, "sentence": false },
+    { "position": 9, "section": null, "sentence": false },
+    { "position": 10, "section": null, "sentence": false }
+  ],
+  "scores": [
+    { "score": "recall_at_10", "working": "1 of 2 right sections is found: A, not B", "value": "0.50", "looks_at": 10, "counts": [3] },
+    { "score": "mrr", "working": "The first right section stands at position 3, so 1/3", "value": "0.33", "looks_at": 10, "counts": [3] },
+    { "score": "answer_hit_at_5", "working": "Neither sentence is in the first 5", "value": "0.00", "looks_at": 5, "counts": [] },
+    { "score": "answer_hit_at_10", "working": "1 of 2 sentences is in the first 10", "value": "0.50", "looks_at": 10, "counts": [6] }
+  ],
+  "splits": [
+    { "won": 5, "lost": 0 },
+    { "won": 6, "lost": 0 },
+    { "won": 5, "lost": 2 }
+  ]
+}

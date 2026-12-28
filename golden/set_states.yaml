@@ -1,0 +1,53 @@
+# How far the answer keys of each question set have been checked (ADR-0032).
+# Written by `make keys-source`, `make keys-take` and `make spot-result`. Do not edit it: the state is
+# worked out from the checks, and only for the content with this sha256. A set that is not listed, or
+# whose files have changed since, is a draft. The `status:` lines in the question files mean nothing.
+generated:
+  state: agent_checked
+  sha256: 5d35eca400b810b4252af5fb293a80629377bb9dc67a4d9cc4beaf25f1e319a5
+  checks:
+    source:
+      'on': '2026-12-28'
+      by: code (eval/check_keys.py)
+      checked: 120
+      failed: 0
+      failed_keys: {}
+    agent:
+      'on': '2026-12-28'
+      by: claude-code:claude-sonnet-5-6
+      checked: 120
+      failed: 0
+      failed_keys: {}
+      writer: claude-code:claude-opus-5-6
+golden_text:
+  state: agent_checked
+  sha256: e6e61345821f1aa08977075ad03380c115a0f79725cb02baacdfdb9e1d1ceefe
+  checks:
+    source:
+      'on': '2026-12-28'
+      by: code (eval/check_keys.py)
+      checked: 40
+      failed: 0
+      failed_keys: {}
+      only_labels:
+      - F21
+      - F22
+      - F29
+      - F30
+      - F31
+      - F32
+      - F33
+      - F34
+      - F35
+      - F36
+      - F37
+      - F38
+      - F39
+      - F40
+    agent:
+      'on': '2026-12-28'
+      by: claude-code:claude-sonnet-5-6
+      checked: 40
+      failed: 0
+      failed_keys: {}
+      writer: claude-code:unknown

@@ -1,0 +1,30 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/router.ts. */
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { recording } from '../../lib/data';
+import { longDate, page, repositoryFile } from '../../lib/links';
+import { OUTCOMES } from '../../lib/recording';
+import { routerItemsSchema } from '../../lib/schemas';
+
+const flow = flowBySlug('router');
+const { story } = flow;
+const items = routerItemsSchema.parse(story.items);
+---
+<Flow flow={flow} recorded={`Real questions, decided by the router's own code on ${longDate(story.exported_at)}.`}>
+  <details data-explains>
+    <summary>How each question ended</summary>
+    <ul data-story>
+      {items.questions.map(({ question, recording: id }) => <li>{id ? <a href={page(`/ask/${id}/`)}>{question}</a> : question} <span class="quiet">{id ? OUTCOMES[recording(id).response.status].word : 'Not recorded yet'}</span></li>)}
+    </ul>
+  </details>
+
+  <Questions slot="questions" of="router" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#82-router')}>High-level design: router</a></li>
+    <li><a href={repositoryFile('docs/lld/answering.md#2-the-router-routerpy')}>Low-level design: the router</a></li>
+    <li><a href={repositoryFile('docs/adr/ADR-0014-rule-based-router.md')}>Decision: a router made of rules</a></li>
+  </ul>
+</Flow>

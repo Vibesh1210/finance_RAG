@@ -1,0 +1,25 @@
+/* Live mode of the Ask page. Loaded by LiveAsk.tsx only, so the public build does not hold it. */
+
+.live { display: grid; gap: var(--s5); }
+.live > * { min-width: 0; }
+.live-form { display: grid; gap: var(--s4) var(--s5); padding: var(--s4) var(--s5) var(--s5); border: 1px solid var(--line-strong); border-radius: var(--radius-panel); background: var(--surface); }
+.live-form > * { min-width: 0; }
+.live-field label { display: block; margin-bottom: var(--s1); font-weight: 620; }
+.live-field textarea, .live-field input, .live-field select { display: block; width: 100%; min-height: 48px; padding: var(--s2) var(--s3); border: 1.5px solid var(--line-strong); border-radius: var(--radius-box); background: var(--page); color: var(--ink); font: inherit; }
+.live-field textarea { resize: vertical; font-size: var(--size-step); line-height: 1.4; }
+.live-field textarea[aria-invalid='true'] { border-color: var(--ink); border-width: 2px; }
+.live-field > .small { margin-top: var(--s1); }
+.live-invalid { margin-top: var(--s2); padding-left: var(--s3); border-left: 3px solid var(--ink); font-weight: 550; overflow-wrap: anywhere; }
+@media (min-width: 760px) {
+  .live-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .live-mode, .live-question, .live-send { grid-column: 1 / -1; }
+}
+
+.live-parts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0; padding: 0; list-style: none; color: var(--quiet); }
+.live-parts li { overflow-wrap: anywhere; }
+.live-parts li[data-ok='false'] { color: var(--ink); }
+
+.live-state { display: grid; gap: var(--s3); justify-items: start; padding: var(--s4) var(--s5); border: 1px solid var(--line-strong); border-radius: var(--radius-panel); background: var(--surface); overflow-wrap: anywhere; }
+.live-result:empty { display: none; }
+.live-result:focus { outline: none; }
+.live-result .reply { margin-top: var(--s4); }

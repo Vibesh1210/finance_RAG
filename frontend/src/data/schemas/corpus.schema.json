@@ -1,0 +1,222 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "What is loaded",
+ "description": "From the database and universe.json. Decided here: short_name, parent_target_tokens, longest_tokens and graph_filings are added to the plan's fields. fiscal_years holds full years only.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "exported_at",
+  "code_version",
+  "sources",
+  "counts",
+  "chunk_sets",
+  "companies"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "exported_at": {
+   "description": "Not part of the content: the only thing that differs between two exports without a change, with the exporter's code version",
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|\\+00:00)$"
+  },
+  "code_version": {
+   "description": "The code that wrote this file",
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "description": "Where the values come from. `path#section` is one section of a document, hashed by itself. sha256 is null for a database, which has no hash.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "minItems": 0
+  },
+  "counts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "filings_registered",
+    "filings_used",
+    "facts",
+    "supersession_links",
+    "companies",
+    "graph_links",
+    "graph_companies",
+    "graph_filings"
+   ],
+   "properties": {
+    "filings_registered": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "filings_used": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "facts": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "supersession_links": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "companies": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "graph_links": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "graph_companies": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "graph_filings": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "chunk_sets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "chunks",
+     "parents",
+     "target_tokens",
+     "overlap_tokens",
+     "parent_target_tokens",
+     "average_tokens",
+     "longest_tokens",
+     "status",
+     "has_word_weights"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "chunks": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "parents": {
+      "description": "0 if the set has no larger passages",
+      "type": "integer",
+      "minimum": 0
+     },
+     "target_tokens": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "overlap_tokens": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "parent_target_tokens": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "average_tokens": {
+      "type": "number"
+     },
+     "longest_tokens": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "status": {
+      "type": "string",
+      "minLength": 1
+     },
+     "has_word_weights": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "companies": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "ticker",
+     "name",
+     "short_name",
+     "fiscal_years"
+    ],
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1
+     },
+     "name": {
+      "description": "As the SEC writes it",
+      "type": "string",
+      "minLength": 1
+     },
+     "short_name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "fiscal_years": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "label",
+        "start",
+        "end"
+       ],
+       "properties": {
+        "label": {
+         "type": "string",
+         "minLength": 1
+        },
+        "start": {
+         "type": "string",
+         "format": "date"
+        },
+        "end": {
+         "type": "string",
+         "format": "date"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

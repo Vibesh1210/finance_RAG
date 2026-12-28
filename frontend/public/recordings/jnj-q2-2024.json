@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T18:04:32+00:00",
+ "export_code_version": "aff65ad-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/jnj-q2-2024.jsonl",
+   "sha256": "585fef1dcbd2bc8007db1bda713d2c7bcb9fa9c45005544c75a500322eebbfa2"
+  }
+ ],
+ "id": "jnj-q2-2024",
+ "group": "figures",
+ "teaches": "The same question, after the report was public",
+ "request": {
+  "question": "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?",
+  "as_of": "2024-07-26",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "answered",
+  "route": "metric",
+  "text": "JNJ's revenue for Q2 FY2024 was $22,447 million [0000200406-24-000075 · Q2 FY2024 · as-of 2024-07-26]. This is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0000200406-24-000075 · Q2 FY2024 · as-of 2024-07-26]"
+  ],
+  "reason": null,
+  "trace_id": "a829144cc9ff481aba51912f7f9cb9de",
+  "trace": {
+   "question": "What was Johnson & Johnson's revenue for the second quarter of fiscal 2024?",
+   "as_of": "2024-07-26",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "a829144cc9ff481aba51912f7f9cb9de",
+   "started_at": "2026-12-24T18:04:32.279759+00:00",
+   "trace_version": 1,
+   "code_version": "aff65ad-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "metric",
+    "first_route": "metric",
+    "reason": "quantitative → exact-numbers SQL path",
+    "confidence": 0.85,
+    "tickers": [
+     "JNJ"
+    ],
+    "ms": 12.7
+   },
+   "stages": [],
+   "numbers": [
+    {
+     "type": "MetricResult",
+     "result": {
+      "metric_key": "revenue",
+      "ticker": "JNJ",
+      "value": "22447000000",
+      "unit": "USD",
+      "comparable": true,
+      "period_end": "2024-06-30",
+      "citation": {
+       "accession": "0000200406-24-000075",
+       "period": "Q2 FY2024",
+       "as_of": "2024-07-26"
+      },
+      "caveat": null,
+      "computation": null,
+      "inputs": []
+     },
+     "query": {
+      "template": "metric_value",
+      "parameters": {
+       "ticker": "JNJ",
+       "metric_key": "revenue",
+       "period": "Q2 FY2024",
+       "as_of": "2024-07-26"
+      }
+     }
+    }
+   ],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "answered",
+    "route": "metric",
+    "text": "JNJ's revenue for Q2 FY2024 was $22,447 million [0000200406-24-000075 · Q2 FY2024 · as-of 2024-07-26]. This is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0000200406-24-000075 · Q2 FY2024 · as-of 2024-07-26]"
+    ],
+    "reason": null
+   },
+   "total_ms": 26.2
+  }
+ },
+ "filings": {
+  "0000200406-24-000075": {
+   "ticker": "JNJ",
+   "company": "Johnson & Johnson",
+   "form": "10-Q",
+   "public_at": "2024-07-25T20:02:29Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040624000075/jnj-20240630.htm"
+  }
+ },
+ "passages": {},
+ "recorded_at": "2026-12-24T18:04:32.279759+00:00",
+ "code_version": "aff65ad-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

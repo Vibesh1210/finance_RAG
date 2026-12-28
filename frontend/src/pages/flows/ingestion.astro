@@ -1,0 +1,22 @@
+---
+/** The explanation of this flow stands in the notes of its picture: src/scenes/ingestion.ts. */
+import Questions from '../../components/practice/Questions.astro';
+import Flow from '../../layouts/Flow.astro';
+import { flowBySlug } from '../../lib/flows';
+import { longDate, repositoryFile } from '../../lib/links';
+
+const flow = flowBySlug('ingestion');
+const { story } = flow;
+---
+<Flow flow={flow} recorded={`One real report, read from our stored copy on ${longDate(story.exported_at)}.`}>
+  <Questions slot="questions" of="ingestion" />
+
+  <ul slot="sources">
+    <li><a href={repositoryFile('docs/hld.md#812-indexing-pipeline')}>High-level design: indexing pipeline</a></li>
+    <li><a href={repositoryFile('docs/lld/ingestion.md')}>Low-level design: ingestion</a></li>
+    <li><a href={repositoryFile('docs/lld/data_model.md#facts')}>Low-level design: the facts table</a></li>
+    {Object.entries(story.filings).map(([accession, filing]) => (
+      <li><a href={filing.url} data-story>{filing.company}, {filing.form}, {accession}</a></li>
+    ))}
+  </ul>
+</Flow>

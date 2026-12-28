@@ -10,7 +10,7 @@ values stay exact). The reconciliation check re-derives adjusted returns from ou
 unadjusted rows + actions and compares them with Tiingo's own adjusted series —
 proving OUR adjustment math before anything downstream trusts it (gate check 5).
 
-Live runs require TIINGO_API_KEY in .env ([HUMAN]: free registration, tiingo.com).
+Live runs require TIINGO_API_KEY in .env (only the owner can get it: free registration, tiingo.com).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def _tiingo_token() -> str:
     token = os.environ.get("TIINGO_API_KEY", "")
     if not token:
         raise PricesError(
-            "TIINGO_API_KEY is empty — [HUMAN] task: register (free) at tiingo.com "
+            "TIINGO_API_KEY is empty — the owner has to register (free) at tiingo.com "
             "and put the key in .env, then rerun: python -m us_rag.ingest.prices"
         )
     return token

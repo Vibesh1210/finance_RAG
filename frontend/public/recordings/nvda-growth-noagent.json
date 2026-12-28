@@ -1,0 +1,848 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:12+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/nvda-growth-noagent.jsonl",
+   "sha256": "5bf71741bb64078e50cb9eeca1db82bd021d2a05d52991292a57812d9a9ccb79"
+  }
+ ],
+ "id": "nvda-growth-noagent",
+ "group": "agent",
+ "teaches": "Without the agent the system does less, and says so",
+ "request": {
+  "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+  "as_of": "2026-03-01",
+  "configuration": "with_agent"
+ },
+ "response": {
+  "status": "answered",
+  "route": "narrative",
+  "text": "No language model was used. The most relevant passages are:\n\n[0001045810-24-000028 · EX-99.1] $29,760\n$4,368\nUp 581%\nDiluted earnings per share\n$11.93\n$1.74\nUp 586%\nNon-GAAP\n($ in millions, except earnings per share)\nFY24\nFY23\nY/Y\nRevenue\n$60,922\n$26,974\nUp 126%\nGross margin\n73.8\n%\n59.2\n%\nUp 14.6 pts\nOperating expenses\n$7,825\n$6,925\nUp 13%\nOperating income\n$37,134\n$9,040\nUp 311%\nNet income\n$32,312\n$8,366\nUp 286%\nDiluted earnings per share\n$12.96\n$3.34\nUp 288%\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $24.0 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 76.3% and 77.0%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $3.5 billion and $2.5 billion, respectively.\n•GAAP and non-GAAP other income and expense are expected to be an income of approximately $250 million, excluding gains and losses from non-affiliated investments.\n•GAAP and non-GAAP tax rates are expected to be 17.0%, plus or minus 1%, excluding any discrete items.\nHighlights\nNVIDIA achieved progress since its previous earnings announcement in these areas:\nData Center\n•Fourth-quarter revenue was a record $18.4 billion, up 27% from the previous quarter and up 409% from a year ago. Full-year revenue rose 217% to a record $47.5 billion.\n•Launched, in collaboration with Google, optimizations across NVIDIA’s data center and PC AI platforms for Gemma, Google’s groundbreaking open language models.\n•Expanded its strategic collaboration with Amazon Web Services to host NVIDIA® DGX™ Cloud on AWS.\n•Announced that Amgen will use the NVIDIA DGX SuperPOD™ to power insights into drug discovery, diagnostics and precision medicine.\n•Announced NVIDIA NeMo™ Retriever, a generative AI microservice that lets enterprises connect custom large language models with enterprise data to deliver highly accurate responses for AI applications.\n•Introduced NVIDIA MONAI™ cloud APIs to help developers and platform providers integrate AI into their medical-imaging offerings.\n•Announced that Singtel will bring generative AI services to Singapore through energy-efficient data centers that the telco is building with NVIDIA Hopper™ architecture GPUs.\n•Introduced plans with Cisco to help enterprises quickly and easily deploy and manage secure AI infrastructure.\n•Supported the National Artificial Intelligence Research Resource pilot program, a major step by the U.S. government toward a shared national research infrastructure.\nGaming\n•Fourth-quarter revenue was $2.9 billion, flat from the previous quarter and up 56% from a year ago. Full-year revenue rose 15% to $10.4 billion.\n•Launched GeForce RTX™ 40 SUPER Series GPUs, starting at $599, which support the latest NVIDIA RTX™ technologies, including DLSS 3.5 Ray Reconstruction and NVIDIA Reflex.\n•Announced generative AI capabilities for its installed base of over 100 million RTX AI PCs, including Tensor-RT™ LLM to accelerate inference on large language models, and Chat with RTX, a tech demo that lets users personalize a chatbot with their own content.\n•Introduced microservices for the NVIDIA Avatar Cloud Engine, allowing game and application developers to integrate state-of-the-art generative AI models into non-playable characters.\n•Reached the milestone of 500 AI-powered RTX games and applications utilizing NVIDIA DLSS, ray tracing and other NVIDIA RTX technologies.\n\n[0001045810-25-000021 · EX-99.1] FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Fourth Quarter and Fiscal 2025\n•Record quarterly revenue of $39.3 billion, up 12% from Q3 and up 78% from a year ago\n•Record quarterly Data Center revenue of $35.6 billion, up 16% from Q3 and up 93% from a year ago\n•Record full-year revenue of $130.5 billion, up 114%\nSANTA CLARA, Calif.—Feb. 26, 2025―NVIDIA (NASDAQ: NVDA) today reported revenue for the fourth quarter ended January 26, 2025, of $39.3 billion, up 12% from the previous quarter and up 78% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.89, up 14% from the previous quarter and up 82% from a year ago. Non-GAAP earnings per diluted share was $0.89, up 10% from the previous quarter and up 71% from a year ago.\nFor fiscal 2025, revenue was $130.5 billion, up 114% from a year ago. GAAP earnings per diluted share was $2.94, up 147% from a year ago. Non-GAAP earnings per diluted share was $2.99, up 130% from a year ago.\n“Demand for Blackwell is amazing as reasoning AI adds another scaling law — increasing compute for training makes models smarter and increasing compute for long thinking makes the answer smarter,” said Jensen Huang, founder and CEO of NVIDIA.\n“We’ve successfully ramped up the massive-scale production of Blackwell AI supercomputers, achieving billions of dollars in sales in its first quarter. AI is advancing at light speed as agentic AI and physical AI set the stage for the next wave of AI to revolutionize the largest industries.”\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on April 2, 2025, to all shareholders of record on March 12, 2025.\nQ4 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ4 FY25\nQ3 FY25\nQ4 FY24\nQ/Q\nY/Y\nRevenue\n$39,331\n$35,082\n$22,103\nUp 12%\nUp 78%\nGross margin\n73.0\n%\n74.6\n%\n76.0\n%\nDown 1.6 pts\nDown 3.0 pts\nOperating expenses\n$4,689\n$4,287\n$3,176\nUp 9%\nUp 48%\nOperating income\n$24,034\n$21,869\n$13,615\nUp 10%\nUp 77%\nNet income\n$22,091\n$19,309\n$12,285\nUp 14%\nUp 80%\nDiluted earnings per share*\n$0.89\n$0.78\n$0.49\nUp 14%\nUp 82%\nNon-GAAP\n($ in millions, except earnings per share)\nQ4 FY25\nQ3 FY25\nQ4 FY24\nQ/Q\nY/Y\nRevenue\n$39,331\n$35,082\n$22,103\nUp 12%\nUp 78%\nGross margin\n73.5\n%\n75.0\n%\n76.7\n%\nDown 1.5 pts\nDown 3.2 pts\nOperating expenses\n$3,378\n$3,046\n$2,210\nUp 11%\nUp 53%\nOperating income\n$25,516\n$23,276\n$14,749\nUp 10%\nUp 73%\nNet income\n$22,066\n$20,010\n$12,839\nUp 10%\nUp 72%\nDiluted earnings per share*\n$0.89\n$0.81\n$0.52\nUp 10%\nUp 71%\nFiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nFY25\nFY24\nY/Y\nRevenue\n$130,497\n$60,922\nUp 114%\nGross margin\n75.0\n%\n72.7\n%\nUp 2.3 pts\nOperating expenses\n$16,405\n$11,329\nUp 45%\nOperating income\n$81,453\n$32,972\nUp 147%\nNet income\n$72,880\n$29,760\nUp 145%\nDiluted earnings per share*\n$2.94\n$1.19\nUp 147%\nNon-GAAP\n($ in millions, except earnings per share)\nFY25\nFY24\nY/Y\nRevenue\n$130,497\n$60,922\nUp 114%\nGross margin\n75.5\n%\n73.8\n%\nUp 1.7 pts\nOperating expenses\n$11,716\n$7,825\nUp 50%\nOperating income\n$86,789\n$37,134\nUp 134%\nNet income\n$74,265\n$32,312\nUp 130%\nDiluted earnings per share*\n$2.99\n$1.30\nUp 130%\n*All per share amounts presented herein have been retroactively adjusted to reflect the ten-for-one stock split, which was effective June 7, 2024.\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2026 is as follows:\n•Revenue is expected to be $43.0 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 70.6% and 71.0%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $5.2 billion and $3.6 billion, respectively.\n\n[0001045810-24-000262 · EX-99.1] FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Second Quarter Fiscal 2025\n•Record quarterly revenue of $30.0 billion, up 15% from Q1 and up 122% from a year ago\n•Record quarterly Data Center revenue of $26.3 billion, up 16% from Q1 and up 154% from a year ago\nSANTA CLARA, Calif.—Aug. 28, 2024―NVIDIA (NASDAQ: NVDA) today reported revenue for the second quarter ended July 28, 2024, of $30.0 billion, up 15% from the previous quarter and up 122% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.67, up 12% from the previous quarter and up 168% from a year ago. Non-GAAP earnings per diluted share was $0.68, up 11% from the previous quarter and up 152% from a year ago.\n“Hopper demand remains strong, and the anticipation for Blackwell is incredible,” said Jensen Huang, founder and CEO of NVIDIA. “NVIDIA achieved record revenues as global data centers are in full throttle to modernize the entire computing stack with accelerated computing and generative AI.”\n“Blackwell samples are shipping to our partners and customers. Spectrum-X Ethernet for AI and NVIDIA AI Enterprise software are two new product categories achieving significant scale, demonstrating that NVIDIA is a full-stack and data center-scale platform. Across the entire stack and ecosystem, we are helping frontier model makers to consumer internet services, and now enterprises. Generative AI will revolutionize every industry.”\nDuring the first half of fiscal 2025, NVIDIA returned $15.4 billion to shareholders in the form of shares repurchased and cash dividends. As of the end of the second quarter, the company had $7.5 billion remaining under its share repurchase authorization. On August 26, 2024, the Board of Directors approved an additional $50.0 billion in share repurchase authorization, without expiration.\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on October 3, 2024, to all shareholders of record on September 12, 2024.\nOn June 7, 2024, NVIDIA completed a ten-for-one forward stock split. All share and per-share amounts presented have been retroactively adjusted to reflect the stock split.\nQ2 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ2 FY25\nQ1 FY25\nQ2 FY24\nQ/Q\nY/Y\nRevenue\n$30,040\n$26,044\n$13,507\nUp 15%\nUp 122%\nGross margin\n75.1\n%\n78.4\n%\n70.1\n%\nDown 3.3 pts\nUp 5.0 pts\nOperating expenses\n$3,932\n$3,497\n$2,662\nUp 12%\nUp 48%\nOperating income\n$18,642\n$16,909\n$6,800\nUp 10%\nUp 174%\nNet income\n$16,599\n$14,881\n$6,188\nUp 12%\nUp 168%\nDiluted earnings per share\n$0.67\n$0.60\n$0.25\nUp 12%\nUp 168%\nNon-GAAP\n($ in millions, except earnings per share)\nQ2 FY25\nQ1 FY25\nQ2 FY24\nQ/Q\nY/Y\nRevenue\n$30,040\n$26,044\n$13,507\nUp 15%\nUp 122%\nGross margin\n75.7\n%\n78.9\n%\n71.2\n%\nDown 3.2 pts\nUp 4.5 pts\nOperating expenses\n$2,792\n$2,501\n$1,838\nUp 12%\nUp 52%\nOperating income\n$19,937\n$18,059\n$7,776\nUp 10%\nUp 156%\nNet income\n$16,952\n$15,238\n$6,740\nUp 11%\nUp 152%\nDiluted earnings per share\n$0.68\n$0.61\n$0.27\nUp 11%\nUp 152%\nOutlook\nNVIDIA’s outlook for the third quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $32.5 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 74.4% and 75.0%, respectively, plus or minus 50 basis points. For the full year, gross margins are expected to be in the mid-70% range.\n\nThis is sourced information for decision support, not investment advice.",
+  "citations": [
+   "[0001045810-24-000028 · EX-99.1]",
+   "[0001045810-25-000021 · EX-99.1]",
+   "[0001045810-24-000262 · EX-99.1]"
+  ],
+  "reason": "agent_unavailable; no_llm",
+  "trace_id": "3b26f8554be64d81b77f3309f45e03b4",
+  "trace": {
+   "question": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "with_agent",
+    "based_on": "today",
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": true,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "3b26f8554be64d81b77f3309f45e03b4",
+   "started_at": "2026-12-24T16:06:11.759680+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": {
+    "name": "standard",
+    "table_name": "chunks",
+    "embedder_identity": "BAAI/bge-m3/in-process/2048/normalized"
+   },
+   "routing": {
+    "version": "rules",
+    "route": "agent",
+    "first_route": "agent",
+    "reason": "needs a calculation over several figures",
+    "confidence": 0.8,
+    "tickers": [
+     "NVDA"
+    ],
+    "ms": 27.0
+   },
+   "stages": [
+    {
+     "stage": "rewrite",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {},
+     "output": {
+      "queries": [
+       {
+        "text": "How fast did NVIDIA's revenue grow in fiscal 2025?",
+        "kind": "original",
+        "company_ids": null,
+        "keyword": true
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "search",
+     "version": "meaning+all_words",
+     "attempt": 1,
+     "ms": 505.1,
+     "input": {
+      "queries": 1,
+      "companies": [
+       8
+      ],
+      "leg_k": 50,
+      "top_k": 20
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 5206,
+        "accession": "0001045810-24-000028",
+        "section": "EX-99.1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5493,
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5378,
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5436,
+        "accession": "0001045810-24-000315",
+        "section": "EX-99.1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5205,
+        "accession": "0001045810-24-000028",
+        "section": "EX-99.1",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5327,
+        "accession": "0001045810-24-000113",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5000,
+        "accession": "0001045810-23-000014",
+        "section": "EX-99.1",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5135,
+        "accession": "0001045810-23-000225",
+        "section": "EX-99.1",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5018,
+        "accession": "0001045810-23-000087",
+        "section": "EX-99.1",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5494,
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5379,
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5076,
+        "accession": "0001045810-23-000171",
+        "section": "EX-99.1",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5001,
+        "accession": "0001045810-23-000014",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4999,
+        "accession": "0001045810-23-000014",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5328,
+        "accession": "0001045810-24-000113",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5499,
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5020,
+        "accession": "0001045810-23-000087",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5390,
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.2",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5405,
+        "accession": "0001045810-24-000264",
+        "section": "Part I Item 2 (MD&A)",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5441,
+        "accession": "0001045810-24-000315",
+        "section": "EX-99.1",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "rerank",
+     "version": "off",
+     "attempt": 1,
+     "ms": 0.0,
+     "input": {
+      "chunk_ids": [
+       5206,
+       5493,
+       5378,
+       5436,
+       5205,
+       5327,
+       5000,
+       5135,
+       5018,
+       5494,
+       5379,
+       5076,
+       5001,
+       4999,
+       5328,
+       5499,
+       5020,
+       5390,
+       5405,
+       5441
+      ]
+     },
+     "output": {
+      "candidates": [
+       {
+        "chunk_id": 5206,
+        "accession": "0001045810-24-000028",
+        "section": "EX-99.1",
+        "fused_rank": 1,
+        "fused_score": 0.016393,
+        "dense_rank": 1,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5493,
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "fused_rank": 2,
+        "fused_score": 0.016129,
+        "dense_rank": 2,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5378,
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.1",
+        "fused_rank": 3,
+        "fused_score": 0.015873,
+        "dense_rank": 3,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5436,
+        "accession": "0001045810-24-000315",
+        "section": "EX-99.1",
+        "fused_rank": 4,
+        "fused_score": 0.015625,
+        "dense_rank": 4,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5205,
+        "accession": "0001045810-24-000028",
+        "section": "EX-99.1",
+        "fused_rank": 5,
+        "fused_score": 0.015385,
+        "dense_rank": 5,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5327,
+        "accession": "0001045810-24-000113",
+        "section": "EX-99.1",
+        "fused_rank": 6,
+        "fused_score": 0.015152,
+        "dense_rank": 6,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5000,
+        "accession": "0001045810-23-000014",
+        "section": "EX-99.1",
+        "fused_rank": 7,
+        "fused_score": 0.014925,
+        "dense_rank": 7,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5135,
+        "accession": "0001045810-23-000225",
+        "section": "EX-99.1",
+        "fused_rank": 8,
+        "fused_score": 0.014706,
+        "dense_rank": 8,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5018,
+        "accession": "0001045810-23-000087",
+        "section": "EX-99.1",
+        "fused_rank": 9,
+        "fused_score": 0.014493,
+        "dense_rank": 9,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5494,
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "fused_rank": 10,
+        "fused_score": 0.014286,
+        "dense_rank": 10,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5379,
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.1",
+        "fused_rank": 11,
+        "fused_score": 0.014085,
+        "dense_rank": 11,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5076,
+        "accession": "0001045810-23-000171",
+        "section": "EX-99.1",
+        "fused_rank": 12,
+        "fused_score": 0.013889,
+        "dense_rank": 12,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5001,
+        "accession": "0001045810-23-000014",
+        "section": "EX-99.1",
+        "fused_rank": 13,
+        "fused_score": 0.013699,
+        "dense_rank": 13,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 4999,
+        "accession": "0001045810-23-000014",
+        "section": "EX-99.1",
+        "fused_rank": 14,
+        "fused_score": 0.013514,
+        "dense_rank": 14,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5328,
+        "accession": "0001045810-24-000113",
+        "section": "EX-99.1",
+        "fused_rank": 15,
+        "fused_score": 0.013333,
+        "dense_rank": 15,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5499,
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "fused_rank": 16,
+        "fused_score": 0.013158,
+        "dense_rank": 16,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5020,
+        "accession": "0001045810-23-000087",
+        "section": "EX-99.1",
+        "fused_rank": 17,
+        "fused_score": 0.012987,
+        "dense_rank": 17,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5390,
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.2",
+        "fused_rank": 18,
+        "fused_score": 0.012821,
+        "dense_rank": 18,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5405,
+        "accession": "0001045810-24-000264",
+        "section": "Part I Item 2 (MD&A)",
+        "fused_rank": 19,
+        "fused_score": 0.012658,
+        "dense_rank": 19,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       },
+       {
+        "chunk_id": 5441,
+        "accession": "0001045810-24-000315",
+        "section": "EX-99.1",
+        "fused_rank": 20,
+        "fused_score": 0.0125,
+        "dense_rank": 20,
+        "keyword_rank": null,
+        "rerank_rank": null,
+        "rerank_score": null
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "context",
+     "version": "top_results",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passages_k": 8,
+      "token_budget": 6000
+     },
+     "output": {
+      "passages": [
+       {
+        "passage_id": "p1",
+        "accession": "0001045810-24-000028",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         5206
+        ],
+        "parent_id": null,
+        "tokens": 852
+       },
+       {
+        "passage_id": "p2",
+        "accession": "0001045810-25-000021",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         5493
+        ],
+        "parent_id": null,
+        "tokens": 1096
+       },
+       {
+        "passage_id": "p3",
+        "accession": "0001045810-24-000262",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         5378
+        ],
+        "parent_id": null,
+        "tokens": 898
+       },
+       {
+        "passage_id": "p4",
+        "accession": "0001045810-24-000315",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         5436
+        ],
+        "parent_id": null,
+        "tokens": 926
+       },
+       {
+        "passage_id": "p5",
+        "accession": "0001045810-24-000028",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         5205
+        ],
+        "parent_id": null,
+        "tokens": 1076
+       },
+       {
+        "passage_id": "p6",
+        "accession": "0001045810-24-000113",
+        "section": "EX-99.1",
+        "chunk_ids": [
+         5327
+        ],
+        "parent_id": null,
+        "tokens": 812
+       }
+      ]
+     },
+     "error": null
+    },
+    {
+     "stage": "generate",
+     "version": "written",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6"
+      ],
+      "feedback": null
+     },
+     "output": {},
+     "error": "ModelUnavailable: LLM at not configured: set LLM_URL or LLM_PROVIDER"
+    },
+    {
+     "stage": "generate",
+     "version": "passages",
+     "attempt": 1,
+     "ms": 0.1,
+     "input": {
+      "passage_ids": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6"
+      ],
+      "feedback": null
+     },
+     "output": {
+      "mode": "passages",
+      "cited": [
+       "p1",
+       "p2",
+       "p3"
+      ],
+      "no_answer": false,
+      "prompt_version": null,
+      "text": null
+     },
+     "error": null
+    }
+   ],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [
+    "agent: unavailable -> text lane",
+    "generate: written -> passages (LLM at not configured: set LLM_URL or LLM_PROVIDER)"
+   ],
+   "outcome": {
+    "status": "answered",
+    "route": "narrative",
+    "text": "No language model was used. The most relevant passages are:\n\n[0001045810-24-000028 · EX-99.1] $29,760\n$4,368\nUp 581%\nDiluted earnings per share\n$11.93\n$1.74\nUp 586%\nNon-GAAP\n($ in millions, except earnings per share)\nFY24\nFY23\nY/Y\nRevenue\n$60,922\n$26,974\nUp 126%\nGross margin\n73.8\n%\n59.2\n%\nUp 14.6 pts\nOperating expenses\n$7,825\n$6,925\nUp 13%\nOperating income\n$37,134\n$9,040\nUp 311%\nNet income\n$32,312\n$8,366\nUp 286%\nDiluted earnings per share\n$12.96\n$3.34\nUp 288%\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $24.0 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 76.3% and 77.0%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $3.5 billion and $2.5 billion, respectively.\n•GAAP and non-GAAP other income and expense are expected to be an income of approximately $250 million, excluding gains and losses from non-affiliated investments.\n•GAAP and non-GAAP tax rates are expected to be 17.0%, plus or minus 1%, excluding any discrete items.\nHighlights\nNVIDIA achieved progress since its previous earnings announcement in these areas:\nData Center\n•Fourth-quarter revenue was a record $18.4 billion, up 27% from the previous quarter and up 409% from a year ago. Full-year revenue rose 217% to a record $47.5 billion.\n•Launched, in collaboration with Google, optimizations across NVIDIA’s data center and PC AI platforms for Gemma, Google’s groundbreaking open language models.\n•Expanded its strategic collaboration with Amazon Web Services to host NVIDIA® DGX™ Cloud on AWS.\n•Announced that Amgen will use the NVIDIA DGX SuperPOD™ to power insights into drug discovery, diagnostics and precision medicine.\n•Announced NVIDIA NeMo™ Retriever, a generative AI microservice that lets enterprises connect custom large language models with enterprise data to deliver highly accurate responses for AI applications.\n•Introduced NVIDIA MONAI™ cloud APIs to help developers and platform providers integrate AI into their medical-imaging offerings.\n•Announced that Singtel will bring generative AI services to Singapore through energy-efficient data centers that the telco is building with NVIDIA Hopper™ architecture GPUs.\n•Introduced plans with Cisco to help enterprises quickly and easily deploy and manage secure AI infrastructure.\n•Supported the National Artificial Intelligence Research Resource pilot program, a major step by the U.S. government toward a shared national research infrastructure.\nGaming\n•Fourth-quarter revenue was $2.9 billion, flat from the previous quarter and up 56% from a year ago. Full-year revenue rose 15% to $10.4 billion.\n•Launched GeForce RTX™ 40 SUPER Series GPUs, starting at $599, which support the latest NVIDIA RTX™ technologies, including DLSS 3.5 Ray Reconstruction and NVIDIA Reflex.\n•Announced generative AI capabilities for its installed base of over 100 million RTX AI PCs, including Tensor-RT™ LLM to accelerate inference on large language models, and Chat with RTX, a tech demo that lets users personalize a chatbot with their own content.\n•Introduced microservices for the NVIDIA Avatar Cloud Engine, allowing game and application developers to integrate state-of-the-art generative AI models into non-playable characters.\n•Reached the milestone of 500 AI-powered RTX games and applications utilizing NVIDIA DLSS, ray tracing and other NVIDIA RTX technologies.\n\n[0001045810-25-000021 · EX-99.1] FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Fourth Quarter and Fiscal 2025\n•Record quarterly revenue of $39.3 billion, up 12% from Q3 and up 78% from a year ago\n•Record quarterly Data Center revenue of $35.6 billion, up 16% from Q3 and up 93% from a year ago\n•Record full-year revenue of $130.5 billion, up 114%\nSANTA CLARA, Calif.—Feb. 26, 2025―NVIDIA (NASDAQ: NVDA) today reported revenue for the fourth quarter ended January 26, 2025, of $39.3 billion, up 12% from the previous quarter and up 78% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.89, up 14% from the previous quarter and up 82% from a year ago. Non-GAAP earnings per diluted share was $0.89, up 10% from the previous quarter and up 71% from a year ago.\nFor fiscal 2025, revenue was $130.5 billion, up 114% from a year ago. GAAP earnings per diluted share was $2.94, up 147% from a year ago. Non-GAAP earnings per diluted share was $2.99, up 130% from a year ago.\n“Demand for Blackwell is amazing as reasoning AI adds another scaling law — increasing compute for training makes models smarter and increasing compute for long thinking makes the answer smarter,” said Jensen Huang, founder and CEO of NVIDIA.\n“We’ve successfully ramped up the massive-scale production of Blackwell AI supercomputers, achieving billions of dollars in sales in its first quarter. AI is advancing at light speed as agentic AI and physical AI set the stage for the next wave of AI to revolutionize the largest industries.”\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on April 2, 2025, to all shareholders of record on March 12, 2025.\nQ4 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ4 FY25\nQ3 FY25\nQ4 FY24\nQ/Q\nY/Y\nRevenue\n$39,331\n$35,082\n$22,103\nUp 12%\nUp 78%\nGross margin\n73.0\n%\n74.6\n%\n76.0\n%\nDown 1.6 pts\nDown 3.0 pts\nOperating expenses\n$4,689\n$4,287\n$3,176\nUp 9%\nUp 48%\nOperating income\n$24,034\n$21,869\n$13,615\nUp 10%\nUp 77%\nNet income\n$22,091\n$19,309\n$12,285\nUp 14%\nUp 80%\nDiluted earnings per share*\n$0.89\n$0.78\n$0.49\nUp 14%\nUp 82%\nNon-GAAP\n($ in millions, except earnings per share)\nQ4 FY25\nQ3 FY25\nQ4 FY24\nQ/Q\nY/Y\nRevenue\n$39,331\n$35,082\n$22,103\nUp 12%\nUp 78%\nGross margin\n73.5\n%\n75.0\n%\n76.7\n%\nDown 1.5 pts\nDown 3.2 pts\nOperating expenses\n$3,378\n$3,046\n$2,210\nUp 11%\nUp 53%\nOperating income\n$25,516\n$23,276\n$14,749\nUp 10%\nUp 73%\nNet income\n$22,066\n$20,010\n$12,839\nUp 10%\nUp 72%\nDiluted earnings per share*\n$0.89\n$0.81\n$0.52\nUp 10%\nUp 71%\nFiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nFY25\nFY24\nY/Y\nRevenue\n$130,497\n$60,922\nUp 114%\nGross margin\n75.0\n%\n72.7\n%\nUp 2.3 pts\nOperating expenses\n$16,405\n$11,329\nUp 45%\nOperating income\n$81,453\n$32,972\nUp 147%\nNet income\n$72,880\n$29,760\nUp 145%\nDiluted earnings per share*\n$2.94\n$1.19\nUp 147%\nNon-GAAP\n($ in millions, except earnings per share)\nFY25\nFY24\nY/Y\nRevenue\n$130,497\n$60,922\nUp 114%\nGross margin\n75.5\n%\n73.8\n%\nUp 1.7 pts\nOperating expenses\n$11,716\n$7,825\nUp 50%\nOperating income\n$86,789\n$37,134\nUp 134%\nNet income\n$74,265\n$32,312\nUp 130%\nDiluted earnings per share*\n$2.99\n$1.30\nUp 130%\n*All per share amounts presented herein have been retroactively adjusted to reflect the ten-for-one stock split, which was effective June 7, 2024.\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2026 is as follows:\n•Revenue is expected to be $43.0 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 70.6% and 71.0%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $5.2 billion and $3.6 billion, respectively.\n\n[0001045810-24-000262 · EX-99.1] FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Second Quarter Fiscal 2025\n•Record quarterly revenue of $30.0 billion, up 15% from Q1 and up 122% from a year ago\n•Record quarterly Data Center revenue of $26.3 billion, up 16% from Q1 and up 154% from a year ago\nSANTA CLARA, Calif.—Aug. 28, 2024―NVIDIA (NASDAQ: NVDA) today reported revenue for the second quarter ended July 28, 2024, of $30.0 billion, up 15% from the previous quarter and up 122% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.67, up 12% from the previous quarter and up 168% from a year ago. Non-GAAP earnings per diluted share was $0.68, up 11% from the previous quarter and up 152% from a year ago.\n“Hopper demand remains strong, and the anticipation for Blackwell is incredible,” said Jensen Huang, founder and CEO of NVIDIA. “NVIDIA achieved record revenues as global data centers are in full throttle to modernize the entire computing stack with accelerated computing and generative AI.”\n“Blackwell samples are shipping to our partners and customers. Spectrum-X Ethernet for AI and NVIDIA AI Enterprise software are two new product categories achieving significant scale, demonstrating that NVIDIA is a full-stack and data center-scale platform. Across the entire stack and ecosystem, we are helping frontier model makers to consumer internet services, and now enterprises. Generative AI will revolutionize every industry.”\nDuring the first half of fiscal 2025, NVIDIA returned $15.4 billion to shareholders in the form of shares repurchased and cash dividends. As of the end of the second quarter, the company had $7.5 billion remaining under its share repurchase authorization. On August 26, 2024, the Board of Directors approved an additional $50.0 billion in share repurchase authorization, without expiration.\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on October 3, 2024, to all shareholders of record on September 12, 2024.\nOn June 7, 2024, NVIDIA completed a ten-for-one forward stock split. All share and per-share amounts presented have been retroactively adjusted to reflect the stock split.\nQ2 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ2 FY25\nQ1 FY25\nQ2 FY24\nQ/Q\nY/Y\nRevenue\n$30,040\n$26,044\n$13,507\nUp 15%\nUp 122%\nGross margin\n75.1\n%\n78.4\n%\n70.1\n%\nDown 3.3 pts\nUp 5.0 pts\nOperating expenses\n$3,932\n$3,497\n$2,662\nUp 12%\nUp 48%\nOperating income\n$18,642\n$16,909\n$6,800\nUp 10%\nUp 174%\nNet income\n$16,599\n$14,881\n$6,188\nUp 12%\nUp 168%\nDiluted earnings per share\n$0.67\n$0.60\n$0.25\nUp 12%\nUp 168%\nNon-GAAP\n($ in millions, except earnings per share)\nQ2 FY25\nQ1 FY25\nQ2 FY24\nQ/Q\nY/Y\nRevenue\n$30,040\n$26,044\n$13,507\nUp 15%\nUp 122%\nGross margin\n75.7\n%\n78.9\n%\n71.2\n%\nDown 3.2 pts\nUp 4.5 pts\nOperating expenses\n$2,792\n$2,501\n$1,838\nUp 12%\nUp 52%\nOperating income\n$19,937\n$18,059\n$7,776\nUp 10%\nUp 156%\nNet income\n$16,952\n$15,238\n$6,740\nUp 11%\nUp 152%\nDiluted earnings per share\n$0.68\n$0.61\n$0.27\nUp 11%\nUp 152%\nOutlook\nNVIDIA’s outlook for the third quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $32.5 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 74.4% and 75.0%, respectively, plus or minus 50 basis points. For the full year, gross margins are expected to be in the mid-70% range.\n\nThis is sourced information for decision support, not investment advice.",
+    "citations": [
+     "[0001045810-24-000028 · EX-99.1]",
+     "[0001045810-25-000021 · EX-99.1]",
+     "[0001045810-24-000262 · EX-99.1]"
+    ],
+    "reason": "agent_unavailable; no_llm"
+   },
+   "total_ms": 534.1
+  }
+ },
+ "filings": {
+  "0001045810-23-000014": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2023-02-22T21:52:26Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000014/nvda-20230222.htm"
+  },
+  "0001045810-23-000087": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2023-05-24T20:22:18Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000087/nvda-20230524.htm"
+  },
+  "0001045810-23-000171": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2023-08-23T20:21:42Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000171/nvda-20230823.htm"
+  },
+  "0001045810-23-000225": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2023-11-21T21:22:00Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000225/nvda-20231121.htm"
+  },
+  "0001045810-24-000028": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2024-02-21T21:22:09Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000028/nvda-20240221.htm"
+  },
+  "0001045810-24-000113": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2024-05-22T20:21:29Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000113/nvda-20240522.htm"
+  },
+  "0001045810-24-000262": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2024-08-28T20:21:16Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000262/nvda-20240828.htm"
+  },
+  "0001045810-24-000264": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "10-Q",
+   "public_at": "2024-08-28T21:05:08Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000264/nvda-20240728.htm"
+  },
+  "0001045810-24-000315": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2024-11-20T21:21:20Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000315/nvda-20241120.htm"
+  },
+  "0001045810-25-000021": {
+   "ticker": "NVDA",
+   "company": "NVIDIA",
+   "form": "8-K",
+   "public_at": "2025-02-26T21:21:32Z",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/nvda-20250226.htm"
+  }
+ },
+ "passages": {
+  "5206": {
+   "text": "$29,760\n$4,368\nUp 581%\nDiluted earnings per share\n$11.93\n$1.74\nUp 586%\nNon-GAAP\n($ in millions, except earnings per share)\nFY24\nFY23\nY/Y\nRevenue\n$60,922\n$26,974\nUp 126%\nGross margin\n73.8\n%\n59.2\n%\nUp 14.6 pts\nOperating expenses\n$7,825\n$6,925\nUp 13%\nOperating income\n$37,134\n$9,040\nUp 311%\nNet income\n$32,312\n$8,366\nUp 286%\nDiluted earnings per share\n$12.96\n$3.34\nUp 288%\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $24.0 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 76.3% and 77.0%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $3.5 billion and $2.5 billion, respectively.\n•GAAP and non-GAAP other income and expense are expected to be an income of approximately $250 million, excluding gains and losses from non-affiliated investments.\n•GAAP and non-GAAP tax rates are expected to be 17.0%, plus or minus 1%, excluding any discrete items.\nHighlights\nNVIDIA achieved progress since its previous earnings announcement in these areas:\nData Center\n•Fourth-quarter revenue was a record $18.4 billion, up 27% from the previous quarter and up 409% from a year ago. Full-year revenue rose 217% to a record $47.5 billion.\n•Launched, in collaboration with Google, optimizations across NVIDIA’s data center and PC AI platforms for Gemma, Google’s groundbreaking open language models.\n•Expanded its strategic collaboration with Amazon Web Services to host NVIDIA® DGX™ Cloud on AWS.\n•Announced that Amgen will use the NVIDIA DGX SuperPOD™ to power insights into drug discovery, diagnostics and precision medicine.\n•Announced NVIDIA NeMo™ Retriever, a generative AI microservice that lets enterprises connect custom large language models with enterprise data to deliver highly accurate responses for AI applications.\n•Introduced NVIDIA MONAI™ cloud APIs to help developers and platform providers integrate AI into their medical-imaging offerings.\n•Announced that Singtel will bring generative AI services to Singapore through energy-efficient data centers that the telco is building with NVIDIA Hopper™ architecture GPUs.\n•Introduced plans with Cisco to help enterprises quickly and easily deploy and manage secure AI infrastructure.\n•Supported the National Artificial Intelligence Research Resource pilot program, a major step by the U.S. government toward a shared national research infrastructure.\nGaming\n•Fourth-quarter revenue was $2.9 billion, flat from the previous quarter and up 56% from a year ago. Full-year revenue rose 15% to $10.4 billion.\n•Launched GeForce RTX™ 40 SUPER Series GPUs, starting at $599, which support the latest NVIDIA RTX™ technologies, including DLSS 3.5 Ray Reconstruction and NVIDIA Reflex.\n•Announced generative AI capabilities for its installed base of over 100 million RTX AI PCs, including Tensor-RT™ LLM to accelerate inference on large language models, and Chat with RTX, a tech demo that lets users personalize a chatbot with their own content.\n•Introduced microservices for the NVIDIA Avatar Cloud Engine, allowing game and application developers to integrate state-of-the-art generative AI models into non-playable characters.\n•Reached the milestone of 500 AI-powered RTX games and applications utilizing NVIDIA DLSS, ray tracing and other NVIDIA RTX technologies.",
+   "accession": "0001045810-24-000028",
+   "section": "EX-99.1"
+  },
+  "5493": {
+   "text": "FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Fourth Quarter and Fiscal 2025\n•Record quarterly revenue of $39.3 billion, up 12% from Q3 and up 78% from a year ago\n•Record quarterly Data Center revenue of $35.6 billion, up 16% from Q3 and up 93% from a year ago\n•Record full-year revenue of $130.5 billion, up 114%\nSANTA CLARA, Calif.—Feb. 26, 2025―NVIDIA (NASDAQ: NVDA) today reported revenue for the fourth quarter ended January 26, 2025, of $39.3 billion, up 12% from the previous quarter and up 78% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.89, up 14% from the previous quarter and up 82% from a year ago. Non-GAAP earnings per diluted share was $0.89, up 10% from the previous quarter and up 71% from a year ago.\nFor fiscal 2025, revenue was $130.5 billion, up 114% from a year ago. GAAP earnings per diluted share was $2.94, up 147% from a year ago. Non-GAAP earnings per diluted share was $2.99, up 130% from a year ago.\n“Demand for Blackwell is amazing as reasoning AI adds another scaling law — increasing compute for training makes models smarter and increasing compute for long thinking makes the answer smarter,” said Jensen Huang, founder and CEO of NVIDIA.\n“We’ve successfully ramped up the massive-scale production of Blackwell AI supercomputers, achieving billions of dollars in sales in its first quarter. AI is advancing at light speed as agentic AI and physical AI set the stage for the next wave of AI to revolutionize the largest industries.”\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on April 2, 2025, to all shareholders of record on March 12, 2025.\nQ4 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ4 FY25\nQ3 FY25\nQ4 FY24\nQ/Q\nY/Y\nRevenue\n$39,331\n$35,082\n$22,103\nUp 12%\nUp 78%\nGross margin\n73.0\n%\n74.6\n%\n76.0\n%\nDown 1.6 pts\nDown 3.0 pts\nOperating expenses\n$4,689\n$4,287\n$3,176\nUp 9%\nUp 48%\nOperating income\n$24,034\n$21,869\n$13,615\nUp 10%\nUp 77%\nNet income\n$22,091\n$19,309\n$12,285\nUp 14%\nUp 80%\nDiluted earnings per share*\n$0.89\n$0.78\n$0.49\nUp 14%\nUp 82%\nNon-GAAP\n($ in millions, except earnings per share)\nQ4 FY25\nQ3 FY25\nQ4 FY24\nQ/Q\nY/Y\nRevenue\n$39,331\n$35,082\n$22,103\nUp 12%\nUp 78%\nGross margin\n73.5\n%\n75.0\n%\n76.7\n%\nDown 1.5 pts\nDown 3.2 pts\nOperating expenses\n$3,378\n$3,046\n$2,210\nUp 11%\nUp 53%\nOperating income\n$25,516\n$23,276\n$14,749\nUp 10%\nUp 73%\nNet income\n$22,066\n$20,010\n$12,839\nUp 10%\nUp 72%\nDiluted earnings per share*\n$0.89\n$0.81\n$0.52\nUp 10%\nUp 71%\nFiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nFY25\nFY24\nY/Y\nRevenue\n$130,497\n$60,922\nUp 114%\nGross margin\n75.0\n%\n72.7\n%\nUp 2.3 pts\nOperating expenses\n$16,405\n$11,329\nUp 45%\nOperating income\n$81,453\n$32,972\nUp 147%\nNet income\n$72,880\n$29,760\nUp 145%\nDiluted earnings per share*\n$2.94\n$1.19\nUp 147%\nNon-GAAP\n($ in millions, except earnings per share)\nFY25\nFY24\nY/Y\nRevenue\n$130,497\n$60,922\nUp 114%\nGross margin\n75.5\n%\n73.8\n%\nUp 1.7 pts\nOperating expenses\n$11,716\n$7,825\nUp 50%\nOperating income\n$86,789\n$37,134\nUp 134%\nNet income\n$74,265\n$32,312\nUp 130%\nDiluted earnings per share*\n$2.99\n$1.30\nUp 130%\n*All per share amounts presented herein have been retroactively adjusted to reflect the ten-for-one stock split, which was effective June 7, 2024.\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2026 is as follows:\n•Revenue is expected to be $43.0 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 70.6% and 71.0%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $5.2 billion and $3.6 billion, respectively.",
+   "accession": "0001045810-25-000021",
+   "section": "EX-99.1"
+  },
+  "5378": {
+   "text": "FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Second Quarter Fiscal 2025\n•Record quarterly revenue of $30.0 billion, up 15% from Q1 and up 122% from a year ago\n•Record quarterly Data Center revenue of $26.3 billion, up 16% from Q1 and up 154% from a year ago\nSANTA CLARA, Calif.—Aug. 28, 2024―NVIDIA (NASDAQ: NVDA) today reported revenue for the second quarter ended July 28, 2024, of $30.0 billion, up 15% from the previous quarter and up 122% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.67, up 12% from the previous quarter and up 168% from a year ago. Non-GAAP earnings per diluted share was $0.68, up 11% from the previous quarter and up 152% from a year ago.\n“Hopper demand remains strong, and the anticipation for Blackwell is incredible,” said Jensen Huang, founder and CEO of NVIDIA. “NVIDIA achieved record revenues as global data centers are in full throttle to modernize the entire computing stack with accelerated computing and generative AI.”\n“Blackwell samples are shipping to our partners and customers. Spectrum-X Ethernet for AI and NVIDIA AI Enterprise software are two new product categories achieving significant scale, demonstrating that NVIDIA is a full-stack and data center-scale platform. Across the entire stack and ecosystem, we are helping frontier model makers to consumer internet services, and now enterprises. Generative AI will revolutionize every industry.”\nDuring the first half of fiscal 2025, NVIDIA returned $15.4 billion to shareholders in the form of shares repurchased and cash dividends. As of the end of the second quarter, the company had $7.5 billion remaining under its share repurchase authorization. On August 26, 2024, the Board of Directors approved an additional $50.0 billion in share repurchase authorization, without expiration.\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on October 3, 2024, to all shareholders of record on September 12, 2024.\nOn June 7, 2024, NVIDIA completed a ten-for-one forward stock split. All share and per-share amounts presented have been retroactively adjusted to reflect the stock split.\nQ2 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ2 FY25\nQ1 FY25\nQ2 FY24\nQ/Q\nY/Y\nRevenue\n$30,040\n$26,044\n$13,507\nUp 15%\nUp 122%\nGross margin\n75.1\n%\n78.4\n%\n70.1\n%\nDown 3.3 pts\nUp 5.0 pts\nOperating expenses\n$3,932\n$3,497\n$2,662\nUp 12%\nUp 48%\nOperating income\n$18,642\n$16,909\n$6,800\nUp 10%\nUp 174%\nNet income\n$16,599\n$14,881\n$6,188\nUp 12%\nUp 168%\nDiluted earnings per share\n$0.67\n$0.60\n$0.25\nUp 12%\nUp 168%\nNon-GAAP\n($ in millions, except earnings per share)\nQ2 FY25\nQ1 FY25\nQ2 FY24\nQ/Q\nY/Y\nRevenue\n$30,040\n$26,044\n$13,507\nUp 15%\nUp 122%\nGross margin\n75.7\n%\n78.9\n%\n71.2\n%\nDown 3.2 pts\nUp 4.5 pts\nOperating expenses\n$2,792\n$2,501\n$1,838\nUp 12%\nUp 52%\nOperating income\n$19,937\n$18,059\n$7,776\nUp 10%\nUp 156%\nNet income\n$16,952\n$15,238\n$6,740\nUp 11%\nUp 152%\nDiluted earnings per share\n$0.68\n$0.61\n$0.27\nUp 11%\nUp 152%\nOutlook\nNVIDIA’s outlook for the third quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $32.5 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 74.4% and 75.0%, respectively, plus or minus 50 basis points. For the full year, gross margins are expected to be in the mid-70% range.",
+   "accession": "0001045810-24-000262",
+   "section": "EX-99.1"
+  },
+  "5436": {
+   "text": "FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Third Quarter Fiscal 2025\n•Record quarterly revenue of $35.1 billion, up 17% from Q2 and up 94% from a year ago\n•Record quarterly Data Center revenue of $30.8 billion, up 17% from Q2 and up 112% from a year ago\nSANTA CLARA, Calif.—Nov. 20, 2024―NVIDIA (NASDAQ: NVDA) today reported revenue for the third quarter ended October 27, 2024, of $35.1 billion, up 17% from the previous quarter and up 94% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $0.78, up 16% from the previous quarter and up 111% from a year ago. Non-GAAP earnings per diluted share was $0.81, up 19% from the previous quarter and up 103% from a year ago.\n“The age of AI is in full steam, propelling a global shift to NVIDIA computing,” said Jensen Huang, founder and CEO of NVIDIA. “Demand for Hopper and anticipation for Blackwell — in full production — are incredible as foundation model makers scale pretraining, post-training and inference.\n“AI is transforming every industry, company and country. Enterprises are adopting agentic AI to revolutionize workflows. Industrial robotics investments are surging with breakthroughs in physical AI. And countries have awakened to the importance of developing their national AI and infrastructure,” he said.\nNVIDIA will pay its next quarterly cash dividend of $0.01 per share on December 27, 2024, to all shareholders of record on December 5, 2024.\nQ3 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ3 FY25\nQ2 FY25\nQ3 FY24\nQ/Q\nY/Y\nRevenue\n$35,082\n$30,040\n$18,120\nUp 17%\nUp 94%\nGross margin\n74.6\n%\n75.1\n%\n74.0\n%\nDown 0.5 pts\nUp 0.6 pts\nOperating expenses\n$4,287\n$3,932\n$2,983\nUp 9%\nUp 44%\nOperating income\n$21,869\n$18,642\n$10,417\nUp 17%\nUp 110%\nNet income\n$19,309\n$16,599\n$9,243\nUp 16%\nUp 109%\nDiluted earnings per share*\n$0.78\n$0.67\n$0.37\nUp 16%\nUp 111%\nNon-GAAP\n($ in millions, except earnings per share)\nQ3 FY25\nQ2 FY25\nQ3 FY24\nQ/Q\nY/Y\nRevenue\n$35,082\n$30,040\n$18,120\nUp 17%\nUp 94%\nGross margin\n75.0\n%\n75.7\n%\n75.0\n%\nDown 0.7 pts\n--\nOperating expenses\n$3,046\n$2,792\n$2,026\nUp 9%\nUp 50%\nOperating income\n$23,276\n$19,937\n$11,557\nUp 17%\nUp 101%\nNet income\n$20,010\n$16,952\n$10,020\nUp 18%\nUp 100%\nDiluted earnings per share*\n$0.81\n$0.68\n$0.40\nUp 19%\nUp 103%\n*All per share amounts presented herein have been retroactively adjusted to reflect the ten-for-one stock split, which was effective June 7, 2024.\nOutlook\nNVIDIA’s outlook for the fourth quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $37.5 billion, plus or minus 2%.\n•GAAP and non-GAAP gross margins are expected to be 73.0% and 73.5%, respectively, plus or minus 50 basis points.\n•GAAP and non-GAAP operating expenses are expected to be approximately $4.8 billion and $3.4 billion, respectively.\n•GAAP and non-GAAP other income and expense are expected to be an income of approximately $400 million, excluding gains and losses from non-affiliated investments and publicly-held equity securities.\n•GAAP and non-GAAP tax rates are expected to be 16.5%, plus or minus 1%, excluding any discrete items.\nHighlights\nNVIDIA achieved progress since its previous earnings announcement in these areas:\nData Center\n•Third-quarter revenue was a record $30.8 billion, up 17% from the previous quarter and up 112% from a year ago.",
+   "accession": "0001045810-24-000315",
+   "section": "EX-99.1"
+  },
+  "5205": {
+   "text": "FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for Fourth Quarter and Fiscal 2024\n•Record quarterly revenue of $22.1 billion, up 22% from Q3, up 265% from year ago\n•Record quarterly Data Center revenue of $18.4 billion, up 27% from Q3, up 409% from year ago\n•Record full-year revenue of $60.9 billion, up 126%\nSANTA CLARA, Calif.—Feb. 21, 2024―NVIDIA (NASDAQ: NVDA) today reported revenue for the fourth quarter ended January 28, 2024, of $22.1 billion, up 22% from the previous quarter and up 265% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $4.93, up 33% from the previous quarter and up 765% from a year ago. Non-GAAP earnings per diluted share was $5.16, up 28% from the previous quarter and up 486% from a year ago.\nFor fiscal 2024, revenue was up 126% to $60.9 billion. GAAP earnings per diluted share was $11.93, up 586% from a year ago. Non-GAAP earnings per diluted share was $12.96, up 288% from a year ago.\n“Accelerated computing and generative AI have hit the tipping point. Demand is surging worldwide across companies, industries and nations,” said Jensen Huang, founder and CEO of NVIDIA.\n“Our Data Center platform is powered by increasingly diverse drivers — demand for data processing, training and inference from large cloud-service providers and GPU-specialized ones, as well as from enterprise software and consumer internet companies. Vertical industries — led by auto, financial services and healthcare — are now at a multibillion-dollar level.\n“NVIDIA RTX, introduced less than six years ago, is now a massive PC platform for generative AI, enjoyed by 100 million gamers and creators. The year ahead will bring major new product cycles with exceptional innovations to help propel our industry forward. Come join us at next month’s GTC, where we and our rich ecosystem will reveal the exciting future ahead,” he said.\nNVIDIA will pay its next quarterly cash dividend of $0.04 per share on March 27, 2024, to all shareholders of record on March 6, 2024.\nQ4 Fiscal 2024 Summary\nGAAP\n($ in millions, except earnings per share)\nQ4 FY24\nQ3 FY24\nQ4 FY23\nQ/Q\nY/Y\nRevenue\n$22,103\n$18,120\n$6,051\nUp 22%\nUp 265%\nGross margin\n76.0\n%\n74.0\n%\n63.3\n%\nUp 2.0 pts\nUp 12.7 pts\nOperating expenses\n$3,176\n$2,983\n$2,576\nUp 6%\nUp 23%\nOperating income\n$13,615\n$10,417\n$1,257\nUp 31%\nUp 983%\nNet income\n$12,285\n$9,243\n$1,414\nUp 33%\nUp 769%\nDiluted earnings per share\n$4.93\n$3.71\n$0.57\nUp 33%\nUp 765%\nNon-GAAP\n($ in millions, except earnings per share)\nQ4 FY24\nQ3 FY24\nQ4 FY23\nQ/Q\nY/Y\nRevenue\n$22,103\n$18,120\n$6,051\nUp 22%\nUp 265%\nGross margin\n76.7\n%\n75.0\n%\n66.1\n%\nUp 1.7 pts\nUp 10.6 pts\nOperating expenses\n$2,210\n$2,026\n$1,775\nUp 9%\nUp 25%\nOperating income\n$14,749\n$11,557\n$2,224\nUp 28%\nUp 563%\nNet income\n$12,839\n$10,020\n$2,174\nUp 28%\nUp 491%\nDiluted earnings per share\n$5.16\n$4.02\n$0.88\nUp 28%\nUp 486%\nFiscal 2024 Summary\nGAAP\n($ in millions, except earnings per share)\nFY24\nFY23\nY/Y\nRevenue\n$60,922\n$26,974\nUp 126%\nGross margin\n72.7\n%\n56.9\n%\nUp 15.8 pts\nOperating expenses\n$11,329\n$11,132\nUp 2%\nOperating income\n$32,972\n$4,224\nUp 681%\nNet income\n$29,760\n$4,368\nUp 581%\nDiluted earnings per share\n$11.93\n$1.74\nUp 586%\nNon-GAAP\n($ in millions, except earnings per share)\nFY24\nFY23\nY/Y\nRevenue\n$60,922\n$26,974\nUp 126%\nGross margin\n73.8\n%\n59.2\n%\nUp 14.6 pts\nOperating expenses\n$7,825\n$6,925\nUp 13%\nOperating income\n$37,134\n$9,040\nUp 311%\nNet income\n$32,312\n$8,366\nUp 286%\nDiluted earnings per share\n$12.96\n$3.34\nUp 288%\nOutlook\nNVIDIA’s outlook for the first quarter of fiscal 2025 is as follows:\n•Revenue is expected to be $24.0 billion, plus or minus 2%.",
+   "accession": "0001045810-24-000028",
+   "section": "EX-99.1"
+  },
+  "5327": {
+   "text": "FOR IMMEDIATE RELEASE:\nNVIDIA Announces Financial Results for First Quarter Fiscal 2025\n•Record quarterly revenue of $26.0 billion, up 18% from Q4 and up 262% from a year ago\n•Record quarterly Data Center revenue of $22.6 billion, up 23% from Q4 and up 427% from a year ago\n•Ten-for-one forward stock split effective June 7, 2024\n•Quarterly cash dividend raised 150% to $0.01 per share on a post-split basis\nSANTA CLARA, Calif.—May 22, 2024―NVIDIA (NASDAQ: NVDA) today reported revenue for the first quarter ended April 28, 2024, of $26.0 billion, up 18% from the previous quarter and up 262% from a year ago.\nFor the quarter, GAAP earnings per diluted share was $5.98, up 21% from the previous quarter and up 629% from a year ago. Non-GAAP earnings per diluted share was $6.12, up 19% from the previous quarter and up 461% from a year ago.\n“The next industrial revolution has begun — companies and countries are partnering with NVIDIA to shift the trillion-dollar traditional data centers to accelerated computing and build a new type of data center — AI factories — to produce a new commodity: artificial intelligence,” said Jensen Huang, founder and CEO of NVIDIA. “AI will bring significant productivity gains to nearly every industry and help companies be more cost- and energy-efficient, while expanding revenue opportunities.\n“Our data center growth was fueled by strong and accelerating demand for generative AI training and inference on the Hopper platform. Beyond cloud service providers, generative AI has expanded to consumer internet companies, and enterprise, sovereign AI, automotive and healthcare customers, creating multiple multibillion-dollar vertical markets.\n“We are poised for our next wave of growth. The Blackwell platform is in full production and forms the foundation for trillion-parameter-scale generative AI. Spectrum-X opens a brand-new market for us to bring large-scale AI to Ethernet-only data centers. And NVIDIA NIM is our new software offering that delivers enterprise-grade, optimized generative AI to run on CUDA everywhere — from the cloud to on-prem data centers and RTX AI PCs — through our expansive network of ecosystem partners.”\nNVIDIA also announced a ten-for-one forward stock split of NVIDIA’s issued common stock to make stock ownership more accessible to employees and investors. The split will be effected through an amendment to NVIDIA’s Restated Certificate of Incorporation, which will result in a proportionate increase in the number of shares of authorized common stock. Each record holder of common stock as of the close of market on Thursday, June 6, 2024, will receive nine additional shares of common stock, to be distributed after the close of market on Friday, June 7, 2024. Trading is expected to commence on a split-adjusted basis at market open on Monday, June 10, 2024.\nNVIDIA is increasing its quarterly cash dividend by 150% from $0.04 per share to $0.10 per share of common stock. The increased dividend is equivalent to $0.01 per share on a post-split basis and will be paid on Friday, June 28, 2024, to all shareholders of record on Tuesday, June 11, 2024.\nQ1 Fiscal 2025 Summary\nGAAP\n($ in millions, except earnings per share)\nQ1 FY25\nQ4 FY24\nQ1 FY24\nQ/Q\nY/Y\nRevenue\n$26,044\n$22,103\n$7,192\nUp 18%\nUp 262%",
+   "accession": "0001045810-24-000113",
+   "section": "EX-99.1"
+  }
+ },
+ "recorded_at": "2026-12-24T16:06:11.759680+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

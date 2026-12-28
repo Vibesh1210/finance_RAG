@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "exported_at": "2026-12-24T16:06:13+00:00",
+ "export_code_version": "1b24a18-dirty",
+ "sources": [
+  {
+   "path": "database: chunks, documents",
+   "sha256": null
+  },
+  {
+   "path": "traces/site_export/aapl-cusip.jsonl",
+   "sha256": "eb6584b2f3935879c16dfe5237f448f8251bd393b37d4e10b693a6c8cc9877b8"
+  }
+ ],
+ "id": "aapl-cusip",
+ "group": "declined",
+ "teaches": "Not stored",
+ "request": {
+  "question": "What is Apple's CUSIP number?",
+  "as_of": "2026-03-01",
+  "configuration": "today"
+ },
+ "response": {
+  "status": "refused",
+  "route": "unanswerable",
+  "text": "I can't answer that — security identifiers such as the CUSIP are not held here.",
+  "citations": [],
+  "reason": "security identifiers such as the CUSIP are not held here",
+  "trace_id": "889bfbf2a2d948828f927bd69a1f4d70",
+  "trace": {
+   "question": "What is Apple's CUSIP number?",
+   "as_of": "2026-03-01",
+   "configuration": {
+    "name": "today",
+    "based_on": null,
+    "router": "rules",
+    "rewrite": "off",
+    "meaning": true,
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": false,
+    "graph": false,
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "models": {
+    "embedder": "BAAI/bge-m3/in-process/2048/normalized",
+    "reranker": null,
+    "llm": null
+   },
+   "trace_id": "889bfbf2a2d948828f927bd69a1f4d70",
+   "started_at": "2026-12-24T16:06:13.356021+00:00",
+   "trace_version": 1,
+   "code_version": "1b24a18-dirty",
+   "chunk_set": null,
+   "routing": {
+    "version": "rules",
+    "route": "unanswerable",
+    "first_route": "unanswerable",
+    "reason": "security identifiers such as the CUSIP are not held here",
+    "confidence": 0.98,
+    "tickers": [
+     "AAPL"
+    ],
+    "ms": 17.3
+   },
+   "stages": [],
+   "numbers": [],
+   "llm_calls": [],
+   "checks": [],
+   "agent_steps": [],
+   "fallbacks": [],
+   "outcome": {
+    "status": "refused",
+    "route": "unanswerable",
+    "text": "I can't answer that — security identifiers such as the CUSIP are not held here.",
+    "citations": [],
+    "reason": "security identifiers such as the CUSIP are not held here"
+   },
+   "total_ms": 17.3
+  }
+ },
+ "filings": {},
+ "passages": {},
+ "recorded_at": "2026-12-24T16:06:13.356021+00:00",
+ "code_version": "1b24a18-dirty",
+ "llm": null,
+ "label": null,
+ "notes": []
+}

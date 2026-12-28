@@ -1,6 +1,6 @@
 """U13 workflow tests (plan 2e), fixtures-only — no LLM API calls. The LLM's
 output shape is simulated; what's tested is OUR half of the bargain: fail-closed
-normalization, the verification gate, and the bitemporal shape of inserted rows."""
+normalization, the two checks before insert, and the bitemporal shape of inserted rows."""
 
 from __future__ import annotations
 
@@ -44,15 +44,14 @@ def test_stage_rows_normalizes_and_flags_failures():
     }
     rows = {r["metric"]: r for r in stage_rows(RELEASE, extraction)}
     assert rows["revenue"]["value"] == "39300000000"
-    assert rows["revenue"]["verified"] is False
     assert "normalizer rejected" in rows["net_income"]["error"]
     assert "not extracted" in rows["diluted_eps"]["error"]
     assert all(r["concept"] == METRICS[m][0] for m, r in rows.items())
 
 
 def test_insert_shape_and_ordering(conn, company_id):
-    """The row a verified staged entry becomes: preliminary, human_verified at
-    insert, knowledge_time strictly before the matching periodic filing."""
+    """The row a checked staged entry becomes: preliminary, not marked as
+    verified by a person, knowledge_time strictly before the matching periodic filing."""
     from us_rag.store.asof import insert_fact
 
     nvda = company_id("NVDA")
@@ -78,13 +77,13 @@ def test_insert_shape_and_ordering(conn, company_id):
         accession="U13-TEST-8K",
         source="8K-EX99",
         preliminary=True,
-        human_verified=True,
+        human_verified=False,
     )
     row = conn.execute(
         "SELECT preliminary, human_verified, knowledge_time FROM facts WHERE fact_id = %s",
         (fact_id,),
     ).fetchone()
-    assert row[0] is True and row[1] is True
+    assert row[0] is True and row[1] is False
     # the canonical point-in-time window: preliminary knowledge precedes the 10-K
     ten_k = datetime(2025, 2, 26, 16, 31, tzinfo=timezone.utc)
     assert row[2] < ten_k
