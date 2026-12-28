@@ -26,6 +26,7 @@ from us_rag.eval.question_sets import (
     question_set_sha256,
     set_state,
 )
+from us_rag.eval.spot_check import render_sheet
 from us_rag.eval.second_agent import Item
 
 WRITER, CHECKER = "claude-code:claude-opus-5-6", "claude-code:claude-sonnet-5-6"
@@ -319,6 +320,8 @@ def test_a_key_that_declines_is_shown_the_nearest_passages(conn, stand_in_chunks
     text = check_keys.task_text(view)
     assert "Europe include Germany" in text and "filing K-1" in text
     assert "Weather" not in text and "LATER" not in text and "K-2" not in text
+    sheet = render_sheet("golden_text", [view], 1, 1, "0" * 64)  # the owner reads one line instead
+    assert "Europe include Germany" not in sheet and "nearest to the question" in sheet
 
 
 def test_the_brief_names_every_figure_that_the_numbers_lane_knows():

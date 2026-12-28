@@ -86,6 +86,8 @@ def _entry(number: int, view: KeyView) -> list[str]:
         lines += [f"> {_plain(excerpt(shown))}", "", f"[{_plain(shown.title)}]({shown.url})", ""]
     if view.around:
         lines += [f"- {_plain(line)}" for line in view.around] + [""]
+    if view.near:  # long, and already read by the second agent
+        lines += [f"The second agent read the {len(view.near)} passages nearest to the question. None answers it.", ""]
     return lines
 
 

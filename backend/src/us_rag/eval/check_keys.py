@@ -69,8 +69,8 @@ class KeyView:
     problems: tuple[str, ...] = ()   # what code found wrong
     key: tuple[str, ...] = ()        # the key, one line for each part
     shown: tuple[Shown, ...] = ()    # passages of the filings
-    around: tuple[str, ...] = field(default=())  # for a key without a passage: what was public,
-                                                 # and the passages nearest to the question
+    around: tuple[str, ...] = field(default=())  # for a key without a passage: what was public
+    near: tuple[str, ...] = field(default=())    # and the passages nearest to the question
 
     @property
     def only_label(self) -> bool:
@@ -241,7 +241,8 @@ def _look(conn: psycopg.Connection, q: EvalQuestion, entry: dict, problems: list
     for fact in facts:
         shown += _show_fact(conn, fact)
     return KeyView(q, (), tuple(_key_lines(conn, q, entry, facts)), tuple(shown),
-                   () if _holds_a_key(q) else (*_what_was_public(conn, q), *_nearest_passages(conn, q)))
+                   () if _holds_a_key(q) else tuple(_what_was_public(conn, q)),
+                   () if _holds_a_key(q) else tuple(_nearest_passages(conn, q)))
 
 
 # ---- what a reader is shown ----
@@ -336,7 +337,7 @@ def _nearest_passages(conn: psycopg.Connection, q: EvalQuestion, count: int = 3)
 
 def task_text(view: KeyView) -> str:
     q = view.question
-    shown = [f"[{i}] {s.title}\n{s.text}" for i, s in enumerate(view.shown, start=1)] or list(view.around)
+    shown = [f"[{i}] {s.title}\n{s.text}" for i, s in enumerate(view.shown, start=1)] or [*view.around, *view.near]
     return (f"Question: {q.question}\nAs-of date: {q.as_of} (only what was public by then may be used)\n\n"
             "<key>\n" + "\n".join(view.key) + "\n</key>\n\n<passages>\n" + "\n\n".join(shown) + "\n</passages>")
 
