@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:40+00:00",
- "export_code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T12:26:36+00:00",
+ "export_code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/query/numbers_in_text.py",
@@ -9,7 +9,7 @@
   },
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
+   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
   },
   {
    "path": "database: chunks, documents",

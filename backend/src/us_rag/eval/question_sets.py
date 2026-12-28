@@ -21,6 +21,7 @@ import psycopg
 import yaml
 
 from us_rag.env import repo_root
+from us_rag.eval.halves import ids_of, whole_set
 from us_rag.eval.key_state import KeyState, state_of
 
 QUESTION_SETS = {  # name -> files in golden/ that make it up
@@ -76,6 +77,7 @@ def load_question_set(name: str, folder: Path | None = None) -> list[EvalQuestio
     abstained, typed_refusal -> refused, clarify -> clarify. A missing quotes or routes file
     is allowed; an id that matches no question, or an unknown set name, is a ValueError."""
     folder = folder or golden_folder()
+    name, half = whole_set(name)
     main, side = _files(name)
     entries = _read(folder / main)
     quotes = _side_entries(folder, "quotes_v0.yaml") if "quotes_v0.yaml" in side else {}
@@ -86,13 +88,17 @@ def load_question_set(name: str, folder: Path | None = None) -> list[EvalQuestio
     ids = [q.id for q in questions]
     if repeated := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"{main}: question ids used twice: {repeated}")
+    if half:
+        wanted = ids_of(folder, name, half, ids)
+        questions = [q for q in questions if q.id in wanted]
     return questions
 
 
 def question_set_sha256(name: str, folder: Path | None = None) -> str:
-    """One fingerprint of all files of the set, so that a changed answer key shows up."""
+    """One fingerprint of all files of the set, so that a changed answer key shows up. A half has
+    the fingerprint of its set."""
     folder = folder or golden_folder()
-    main, side = _files(name)
+    main, side = _files(whole_set(name)[0])
     digest = hashlib.sha256()
     for file in (main, *side):
         path = folder / file
@@ -104,7 +110,7 @@ def question_set_sha256(name: str, folder: Path | None = None) -> str:
 def set_state(name: str, folder: Path | None = None) -> KeyState:
     """How far the keys of the set, as its files are now, have been checked."""
     folder = folder or golden_folder()
-    return state_of(folder, name, question_set_sha256(name, folder))
+    return state_of(folder, whole_set(name)[0], question_set_sha256(name, folder))
 
 
 def main_entries(name: str, folder: Path | None = None) -> dict[str, dict]:

@@ -20,6 +20,7 @@ Code: `backend/tests/`, `backend/gates/`, `backend/src/us_rag/eval/`.
 | File in `eval/` | Does |
 |---|---|
 | `question_sets.py` | Loads the sets; checks every expected quote against the database |
+| `halves.py` | Splits a set once into a tuning half and a final half: `golden/halves.yaml` |
 | `runner.py` | Runs, saves, continues |
 | `scoring.py` | Scores and the comparison |
 | `results.py` | `results.jsonl` and `report.md` |
@@ -137,7 +138,7 @@ Gates 2 to 5 need the loaded filings, so they run on the laptop only.
 | `golden_numbers` | 20 | Exact figures | Values |
 | `multi_step` | 14 | Growth, margins, reasons | Values and quotes |
 | `relationships` | 4 | Suppliers and competitors that the stored graph links can show | Names of companies |
-| `generated` | None yet | Search, on a larger scale; written by a Claude Code agent from passages | Quotes |
+| `generated` | 120, split into `generated_tuning` and `generated_final` with 60 each | Search, on a larger scale; written by a Claude Code agent from passages | Quotes |
 
 There is also `execution_v0.yaml`: 25 direct lookups for the numbers engine, used by gate 4.
 
@@ -204,6 +205,11 @@ from the fingerprint of the set, so nobody can choose the sample, and a repaired
 `evaluation_results/spot_checks/` as Markdown and PDF. The result command says in words what the sample proves, using the
 hypergeometric distribution (drawing without putting back). One wrong key sends the set back. What 25 keys can prove is explained in
 [section 12.1 of the HLD](../hld.md#121-question-sets).
+
+**Two halves** (`halves.py`, [ADR-0033](../adr/ADR-0033-tuning-and-final-half.md)). `make questions-split SET=generated` draws them once,
+balanced by company and kind of question, and saves `golden/halves.yaml`; a second draw is refused. The loader accepts `<set>_tuning` and
+`<set>_final` as names, so every command that takes a set also takes a half. Loading fails if the halves do not cover the set exactly. The
+fingerprint and the state of the keys are those of the whole set, and the checks above refuse a half.
 
 **In the results.** Every new row stores the state of its set (`key_state`). The report and the website look at today's state of the same
 fingerprint, so a set confirmed later also frees the older rows that were measured with it.
@@ -395,7 +401,9 @@ A Claude Code agent writes one question about each sampled passage, through the 
 `figure`. A reply of the wrong shape, or with the filing of another task, is listed and can be corrected.
 
 Every other question is saved, and code filters it. Taking in shows the result at once. Freezing runs the filters
-again with the database, which adds other filings that hold the same sentence:
+again with the database. That adds another filing with the same sentence if it became public at most 30 days before the
+question's date (`SAME_REPORT`): a press release and its quarterly report count as one report, two quarters do not
+([ADR-0033](../adr/ADR-0033-tuning-and-final-half.md)). With `DRY_RUN=1` freezing saves nothing. The filters:
 
 - the answer quote must stand word for word in the passage and have at least five words;
 - the question must not contain its own answer, nor repeat another question;
@@ -411,7 +419,7 @@ the score alone.
 
 ## 9. Tests that pin this
 
-`test_question_sets.py`, `test_check_keys.py`, `test_spot_check.py`, `test_check_records.py`, `test_planted.py`, `test_handover.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
+`test_question_sets.py`, `test_halves.py`, `test_check_keys.py`, `test_spot_check.py`, `test_check_records.py`, `test_planted.py`, `test_handover.py`, `test_eval_runner.py`, `test_eval_scoring.py`, `test_eval.py`,
 `test_lookahead.py`, and gate R1. `test_handover.py` needs no database, and its agent is a function that writes replies.
 They use stand-in models and the small corpus.
 

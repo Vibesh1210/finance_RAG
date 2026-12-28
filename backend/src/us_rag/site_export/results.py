@@ -40,7 +40,8 @@ def texts() -> dict:
 
 
 def shown_rows() -> list[ResultRow]:
-    return newest_rows(read_rows(repo_root() / FOLDER))
+    """Rows of whole sets. The site has no place yet for the two halves of a set (EV1)."""
+    return [r for r in newest_rows(read_rows(repo_root() / FOLDER)) if r.question_set in QUESTION_SETS]
 
 
 def measured(rows: Sequence[ResultRow]) -> set[str]:

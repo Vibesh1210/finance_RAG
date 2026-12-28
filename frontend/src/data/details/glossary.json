@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:35+00:00",
- "code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T12:26:34+00:00",
+ "code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "docs/hld.md#24-glossary",
-   "sha256": "85a5706ebd89ffc7cb62df9cfb8e15b48d45db3f6dc0d5fdf1286fe43452b56e"
+   "sha256": "b2844ad538285e7ec96ac2556c686dbbedc0514b239d85cb14aea1b218e7a875"
   }
  ],
  "terms": [
@@ -316,6 +316,15 @@
    ]
   },
   {
+   "id": "function-calling",
+   "parts": [
+    {
+     "text": "An LLM asks a program, in a fixed format, to run a function",
+     "target": null
+    }
+   ]
+  },
+  {
    "id": "gateway",
    "parts": [
     {
@@ -334,6 +343,15 @@
    ]
   },
   {
+   "id": "kv-cache",
+   "parts": [
+    {
+     "text": "The notes an LLM keeps in graphics memory for each running request; it grows with the length of the text",
+     "target": null
+    }
+   ]
+  },
+  {
    "id": "llm",
    "parts": [
     {
@@ -347,6 +365,15 @@
    "parts": [
     {
      "text": "Model Context Protocol: a standard for offering tools to LLM applications",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "parameters",
+   "parts": [
+    {
+     "text": "The learned numbers inside a model; their count shows how large it is",
      "target": null
     }
    ]
@@ -388,6 +415,15 @@
    ]
   },
   {
+   "id": "acceptance-sampling",
+   "parts": [
+    {
+     "text": "Reading a random part, and saying how much that proves about the whole",
+     "target": null
+    }
+   ]
+  },
+  {
    "id": "baseline",
    "parts": [
     {
@@ -397,10 +433,28 @@
    ]
   },
   {
+   "id": "blind-grading",
+   "parts": [
+    {
+     "text": "Grading without knowing which version wrote the answer",
+     "target": null
+    }
+   ]
+  },
+  {
    "id": "calibration",
    "parts": [
     {
-     "text": "Testing the judge against grades given by a person",
+     "text": "Testing the judge against grades that are known to be right",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "cohens-kappa",
+   "parts": [
+    {
+     "text": "Agreement of two graders after taking away what chance alone would give",
      "target": null
     }
    ]
@@ -418,7 +472,7 @@
    "id": "frozen",
    "parts": [
     {
-     "text": "Confirmed and not changed any more, said of a question set or a baseline",
+     "text": "Not changed any more, said of a question set or a baseline",
      "target": null
     }
    ]
@@ -468,10 +522,28 @@
    ]
   },
   {
+   "id": "planted-mistake",
+   "parts": [
+    {
+     "text": "A mistake that code puts into a good answer, to see whether the judge finds it",
+     "target": null
+    }
+   ]
+  },
+  {
    "id": "provisional",
    "parts": [
     {
-     "text": "Measured with an answer key that no person has confirmed",
+     "text": "Measured with a question set whose answer keys have not passed all three checks (12.1)",
+     "target": null
+    }
+   ]
+  },
+  {
+   "id": "self-agreement",
+   "parts": [
+    {
+     "text": "How often a grader gives the same answer the same grade twice",
      "target": null
     }
    ]
@@ -552,7 +624,7 @@
    "id": "human",
    "parts": [
     {
-     "text": "A task that only the owner may do",
+     "text": "An older mark for a task that only the owner could do. Code and a second agent do these checks now (ADR-0032)",
      "target": null
     }
    ]

@@ -25,6 +25,7 @@ from us_rag.env import repo_root
 from us_rag.eval.check_keys import KeyView, look_at_keys, print_state
 from us_rag.eval.filing_text import excerpt
 from us_rag.eval.key_state import Check, KeyState, record, today
+from us_rag.eval.halves import only_whole
 from us_rag.eval.question_sets import golden_folder, load_question_set, question_set_sha256, set_state
 
 SAMPLE = 25
@@ -108,6 +109,7 @@ def render_sheet(name: str, views: Sequence[KeyView], population: int, seed: int
 def write_sheet(conn: psycopg.Connection, name: str, golden: Path, results: Path, *, dry_run: bool = False
                 ) -> tuple[Path, int, int]:
     """(the file, keys on the sheet, keys in the set)"""
+    only_whole(name)
     now = set_state(name, golden)
     if now.state not in ("agent_checked", "confirmed"):
         raise ValueError(f"{name} is {now.state}; checks 1 and 2 have to pass before the owner reads a sample")
@@ -137,6 +139,7 @@ def build_pdf(sheet: Path, name: str) -> Path:
 def record_result(name: str, golden: Path, results: Path, right: int, wrong: Sequence[str], note: str = "",
                   *, dry_run: bool = False) -> tuple[Check, KeyState]:
     """The owner's finding, as they report it. The numbers have to add up to the sheet."""
+    only_whole(name)
     sha256 = question_set_sha256(name, golden)
     if not sheet_path(results, name, sha256).exists():
         raise ValueError(f"there is no sheet for {name} as it is now: make spot-sheet SET={name}")

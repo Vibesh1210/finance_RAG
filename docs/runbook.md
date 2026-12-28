@@ -338,6 +338,8 @@ make check-quotes SET=generated      # 5. every quote again, against the stored 
 - `make questions` again writes tasks only for passages that have no question yet.
 - The frozen set is a draft. Put it through the three checks, below. Its writer is stored in the file, so `WRITER` is not needed.
 - A frozen file is never overwritten.
+- `make questions-split SET=generated` splits the set into a tuning half and a final half, once and before its first score
+  ([ADR-0033](adr/ADR-0033-tuning-and-final-half.md)). Then `make eval SET=generated_tuning` scores one half.
 - `make questions LLM=1 MAX_CALLS=30` asks the working LLM instead. This is not the plan.
 
 ### Check the answer keys of a set
@@ -499,7 +501,7 @@ only on a machine with enough memory. Models on a server do not need it.
 | `serve-models` | Start our own model server: embedder and reranker over HTTP (section 2) |
 | `models-check` | Check that the model servers in the settings do what our clients need; `REPORT=file.md` also writes the results (section 5, "With a GPU machine") |
 | `eval`, `check-quotes`, `eval-report` | Evaluation (section 6) |
-| `judge`, `judge-tasks`, `judge-take`, `questions`, `questions-take` | Grading, and writing questions, with Claude Code agents (section 6) |
+| `judge`, `judge-tasks`, `judge-take`, `questions`, `questions-take`, `questions-split` | Grading, and writing questions, with Claude Code agents (section 6) |
 | `keys-states`, `keys-source`, `keys-tasks`, `keys-take`, `spot-sheet`, `spot-result` | The three checks of the answer keys (section 6) |
 | `records-tasks`, `records-take` | Checking figures that a gate waits for (section 6) |
 | `judge-test`, `judge-test-take` | Testing the judge with planted mistakes (section 6) |

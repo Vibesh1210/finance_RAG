@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-25T00:52:42+00:00",
- "code_version": "90e0dc1",
+ "exported_at": "2026-12-28T12:26:34+00:00",
+ "code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "197ddfb024747d5ad3165a85fa190f8b46d1fbe486ac5079e316552f16e49678"
+   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
   },
   {
    "path": "configurations.yaml",

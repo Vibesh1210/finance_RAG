@@ -27,6 +27,7 @@ from us_rag.site_export.common import (
     millions,
     write,
 )
+from us_rag.site_export.corpus import chunk_sets
 from us_rag.site_export.schema_check import schema_problems
 from us_rag.site_export.secret_scan import EMAIL_LEFT_OUT, scan, without_emails
 
@@ -251,9 +252,9 @@ def test_the_check_finds_a_missing_or_changed_file(tmp_path, monkeypatch):
 # ---- the documents ----
 
 
-def test_all_22_drawings_are_exported():
+def test_all_23_drawings_are_exported():
     drawn = on_disk(DATA / "diagrams.json")["diagrams"]
-    assert len(drawn) == len({d["id"] for d in drawn}) == 22
+    assert len(drawn) == len({d["id"] for d in drawn}) == 23
     assert all(d["svg"].startswith("<svg") and d["labels"] for d in drawn)
 
 
@@ -405,3 +406,18 @@ def test_the_checks_are_exported_with_who_did_them():
     assert shown["state"] == "agent_checked" and len(shown["checks"]) == 2
     assert shown["checks"][1] == {"check": "agent", "on": "2026-12-26", "by": "claude-code:b", "checked": 40,
                                   "failed": 0, "written_by": "claude-code:a", "sample_of": None}
+
+
+def test_a_chunk_set_built_for_two_embedders_is_shown_once(conn):
+    """Each embedder has its own table. A half-built one must not hide the one that is in use."""
+    def standard():
+        return [s for s in chunk_sets(conn) if s["name"] == "standard"]
+
+    conn.execute("UPDATE chunk_sets SET status = 'complete', completed_at = '2026-01-01' WHERE name = 'standard'")
+    conn.execute("SELECT create_chunk_table('chunks_standard_two')")
+    conn.execute("INSERT INTO chunk_sets (name, embedder_identity, table_name, chunking_rule, has_sparse)"
+                 " VALUES ('standard', 'another', 'chunks_standard_two', '{}', TRUE)")
+    assert [(s["status"], s["has_word_weights"]) for s in standard()] == [("complete", False)]
+    conn.execute("UPDATE chunk_sets SET status = 'complete', completed_at = '2026-02-01'"
+                 " WHERE table_name = 'chunks_standard_two'")
+    assert [(s["status"], s["has_word_weights"]) for s in standard()] == [("complete", True)]

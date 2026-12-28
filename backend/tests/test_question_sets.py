@@ -128,7 +128,8 @@ def test_each_filter(conn, stand_in_chunks):
     shared = "Supply was tight because one factory closed for repairs in the spring."
     passages = [_passage(i) for i in range(1, 7)]
     passages[1] = _passage(2, text=shared)
-    stand_in_chunks("AAPL", "Item 7", shared, known="2024-05-01", accession="EARLIER")
+    stand_in_chunks("AAPL", "Item 7", shared, known="2024-12-20", accession="SAME-REPORT")
+    stand_in_chunks("AAPL", "Item 7", shared, known="2024-10-11", accession="QUARTER-BEFORE")
     stand_in_chunks("AAPL", "Item 7", shared, known="2025-01-11", accession="TOO-LATE")
     ask = ["Why did Apple's sales change in fiscal 2024?", "What limited Apple's supply?",
            "Why did Apple's sales change in fiscal 2024 ?", "Why did Apple's sales change in fiscal 2023?",
@@ -140,8 +141,8 @@ def test_each_filter(conn, stand_in_chunks):
     done = gen.filter_questions(conn, questions, passages)
     assert [q.rejected for q in done] == [None, None, "near_duplicate", None, "leaks_answer",
                                           "quote_not_found"]
-    # the other filing that was public by then joins the key; the later one does not
-    assert [q.accession for q in done[1].quotes] == ["ACC-2", "EARLIER"]
+    # the questions name a period: a press release and its 10-Q both answer, last quarter's does not
+    assert [q.accession for q in done[1].quotes] == ["ACC-2", "SAME-REPORT"]
 
 
 def test_copied_wording_is_kept_as_its_own_group(conn, company_id):

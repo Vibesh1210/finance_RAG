@@ -1971,7 +1971,7 @@ For the LLM, no server is chosen. The requirements are an OpenAI-style interface
 | `relationships` | 4 | The graph example | Draft |
 | Route labels | 74 | The router | Draft |
 | `execution_v0` | 25 lookups | The numbers engine, directly | Draft |
-| `generated` | None yet | Search, with more questions | Not made |
+| `generated` | 120, in two halves of 60: settings are chosen on `generated_tuning` and quoted from `generated_final` | Search, with more questions | Passed checks 1 and 2; the owner's sample is open |
 
 **Draft means:** the keys were written by an AI and have not been checked yet. A key counts as confirmed after **three checks**:
 

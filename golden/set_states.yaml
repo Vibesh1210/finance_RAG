@@ -3,8 +3,8 @@
 # worked out from the checks, and only for the content with this sha256. A set that is not listed, or
 # whose files have changed since, is a draft. The `status:` lines in the question files mean nothing.
 generated:
-  state: source_checked
-  sha256: dff405c97151023c212706ab778214cb95649b756492c8707d490d70c1f82ab5
+  state: agent_checked
+  sha256: 5d35eca400b810b4252af5fb293a80629377bb9dc67a4d9cc4beaf25f1e319a5
   checks:
     source:
       'on': '2026-12-28'
@@ -12,3 +12,10 @@ generated:
       checked: 120
       failed: 0
       failed_keys: {}
+    agent:
+      'on': '2026-12-28'
+      by: claude-code:claude-sonnet-5-6
+      checked: 120
+      failed: 0
+      failed_keys: {}
+      writer: claude-code:claude-opus-5-6

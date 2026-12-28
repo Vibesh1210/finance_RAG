@@ -1,23 +1,23 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:35+00:00",
- "code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T12:26:34+00:00",
+ "code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
+   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
   },
   {
    "path": "docs/hld.md#18-scalability",
-   "sha256": "183eb1c66c9b5e9dae8bda10555bc7368300b36f9ff3352b387b77872a497383"
+   "sha256": "f4107a528d0ba1b595113a6d092da6941ad692537e1dedf5bb823d32d80d792b"
   },
   {
    "path": "docs/hld.md#21-future-scope",
-   "sha256": "849d072f5c4db9eddbe42667700bd09995ca8f8ef93b14e75135149d29e8337b"
+   "sha256": "fc3c55743c8a55fd7e01f63345bc5986c8b8d35b147f1c26662f49eb35119618"
   },
   {
    "path": "docs/hld.md#7-architecture-overview",
-   "sha256": "b4bbb605c0fa16b96063e0aa5f4dac3c5744112b5c907634511f559dfc7791f5"
+   "sha256": "e39f3717695afa3f0598e77c40c1a5ef7b686e6d162ce7013a53b8135e9ecf17"
   }
  ],
  "groups": [
@@ -53,15 +53,15 @@
     "source": "docs/hld.md#151-on-the-laptop"
    },
    "next": {
-    "text": "The embedder and the reranker run on a GPU machine, behind our own model server, which has never run on one.",
+    "text": "The embedder and the reranker run on a GPU machine, behind our own model server, and every result is measured with them.",
     "source": "docs/hld.md#1115-software-that-serves-the-models"
    },
    "why_not_yet": {
-    "text": "The project's GPU server has not been connected yet.",
+    "text": "The GPU server is connected since 28 December 2026. No result has been measured with it yet.",
     "source": "docs/hld.md#54-environment"
    },
    "brings_it_in": {
-    "text": "Starting the model server on the GPU machine and connecting to it.",
+    "text": "Building the search index again with the server's embedder, and measuring the default again.",
     "source": "docs/status.md#now-in-short"
    },
    "room_left": {
@@ -84,19 +84,19 @@
    },
    "next": {
     "text": "An open model on the owner's own server writes the answers and runs the agent. Gemma is preferred.",
-    "source": "docs/hld.md#114-working-llm-gemma-preferred-none-hosted"
+    "source": "docs/hld.md#114-working-llm-gemma-on-our-own-server"
    },
    "why_not_yet": {
-    "text": "No model and no server has been chosen.",
+    "text": "The server is connected since 28 December 2026. No answer has been measured with it yet.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "brings_it_in": {
-    "text": "The GPU server is connected.",
+    "text": "The index built with the server's embedder, then the answer experiments.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "room_left": {
     "text": "The gateway already speaks the OpenAI-style format, which many model servers offer.",
-    "source": "docs/hld.md#114-working-llm-gemma-preferred-none-hosted"
+    "source": "docs/hld.md#114-working-llm-gemma-on-our-own-server"
    }
   },
   {
@@ -135,19 +135,19 @@
    "title": "A larger, confirmed question set",
    "part": null,
    "one_breath": {
-    "text": "More questions, checked by a person, so that differences become visible that 26 questions cannot show.",
+    "text": "More questions, written and checked by AI agents and spot-checked by a person, so that differences become visible that 26 questions cannot show.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "today": {
-    "text": "Search is scored on 26 questions, and the owner has not confirmed the answer keys.",
+    "text": "Search is scored on 26 questions, and their answer keys have not passed all three checks yet.",
     "source": "docs/hld.md#121-question-sets"
    },
    "next": {
-    "text": "A program writes more questions from the filings, and a person checks a sample of them.",
+    "text": "An AI agent writes more questions from the filings. Code and a second AI agent check every answer key, and a person reads a random sample of about 25.",
     "source": "docs/hld.md#121-question-sets"
    },
    "why_not_yet": {
-    "text": "It needs the owner's time and many LLM calls.",
+    "text": "The checks are built and have not been run on a set yet. The larger set has not been written.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "brings_it_in": {
@@ -439,11 +439,11 @@
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "today": {
-    "text": "63 figures from three companies wait for a check by a person. None is loaded.",
+    "text": "63 rows from three companies wait for a check by code and a second AI agent. None is loaded.",
     "source": "docs/hld.md#32-what-is-loaded"
    },
    "next": {
-    "text": "Press-release figures of all ten companies, each checked by a person.",
+    "text": "Press-release figures of all ten companies, each checked by code and by a second AI agent.",
     "source": "docs/hld.md#211-gaps-in-what-is-built"
    },
    "why_not_yet": {

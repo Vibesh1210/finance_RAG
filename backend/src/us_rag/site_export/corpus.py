@@ -41,10 +41,14 @@ def _counts(conn: psycopg.Connection) -> dict:
 
 
 def chunk_sets(conn: psycopg.Connection) -> list[dict]:
+    """One entry for each name. A set has a table for every embedder that built it; the newest
+    complete one is shown, and one that is still being built only when there is no other."""
     found = []
     for name, table, rule, has_sparse, status in conn.execute(
-            "SELECT name, table_name, chunking_rule, has_sparse, status FROM chunk_sets"
-            " ORDER BY chunk_count").fetchall():
+            "SELECT name, table_name, chunking_rule, has_sparse, status FROM ("
+            " SELECT DISTINCT ON (name) * FROM chunk_sets"
+            " ORDER BY name, status = 'complete' DESC, completed_at DESC NULLS LAST, created_at DESC"
+            ") newest ORDER BY chunk_count").fetchall():
         count, average, longest = conn.execute(sql.SQL(
             "SELECT count(*), round(avg(token_count), 1), max(token_count) FROM {}").format(
                 sql.Identifier(table))).fetchone()

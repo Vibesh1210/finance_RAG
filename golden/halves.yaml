@@ -1,0 +1,14 @@
+# Which question belongs to the tuning half and which to the final half (ADR-0033).
+# Written once by `make questions-split`, before the first result on the set. Do not edit it: moving a
+# question after seeing scores would make the final half worthless as a test.
+generated:
+  drawn_on: '2026-12-28'
+  seed: 1
+  tuning: [G001, G002, G004, G007, G010, G013, G014, G016, G018, G025, G026, G027, G030, G031, G032, G034,
+    G036, G038, G040, G041, G042, G044, G046, G048, G052, G053, G054, G057, G061, G063, G066, G068, G069,
+    G072, G075, G077, G079, G081, G085, G089, G090, G092, G093, G095, G097, G098, G099, G100, G101, G103,
+    G109, G110, G113, G114, G115, G116, G117, G118, G119, G125]
+  final: [G003, G005, G006, G008, G009, G011, G012, G015, G017, G019, G020, G021, G022, G023, G024, G028,
+    G029, G033, G035, G037, G039, G043, G047, G049, G050, G051, G055, G056, G058, G059, G060, G062, G064,
+    G065, G067, G070, G071, G073, G074, G076, G078, G080, G082, G083, G084, G086, G087, G088, G091, G094,
+    G096, G102, G104, G105, G106, G107, G108, G111, G112, G120]

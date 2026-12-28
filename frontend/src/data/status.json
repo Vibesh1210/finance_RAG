@@ -1,18 +1,18 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:27+00:00",
- "code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-28T12:26:34+00:00",
+ "code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "docs/status.md",
-   "sha256": "e0af391ab17e791b369aae0e4e09500f8e7cb5a12c7410c7cd595db1475ce855"
+   "sha256": "1eb74c1688f375e7c68104e429892679ad77172c5c4581b49deade7514c6b4f2"
   },
   {
    "path": "evaluation_results/results.jsonl",
    "sha256": "a2436a87b84f5f99c9b9931c150e3a2c8a6d1f448e2e9e600bd9ad49021fd751"
   }
  ],
- "last_updated": "2026-12-24",
+ "last_updated": "2026-12-28",
  "entries": [
   {
    "id": "tests",
@@ -22,7 +22,7 @@
    "display": "2,373",
    "all_passed": true,
    "path": "docs/status.md",
-   "line": 63,
+   "line": 73,
    "text": "Whole test suite, and code style: 2,373 tests pass; clean"
   },
   {
@@ -33,7 +33,7 @@
    "display": "47 of 47",
    "all_passed": true,
    "path": "docs/status.md",
-   "line": 64,
+   "line": 74,
    "text": "Gate R1: 47 of 47: 38 checks without loaded data, 9 with it"
   },
   {
@@ -44,7 +44,7 @@
    "display": "5 of 5",
    "all_passed": true,
    "path": "docs/status.md",
-   "line": 65,
+   "line": 75,
    "text": "Gate 0: 5 of 5"
   },
   {
@@ -55,7 +55,7 @@
    "display": "8 of 8",
    "all_passed": true,
    "path": "docs/status.md",
-   "line": 66,
+   "line": 76,
    "text": "Gate 1: 8 of 8"
   },
   {
@@ -66,8 +66,8 @@
    "display": "6 of 10",
    "all_passed": false,
    "path": "docs/status.md",
-   "line": 67,
-   "text": "Gate 2: 6 of 10. The four red checks are yours: spot checks, Tiingo key, press-release rows, Johnson & Johnson countersignature"
+   "line": 77,
+   "text": "Gate 2: 6 of 10. Three red checks wait for a second agent: 20 stored facts, press-release rows, the Johnson & Johnson restatement. One waits for the Tiingo key"
   },
   {
    "id": "gate-3",
@@ -77,8 +77,8 @@
    "display": "4 of 5",
    "all_passed": false,
    "path": "docs/status.md",
-   "line": 68,
-   "text": "Gate 3: 4 of 5. The red check is yours: the frozen baseline"
+   "line": 78,
+   "text": "Gate 3: 4 of 5. The red check is the frozen baseline. It waits until golden_text is confirmed"
   },
   {
    "id": "gate-4",
@@ -88,7 +88,7 @@
    "display": "6 of 6",
    "all_passed": true,
    "path": "docs/status.md",
-   "line": 69,
+   "line": 79,
    "text": "Gate 4: 6 of 6"
   },
   {
@@ -99,7 +99,7 @@
    "display": "7 of 7",
    "all_passed": true,
    "path": "docs/status.md",
-   "line": 70,
+   "line": 80,
    "text": "Gate 5: 7 of 7; the router chose the expected lane for 60 of 60 questions"
   },
   {

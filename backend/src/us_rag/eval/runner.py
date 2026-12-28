@@ -28,6 +28,7 @@ from us_rag.configurations import (
     get_configuration,
     load_configurations,
 )
+from us_rag.eval.halves import HALVES
 from us_rag.eval.judge import CappedLLM
 from us_rag.eval.key_state import read_states
 from us_rag.eval.lookahead import to_cutoff
@@ -597,7 +598,8 @@ def write_report(folder: Path) -> str:
 
 
 def _current_shas() -> dict[str, str]:
-    return {name: question_set_sha256(name) for name in QUESTION_SETS}
+    names = [n for name in QUESTION_SETS for n in (name, *(f"{name}_{half}" for half in HALVES))]
+    return {name: question_set_sha256(name) for name in names}
 
 
 def most_llm_calls(c: Configuration, settings: Settings, mode: str, questions: int) -> int:
@@ -617,7 +619,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Evaluate configurations on a question set")
     parser.add_argument("--config", nargs="+", default=["today"], metavar="NAME")
-    parser.add_argument("--set", dest="question_set", metavar="NAME", help=", ".join(QUESTION_SETS))
+    parser.add_argument("--set", dest="question_set", metavar="NAME",
+                        help=", ".join(QUESTION_SETS) + "; one half: NAME_tuning, NAME_final")
     parser.add_argument("--mode", choices=MODES, default="search_only")
     parser.add_argument("--limit", type=int, help="only the first N questions; adds no row")
     parser.add_argument("--resume", metavar="RUN_ID")

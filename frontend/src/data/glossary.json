@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T16:03:27+00:00",
- "code_version": "1b24a18-dirty",
+ "exported_at": "2026-12-28T12:26:34+00:00",
+ "code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "docs/hld.md#24-glossary",
-   "sha256": "85a5706ebd89ffc7cb62df9cfb8e15b48d45db3f6dc0d5fdf1286fe43452b56e"
+   "sha256": "b2844ad538285e7ec96ac2556c686dbbedc0514b239d85cb14aea1b218e7a875"
   }
  ],
  "terms": [
@@ -248,6 +248,13 @@
    "source": "docs/hld.md#models-and-agents"
   },
   {
+   "id": "function-calling",
+   "term": "Function calling",
+   "group": "Models and agents",
+   "meaning": "An LLM asks a program, in a fixed format, to run a function",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
    "id": "gateway",
    "term": "Gateway",
    "group": "Models and agents",
@@ -262,6 +269,13 @@
    "source": "docs/hld.md#models-and-agents"
   },
   {
+   "id": "kv-cache",
+   "term": "KV cache",
+   "group": "Models and agents",
+   "meaning": "The notes an LLM keeps in graphics memory for each running request; it grows with the length of the text",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
    "id": "llm",
    "term": "LLM",
    "group": "Models and agents",
@@ -273,6 +287,13 @@
    "term": "MCP",
    "group": "Models and agents",
    "meaning": "Model Context Protocol: a standard for offering tools to LLM applications",
+   "source": "docs/hld.md#models-and-agents"
+  },
+  {
+   "id": "parameters",
+   "term": "Parameters",
+   "group": "Models and agents",
+   "meaning": "The learned numbers inside a model; their count shows how large it is",
    "source": "docs/hld.md#models-and-agents"
   },
   {
@@ -304,6 +325,13 @@
    "source": "docs/hld.md#models-and-agents"
   },
   {
+   "id": "acceptance-sampling",
+   "term": "Acceptance sampling",
+   "group": "Evaluation",
+   "meaning": "Reading a random part, and saying how much that proves about the whole",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
    "id": "baseline",
    "term": "Baseline",
    "group": "Evaluation",
@@ -311,10 +339,24 @@
    "source": "docs/hld.md#evaluation"
   },
   {
+   "id": "blind-grading",
+   "term": "Blind grading",
+   "group": "Evaluation",
+   "meaning": "Grading without knowing which version wrote the answer",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
    "id": "calibration",
    "term": "Calibration",
    "group": "Evaluation",
-   "meaning": "Testing the judge against grades given by a person",
+   "meaning": "Testing the judge against grades that are known to be right",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "cohens-kappa",
+   "term": "Cohen's kappa",
+   "group": "Evaluation",
+   "meaning": "Agreement of two graders after taking away what chance alone would give",
    "source": "docs/hld.md#evaluation"
   },
   {
@@ -328,7 +370,7 @@
    "id": "frozen",
    "term": "Frozen",
    "group": "Evaluation",
-   "meaning": "Confirmed and not changed any more, said of a question set or a baseline",
+   "meaning": "Not changed any more, said of a question set or a baseline",
    "source": "docs/hld.md#evaluation"
   },
   {
@@ -360,10 +402,24 @@
    "source": "docs/hld.md#evaluation"
   },
   {
+   "id": "planted-mistake",
+   "term": "Planted mistake",
+   "group": "Evaluation",
+   "meaning": "A mistake that code puts into a good answer, to see whether the judge finds it",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
    "id": "provisional",
    "term": "Provisional",
    "group": "Evaluation",
-   "meaning": "Measured with an answer key that no person has confirmed",
+   "meaning": "Measured with a question set whose answer keys have not passed all three checks (12.1)",
+   "source": "docs/hld.md#evaluation"
+  },
+  {
+   "id": "self-agreement",
+   "term": "Self-agreement",
+   "group": "Evaluation",
+   "meaning": "How often a grader gives the same answer the same grade twice",
    "source": "docs/hld.md#evaluation"
   },
   {
@@ -426,7 +482,7 @@
    "id": "human",
    "term": "[human]",
    "group": "Project",
-   "meaning": "A task that only the owner may do",
+   "meaning": "An older mark for a task that only the owner could do. Code and a second agent do these checks now (ADR-0032)",
    "source": "docs/hld.md#project"
   },
   {

@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:39+00:00",
- "export_code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T12:26:35+00:00",
+ "export_code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/query/router.py",
@@ -13,7 +13,7 @@
   },
   {
    "path": "docs/hld.md#82-router",
-   "sha256": "cd8c516cb302d899d07eaae3b3bf205d65c851971b98b2b85d70eec13d67bb50"
+   "sha256": "53a027e754ef94ff97a11f2c655f9eb746ebd767d56b46496ad4906fd8bb060f"
   }
  ],
  "id": "router",

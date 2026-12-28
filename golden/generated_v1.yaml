@@ -96,10 +96,6 @@ questions:
     section: Part II Item 1A (Risk Factors)
     quote: Shifting a portion of our business to a vertically-integrated model may increase our cost of
       revenue and reduce our operating margins.
-  - accession: 0000950170-25-010491
-    section: Part II Item 1A (Risk Factors)
-    quote: Shifting a portion of our business to a vertically-integrated model may increase our cost of
-      revenue and reduce our operating margins.
   kind: risk
 - id: G008
   question: Why did NVIDIA pay a larger share of its profit in tax in the third quarter of fiscal 2024
@@ -140,16 +136,6 @@ questions:
     quote: Earnings (loss) excluding Identified Items, are earnings (loss) excluding individually significant
       non-operational events with, typically, an absolute corporate total earnings impact of at least
       $250 million in a given quarter.
-  - accession: 0000034088-24-000042
-    section: EX-99.1
-    quote: Earnings (loss) excluding Identified Items, are earnings (loss) excluding individually significant
-      non-operational events with, typically, an absolute corporate total earnings impact of at least
-      $250 million in a given quarter.
-  - accession: 0000034088-24-000059
-    section: EX-99.1
-    quote: Earnings (loss) excluding Identified Items, are earnings (loss) excluding individually significant
-      non-operational events with, typically, an absolute corporate total earnings impact of at least
-      $250 million in a given quarter.
   kind: figure
 - id: G011
   question: What dangers did Apple warn investors in February 2024 could make its results turn out differently
@@ -168,16 +154,6 @@ questions:
       to information technology system failures, network disruptions, and failure to protect, loss of,
       or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government
       investigations, and complex and changing laws and regulations.'
-  - accession: 0000320193-23-000104
-    section: EX-99.1
-    quote: 'Risks and uncertainties include without limitation: effects of global and regional economic
-      conditions, including as a result of government policies, war, terrorism, natural disasters, and
-      public health issues; risks relating to the design, manufacture, introduction, and transition of
-      products and services in highly competitive and rapidly changing markets, including from reliance
-      on third parties for components, technology, manufacturing, applications, and content; risks relating
-      to information technology system failures, network disruptions, and failure to protect, loss of,
-      or unauthorized access to, or release of, data; and effects of unfavorable legal proceedings, government
-      investigations, and complex and changing laws and regulations.'
   kind: risk
 - id: G012
   question: Which end markets does Caterpillar's Energy & Transportation business sell to, as defined
@@ -187,12 +163,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000018230-24-000050
-    section: EX-99.2
-    quote: 'Energy & Transportation: A segment primarily responsible for supporting customers using reciprocating
-      engines, turbines, diesel-electric locomotives and related services across industries serving Oil
-      and Gas, Power Generation, Industrial and Transportation applications, including marine- and rail-related
-      businesses as well as product support of on-highway engines.'
-  - accession: 0000018230-24-000042
     section: EX-99.2
     quote: 'Energy & Transportation: A segment primarily responsible for supporting customers using reciprocating
       engines, turbines, diesel-electric locomotives and related services across industries serving Oil
@@ -230,41 +200,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000200406-25-000170
-    section: EX-99.2
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-24-000004
-    section: EX-99.2
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-24-000031
-    section: EX-99.2
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-24-000048
-    section: EX-99.1
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-24-000071
-    section: EX-99.2
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-24-000088
-    section: EX-99.2
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-25-000003
-    section: EX-99.2
-    quote: Management uses these measures internally for planning, forecasting and evaluating the performances
-      of the Company's businesses, including allocating resources and evaluating results relative to employee
-      performance compensation targets.
-  - accession: 0000200406-25-000110
     section: EX-99.2
     quote: Management uses these measures internally for planning, forecasting and evaluating the performances
       of the Company's businesses, including allocating resources and evaluating results relative to employee
@@ -320,14 +255,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000104169-23-000088
-    section: EX-99.1
-    quote: Comparable sales excluding fuel is also an important, separate metric that indicates the performance
-      of our existing stores and clubs without considering fuel, which is volatile and unpredictable.
-  - accession: 0000104169-23-000010
-    section: EX-99.1
-    quote: Comparable sales excluding fuel is also an important, separate metric that indicates the performance
-      of our existing stores and clubs without considering fuel, which is volatile and unpredictable.
-  - accession: 0000104169-23-000043
     section: EX-99.1
     quote: Comparable sales excluding fuel is also an important, separate metric that indicates the performance
       of our existing stores and clubs without considering fuel, which is volatile and unpredictable.
@@ -493,18 +420,6 @@ questions:
     section: Item 7
     quote: A downgrade of our credit ratings by any of the major credit rating agencies could result in
       increased borrowing costs and could make access to certain credit markets more difficult.
-  - accession: 0000018230-24-000020
-    section: Part I Item 2 (MD&A)
-    quote: A downgrade of our credit ratings by any of the major credit rating agencies could result in
-      increased borrowing costs and could make access to certain credit markets more difficult.
-  - accession: 0000018230-24-000045
-    section: Part I Item 2 (MD&A)
-    quote: A downgrade of our credit ratings by any of the major credit rating agencies could result in
-      increased borrowing costs and could make access to certain credit markets more difficult.
-  - accession: 0000018230-24-000053
-    section: Part I Item 2 (MD&A)
-    quote: A downgrade of our credit ratings by any of the major credit rating agencies could result in
-      increased borrowing costs and could make access to certain credit markets more difficult.
   kind: risk
 - id: G033
   question: What share of Costco's sales came from selling fuel in fiscal 2024?
@@ -537,14 +452,6 @@ questions:
   quotes:
   - accession: 0000200406-25-000106
     section: EX-99
-    quote: The Company cannot predict the timing, ultimate outcome or financial impact of this matter,
-      or any other ongoing or future litigation.
-  - accession: 0000200406-24-000048
-    section: EX-99.2
-    quote: The Company cannot predict the timing, ultimate outcome or financial impact of this matter,
-      or any other ongoing or future litigation.
-  - accession: 0000200406-24-000083
-    section: EX-99.1
     quote: The Company cannot predict the timing, ultimate outcome or financial impact of this matter,
       or any other ongoing or future litigation.
   kind: risk
@@ -581,26 +488,6 @@ questions:
   status: draft
   quotes:
   - accession: 0001045810-24-000264
-    section: Part II Item 1A (Risk Factors)
-    quote: If we cannot procure sufficient supply to meet demand or otherwise fail to fulfill our customers’
-      orders on a timely basis, or at all, our customer relationships could be damaged, we could lose
-      revenue and market share and our reputation could be harmed.
-  - accession: 0001045810-23-000175
-    section: Part II Item 1A (Risk Factors)
-    quote: If we cannot procure sufficient supply to meet demand or otherwise fail to fulfill our customers’
-      orders on a timely basis, or at all, our customer relationships could be damaged, we could lose
-      revenue and market share and our reputation could be harmed.
-  - accession: 0001045810-23-000227
-    section: Part II Item 1A (Risk Factors)
-    quote: If we cannot procure sufficient supply to meet demand or otherwise fail to fulfill our customers’
-      orders on a timely basis, or at all, our customer relationships could be damaged, we could lose
-      revenue and market share and our reputation could be harmed.
-  - accession: 0001045810-24-000029
-    section: Item 1A
-    quote: If we cannot procure sufficient supply to meet demand or otherwise fail to fulfill our customers’
-      orders on a timely basis, or at all, our customer relationships could be damaged, we could lose
-      revenue and market share and our reputation could be harmed.
-  - accession: 0001045810-24-000124
     section: Part II Item 1A (Risk Factors)
     quote: If we cannot procure sufficient supply to meet demand or otherwise fail to fulfill our customers’
       orders on a timely basis, or at all, our customer relationships could be damaged, we could lose
@@ -677,18 +564,6 @@ questions:
       effective internal control over financial reporting, regulatory and other impacts related to environmental
       and social matters, public-health related factors, and other risks identified from time to time
       in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-24-000052
-    section: EX-99.1
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
   kind: risk
 - id: G044
   question: Why did Deere predict in August 2024 that its lending arm would earn more in fiscal 2024 than
@@ -712,10 +587,6 @@ questions:
   quotes:
   - accession: 0000019617-25-000509
     section: EX-99
-    quote: JPMorganChase had $4.4 trillion in assets and $351 billion in stockholders’ equity as of March
-      31, 2025.
-  - accession: 0000019617-25-000332
-    section: EX-99.1
     quote: JPMorganChase had $4.4 trillion in assets and $351 billion in stockholders’ equity as of March
       31, 2025.
   kind: figure
@@ -750,30 +621,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000104169-23-000124
-    section: EX-99.2
-    quote: The disclosure of constant currency amounts or results permits investors to better understand
-      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
-  - accession: 0000104169-23-000010
-    section: EX-99.1
-    quote: The disclosure of constant currency amounts or results permits investors to better understand
-      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
-  - accession: 0000104169-23-000010
-    section: EX-99.2
-    quote: The disclosure of constant currency amounts or results permits investors to better understand
-      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
-  - accession: 0000104169-23-000043
-    section: EX-99.1
-    quote: The disclosure of constant currency amounts or results permits investors to better understand
-      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
-  - accession: 0000104169-23-000043
-    section: EX-99.2
-    quote: The disclosure of constant currency amounts or results permits investors to better understand
-      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
-  - accession: 0000104169-23-000088
-    section: EX-99.1
-    quote: The disclosure of constant currency amounts or results permits investors to better understand
-      Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
-  - accession: 0000104169-23-000088
     section: EX-99.2
     quote: The disclosure of constant currency amounts or results permits investors to better understand
       Walmart’s underlying performance without the effects of currency exchange rate fluctuations.
@@ -876,11 +723,6 @@ questions:
     quote: In the second quarter of fiscal year 2023, Microsoft recorded costs related to decisions announced
       on January 18th, 2023, including employee severance expenses, impairment charges resulting from
       changes to our hardware portfolio, and costs related to lease consolidation activities.
-  - accession: 0000950170-24-008809
-    section: EX-99.1
-    quote: In the second quarter of fiscal year 2023, Microsoft recorded costs related to decisions announced
-      on January 18th, 2023, including employee severance expenses, impairment charges resulting from
-      changes to our hardware portfolio, and costs related to lease consolidation activities.
   kind: event
 - id: G058
   question: What could go wrong financially for NVIDIA if it has ordered too much stock and production,
@@ -943,26 +785,6 @@ questions:
     section: Part I Item 2 (MD&A)
     quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
       in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
-  - accession: 0000018230-24-000020
-    section: Part I Item 2 (MD&A)
-    quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
-      in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
-  - accession: 0000018230-24-000045
-    section: Part I Item 2 (MD&A)
-    quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
-      in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
-  - accession: 0000018230-24-000053
-    section: Part I Item 2 (MD&A)
-    quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
-      in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
-  - accession: 0000018230-25-000008
-    section: Item 7
-    quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
-      in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
-  - accession: 0000018230-25-000016
-    section: Part I Item 2 (MD&A)
-    quote: These gains and losses are immediately recognized through earnings upon the annual remeasurement
-      in the fourth quarter, or on an interim basis as triggering events warrant remeasurement.
   kind: event
 - id: G063
   question: Why did Costco earn less interest on its money in fiscal 2025 than the year before?
@@ -986,7 +808,8 @@ questions:
     section: Part I Item 2 (MD&A)
     quote: Financial services net income in both periods increased due to income earned on higher average
       portfolio balances, partially offset by a higher provision for credit losses and less favorable
-      financing spreads.
+      financing spreads. The results of both periods were also affected by a correction of the accounting
+      treatment for financing incentives offered to John Deere dealers.
   kind: segment
 - id: G065
   question: What overhaul of its surgical business did Johnson & Johnson begin in fiscal 2025, and what
@@ -996,16 +819,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000200406-25-000209
-    section: Part I Item 2 (MD&A)
-    quote: In fiscal 2025, the company initiated a restructuring program of its Surgery franchise within
-      the MedTech segment to simplify and focus operations by exiting certain non-strategic product lines
-      and optimize select sites across the network.
-  - accession: 0000200406-25-000170
-    section: EX-99.2
-    quote: In fiscal 2025, the company initiated a restructuring program of its Surgery franchise within
-      the MedTech segment to simplify and focus operations by exiting certain non-strategic product lines
-      and optimize select sites across the network.
-  - accession: 0000200406-25-000178
     section: Part I Item 2 (MD&A)
     quote: In fiscal 2025, the company initiated a restructuring program of its Surgery franchise within
       the MedTech segment to simplify and focus operations by exiting certain non-strategic product lines
@@ -1143,10 +956,6 @@ questions:
     section: EX-99.1
     quote: Johnson & Johnson Elects John Morikis, Retired Chairman, President and Chief Executive Officer
       of The Sherwin-Williams Company, to its Board of Directors
-  - accession: 0000200406-25-000190
-    section: EX-99.1
-    quote: Johnson & Johnson Elects John Morikis, Retired Chairman, President and Chief Executive Officer
-      of The Sherwin-Williams Company, to its Board of Directors
   kind: event
 - id: G076
   question: How much profit did First Republic contribute to JPMorgan Chase in the first quarter of 2024?
@@ -1181,10 +990,6 @@ questions:
     section: Item 1
     quote: The algorithms required for autonomous driving - such as perception, localization, and planning
       - are too complex for legacy hand-coded approaches and will use multiple neural networks instead.
-  - accession: 0001045810-24-000029
-    section: Item 1
-    quote: The algorithms required for autonomous driving - such as perception, localization, and planning
-      - are too complex for legacy hand-coded approaches and will use multiple neural networks instead.
   kind: reason
 - id: G079
   question: As of April 2023, how many shoppers did Walmart serve in a typical week, and across how many
@@ -1194,10 +999,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000104169-23-000026
-    section: EX-99.1
-    quote: Each week, approximately 240 million customers and members visit more than 10,500 stores and
-      numerous eCommerce websites in 20 countries.
-  - accession: 0000104169-23-000010
     section: EX-99.1
     quote: Each week, approximately 240 million customers and members visit more than 10,500 stores and
       numerous eCommerce websites in 20 countries.
@@ -1227,10 +1028,6 @@ questions:
     section: Part II Item 1A (Risk Factors)
     quote: The DMA provides for significant fines and penalties for noncompliance, and other jurisdictions
       may seek to require the Company to make changes to its business.
-  - accession: 0000320193-24-000123
-    section: Item 1A
-    quote: The DMA provides for significant fines and penalties for noncompliance, and other jurisdictions
-      may seek to require the Company to make changes to its business.
   kind: risk
 - id: G082
   question: What dragged down earnings at Caterpillar's financing business in the third quarter of 2025,
@@ -1255,71 +1052,6 @@ questions:
   quotes:
   - accession: 0000909832-25-000061
     section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000026
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000026
-    section: EX-99.2
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000036
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000043
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000043
-    section: EX-99.2
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000075
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-24-000075
-    section: EX-99.2
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-25-000005
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-25-000012
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-25-000012
-    section: EX-99.2
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-25-000023
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-25-000031
-    section: EX-99.1
-    quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
-      foreign exchange are intended as supplemental information and are not a substitute for net sales
-      presented in accordance with U.S. GAAP.
-  - accession: 0000909832-25-000031
-    section: EX-99.2
     quote: Comparable sales and comparable sales excluding impacts from changes in gasoline prices and
       foreign exchange are intended as supplemental information and are not a substitute for net sales
       presented in accordance with U.S. GAAP.
@@ -1374,26 +1106,6 @@ questions:
     quote: For instance, we may be subject to government audits and investigations relating to these contracts,
       we could be suspended or debarred as a governmental contractor, we could incur civil and criminal
       fines and penalties, and under certain circumstances contracts may be rescinded.
-  - accession: 0000950170-23-054855
-    section: Part II Item 1A (Risk Factors)
-    quote: For instance, we may be subject to government audits and investigations relating to these contracts,
-      we could be suspended or debarred as a governmental contractor, we could incur civil and criminal
-      fines and penalties, and under certain circumstances contracts may be rescinded.
-  - accession: 0000950170-24-008814
-    section: Part II Item 1A (Risk Factors)
-    quote: For instance, we may be subject to government audits and investigations relating to these contracts,
-      we could be suspended or debarred as a governmental contractor, we could incur civil and criminal
-      fines and penalties, and under certain circumstances contracts may be rescinded.
-  - accession: 0000950170-24-048288
-    section: Part II Item 1A (Risk Factors)
-    quote: For instance, we may be subject to government audits and investigations relating to these contracts,
-      we could be suspended or debarred as a governmental contractor, we could incur civil and criminal
-      fines and penalties, and under certain circumstances contracts may be rescinded.
-  - accession: 0000950170-24-087843
-    section: Item 1A
-    quote: For instance, we may be subject to government audits and investigations relating to these contracts,
-      we could be suspended or debarred as a governmental contractor, we could incur civil and criminal
-      fines and penalties, and under certain circumstances contracts may be rescinded.
   kind: risk
 - id: G088
   question: What was fuelling the expansion of NVIDIA's Data Center business in the second quarter of
@@ -1421,18 +1133,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000104169-23-000097
-    section: Part I Item 2 (MD&A)
-    quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
-      payments.
-  - accession: 0000104169-23-000043
-    section: EX-99.1
-    quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
-      payments.
-  - accession: 0000104169-23-000043
-    section: EX-99.2
-    quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
-      payments.
-  - accession: 0000104169-23-000052
     section: Part I Item 2 (MD&A)
     quote: The increase is primarily due to moderated levels of inventory purchases and timing of certain
       payments.
@@ -1505,16 +1205,6 @@ questions:
     quote: Adverse decisions in one or more of these claims, actions, inquiries, or investigations could
       require us to pay substantial damages or fines, undertake service actions, initiate recall campaigns,
       or take other costly actions.
-  - accession: 0001558370-25-001714
-    section: Part II Item 1A (Risk Factors)
-    quote: Adverse decisions in one or more of these claims, actions, inquiries, or investigations could
-      require us to pay substantial damages or fines, undertake service actions, initiate recall campaigns,
-      or take other costly actions.
-  - accession: 0001558370-25-008218
-    section: Part II Item 1A (Risk Factors)
-    quote: Adverse decisions in one or more of these claims, actions, inquiries, or investigations could
-      require us to pay substantial damages or fines, undertake service actions, initiate recall campaigns,
-      or take other costly actions.
   kind: risk
 - id: G095
   question: Why did Johnson & Johnson's immunology drug sales shrink in the second quarter of 2025?
@@ -1536,10 +1226,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000019617-25-000615
-    section: Part I Item 2 (MD&A)
-    quote: There are three reportable business segments – Consumer & Community Banking, Commercial & Investment
-      Bank, and Asset & Wealth Management – with the remaining activities in Corporate.
-  - accession: 0000019617-25-000421
     section: Part I Item 2 (MD&A)
     quote: There are three reportable business segments – Consumer & Community Banking, Commercial & Investment
       Bank, and Asset & Wealth Management – with the remaining activities in Corporate.
@@ -1591,10 +1277,6 @@ questions:
     section: Part I Item 2 (MD&A)
     quote: Heritage Permian basin assets exclude assets acquired as part of the acquisition of Pioneer
       that closed May 3, 2024.
-  - accession: 0000034088-24-000050
-    section: Part I Item 2 (MD&A)
-    quote: Heritage Permian basin assets exclude assets acquired as part of the acquisition of Pioneer
-      that closed May 3, 2024.
   kind: event
 - id: G101
   question: How did Apple's business in Greater China perform in the first quarter of fiscal 2024, and
@@ -1640,78 +1322,6 @@ questions:
       effective internal control over financial reporting, regulatory and other impacts related to environmental
       and social matters, public-health related factors, and other risks identified from time to time
       in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-24-000052
-    section: EX-99.1
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-24-000075
-    section: EX-99.1
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-24-000079
-    section: Part I Item 2 (MD&A)
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-25-000005
-    section: EX-99.1
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-25-000012
-    section: EX-99.1
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
-  - accession: 0000909832-25-000015
-    section: Part I Item 2 (MD&A)
-    quote: These risks and uncertainties include, but are not limited to, domestic and international economic
-      conditions, including exchange rates, inflation or deflation, the effects of competition and regulation,
-      uncertainties in the financial markets, consumer and small business spending patterns and debt levels,
-      breaches of security or privacy of member or business information, conditions affecting the acquisition,
-      development, ownership or use of real estate, capital spending, actions of vendors, rising costs
-      associated with employees (generally including health-care costs and wages), workforce interruptions,
-      energy and certain commodities, geopolitical conditions (including tariffs), the ability to maintain
-      effective internal control over financial reporting, regulatory and other impacts related to environmental
-      and social matters, public-health related factors, and other risks identified from time to time
-      in the Company’s public statements and reports filed with the Securities and Exchange Commission.
   kind: risk
 - id: G104
   question: Why did Deere sell less construction and forestry equipment in the second quarter of fiscal
@@ -1747,9 +1357,6 @@ questions:
   status: draft
   quotes:
   - accession: 0000019617-24-000453
-    section: Part I Item 2 (MD&A)
-    quote: The LCR for both the Firm and JPMorgan Chase Bank, N.A. is required to be a minimum of 100%.
-  - accession: 0000019617-24-000326
     section: Part I Item 2 (MD&A)
     quote: The LCR for both the Firm and JPMorgan Chase Bank, N.A. is required to be a minimum of 100%.
   kind: figure
@@ -1824,10 +1431,6 @@ questions:
     section: Item 1A
     quote: Cybersecurity attacks could also include attacks targeting customer data or the security, integrity
       and/or reliability of the hardware and software installed in our products.
-  - accession: 0000018230-25-000008
-    section: Item 1A
-    quote: Cybersecurity attacks could also include attacks targeting customer data or the security, integrity
-      and/or reliability of the hardware and software installed in our products.
   kind: risk
 - id: G113
   question: How did profitability on goods sold develop in Costco's Other International business in the
@@ -1853,10 +1456,6 @@ questions:
     section: Item 1
     quote: As technology increasingly enables enhanced productivity in agriculture, the industry is also
       attracting non-traditional competitors, including technology-focused companies and start-up ventures.
-  - accession: 0001558370-24-016169
-    section: Item 1
-    quote: As technology increasingly enables enhanced productivity in agriculture, the industry is also
-      attracting non-traditional competitors, including technology-focused companies and start-up ventures.
   kind: risk
 - id: G115
   question: Which takeover did Johnson & Johnson pay for with the money from its 2024 bond sale, and when
@@ -1867,14 +1466,6 @@ questions:
   quotes:
   - accession: 0000200406-25-000038
     section: Item 7
-    quote: The net proceeds from this offering were used to fund the Shockwave acquisition which closed
-      on May 31, 2024, and for general corporate purposes.
-  - accession: 0000200406-24-000075
-    section: Part I Item 2 (MD&A)
-    quote: The net proceeds from this offering were used to fund the Shockwave acquisition which closed
-      on May 31, 2024, and for general corporate purposes.
-  - accession: 0000200406-24-000096
-    section: Part I Item 2 (MD&A)
     quote: The net proceeds from this offering were used to fund the Shockwave acquisition which closed
       on May 31, 2024, and for general corporate purposes.
   kind: event
@@ -1961,11 +1552,6 @@ questions:
     quote: The exercise of broad regulatory powers by the U.S. Food and Drug Administration (the U.S.
       FDA) continues to result in increases in the amounts of testing and documentation required for U.S.
       FDA approval of new drugs and devices and a corresponding increase in the expense of product introduction.
-  - accession: 0000200406-25-000038
-    section: Item 1
-    quote: The exercise of broad regulatory powers by the U.S. Food and Drug Administration (the U.S.
-      FDA) continues to result in increases in the amounts of testing and documentation required for U.S.
-      FDA approval of new drugs and devices and a corresponding increase in the expense of product introduction.
   kind: risk
 rejected:
 - id: G045
@@ -2044,11 +1630,6 @@ rejected:
   status: draft
   quotes:
   - accession: 0001628280-26-008131
-    section: Item 1
-    quote: The OCC and the Federal Reserve also have authority to prohibit or limit the payment of dividends
-      of a bank subsidiary that they supervise if, in the banking regulator’s opinion, payment of a dividend
-      would constitute an unsafe or unsound practice in light of the financial condition of the bank.
-  - accession: 0000019617-25-000270
     section: Item 1
     quote: The OCC and the Federal Reserve also have authority to prohibit or limit the payment of dividends
       of a bank subsidiary that they supervise if, in the banking regulator’s opinion, payment of a dividend
@@ -2157,14 +1738,6 @@ rejected:
   status: draft
   quotes:
   - accession: 0001558370-24-012529
-    section: Part I Item 2 (MD&A)
-    quote: Lower credit ratings generally result in higher borrowing costs, including costs of derivative
-      transactions, and reduced access to debt capital markets.
-  - accession: 0001558370-24-002149
-    section: Part I Item 2 (MD&A)
-    quote: Lower credit ratings generally result in higher borrowing costs, including costs of derivative
-      transactions, and reduced access to debt capital markets.
-  - accession: 0001558370-24-008770
     section: Part I Item 2 (MD&A)
     quote: Lower credit ratings generally result in higher borrowing costs, including costs of derivative
       transactions, and reduced access to debt capital markets.
@@ -2329,34 +1902,6 @@ rejected:
     section: Item 7
     quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
       or expired without being drawn upon or a default occurring.
-  - accession: 0000019617-24-000326
-    section: Part I Item 2 (MD&A)
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
-  - accession: 0000019617-24-000453
-    section: Part I Item 2 (MD&A)
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
-  - accession: 0000019617-24-000611
-    section: Part I Item 2 (MD&A)
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
-  - accession: 0000019617-25-000270
-    section: Item 7
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
-  - accession: 0000019617-25-000421
-    section: Part I Item 2 (MD&A)
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
-  - accession: 0000019617-25-000615
-    section: Part I Item 2 (MD&A)
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
-  - accession: 0001628280-25-048859
-    section: Part I Item 2 (MD&A)
-    quote: Most of these commitments and guarantees have historically been refinanced, extended, cancelled,
-      or expired without being drawn upon or a default occurring.
   kind: reason
   reason: over_company_share
 - id: G147
@@ -2380,10 +1925,6 @@ rejected:
   status: draft
   quotes:
   - accession: 0001045810-25-000023
-    section: Item 1
-    quote: Ajay K. Puri joined NVIDIA in 2005 as Senior Vice President, Worldwide Sales and became Executive
-      Vice President, Worldwide Field Operations in 2009.
-  - accession: 0001045810-24-000029
     section: Item 1
     quote: Ajay K. Puri joined NVIDIA in 2005 as Senior Vice President, Worldwide Sales and became Executive
       Vice President, Worldwide Field Operations in 2009.
@@ -2415,12 +1956,6 @@ rejected:
       and any amendments to those reports filed or furnished pursuant to Section 13(a) of the Securities
       Exchange Act of 1934 are made available through our website as soon as reasonably practical after
       we electronically file or furnish the reports to the Securities and Exchange Commission (SEC).
-  - accession: 0000034088-25-000010
-    section: Item 1
-    quote: Our annual report on Form 10-K, quarterly reports on Form 10-Q, current reports on Form 8-K,
-      and any amendments to those reports filed or furnished pursuant to Section 13(a) of the Securities
-      Exchange Act of 1934 are made available through our website as soon as reasonably practical after
-      we electronically file or furnish the reports to the Securities and Exchange Commission (SEC).
   kind: event
   reason: over_company_share
 - id: G151
@@ -2432,16 +1967,6 @@ rejected:
   quotes:
   - accession: 0000320193-24-000123
     section: Item 1A
-    quote: For example, in the U.S. the Company has implemented changes to how developers communicate
-      with consumers within apps on the U.S. storefront of the iOS and iPadOS App Store regarding alternative
-      purchasing mechanisms.
-  - accession: 0000320193-24-000006
-    section: Part II Item 1A (Risk Factors)
-    quote: For example, in the U.S. the Company has implemented changes to how developers communicate
-      with consumers within apps on the U.S. storefront of the iOS and iPadOS App Store regarding alternative
-      purchasing mechanisms.
-  - accession: 0000320193-24-000069
-    section: Part II Item 1A (Risk Factors)
     quote: For example, in the U.S. the Company has implemented changes to how developers communicate
       with consumers within apps on the U.S. storefront of the iOS and iPadOS App Store regarding alternative
       purchasing mechanisms.
@@ -2458,10 +1983,6 @@ rejected:
     section: Item 1A
     quote: A prolonged period of economic weakness may also result in increased expenses due to higher
       allowances for doubtful accounts and potential goodwill and asset impairment charges.
-  - accession: 0000018230-25-000008
-    section: Item 1A
-    quote: A prolonged period of economic weakness may also result in increased expenses due to higher
-      allowances for doubtful accounts and potential goodwill and asset impairment charges.
   kind: risk
   reason: over_company_share
 - id: G153
@@ -2472,10 +1993,6 @@ rejected:
   status: draft
   quotes:
   - accession: 0000909832-25-000101
-    section: Item 1A
-    quote: As tax rates vary among countries, a change in earnings attributable to the various jurisdictions
-      in which we operate could result in an unfavorable change in our overall tax provision.
-  - accession: 0000909832-24-000049
     section: Item 1A
     quote: As tax rates vary among countries, a change in earnings attributable to the various jurisdictions
       in which we operate could result in an unfavorable change in our overall tax provision.
@@ -2533,27 +2050,6 @@ rejected:
   quotes:
   - accession: 0000950170-25-100235
     section: Item 1A
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-23-054855
-    section: Part II Item 1A (Risk Factors)
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-24-008814
-    section: Part II Item 1A (Risk Factors)
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-24-048288
-    section: Part II Item 1A (Risk Factors)
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-24-087843
-    section: Item 1A
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-24-118967
-    section: Part II Item 1A (Risk Factors)
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-25-010491
-    section: Part II Item 1A (Risk Factors)
-    quote: If our source code leaks, we might lose future trade secret protection for that code.
-  - accession: 0000950170-25-061046
-    section: Part II Item 1A (Risk Factors)
     quote: If our source code leaks, we might lose future trade secret protection for that code.
   kind: risk
   reason: over_company_share
@@ -2615,14 +2111,6 @@ rejected:
     section: Item 1
     quote: When a component or product uses new technologies, initial capacity constraints may exist until
       the suppliers’ yields have matured or their manufacturing capacities have increased.
-  - accession: 0000320193-24-000123
-    section: Item 1
-    quote: When a component or product uses new technologies, initial capacity constraints may exist until
-      the suppliers’ yields have matured or their manufacturing capacities have increased.
-  - accession: 0000320193-24-000123
-    section: Item 1A
-    quote: When a component or product uses new technologies, initial capacity constraints may exist until
-      the suppliers’ yields have matured or their manufacturing capacities have increased.
   - accession: 0000320193-25-000079
     section: Item 1A
     quote: When a component or product uses new technologies, initial capacity constraints may exist until
@@ -2653,18 +2141,6 @@ rejected:
     section: Item 7
     quote: The investments we are making in cloud and AI infrastructure and devices will continue to increase
       our operating costs and may decrease our operating margins.
-  - accession: 0000950170-23-054855
-    section: Part I Item 2 (MD&A)
-    quote: The investments we are making in cloud and AI infrastructure and devices will continue to increase
-      our operating costs and may decrease our operating margins.
-  - accession: 0000950170-24-008814
-    section: Part I Item 2 (MD&A)
-    quote: The investments we are making in cloud and AI infrastructure and devices will continue to increase
-      our operating costs and may decrease our operating margins.
-  - accession: 0000950170-24-048288
-    section: Part I Item 2 (MD&A)
-    quote: The investments we are making in cloud and AI infrastructure and devices will continue to increase
-      our operating costs and may decrease our operating margins.
   kind: reason
   reason: over_company_share
 - id: G164
@@ -2676,36 +2152,6 @@ rejected:
   quotes:
   - accession: 0001045810-25-000023
     section: Item 1A
-    quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
-      and are increasingly likely to be further tightened, would further restrict our ability to export
-      our technology, products, or services even though competitors may not be subject to similar restrictions,
-      creating a competitive disadvantage for us and negatively impacting our business and financial results.
-  - accession: 0001045810-23-000227
-    section: Part II Item 1A (Risk Factors)
-    quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
-      and are increasingly likely to be further tightened, would further restrict our ability to export
-      our technology, products, or services even though competitors may not be subject to similar restrictions,
-      creating a competitive disadvantage for us and negatively impacting our business and financial results.
-  - accession: 0001045810-24-000029
-    section: Item 1A
-    quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
-      and are increasingly likely to be further tightened, would further restrict our ability to export
-      our technology, products, or services even though competitors may not be subject to similar restrictions,
-      creating a competitive disadvantage for us and negatively impacting our business and financial results.
-  - accession: 0001045810-24-000124
-    section: Part II Item 1A (Risk Factors)
-    quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
-      and are increasingly likely to be further tightened, would further restrict our ability to export
-      our technology, products, or services even though competitors may not be subject to similar restrictions,
-      creating a competitive disadvantage for us and negatively impacting our business and financial results.
-  - accession: 0001045810-24-000264
-    section: Part II Item 1A (Risk Factors)
-    quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
-      and are increasingly likely to be further tightened, would further restrict our ability to export
-      our technology, products, or services even though competitors may not be subject to similar restrictions,
-      creating a competitive disadvantage for us and negatively impacting our business and financial results.
-  - accession: 0001045810-24-000316
-    section: Part II Item 1A (Risk Factors)
     quote: Export controls targeting GPUs and semiconductors associated with AI, which have been imposed
       and are increasingly likely to be further tightened, would further restrict our ability to export
       our technology, products, or services even though competitors may not be subject to similar restrictions,

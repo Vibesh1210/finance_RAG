@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from us_rag.eval.halves import whole_set
 from us_rag.eval.key_state import KeyState
 from us_rag.eval.scoring import SIGNIFICANT, Comparison
 
@@ -129,7 +130,7 @@ def provisional(row: ResultRow, states: Mapping[str, KeyState]) -> bool:
 
 
 def keys_now(row: ResultRow, states: Mapping[str, KeyState]) -> str:
-    recorded = states.get(row.question_set)
+    recorded = states.get(whole_set(row.question_set)[0])
     return recorded.state if recorded and recorded.sha256 == row.question_set_sha256 else "draft"
 
 
@@ -154,6 +155,10 @@ _SET_TITLES = {
     "golden_numbers": "Hand-written questions about exact numbers (golden_numbers)",
     "multi_step": "Hand-written multi-step questions (multi_step)",
     "generated": "Questions written by a model (generated)",
+    "generated_tuning": "Questions written by a model, tuning half: settings are chosen here"
+                        " (generated_tuning)",
+    "generated_final": "Questions written by a model, final half: the numbers to quote"
+                       " (generated_final)",
     "relationships": "Hand-written questions about suppliers and competitors (relationships)",
 }
 _NAMES = {
@@ -227,7 +232,7 @@ def render_report(rows: Sequence[ResultRow], *, now: datetime | None = None,
     for question_set in sorted({r.question_set for r in newest},
                                key=lambda s: (order.index(s) if s in order else 99, s)):
         lines += [f"## {_SET_TITLES.get(question_set, question_set)}", ""]
-        if question_set == "generated":
+        if whole_set(question_set)[0] == "generated":
             lines += ["A model wrote these questions while looking at the passage, so they reuse its"
                       " words and are easier to find. Use them to compare rows with each other,"
                       " not as a measure of real quality.", ""]

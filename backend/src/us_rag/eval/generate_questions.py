@@ -49,6 +49,7 @@ PASSAGE_CHARS = (1200, 2800)  # about 300 to 700 tokens; larger than a small chu
 MIN_QUOTE_WORDS = 5
 COPIED_RUN = 8                # this many words in a row, shared with the passage: copied wording
 DUPLICATE_SHARE = 0.8         # share of words two questions have in common
+SAME_REPORT = timedelta(days=30)  # a press release and its 10-Q; two quarters are about 90 days apart
 DEFAULT_MAX_CALLS = 30
 
 # what an agent may call its question; the brief write_question_agent.txt explains each
@@ -242,12 +243,16 @@ def _filter_one(q: GeneratedQuestion, passage: SampledPassage, stored: list[tupl
 
 
 def _all_places(key: Quote, as_of: date, stored: list[tuple]) -> tuple[Quote, ...]:
-    """The key, and every other filing public by that date with the same sentence. Scoring
-    counts them as one answer that may be found in any of these places."""
+    """The key, and the other filings of the same report with the same sentence. Scoring counts
+    them as one answer that may be found in any of these places. A question names its period, and
+    companies repeat whole paragraphs every quarter: an older filing with the same words is not
+    what was asked for."""
     words = normalized(key.quote)
     places = {(key.accession, key.section): key}
     for accession, section, known, text in stored:
-        if (accession, section) not in places and _public(known, as_of) and contains_normalized(text, words):
+        if ((accession, section) not in places and _public(known, as_of)
+                and as_of - known.astimezone(timezone.utc).date() <= SAME_REPORT
+                and contains_normalized(text, words)):
             places[(accession, section)] = Quote(accession, section, key.quote)
     return tuple(places.values())
 

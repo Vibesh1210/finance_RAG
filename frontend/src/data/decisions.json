@@ -1,23 +1,23 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:35+00:00",
- "code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T12:29:09+00:00",
+ "code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
+   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
   },
   {
    "path": "docs/adr/README.md",
-   "sha256": "296d960ad1292ac8a93c1cdaa4e5e6865a58cd4737b4ae18fd6b8a23b0e5ba11"
+   "sha256": "ffea28f7bd3bbd36eab2c355ca4db0614bbe68bc2697b3777f1db3b8dfb86b8a"
   },
   {
    "path": "docs/hld.md#11-technology-choices",
-   "sha256": "da25800b138c99c06172a5b7b5d6af5552a973365eaefbb1f3483027f7608c67"
+   "sha256": "82773e7a688f894242f975a5ae5702a46455b1833cb366da92a626c2e468159b"
   },
   {
    "path": "docs/hld.md#23-decision-summary",
-   "sha256": "3262c2e6c95533070e668e567468bdb5a8587907b7802314b37bb5d83ac1cf39"
+   "sha256": "2e0ed9fb50c2e85bed79f27ca501c7a9eef5f8f0c609d1433b190b6798950ff7"
   }
  ],
  "decisions": [
@@ -207,13 +207,13 @@
    "id": "decision-14",
    "title": "A judge that is not the writer",
    "group": "measurement",
-   "choice": "A judge different from the writer, calibrated by a person",
-   "reason": "A model forgives its own mistakes",
+   "choice": "A judge different from the writer, tested with planted mistakes",
+   "reason": "A model forgives its own mistakes, and an untested judge proves nothing",
    "asked_often": false,
    "turned_down": "The writer judging itself, a self-hosted second model, a paid model, and people only.",
-   "turned_down_source": "docs/hld.md#115-judge-gemini",
-   "would_change": "Poor agreement with the grades given by a person, or a daily limit that blocks the work.",
-   "would_change_source": "docs/hld.md#115-judge-gemini",
+   "turned_down_source": "docs/hld.md#115-judge-a-claude-code-agent",
+   "would_change": "A judge that misses mistakes planted on purpose, or a daily limit that blocks the work.",
+   "would_change_source": "docs/hld.md#115-judge-a-claude-code-agent",
    "adr": "ADR-0025",
    "source": "docs/hld.md#23-decision-summary"
   }
@@ -341,7 +341,7 @@
   },
   {
    "id": "ADR-0029",
-   "title": "UI1: the showcase is a static website with recorded answers. Planned, not built",
+   "title": "UI1: the showcase is a static website with recorded answers. Being built",
    "type": "Architecture and scope",
    "path": "docs/adr/ADR-0029-showcase-site.md"
   },
@@ -350,6 +350,24 @@
    "title": "A document needs a reader; one place for each fact; PDFs for people, Markdown as the source",
    "type": "Process",
    "path": "docs/adr/ADR-0030-documents-layout.md"
+  },
+  {
+   "id": "ADR-0031",
+   "title": "A Claude Code agent grades the answers and writes the question sets",
+   "type": "Architecture and process",
+   "path": "docs/adr/ADR-0031-claude-code-as-judge-and-question-writer.md"
+  },
+  {
+   "id": "ADR-0032",
+   "title": "No step waits for a manual check: three checks for answer keys, planted mistakes for the judge",
+   "type": "Process",
+   "path": "docs/adr/ADR-0032-three-checks-no-manual-verification.md"
+  },
+  {
+   "id": "ADR-0033",
+   "title": "Settings are chosen on one half of the generated questions and quoted from the other; a repeated sentence counts only within 30 days",
+   "type": "Process",
+   "path": "docs/adr/ADR-0033-tuning-and-final-half.md"
   }
  ]
 }

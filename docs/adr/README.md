@@ -34,6 +34,7 @@ and is not built) · Process (how we work) · Operations (running it).
 | [ADR-0030](ADR-0030-documents-layout.md) | A document needs a reader; one place for each fact; PDFs for people, Markdown as the source | Process |
 | [ADR-0031](ADR-0031-claude-code-as-judge-and-question-writer.md) | A Claude Code agent grades the answers and writes the question sets | Architecture and process |
 | [ADR-0032](ADR-0032-three-checks-no-manual-verification.md) | No step waits for a manual check: three checks for answer keys, planted mistakes for the judge | Process |
+| [ADR-0033](ADR-0033-tuning-and-final-half.md) | Settings are chosen on one half of the generated questions and quoted from the other; a repeated sentence counts only within 30 days | Process |
 
 ## Removed
 

@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-24T18:04:40+00:00",
- "export_code_version": "aff65ad-dirty",
+ "exported_at": "2026-12-28T12:26:36+00:00",
+ "export_code_version": "0b93625-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "93165e8a812951d3cb7b5216a7e15a9b83829ae4b698116f22d653ee394fbf97"
+   "sha256": "7fbb74e8ff4433018b55c9007be4d6940500546f6793bf5438bc7fc03802a4ec"
   },
   {
    "path": "blobs/JNJ/0000200406-24-000075/jnj-20240630.htm",
@@ -31,7 +31,7 @@
  "trace_id": "8859650999f7439991b079a4d372152b",
  "recorded_at": "2026-12-23T22:27:18.898522+00:00",
  "code_version": "99c7335",
- "label": "Awaiting the owner's check",
+ "label": "No second agent has checked this example yet",
  "items": {
   "period": {
    "ticker": "JNJ",

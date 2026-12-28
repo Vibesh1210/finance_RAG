@@ -219,8 +219,8 @@ read whole.
 |---|---|
 | **Question** | Do the results hold on many more questions? |
 | **Industry name** | Synthetic test set |
-| **Today** *(exists, never run)* | `make questions` writes one task for each sampled passage, 168 in the saved sample. Claude Code agents write a question for each, `make questions-take` checks them, and code filters them. At most 12 are kept per company, so up to 120 |
-| **To do** | Run it ([steps](../runbook.md#write-a-question-set)), freeze it with `make questions FREEZE=1`, then put it through the [three checks](#11-confirm-the-hand-written-keys). Code already checks the quotes *(exists)*. The owner reads a random sample of about 25. The frozen set is never changed again; if too many keys are bad, a new set is made |
+| **Today** *(done on 28 December 2026, except for the owner's sample)* | Claude Code agents wrote a question for each of 168 sampled passages, and code kept 120, 12 for each company ([how](../runbook.md#write-a-question-set)). Check 1 passed for all 120. Check 2 refused 16; after the repair of the rule behind 15 of them it passed for all 120 ([ADR-0033](../adr/ADR-0033-tuning-and-final-half.md)) |
+| **To do** | The owner reads the random sample of 25 (check 3 of the [three checks](#11-confirm-the-hand-written-keys)). If a key is wrong, the set goes back |
 | **Kinds** | The agent names the kind of each question: a reason, a risk, a segment, an event or a figure. Chart 1.6 can count them |
 | **Needs** | A Claude Code session, and the database for freezing. No LLM server |
 | **Watch out** | These questions borrow words from their passage, so they are easier than real ones. They compare configurations and are always reported apart from the hand-written set |
@@ -233,10 +233,10 @@ read whole.
 |---|---|
 | **Question** | Are we choosing a setting because it is good, or because it fits these questions? |
 | **Industry name** | Development set and held-out test set |
-| **New** | A fixed split, stored with the questions, and a way for the runner to score each half |
+| **Today** *(done on 28 December 2026)* | `golden/halves.yaml` splits the generated set into 60 and 60 questions, balanced by company and kind ([ADR-0033](../adr/ADR-0033-tuning-and-final-half.md)). `make eval SET=generated_tuning` scores one half |
 | **How it works** | Settings are chosen on the **tuning half** only. Numbers we quote come from the **final half**. This is how teams avoid fooling themselves |
-| **Worth knowing** | Half of 26 is 13, where one question moves a score by about 0.08. The split becomes useful together with the larger set |
-| **Done when** | Every question belongs to one half, the split is frozen before the first sweep, and each row says which half it used |
+| **Worth knowing** | The hand-written set stays whole: half of 26 is 13, where one question moves a score by about 0.08 |
+| **Done when** | Every question of the generated set belongs to one half, the split is frozen before the first sweep, and each row says which half it used |
 | **What this teaches** | **A held-out set.** Try twenty settings and keep the best, and part of its lead is luck on those questions. The final half shows what is left of it. If the final half is used to choose, it is no longer a test. Say: "I tuned on one half, and I quote the other" |
 
 ### 1.4 Stress sets
@@ -335,7 +335,7 @@ is counted on distinct sections and precision on chunks; say so beside the chart
 | **Question** | Is each number in our settings a good one, or only the first one we tried? |
 | **Industry name** | Parameter sweep, hyperparameter tuning |
 | **New** | A way to change one number for a run without naming a configuration. The run record must hold the changed value |
-| **Runs on** | The tuning half of both sets; the winner once on the final half |
+| **Runs on** | The tuning half of the generated set, and `golden_text`; the winner once on the final half |
 | **Score** | Recall@10, MRR, answer in passages used, and time |
 | **Chart** | One line per setting: quality against the value, with time on a second line |
 | **Done when** | Each setting below has its chart, and its value is kept or changed with a reason |

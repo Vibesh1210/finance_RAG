@@ -174,6 +174,12 @@ questions:
 questions-take:
 	uv run --no-sync python -m us_rag.eval.generate_questions --take $(HANDOVER) --writer "$(WRITER)"
 
+# Draws the tuning half and the final half of a set, once, before its first result (ADR-0033). Then
+# evaluate one half by its name: make eval SET=generated_tuning
+.PHONY: questions-split
+questions-split:
+	uv run --no-sync python -m us_rag.eval.halves --set $(SET) $(if $(SEED),--seed $(SEED))
+
 serve:
 	uv run --no-sync python -m us_rag.serve.api
 
