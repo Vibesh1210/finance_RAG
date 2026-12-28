@@ -2,4 +2,13 @@
 # Written by `make keys-source`, `make keys-take` and `make spot-result`. Do not edit it: the state is
 # worked out from the checks, and only for the content with this sha256. A set that is not listed, or
 # whose files have changed since, is a draft. The `status:` lines in the question files mean nothing.
-{}
+generated:
+  state: source_checked
+  sha256: dff405c97151023c212706ab778214cb95649b756492c8707d490d70c1f82ab5
+  checks:
+    source:
+      'on': '2026-12-28'
+      by: code (eval/check_keys.py)
+      checked: 120
+      failed: 0
+      failed_keys: {}

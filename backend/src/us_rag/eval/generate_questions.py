@@ -405,9 +405,10 @@ def take_questions(runs: Path, handover_id: str, writer: str) -> TakenIn:
     return TakenIn(len(new), len(good) - len(new), problems, filtered=dict(filtered))
 
 
-def freeze(conn: psycopg.Connection, folder: Path, golden: Path, *, seed: int = 1) -> dict:
-    """Filter what has been written and save the set. An existing set is never replaced: a
-    later version is a new file (HLD §12.1, step 6)."""
+def freeze(conn: psycopg.Connection, folder: Path, golden: Path, *, seed: int = 1,
+           dry_run: bool = False) -> dict:
+    """Filter what has been written and save the set; `dry_run` filters and saves nothing. An
+    existing set is never replaced: a later version is a new file (HLD §12.1, step 6)."""
     path = golden / OUTPUT_FILE
     if path.exists():
         raise ValueError(f"{path} exists; a frozen set is never changed")
@@ -426,6 +427,8 @@ def freeze(conn: psycopg.Connection, folder: Path, golden: Path, *, seed: int = 
         "questions": [_entry(q) for q in kept],
         "rejected": [_entry(q) | {"reason": q.rejected} for q in results if q.rejected],
     }
+    if dry_run:
+        return data
     header = ("# Generated questions (HLD §12.1). Written by a model, filtered by code. Whether the set\n"
               "# can be trusted stands in set_states.yaml: code, a second agent and a random sample read\n"
               "# by the owner check it (ADR-0032).\n"
@@ -493,9 +496,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _main_take(folder.parent, args.take, args.writer)
         if args.freeze:
             with connect_ro() as conn:
-                data = freeze(conn, folder, golden_folder(), seed=args.seed)
-            print(f"{len(data['questions'])} kept, rejected: {data['rejected_counts']}. Saved in"
-                  f" {golden_folder() / OUTPUT_FILE}")
+                data = freeze(conn, folder, golden_folder(), seed=args.seed, dry_run=args.dry_run)
+            print(f"{len(data['questions'])} kept, rejected: {data['rejected_counts']}. "
+                  + ("Nothing was saved (dry run)." if args.dry_run
+                     else f"Saved in {golden_folder() / OUTPUT_FILE}"))
             return 0
         if (folder / "passages.jsonl").exists():  # a saved sample needs no database
             passages = load_sample(folder)

@@ -332,7 +332,10 @@ def test_questions_are_handed_over_taken_in_and_filtered(tmp_path):
     replies |= {"G003": _question(passages[2], 3), "G004": _question(passages[3], 4)}
     _answer(work, replies.get)
     assert gen.take_questions(tmp_path / "runs", work.id, ME).new == 2
+    trial = gen.freeze(_NoChunks(), work_folder, tmp_path, dry_run=True)
+    assert not (tmp_path / gen.OUTPUT_FILE).exists()  # a trial saves nothing
     data = gen.freeze(_NoChunks(), work_folder, tmp_path)
+    assert data == trial and (tmp_path / gen.OUTPUT_FILE).exists()
     assert (data["model"], data["status"]) == (ME, "draft") and "write_question_agent" in data["prompt_version"]
     assert {r["id"]: r["reason"] for r in data["rejected"]} == {
         "G002": "quote_not_found", "G005": "leaks_answer"}
