@@ -363,3 +363,47 @@ were only the part that is easy to see.
 - Command: `make eval SET=<set> CONFIG=multi_query_checked`
 
 **What came out.** Not run yet.
+
+---
+
+## Card 4. How large should a piece of text be?
+
+**What was asked.** The filings are cut into pieces of about 800 tokens (a token is roughly three quarters of a word). On 23 December pieces of 400
+tokens ranked the right section higher on the hand-written questions: 11 won and 2 lost. Among several comparisons one can win by
+luck. Does it win again on questions it has not seen?
+
+```text
+ one page of a filing, cut in three ways
+
+ about 800 tokens   [            piece 1            ][            piece 2            ]
+ 400 tokens         [   piece 1   ][   piece 2   ][   piece 3   ][   piece 4   ]
+ 200 tokens         [  1  ][  2  ][  3  ][  4  ][  5  ][  6  ][  7  ][  8  ]
+                       ▲
+                       └── "search small, read large": this small piece is found,
+                           and the passage of about 1,000 tokens around it is handed on
+```
+
+**The trade-off.** One vector stands for a whole piece. A large piece mixes several topics, so its vector is a blur of all of them. A small piece
+has a sharp vector and little text around the answer.
+
+**Prediction** (written on 28 December 2026, before the runs. The result of 23 December on the hand-written questions was known)
+
+| Configuration | Pieces | I expect on the 60 generated questions | Because |
+|---|---|---|---|
+| `small_chunks` | 400 tokens | MRR rises from 0.56 to about 0.60. Answer in top 10 stays near 0.60 | Sharper vectors, but ten pieces now hold half as much text |
+| `child_chunks` | 200 tokens | MRR about as `today`. Answer in top 10 falls to about 0.45 | Ten pieces hold a quarter of the text, and many pieces lose the context that says what they are about |
+| `parent_child` | search 200, read about 1,000 | Search scores exactly as `child_chunks`. Answer among the passages for the writer comes back to about 0.58 | The step acts after the search |
+
+On the hand-written questions I expect the gain of `small_chunks` in MRR again, with fewer wins than 11, because eight answer keys have been
+repaired since.
+
+**What would prove me wrong.** `small_chunks` wins nothing on the generated questions. Then the result of 23 December was luck or belonged to those 26 questions.
+
+**How it was measured**
+
+- What changes: the size of the pieces. `child_chunks` is the step in between, so that `parent_child` changes one thing only.
+- Compared with: `today`, and `parent_child` with `child_chunks`.
+- Questions: `generated_tuning` (60) and `golden_text` (26). One question set fits every size, because a key is a quote and not the number of a piece.
+- Command: `make eval SET=<set> CONFIG="small_chunks child_chunks parent_child"`
+
+**What came out.** Not run yet.
