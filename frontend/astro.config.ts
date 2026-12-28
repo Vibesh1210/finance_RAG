@@ -10,6 +10,9 @@ import { BASE, ORIGIN } from './site.config';
 const LIVE = process.env.PUBLIC_LIVE === '1';
 const API = process.env.RAG_API_URL || 'http://127.0.0.1:8000';
 
+/** Two development servers must not share this folder: one renames files while the other reads them. The browser tests set their own. */
+const CACHE = process.env.VITE_CACHE_DIR;
+
 /** Without PUBLIC_LIVE=1 an empty part takes the place of the live one, so no live code is in the bundle. */
 const withoutLive = {
   name: 'without-live',
@@ -27,6 +30,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   server: { port: 4321, host: '127.0.0.1' },
   vite: LIVE
-    ? { server: { proxy: { '/api/': { target: API, changeOrigin: true, rewrite: (path: string) => path.replace(/^\/api/, '') } } } }
+    ? { ...(CACHE ? { cacheDir: CACHE } : {}), server: { proxy: { '/api/': { target: API, changeOrigin: true, rewrite: (path: string) => path.replace(/^\/api/, '') } } } }
     : { plugins: [withoutLive] },
 });

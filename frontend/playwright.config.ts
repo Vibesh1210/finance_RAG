@@ -32,7 +32,8 @@ export default defineConfig({
     timeout: 60_000,
   }, {
     command: `npm run live -- --port ${LIVE_PORT} --ignore-lock`,
-    env: { RAG_API_URL: `http://127.0.0.1:${FAKE_API_PORT}` },
+    // A cache folder of its own, so that this server does not disturb `npm run dev` or a second test run.
+    env: { RAG_API_URL: `http://127.0.0.1:${FAKE_API_PORT}`, VITE_CACHE_DIR: `node_modules/.vite-${LIVE_PORT}` },
     url: `http://127.0.0.1:${LIVE_PORT}${BASE}`,
     reuseExistingServer: false,
     timeout: 60_000,

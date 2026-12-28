@@ -6,6 +6,8 @@ import { scoreText } from '../../lib/scores';
 
 type Props = { groups: Group[] };
 const { groups } = Astro.props;
+/** The parts of a name, so that it may break after an underscore. Without that, one long name makes the table wider than a phone. */
+const parts = (name?: string | null) => (name ?? '').split(/(?<=_)/);
 ---
 <details class="score-tables" data-story>
   <summary>All scores as tables</summary>
@@ -22,7 +24,7 @@ const { groups } = Astro.props;
               <th scope="row">{row.plain} <span class="ids mono">{row.name}</span></th>
               <td>{own ? <><strong>{own.display}</strong> <span class="quiet">{beside(row.provisional, own.n)}</span></> : row.state === 'none' ? 'Not measured yet' : 'Measured with other questions'}</td>
               <td>{comparison
-                ? <>{comparison.better.length} won, {comparison.worse.length} lost, {comparison.same} tied against “{row.partner}” ({row.parent}): {comparison.verdict}, by luck {luckPercent(comparison.chance)}
+                ? <>{comparison.better.length} won, {comparison.worse.length} lost, {comparison.same} tied against “{row.partner}” ({parts(row.parent).map((part, nth) => <>{nth > 0 && <wbr />}{part}</>)}): {comparison.verdict}, by luck {luckPercent(comparison.chance)}
                     {comparison.better.length > 0 && <span class="ids">Won: {comparison.better.join(', ')}</span>}
                     {comparison.worse.length > 0 && <span class="ids">Lost: {comparison.worse.join(', ')}</span>}</>
                 : own ? (row.parent ? 'Not compared' : 'The baseline') : ''}</td>

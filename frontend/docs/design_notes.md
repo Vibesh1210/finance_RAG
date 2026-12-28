@@ -160,6 +160,8 @@ On a page with tabs the limit holds for every tab, and the test opens each one.
   first reply that used the search. The date field starts empty, because the API has no default date either.
 - **Tests of live mode** start a fake API (`tests/fake-api.ts`) and a second server. Ports: `LIVE_PORT` and `FAKE_API_PORT`,
   by default 100 and 200 above `SITE_PORT`.
+  That server has a cache folder of its own (`VITE_CACHE_DIR`). Two test runs once shared one: the first renamed files while the
+  second read them, and the page of the second stayed empty.
 
 ## Places to press, and small text
 

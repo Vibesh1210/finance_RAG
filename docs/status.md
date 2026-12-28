@@ -81,6 +81,9 @@ The whole suite, gate R1 and gate 5 were run again after the day's last code cha
 commit before it. **On 25 December 2026** the test suite was run again after the change to the checks: 2,605 tests pass,
 on a temporary, empty database. The gates were not run, because the project's database was off.
 
+**On 28 December 2026,** after experiment cards 3 and 4: 2,737 tests pass (2,035 without a database, 702 with one), gate R1 passes 47 of 47,
+and all 228 browser tests of the website have passed, in Chrome only. The other gates were not run again.
+
 ## The steps
 
 This table is the order of the work. What a step must deliver stands in its plan.
