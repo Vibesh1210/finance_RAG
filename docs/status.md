@@ -17,7 +17,7 @@ record of one decision). Last updated: **2026-12-28**.
   the three checks yet.
 - **No step waits for a manual check by the owner any more** ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md), 25 December 2026). Answer keys are checked by
   code, by a second agent, and by the owner on a random sample of about 25. The judge, the agent that grades written answers, is
-  tested with planted mistakes. The commands are built; none has been used on real keys yet.
+  tested with planted mistakes. The larger question set has passed the checks by code and by a second agent; the owner's sample is open.
 - **The agent has answered one question with a real LLM,** in a trial. It has no results row. Nobody should
   rely on it yet.
 - **The three models answer from the GPU server** since 28 December 2026: the embedder, the reranker and
@@ -62,8 +62,8 @@ promises. A **stand-in** is a small fake model with prepared replies.
 | Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete; none has word weights | Table `chunk_sets` |
 | API, container, MCP server (tools for other LLM applications) | Built | Tests; gate R1; image built, 247 MB |
 | Evaluation runner, scoring, report | Built; run for real | [`report.md`](../evaluation_results/report.md) |
-| Judge and question generator | Built, as a handover by files to Claude Code agents ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)); **no agent has graded or written anything yet** | Tests, without a database |
-| Checks of answer keys and of staged figures; test of the judge with planted mistakes | Built ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md)); **not used on real keys yet** | Tests, with made-up examples |
+| Judge and question generator | Built, as a handover by files to Claude Code agents ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)); agents wrote the 120 questions of `generated`; **no agent has graded an answer yet** | Tests, without a database; the frozen set |
+| Checks of answer keys and of staged figures; test of the judge with planted mistakes | Built ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md)); the checks were used on `generated`, the test of the judge not yet | Tests; `golden/set_states.yaml` |
 | Graph example | Built and filled | 129 links, 106 companies; its four questions measured |
 
 **Last full checks,** all run on 24 December 2026 by the orchestrator, the agent that coordinates the others:
@@ -201,17 +201,19 @@ Nothing waits for these. The default holds until the owner says otherwise.
 
 Only what an agent cannot do:
 
-1. **Docker Desktop, and the server's report.** The GPU server is connected. The next step needs the database, so
-   Docker has to run, and the tunnel has to stay open. The report that the session on the GPU machine wrote
+1. **The tunnel, and the server's report.** Docker and the tunnel have to stay open while experiments run. The report that the session on the GPU machine wrote
    ([step 9](GPU/README.md#9-write-the-report)) says which card, precision and software stand behind the scores.
 2. **Keys and accounts:** a Tiingo key for share prices. Gemini's free quota is used up quickly; a larger one needs your account.
 3. **Push the branch and open the pull request.** CI has not run on R1, and UI1 cannot be published before.
 4. **Settings on GitHub:** GitHub Pages for the website, and the `protect-main` rule.
-5. **The spot check:** about 25 keys of a set, 10 to 15 minutes with the sheet, once a set has passed the checks by code and by
-   a second agent. No set is that far yet.
+5. **The spot check of `generated`:** 25 keys, 10 to 15 minutes. The sheet is ready:
+   `evaluation_results/spot_checks/generated_5d35eca4.pdf`. Until then its scores are provisional.
 
 ## Recent changes
 
+- **2026-12-28**: the larger question set exists: 120 questions written by agents, 12 for each company. The second agent refused 16
+  keys; 15 had one cause, which is repaired, and all 120 pass now. The set is split into a tuning half and a final half
+  ([ADR-0033](adr/ADR-0033-tuning-and-final-half.md)). Each experiment gets a card in [The experiments](experiments.md).
 - **2026-12-28**: the GPU server is connected. The embedder, the reranker and Gemma 3 12B pass all 14 checks through the
   tunnel. The first tunnel opened without an error and still reached nothing, because it named the server where
   `localhost` was needed; the [GPU page](GPU/README.md#13-when-something-is-wrong) now lists this case.

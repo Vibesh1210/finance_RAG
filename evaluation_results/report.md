@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 24 December 2026, 19:43 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 28 December 2026, 12:34 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -38,7 +38,7 @@ Written on 24 December 2026, 19:43 UTC by `make eval-report`. Do not edit: it is
 
 | Configuration | Questions | Recall@10 | MRR | nDCG@10 | Answer in top 5 | Answer in top 10 | Answer in passages used | Split answers | Look-ahead leaks | Time per question | Compared with its parent | Date (UTC) | Code |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| today (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.37 (n=26) | 0 of 38 | 0 (n=26) | 0.14 s (p50), 0.74 s (p95) | – (baseline) | 2026-12-23 22:27 | 99c7335 |
+| today (provisional) | 26 | 0.67 (n=26) | 0.40 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.37 (n=26) | 0.37 (n=26) | 0 of 38 | 0 (n=26) | 0.99 s (p50), 1.16 s (p95) | – (baseline) | 2026-12-28 12:34 | fa5d65e-dirty |
 | meaning_only (provisional) | 26 | 0.63 (n=26) | 0.32 (n=26) | 0.39 (n=26) | 0.25 (n=26) | 0.37 (n=26) | 0.35 (n=26) | 0 of 38 | 0 (n=26) | 0.06 s (p50), 0.08 s (p95) | Recall@10: 0 won, 1 lost, 25 tied: within noise | 2026-12-23 22:27 | 99c7335 |
 | keyword_any_words (provisional) | 26 | 0.67 (n=26) | 0.45 (n=26) | 0.48 (n=26) | 0.38 (n=26) | 0.46 (n=26) | 0.46 (n=26) | 0 of 38 | 0 (n=26) | 0.09 s (p50), 0.30 s (p95) | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 22:27 | 99c7335 |
 | with_rerank (provisional) | 26 | 0.73 (n=26) | 0.39 (n=26) | 0.46 (n=26) | 0.31 (n=26) | 0.40 (n=26) | 0.33 (n=26) | 0 of 38 | 0 (n=26) | 96.61 s (p50), 192.54 s (p95) | Recall@10: 2 won, 0 lost, 24 tied: within noise | 2026-12-23 21:33 | 881dbad |
@@ -50,9 +50,9 @@ Written on 24 December 2026, 19:43 UTC by `make eval-report`. Do not edit: it is
 
 Not tried yet on this set: keyword_learned_sparse, with_multi_query, with_hyde, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
 
-**today** (run `20261223T222647Z_today_golden_text`)
+**today** (run `20261228T123400.368937Z-b72d_today_golden_text`)
 
-- Slowest stages: search 0.13 s (p50), 0.55 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
+- Slowest stages: search 0.99 s (p50), 1.15 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
 - Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
 - Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.08 (n=6); point_in_time 0.69 (n=8); segment 0.38 (n=8)
 
