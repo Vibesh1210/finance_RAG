@@ -231,7 +231,7 @@ docs-pdf:
 		--title "Runbook: set it up, run it, repair it" \
 		--subtitle "The commands for daily work, and what to do when something is wrong." docs/runbook.md
 	$(BUILD_PDF) --out docs/GPU/gpu_server_setup.pdf \
-		--title "The GPU machine: start the models, step by step" --status "Not tried on a GPU yet" \
+		--title "The GPU machine: start the models, step by step" --status "Models connected on 28 December 2026" \
 		--subtitle "What to do on the machine with the graphics processor, how to prove that it works, and what follows on the laptop." \
 		docs/GPU/README.md
 	$(BUILD_PDF) --out docs/plans/EV1_evaluation_experiments.pdf \

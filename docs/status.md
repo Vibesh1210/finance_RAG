@@ -12,7 +12,7 @@ record of one decision). Last updated: **2026-12-28**.
   [high-level design](hld.md) and, part by part, in the
   [low-level design](lld/README.md).
 - **It runs without any LLM.** Exact numbers work, and a text question returns the best passages with their
-  sources. The LLM that will do the writing has not been chosen yet.
+  sources. An LLM of our own, Gemma 3 12B, is connected since 28 December 2026; it has not answered a question yet.
 - **Eleven of the seventeen configurations have a result.** All scores are provisional, because no question set has passed
   the three checks yet.
 - **No step waits for a manual check by the owner any more** ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md), 25 December 2026). Answer keys are checked by
@@ -20,7 +20,9 @@ record of one decision). Last updated: **2026-12-28**.
   tested with planted mistakes. The commands are built; none has been used on real keys yet.
 - **The agent has answered one question with a real LLM,** in a trial. It has no results row. Nobody should
   rely on it yet.
-- **Nothing has run on a machine with a graphics processor (GPU),** and nothing is hosted.
+- **The three models answer from the GPU server** since 28 December 2026: the embedder, the reranker and
+  `gemma-3-12b-it`. All 14 checks of `make models-check` pass through the tunnel, and the laptop's `.env.dev` points
+  there. No index and no result has been made with them yet, and the server's own report is not here yet.
 - **The work is on the branch `ui1/showcase-site`,** which contains R1. It is on GitHub since 24 December 2026, and the owner
   pushes later commits from time to time. The automatic checks (CI) run on pull requests.
 - **Two plans were approved on 24 December 2026:**
@@ -30,12 +32,11 @@ record of one decision). Last updated: **2026-12-28**.
     flows and the results as a dashboard ([ADR-0029](adr/ADR-0029-showcase-site.md)). **It is built** on the branch and
     passes its own checks. It is not published yet: that needs the merge into `main` and one setting on GitHub.
 - **Next, to get EV1 going:**
-  1. Start our model server on the GPU machine and connect to it
-     ([commands](runbook.md#with-a-gpu-machine)). EV1 starts then; its question sets and new
-     scores can be prepared before.
-  2. Build `standard` for that embedder, with word weights, and measure `today` again before comparing
-     anything with it.
-  3. Host the LLM, then measure the six configurations that have no row.
+  1. Build `standard` for the server's embedder, with word weights
+     ([commands](runbook.md#with-a-gpu-machine)), and measure `today` again before comparing
+     anything with it. This needs the database, so Docker has to run. Until then text questions on the laptop
+     need the three old lines in `.env.dev`, because an index only works with the embedder that made it.
+  2. Measure the six configurations that have no row, now that an LLM is there.
 
   The larger question set does not wait for any of this: Claude Code agents write it
   ([how](runbook.md#write-a-question-set)).
@@ -55,9 +56,9 @@ promises. A **stand-in** is a small fake model with prepared replies.
 | Number and citation check | Built | Gate R1; 3 of 24,093 true sentences rejected (`c8ed0ef`); 2.8% of true "$X million" statements rejected (`ddcb33d`) |
 | Agent lane | Built; **one question answered by a real LLM, in a trial** | Gate R1; 204 correct sentences pass its check and 176 wrong ones fail |
 | Models in this process: embedder, reranker | Built; run for real | Results rows |
-| Models over HTTP, and our own model server | Built; **never run with a real model or on a GPU** | Tests and gate R1: clients and server over a real local connection, with stand-ins |
+| Models over HTTP, and our own model server | Built; answers from the GPU server; **no index or result made with it yet** | `make models-check`, 28 December 2026: 14 of 14 through the tunnel; tests and gate R1 with stand-ins |
 | Gemini client | Built; run for real | Graph extraction, four written answers, the agent's trials |
-| Client for an LLM of our own | Built; **has met only a fake server** | Tests |
+| Client for an LLM of our own | Built; has met Gemma 3 12B in the checks, **not in a real question** | `make models-check`; tests |
 | Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete; none has word weights | Table `chunk_sets` |
 | API, container, MCP server (tools for other LLM applications) | Built | Tests; gate R1; image built, 247 MB |
 | Evaluation runner, scoring, report | Built; run for real | [`report.md`](../evaluation_results/report.md) |
@@ -200,10 +201,9 @@ Nothing waits for these. The default holds until the owner says otherwise.
 
 Only what an agent cannot do:
 
-1. **The GPU server:** access to it, and which Gemma model it can carry. The steps there are written for a
-   Claude Code session on that machine: [The GPU machine, step by step](GPU/README.md). After them: the tunnel, Docker
-   and four lines in `.env.dev`. Without an LLM of our own, neither the agent nor written
-   answers can be measured. It blocks step 3 of EV1.
+1. **Docker Desktop, and the server's report.** The GPU server is connected. The next step needs the database, so
+   Docker has to run, and the tunnel has to stay open. The report that the session on the GPU machine wrote
+   ([step 9](GPU/README.md#9-write-the-report)) says which card, precision and software stand behind the scores.
 2. **Keys and accounts:** a Tiingo key for share prices. Gemini's free quota is used up quickly; a larger one needs your account.
 3. **Push the branch and open the pull request.** CI has not run on R1, and UI1 cannot be published before.
 4. **Settings on GitHub:** GitHub Pages for the website, and the `protect-main` rule.
@@ -212,6 +212,9 @@ Only what an agent cannot do:
 
 ## Recent changes
 
+- **2026-12-28**: the GPU server is connected. The embedder, the reranker and Gemma 3 12B pass all 14 checks through the
+  tunnel. The first tunnel opened without an error and still reached nothing, because it named the server where
+  `localhost` was needed; the [GPU page](GPU/README.md#13-when-something-is-wrong) now lists this case.
 - **2026-12-28**: the website is redesigned to be understood with little reading. The home page is one living picture; every other
   page starts with its picture. Explanations stand in notes on the boxes, which open when pointed at or pressed, and a switch
   shows all of them. A test holds a limit of visible words for each page, for example 150 on the home page and 180 on a flow. How

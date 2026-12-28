@@ -260,7 +260,7 @@ Breaking one of these fails a gate.
 |---|---|
 | Development on a laptop with 8 GB of memory | Only one process may hold a real model at a time |
 | Zero cost for software and models | Open models, and no price per call: a Claude Code agent grades answers (11.5) |
-| The project's GPU server has not been connected yet | Every model sits behind an interface, and can run here or there |
+| The GPU server is a separate machine, reached only through a tunnel | Every model sits behind an interface, and can run here or there |
 | One person builds and reviews | Few moving parts: one database, plain Python, files for records |
 
 ### 5.5 Success measures
@@ -1000,7 +1000,7 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 >
 > In an interview: "I change a model in the settings, not in the code, and my automatic tests run on stand-ins behind the same interface."
 
-**Our own model server.** `make serve-models` offers the embedder and the reranker over HTTP, for a machine with a graphics processor. It also delivers the word weights for `learned_sparse`, which common server programs do not all offer. It is tested with stand-ins and has not yet run on such a machine. Details: LLD, [Model gateway](lld/model_gateway.md).
+**Our own model server.** `make serve-models` offers the embedder and the reranker over HTTP, for a machine with a graphics processor. It also delivers the word weights for `learned_sparse`, which common server programs do not all offer. It runs on the GPU server since 28 December 2026 and passes our checks there; no result has been measured with it yet. Details: LLD, [Model gateway](lld/model_gateway.md).
 
 ### 8.9 Configuration
 
@@ -1774,7 +1774,7 @@ The others are stronger at keyword search and at very large scale. We would pay 
 | `Qwen/Qwen3-Reranker-0.6B` | 32,000-token input; takes an instruction; by its page it now loads like any other cross-encoder | About the same size as ours, so we expect no gain in time, and we do not need the longer input |
 | `jinaai/jina-reranker-v3.5` | Reads many passages together and can compare them | Its licence excludes business use |
 | Cohere Rerank, Voyage Rerank | Nothing to run | Outside services, paid by use |
-| The LLM as ranker | No further model | Slower, and less repeatable. And no LLM is hosted yet |
+| The LLM as ranker | No further model | Slower, and less repeatable. And no result has been measured with our own LLM yet |
 
 **The family is not a reason.** Embedder and reranker never exchange vectors; the reranker reads plain text. So the two could come from different publishers, and each can be replaced alone.
 
@@ -1782,11 +1782,11 @@ The others are stronger at keyword search and at very large scale. We would pay 
 >
 > In an interview: "Example code has defaults for the example. I check the input limit against my own chunks."
 
-### 11.4 Working LLM: Gemma preferred, none hosted
+### 11.4 Working LLM: Gemma, on our own server
 
 | | |
 |---|---|
-| **Choice** | Gemma, an open model, on the owner's own server. [The steps for that server](GPU/README.md#71-choose-the-size) install a Gemma 4, in the size that fits its memory. **The size is not decided, and nothing is hosted.** Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
+| **Choice** | Gemma, an open model, on the owner's own server. [The steps for that server](GPU/README.md#71-choose-the-size) install a Gemma 4, in the size that fits its memory. **The server runs Gemma 3 12B now** (`gemma-3-12b-it`, served by vLLM, connected on 28 December 2026). It passes our checks; no answer has been measured with it yet. Any server with an OpenAI-style interface works, and Gemini can be selected in the settings |
 | **Family** | **Gemma**, the open models of Google. The newest generation is Gemma 4, in five sizes from about 2 to 31 billion parameters. Its licence is Apache 2.0, and it can be downloaded without an account; Gemma 3 has Google's own terms and asks for one |
 | **Why** | No daily limit and no price per call, which matters for an agent that calls the model several times per question. Filing texts stay on our machines. By its page, Gemma 4 supports system instructions and function calling (asking a program to run a function) |
 | **Tasks** | Writes answers, rewrites questions, runs the agent, can choose the lane |
@@ -1908,7 +1908,7 @@ A **model server** is a program that loads a model and answers requests over the
 
 | For | Option | Remark |
 |---|---|---|
-| Embedder and reranker | **Our own small server** (`make serve-models`) | Built. It uses the same code as in-process, so the vectors come from the same calculation, and it delivers word weights. It has not yet run on the GPU server |
+| Embedder and reranker | **Our own small server** (`make serve-models`) | Built. It uses the same code as in-process, so the vectors come from the same calculation, and it delivers word weights. It runs on the GPU server since 28 December 2026 and passes our checks |
 | | vLLM | Serves many models; our client's request format fits its description. Word weights would need extra code |
 | | Text Embeddings Inference | Made for this task. Its documentation shows word weights only for another kind of model, and it cuts long input silently unless told otherwise |
 | | Infinity | Not examined closely |
@@ -2225,7 +2225,7 @@ There is no dashboard, no alarm and no live monitoring.
 │ │        bge-m3 and the reranker run inside it        │  │        ┌──────────────────────┐
 │ └─────────────────────────────────────────────────────┘┄┄┼ 5 ┄┄┄► │    MODEL SERVERS     │
 │                            ▲                             │        │ embedder, reranker,  │
-│                            │ 3                           │        │ LLM (not connected)  │
+│                            │ 3                           │        │ LLM, through a tunnel│
 │                            ▼                             │        └──────────────────────┘
 │ ┌─────────────────────────────────────────────────────┐  │
 │ │           DOCKER: PostgreSQL 16 + pgvector          │  │
@@ -2234,13 +2234,13 @@ There is no dashboard, no alarm and no live monitoring.
 └──────────────────────────────────────────────────────────┘
 ```
 
-**How to read this diagram.** Solid lines are in use. The dotted line is built and has never been connected.
+**How to read this diagram.** Solid lines are in use. The dotted line is connected since 28 December 2026. So far it has carried only our checks of the models, so every results row in this document was measured with the embedder and the reranker inside the process.
 
 1. A browser, script or MCP application on the same machine talks to our process.
 2. The process reads filings when it builds an index, and writes traces and results.
 3. It talks to PostgreSQL, which runs in **Docker**, a tool that runs programs in closed packages. Its port is open to this machine only.
 4. Gemini is called if the settings select it as writer.
-5. Model servers would be reached through an **SSH tunnel**, an encrypted connection that makes a distant port look local. One address can offer both the embedder and the reranker.
+5. Model servers are reached through an **SSH tunnel**, an encrypted connection that makes a distant port look local. One address can offer both the embedder and the reranker.
 
 The API can also run as a container beside the database. That image holds no model (8.1).
 
@@ -2353,7 +2353,7 @@ The project had two designs before this document. This table records where the b
 |---|---|---|---|
 | Later rows of the results table | Based on the reranker row | Based on `today` | The reranker is by far the slowest stage; every row would wait for it |
 | Parent-child | Compared with small chunks | A step in between, `child_chunks` | Otherwise two things change at once |
-| Models | On a GPU server | In our process so far; HTTP built | The server was not reachable |
+| Models | On a GPU server | In our process for every result so far; over HTTP since 28 December 2026 | The server was not reachable before |
 | Server software | A public program | Our own small server as well | Word weights are not offered by all programs |
 | Repeated chunks | Word overlap | Overlap **and** equal numbers | Two years of one table differ only in figures |
 | Number check | Digits | Digits, scale, currency, number words | "$416,161 billion" would have passed |
@@ -2421,7 +2421,7 @@ To bring another one in, write an ADR (a record of one decision) and give it a p
 
 | Topic | What it is | Why not now | What would bring it in |
 |---|---|---|---|
-| Hosted LLM | Written answers and the agent, without a daily limit | The GPU server is not connected yet, and the size of the model depends on its memory | The GPU server is connected. This also unlocks five missing results rows |
+| Hosted LLM | Written answers and the agent, without a daily limit | The server is connected since 28 December 2026. No answer has been measured with it yet | The index built with the server's embedder, then the answer experiments of [EV1](plans/EV1_evaluation_experiments.md). They also fill five missing results rows |
 | Larger, confirmed question set | Differences that 26 questions cannot show | It has not been written yet. Claude Code agents write and check it; the owner spot-checks about 25 keys | **Planned: [EV1](plans/EV1_evaluation_experiments.md),** step 1. Before any change of the default |
 | Exact segment figures | Tagged figures of business units, from the tags inside each filing (design §3.2) | A new, error-prone loading step, whose results need checks of their own ([ADR-0013](adr/ADR-0013-segment-sql-deferred.md)) | Segment questions need exact values, not passages |
 | Share prices | Answers from daily prices, corrected for splits (design §3.5). The tables and the loader exist | No key for Tiingo, a free price service | The key is there |

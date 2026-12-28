@@ -199,8 +199,8 @@ EMBED_PROVIDER=http EMBED_URL=http://localhost:8001 make index SET=standard
 
 ### With a GPU machine
 
-This builds `standard` with word weights, using the embedder on another machine. **The commands have not been
-tried on a GPU.** The parts were tested together on this laptop with stand-in models.
+This builds `standard` with word weights, using the embedder on another machine. The tunnel and
+`make models-check` were tried with the real server on 28 December 2026. **The build has not been run with it yet.**
 
 **On the GPU machine,** everything is in one page: [The GPU machine, step by step](GPU/README.md)
 ([PDF](GPU/gpu_server_setup.pdf)). It starts the embedder, the reranker and Gemma, checks them, and ends with
@@ -211,6 +211,10 @@ a report.
 ```bash
 ssh -N -L 8001:localhost:8001 -L 8003:localhost:8003 <user>@<gpu-server>
 ```
+
+The word `localhost` after the first number means the server's own localhost: the models listen only there. If
+the server is reached through another machine, or a port is busy, see the
+[last table of the GPU page](GPU/README.md#13-when-something-is-wrong).
 
 In `.env.dev`, the addresses and the name under which the GPU machine serves Gemma:
 

@@ -1017,4 +1017,4 @@ the model lists of [OpenAI](https://developers.openai.com/api/docs/models), [Ant
 
 **Where to go next.** Draw the first picture and the four ways to compare on an empty sheet. Then read which models this project uses and why, in the
 high-level design: [the embedder](../hld.md#112-embedder-bge-m3), [the reranker](../hld.md#113-reranker-bge-reranker-v2-m3) and
-[the LLM](../hld.md#114-working-llm-gemma-preferred-none-hosted).
+[the LLM](../hld.md#114-working-llm-gemma-on-our-own-server).

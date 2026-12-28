@@ -291,9 +291,9 @@ future:
       part: MODEL GATEWAY
       one_breath: ["The models move from the laptop to a machine with a graphics processor, and answer over the network.", docs/hld.md#118-models-behind-an-interface-here-or-over-http]
       today: ["The embedder and the reranker run inside the process on a laptop with 8 GB of memory.", docs/hld.md#151-on-the-laptop]
-      next: ["The embedder and the reranker run on a GPU machine, behind our own model server, which has never run on one.", docs/hld.md#1115-software-that-serves-the-models]
-      why_not_yet: ["The project's GPU server has not been connected yet.", docs/hld.md#54-environment]
-      brings_it_in: ["Starting the model server on the GPU machine and connecting to it.", docs/status.md#now-in-short]
+      next: ["The embedder and the reranker run on a GPU machine, behind our own model server, and every result is measured with them.", docs/hld.md#1115-software-that-serves-the-models]
+      why_not_yet: ["The GPU server is connected since 28 December 2026. No result has been measured with it yet.", docs/hld.md#54-environment]
+      brings_it_in: ["Building the search index again with the server's embedder, and measuring the default again.", docs/status.md#now-in-short]
       room_left: ["Every model is reached through one gateway, in this process or over HTTP. A setting decides.", docs/hld.md#118-models-behind-an-interface-here-or-over-http]
     - id: hosted-llm
       group: next
@@ -301,10 +301,10 @@ future:
       part: MODEL GATEWAY
       one_breath: ["Written answers and the agent, without a daily limit.", docs/hld.md#211-gaps-in-what-is-built]
       today: ["Without an LLM, a text question gets the best passages with their sources. Gemini has written a few answers.", docs/status.md#what-is-built-and-what-shows-that-it-works]
-      next: ["An open model on the owner's own server writes the answers and runs the agent. Gemma is preferred.", docs/hld.md#114-working-llm-gemma-preferred-none-hosted]
-      why_not_yet: ["The GPU server is not connected yet, and the size of the model depends on its memory.", docs/hld.md#211-gaps-in-what-is-built]
-      brings_it_in: ["The GPU server is connected.", docs/hld.md#211-gaps-in-what-is-built]
-      room_left: ["The gateway already speaks the OpenAI-style format, which many model servers offer.", docs/hld.md#114-working-llm-gemma-preferred-none-hosted]
+      next: ["An open model on the owner's own server writes the answers and runs the agent. Gemma is preferred.", docs/hld.md#114-working-llm-gemma-on-our-own-server]
+      why_not_yet: ["The server is connected since 28 December 2026. No answer has been measured with it yet.", docs/hld.md#211-gaps-in-what-is-built]
+      brings_it_in: ["The index built with the server's embedder, then the answer experiments.", docs/hld.md#211-gaps-in-what-is-built]
+      room_left: ["The gateway already speaks the OpenAI-style format, which many model servers offer.", docs/hld.md#114-working-llm-gemma-on-our-own-server]
     - id: missing-rows
       group: next
       title: The six missing rows

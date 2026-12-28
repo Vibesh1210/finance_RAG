@@ -215,8 +215,9 @@ Gate 3 uses the real embedder.
 
 ## 9. Known limits
 
-- **Tried with real models:** both in-process models, and Gemini. **Never tried with a real model:** the
-  HTTP clients and our model server. Neither has run on a GPU.
+- **Tried with real models:** both in-process models, Gemini, and since 28 December 2026 the HTTP clients, our
+  model server on the GPU server, and Gemma 3 12B behind vLLM. All 14 checks of `make models-check` pass through
+  the tunnel. No index and no results row has been made with them yet.
 - No LLM server has been connected.
 - Gemini's free quota ended after about 21 calls on 24 December 2026.
 - One request is sent once. A short failure of the network ends the question; nothing is repeated.

@@ -548,3 +548,5 @@ on where it stopped.
 | `takes a prompt as long as the agent's` fails | The context of the LLM server is too short, or the server cuts prompts | Start it with `--max-model-len 16384` |
 | `address already in use` | The port is taken | Another port in the start script. Say so in the report |
 | On the laptop: checks pass here, fail there | The tunnel is closed, or `.env.dev` names another port | Step 10 |
+| On the laptop: the tunnel opens, but a request ends with `connection reset` | The command names the machine (`-L 8001:<gpu-server>:8001`). The models listen only on that machine's own `localhost` | Log in **to** the GPU machine and write `localhost`: `-L 8001:localhost:8001`. If it is reached through another machine: `ssh -N -J <user>@<first-machine> <user>@<gpu-server> -L 8001:localhost:8001 -L 8003:localhost:8003` |
+| On the laptop: `bind: Address already in use` | Another program holds the port. VS Code forwards ports by itself while it is connected to the server | `lsof -nP -iTCP:8001 -sTCP:LISTEN` names the program. Use VS Code's port, or take another number on the left: `-L 39001:localhost:8001`, and the same number in `.env.dev` |
