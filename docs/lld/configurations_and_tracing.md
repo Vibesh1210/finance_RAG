@@ -61,6 +61,8 @@ combinations stop the program with a `ConfigurationError` before any question is
 | `meaning_only` | No keyword search |
 | `keyword_any_words`, `keyword_learned_sparse` | Another keyword search |
 | `with_rerank` | The reranker |
+| `rerank_50` (parent: `with_rerank`) | 50 chunks for the reranker instead of 20 |
+| `rerank_50_any_words` (parent: `rerank_50`) | Any-word search in front of it |
 | `with_multi_query`, `with_hyde`, `with_decompose` | A rewrite of the question |
 | `small_chunks`, `child_chunks` | Another chunk set |
 | `parent_child` (parent: `child_chunks`) | Small chunks replaced by their larger passages |

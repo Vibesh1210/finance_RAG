@@ -41,6 +41,44 @@ nearly the same score, and nothing more.
   repaired afterwards: one change at a time.
 - Command: `make eval SET=golden_text CONFIG=today`
 
+**What came out.** (run `20261228T123400.368937Z-b72d`) Nothing changed at all. All 26 questions got the same scores as before.
+
+| Score | Laptop, 23 December | GPU server, 28 December | Won / lost / tied |
+|---|---|---|---|
+| Recall@10 | 0.67 | 0.67 | 0 / 0 / 26 |
+| MRR | 0.40 | 0.40 | 0 / 0 / 26 |
+| Answer in top 10 | 0.37 | 0.37 | 0 / 0 / 26 |
+| Time, middle question | 0.14 s | 0.99 s | |
+
+The scores are provisional: the owner's sample of the keys is still open.
+
+**Decision.** Later differences can be blamed on the technique and not on the machine. The time could not stay as it was.
+
+**Why the search was seven times slower.** The server is not slow; the way to it is long. Our program opened a new connection for
+each request, and greeting the server through the tunnel took longer than the work. It now keeps one connection open, and a search takes
+0.2 s. The scores are not touched by this.
+
+**What it teaches**
+
+- The prediction was right, and too careful: not even one question moved.
+- Moving a model is a change like any other, so it gets its own run. If the machine and the technique change together, nobody can
+  say which of them caused the difference.
+
+> **Good practice.** *Keep connections open.* Opening a connection costs several trips to the server and back before the first byte of
+> work. Next to the server nobody notices. Through a tunnel or between two data centres it can be most of the waiting time.
+>
+> In an interview: "Search took one second and the model needed a fraction of it. The rest was opening a connection each time. Reusing the
+> connection made it five times faster without touching the model."
+
+**Check yourself.** Why was a known mistake in one answer key left alone for this run?
+
+<details><summary>Answer</summary>
+
+Because only one thing may change at a time. With a repaired key and a new machine in the same run, a different score could have come from
+either.
+
+</details>
+
 ---
 
 ## Card 1. The ladder: what does each technique add?
@@ -70,3 +108,30 @@ the passage and borrows its words.
 - Questions: `golden_text` (26) and the tuning half of the generated set, `generated_tuning` (60). The final half stays
   untouched until a winner is chosen ([ADR-0033](adr/ADR-0033-tuning-and-final-half.md)).
 - Command: `make eval SET=<set> CONFIG="today meaning_only ..."`
+
+---
+
+## Card 2. A larger pool for the reranker
+
+**What was asked.** On Card 1 the reranker gained much less than expected. Was it the reranker, or what we gave it to read? It can only
+reorder the pieces that search hands over. On the tuning half the answering piece was among its 20 pieces for 39 of 60 questions. For the
+other 21 even a perfect reranker had nothing to find.
+
+**Prediction** (written on 28 December 2026, after Card 1 and before these runs)
+
+| Configuration | What changes | I expect | Because |
+|---|---|---|---|
+| `rerank_50` | The reranker reads 50 pieces instead of 20 | The answering piece is in the pool for about 46 of 60. Answer in top 10 rises from 0.60 to about 0.65 | A larger pool holds more answers, but also more pieces that only look right |
+| `rerank_50_any_words` | Also: any word may match in the word search | The best row so far, about 0.68 | The word search finally contributes, and the reranker removes the noise that it brings |
+
+Time grows with the number of pieces read: about 3.5 seconds a question instead of 1.5.
+
+**What would prove me wrong.** The pool holds more answers, and the top 10 does not. Then the reranker itself is the weak part for these
+filings, and more reading does not help.
+
+**How it was measured**
+
+- What changes: one setting in each row; the parent of each row is the row before it.
+- Compared with: `with_rerank`, then `rerank_50`.
+- Questions: `generated_tuning` (60) and `golden_text` (26). The final half stays untouched.
+- Command: `make eval SET=<set> CONFIG="rerank_50 rerank_50_any_words"`

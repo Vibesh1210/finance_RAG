@@ -74,8 +74,15 @@ def test_the_real_file_has_every_planned_configuration():
         "today", "meaning_only", "keyword_any_words", "keyword_learned_sparse", "with_rerank",
         "with_multi_query", "with_hyde", "with_decompose", "with_dedup", "small_chunks",
         "child_chunks", "parent_child", "passages_only", "with_groundedness", "with_model_router",
-        "with_agent", "with_graph",
+        "with_agent", "with_graph", "rerank_50", "rerank_50_any_words",
     }
+
+
+def test_the_larger_pool_reaches_the_reranker():
+    c = load_configurations()
+    assert c["rerank_50"].search_top_k == 50 > c["with_rerank"].search_top_k
+    assert c["rerank_50"].leg_k >= 50  # one search alone can fill the pool
+    assert c["rerank_50_any_words"].keyword == "any_words" and c["rerank_50_any_words"].needs_reranker
 
 
 def test_every_real_configuration_changes_exactly_one_thing_from_its_parent():

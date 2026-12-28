@@ -18,6 +18,12 @@ configurations:
   with_rerank:
     plain_name: A second, careful reading
     purpose: A slower model reads the question and each found chunk together and orders them again.
+  rerank_50:
+    plain_name: The careful reader sees more
+    purpose: The second reading covers the best 50 chunks instead of the best 20.
+  rerank_50_any_words:
+    plain_name: Any word, and 50 read again
+    purpose: The first combination. Any word may match, and the best 50 chunks are read a second time.
   with_multi_query:
     plain_name: Several wordings
     purpose: An LLM words the question in several ways, and all of them are searched.

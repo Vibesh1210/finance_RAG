@@ -41,6 +41,14 @@ with_rerank:                 # results row 5
   based_on: today
   rerank: cross_encoder
 
+rerank_50:                   # the reranker reads 50 chunks instead of 20
+  based_on: with_rerank
+  limits: {search_top_k: 50}
+
+rerank_50_any_words:         # the first combination: better word search, large pool, reranker
+  based_on: rerank_50
+  search: {keyword: any_words}
+
 # --- rewrite ---
 with_multi_query:            # results row 6
   based_on: today

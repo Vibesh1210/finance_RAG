@@ -1042,6 +1042,8 @@ Two more replies are possible: `finish` with the answer, and `clarify` with a qu
 | `keyword_any_words` | `today` | Keyword version `any_words` |
 | `keyword_learned_sparse` | `today` | Keyword version `learned_sparse` |
 | `with_rerank` | `today` | Reranker on |
+| `rerank_50` | `with_rerank` | The reranker reads 50 chunks instead of 20 |
+| `rerank_50_any_words` | `rerank_50` | Keyword version `any_words` |
 | `with_multi_query` | `today` | Several wordings |
 | `with_hyde` | `today` | Imagined answer |
 | `with_decompose` | `today` | One search per company |
