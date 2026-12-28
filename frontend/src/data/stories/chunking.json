@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T13:03:33+00:00",
- "export_code_version": "121571b-dirty",
+ "exported_at": "2026-12-28T14:17:44+00:00",
+ "export_code_version": "8db71cb-dirty",
  "sources": [
   {
    "path": "blobs/AAPL/0000320193-25-000079/aapl-20250927.htm",
@@ -366,7 +366,7 @@
     "average_tokens": 343.6,
     "longest_tokens": 801,
     "status": "complete",
-    "has_word_weights": false
+    "has_word_weights": true
    },
    {
     "name": "parent_child",
@@ -378,7 +378,7 @@
     "average_tokens": 164.5,
     "longest_tokens": 801,
     "status": "complete",
-    "has_word_weights": false
+    "has_word_weights": true
    }
   ],
   "vector": {

@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T13:30:06+00:00",
- "code_version": "7a791c9-dirty",
+ "exported_at": "2026-12-28T14:17:38+00:00",
+ "code_version": "8db71cb-dirty",
  "sources": [
   {
    "path": "docs/hld.md",
-   "sha256": "1fea43de2e3bf9ed27d826cdf7ad1f55a24f556918a598dd0993311204e1e7b9"
+   "sha256": "437fab4f56842f84ab5fa2b2924689b5d1b0cd5657e770443e62ed6e265d2c0d"
   },
   {
    "path": "docs/tools/diagram_svg.py",

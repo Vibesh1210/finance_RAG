@@ -27,7 +27,7 @@ NUMBER = re.compile(r"\d[\d,.]*\d|\d")
 # Which configurations stand behind a row of the table of concepts.
 CONCEPTS = {"Hybrid search": ["today", "meaning_only", "keyword_any_words", "keyword_learned_sparse"], "Chunk sizes": ["small_chunks", "child_chunks"],
             "Parent-child chunks": ["parent_child"], "Reranking": ["with_rerank", "rerank_50"], "Graph": ["with_graph"],
-            "Query rewriting": ["with_decompose", "with_multi_query", "with_hyde"],
+            "Query rewriting": ["multi_query_checked", "with_decompose", "with_multi_query", "with_hyde"],
             "Routing": ["today", "with_model_router"], "Agent with tools": ["with_agent"]}
 
 

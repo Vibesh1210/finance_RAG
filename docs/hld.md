@@ -2128,11 +2128,15 @@ questions of the tuning half of `generated`, the second for the 26 questions of 
 | `keyword_learned_sparse` | 0.88 / 0.73 | 0.57 / 0.38 | 0.57 / 0.40 | 0.52 / 0.37 | 0.2 s |
 | `with_decompose` | 0.85 / 0.69 | 0.56 / 0.44 | 0.60 / 0.35 | 0.58 / 0.35 | 0.2 s |
 | `with_multi_query` | 0.90 / 0.54 | 0.54 / 0.34 | 0.55 / 0.29 | 0.52 / 0.29 | 5.7 s |
+| `multi_query_checked` | 0.92 / 0.63 | 0.55 / 0.39 | 0.57 / 0.31 | 0.53 / 0.31 | 6.1 s |
 | `with_hyde` | 0.92 / 0.75 | 0.63 / 0.48 | 0.60 / 0.35 | 0.60 / 0.31 | 5.5 s |
 | `with_rerank` | 0.88 / 0.75 | 0.58 / 0.44 | 0.60 / 0.38 | 0.55 / 0.38 | 1.5 s |
 | `rerank_50` | 0.92 / 0.83 | 0.62 / 0.45 | 0.67 / 0.46 | 0.58 / 0.37 | 3.1 s |
 | `rerank_50_any_words` | 0.92 / 0.87 | 0.61 / 0.45 | 0.65 / 0.46 | 0.58 / 0.37 | 3.0 s |
 | `with_dedup` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.58 / 0.33 | 0.2 s |
+| `small_chunks` | 0.88 / 0.71 | 0.55 / 0.41 | 0.60 / 0.38 | 0.55 / 0.38 | 0.2 s |
+| `child_chunks` | 0.88 / 0.63 | 0.56 / 0.34 | 0.50 / 0.23 | 0.48 / 0.21 | 0.2 s |
+| `parent_child` | 0.88 / 0.63 | 0.56 / 0.34 | 0.50 / 0.23 | 0.62 / 0.37 | 0.2 s |
 
 What was expected, what came out and why is told on the cards of [The experiments](experiments.md).
 
@@ -2141,25 +2145,16 @@ What was expected, what came out and why is told on the cards of [The experiment
 - **The best row is `rerank_50`:** the reranker reads 50 chunks instead of 20. Against `today`, with both sets counted together, Recall@10 won 10 and lost 2, and MRR
   won 36 and lost 19. That is more than luck usually gives, and the final half has not confirmed it yet.
 - **An invented answer (`with_hyde`) puts the right section higher:** MRR won 35 and lost 14. It does not bring the answering sentence into the top 10 more often (4 won, 4 lost).
-- **Several wordings (`with_multi_query`) did harm on the hand-written set:** Recall@10 won 0 and lost 5. The LLM had added fiscal years that were not in the question.
+- **Several wordings (`with_multi_query`) did harm on the hand-written set:** Recall@10 won 0 and lost 5. The LLM had added fiscal years that were not in the question. With a check by code (`multi_query_checked`) three of the five questions got their section back, and it still does not beat `today`.
 - **The better word searches find more sections and no more answers.** The way the two lists are combined pushes out a chunk that only one search ranks high.
+- **Smaller chunks (`small_chunks`) do not win.** On 23 December they won 11 and lost 2 in MRR on `golden_text`. On the 60 new questions it was 23 won and 20 lost, so the claim is withdrawn. They bring the answer to the writer as often as
+  `today` with half the text, about 2,850 tokens instead of 5,400.
+- **Parent-child does what it should:** with the same search as `child_chunks`, the answering sentence reached the writer more often on 12 questions and less often on none. Against `today` it is level (12 won, 9 lost).
 - **Finding the section is easier than finding the sentence:** 0.85 against 0.60 on the generated set, 0.69 against 0.33 on the hand-written one.
 - **More answers in the top 10 are not yet more answers for the writer.** Only 8 chunks reach it, and `rerank_50` brings the answer there no more often than `today`: 9 won, 8 lost.
 - **The generated questions are easier.** Their writer had just read the passage and borrows its words. That is why both sets are always shown.
 - **It depends on the kind of question.** Recall@10 for `today` on `golden_text`: questions about a date 1.00, narrative 0.67, segments 0.50, comparisons between companies 0.50. These groups
   hold only 4 to 8 questions each.
-
-**Chunk sizes,** measured on 23 December 2026 on the laptop, on `golden_text`, before eight of its answer keys were repaired. They are not comparable with the table above
-until these chunk sets are built again.
-
-| Configuration | Recall@10 | MRR | Answer in top 10 | Answer in passages used | Time p50 |
-|---|---|---|---|---|---|
-| `small_chunks` | 0.69 | 0.49 | 0.40 | 0.40 | 0.2 s |
-| `child_chunks` | 0.62 | 0.38 | 0.27 | 0.27 | 0.4 s |
-| `parent_child` | 0.62 | 0.38 | 0.27 | 0.40 | 0.1 s |
-
-- **`small_chunks` ranked best then:** the first right section stood higher than with `today`, 11 questions won and 2 lost. With this many comparisons, one can pass by luck.
-- **Parent-child did what it should:** with the same search, the answering sentence reached the writer more often than with the small chunks alone, 0.40 against 0.27 (4 won, 0 lost, within noise).
 
 **Whole answers**
 

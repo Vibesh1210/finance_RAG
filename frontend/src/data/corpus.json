@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T13:03:33+00:00",
- "code_version": "121571b-dirty",
+ "exported_at": "2026-12-28T14:17:43+00:00",
+ "code_version": "8db71cb-dirty",
  "sources": [
   {
    "path": "database: documents, facts, chunk_sets, parent_passages, fiscal_calendars, graph",
@@ -45,7 +45,7 @@
    "average_tokens": 343.6,
    "longest_tokens": 801,
    "status": "complete",
-   "has_word_weights": false
+   "has_word_weights": true
   },
   {
    "name": "parent_child",
@@ -57,7 +57,7 @@
    "average_tokens": 164.5,
    "longest_tokens": 801,
    "status": "complete",
-   "has_word_weights": false
+   "has_word_weights": true
   }
  ],
  "companies": [

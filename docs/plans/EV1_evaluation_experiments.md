@@ -139,7 +139,7 @@ machine. Only the last step, freezing, needs the database.
 
 | | |
 |---|---|
-| **Exists, as machinery** | The runner (`make eval`), 19 configurations that each change one thing, a tuning half and a final half of the generated set, run records with code version and models, per-question results and traces, the report, the sign test (is a split of won and lost questions more uneven than luck?), the handover of grading and of question writing to Claude Code agents |
+| **Exists, as machinery** | The runner (`make eval`), 20 configurations that each change one thing, a tuning half and a final half of the generated set, run records with code version and models, per-question results and traces, the report, the sign test (is a split of won and lost questions more uneven than luck?), the handover of grading and of question writing to Claude Code agents |
 | **Exists, as scores** | Recall@10, MRR, nDCG@10, answer in top 5 and 10, answer in passages used, look-ahead leaks, exact number, answered / refused / asked when it should, right lane, time per stage, tokens, cost |
 | **Missing** | Parameter sweeps, several scores (listed in the steps), stress questions, load and scale tests, a check in CI, and every chart |
 
@@ -293,8 +293,8 @@ hand-written set `golden_text` and the generated set, always reported separately
 |---|---|
 | **Question** | What does each technique add to plain RAG? |
 | **Industry name** | Ablation study |
-| **Today** *(exists)* | Rows of 28 December 2026 on both sets for every technique that works on `standard` chunks: [Card 1](../experiments.md#card-1-the-ladder-what-does-each-technique-add). The rows for the other chunk sets are from 23 December, made on the laptop with eight answer keys that have been repaired since |
-| **New** | The rows for the other chunk sets again, on both sets |
+| **Today** *(exists)* | Rows of 28 December 2026 on both sets for every technique that works on `standard` chunks: [Card 1](../experiments.md#card-1-the-ladder-what-does-each-technique-add), and for the other chunk sets: [Card 4](../experiments.md#card-4-how-large-should-a-piece-of-text-be) |
+| **New** | The staircase chart |
 | **Runs on** | Both sets. Start with plain vector search (`meaning_only`), then one technique at a time: keyword search in three forms (`today`, `keyword_any_words`, `keyword_learned_sparse`), reranking, question rewriting, chunk sizes, parent-child, de-duplication |
 | **Score** | The existing search scores, with won and lost against the parent |
 | **Chart** | A staircase from plain RAG to the best row, each step with its won/lost count |
@@ -359,7 +359,8 @@ for 100 candidates therefore needs a larger `leg_k` too, and its card must say t
 | **Question** | How large should a piece of text be? |
 | **Industry name** | Chunking evaluation |
 | **Today** *(exists)* | Sets of about 800 (`today`), 400 (`small_chunks`) and 200 tokens (`child_chunks`), plus `parent_child`, which searches small pieces and hands over the larger passage around them |
-| **First result to confirm** | 400 ranked the right section higher: MRR 0.49 against 0.40, 11 questions won, 2 lost (provisional) |
+| **First result, withdrawn** | On 23 December 400 ranked the right section higher, 11 questions won and 2 lost. On 60 new questions it was 23 won and 20 lost: [Card 4](../experiments.md#card-4-how-large-should-a-piece-of-text-be) |
+| **Still open** | The same amount of text for the writer: 16 pieces of 400 tokens against 8 of 800. And the chart |
 | **Runs on** | Both sets |
 | **Score** | MRR ("first right result") and "answer in passages used" |
 | **Chart** | Chunk size against "first right result" and against "answer reached the writer" |

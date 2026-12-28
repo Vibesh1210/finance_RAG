@@ -1,15 +1,15 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T13:03:31+00:00",
- "code_version": "121571b-dirty",
+ "exported_at": "2026-12-28T14:17:38+00:00",
+ "code_version": "8db71cb-dirty",
  "sources": [
   {
    "path": "docs/status.md",
-   "sha256": "dd43e4f520cc18148fe439e7820fd2b78ed2c882ec143ef02395580ccb3ad899"
+   "sha256": "b5830f361e14e770367665e01eb41fad2f72969f74cd9e4d6e63a0a75f0f4d3a"
   },
   {
    "path": "evaluation_results/results.jsonl",
-   "sha256": "03c38a6f412015eb0a6c97523c7e43e3ee2a671bb3a1a7da14a49a0b4f49d3cd"
+   "sha256": "b50b448af42466a64aae38223097929b944ca4cea3579d3698a456e335086b5a"
   }
  ],
  "last_updated": "2026-12-28",
@@ -105,9 +105,9 @@
   {
    "id": "configurations_measured",
    "label": "Configurations with a result",
-   "value": 16,
-   "total": 19,
-   "display": "16 of 19",
+   "value": 17,
+   "total": 20,
+   "display": "17 of 20",
    "all_passed": false,
    "path": "evaluation_results/results.jsonl",
    "line": null,
@@ -122,7 +122,7 @@
    "all_passed": true,
    "path": "evaluation_results/results.jsonl",
    "line": null,
-   "text": "Sum of lookahead_leaks over 19 rows"
+   "text": "Sum of lookahead_leaks over 20 rows"
   }
  ]
 }

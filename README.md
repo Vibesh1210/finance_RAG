@@ -67,11 +67,11 @@ strict. It was corrected, and the question is now answered.
 <p><a href="https://vibesh1210.github.io/finance_RAG/results/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/measurements-dark.svg">
-  <img width="100%" src="docs/readme/measurements-light.svg" alt="Two changes of ten pass the test for luck, on 26 questions with provisional answer keys. An imagined answer (HyDE): 13 won, 2 lost, passes with a chance by luck of 1%. Smaller chunks: 11 won, 2 lost, passes with 2%. Any word may match: 10 won, 6 lost, 45%. Split the question: 3 won, 0 lost, 25%. Rerank the results: 9 won, 7 lost, 80%. Learned word weights: 10 won, 9 lost, 100%. Very small chunks: 8 won, 8 lost, 100%. Leave out repeats: 0 won, 0 lost. Search by meaning only: 1 won, 2 lost, 100%. Several wordings: 5 won, 8 lost, 58%.">
+  <img width="100%" src="docs/readme/measurements-light.svg" alt="One change of ten passes the test for luck, on 26 questions with provisional answer keys. An imagined answer (HyDE): 13 won, 2 lost, passes with a chance by luck of 1%. Smaller chunks: 11 won, 4 lost, 12%. Any word may match: 10 won, 6 lost, 45%. Split the question: 3 won, 0 lost, 25%. Rerank the results: 9 won, 7 lost, 80%. Learned word weights: 10 won, 9 lost, 100%. Very small chunks: 7 won, 8 lost, 100%. Leave out repeats: 0 won, 0 lost. Search by meaning only: 1 won, 2 lost, 100%. Several wordings: 5 won, 8 lost, 58%.">
 </picture>
 </a></p>
 
-| 17&nbsp;of&nbsp;18 | 0 | 60&nbsp;of&nbsp;60 | 16&nbsp;of&nbsp;19 |
+| 17&nbsp;of&nbsp;18 | 0 | 60&nbsp;of&nbsp;60 | 17&nbsp;of&nbsp;20 |
 |:-:|:-:|:-:|:-:|
 | exact figures right | texts from the future | text and figure questions in the right lane | set-ups measured |
 
@@ -84,9 +84,13 @@ strict. It was corrected, and the question is now answered.
 means that the right section stands higher in the list (a score called MRR). A significance test then asks how often luck
 alone would split them this way.
 
-**The result:** two changes pass. With an imagined answer (HyDE), an LLM writes what the answer could look like, and the
-search looks for text like it: 13 won, 2 lost and 11 tied. With smaller chunks (the pieces of text that are searched): 11 won, 2 lost and 13 tied.
-Among several comparisons one can pass by luck, so a change must win again on new questions before it becomes the default.
+**The result:** one change passes. With an imagined answer (HyDE), an LLM writes what the answer could look like, and the
+search looks for text like it: 13 won, 2 lost and 11 tied. Among several comparisons one can pass by luck, so a change must
+win again on new questions before it becomes the default.
+
+**A claim we withdrew:** smaller chunks (the pieces of text that are searched) passed this test at first. On a second, larger
+set of questions the win did not repeat. Today they stand at 11 won, 4 lost and 11 tied, which can be luck
+([the full story](docs/experiments.md#card-4-how-large-should-a-piece-of-text-be)).
 
 **Each experiment has a card** with a prediction that was committed before the run, the result, and what it teaches, also
 where the prediction was wrong: [the experiments](docs/experiments.md).

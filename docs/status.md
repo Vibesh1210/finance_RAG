@@ -13,7 +13,7 @@ record of one decision). Last updated: **2026-12-28**.
   [low-level design](lld/README.md).
 - **It runs without any LLM.** Exact numbers work, and a text question returns the best passages with their
   sources. An LLM of our own, Gemma 3 12B, is connected since 28 December 2026; it has not answered a question yet.
-- **Sixteen of the nineteen configurations have a result.** All scores are provisional, because the owner's samples of the answer keys are
+- **Seventeen of the twenty configurations have a result.** All scores are provisional, because the owner's samples of the answer keys are
   still open. The best search so far lets the reranker read 50 pieces ([Card 2](experiments.md#card-2-a-larger-pool-for-the-reranker)).
 - **No step waits for a manual check by the owner any more** ([ADR-0032](adr/ADR-0032-three-checks-no-manual-verification.md), 25 December 2026). Answer keys are checked by
   code, by a second agent, and by the owner on a random sample of about 25. The judge, the agent that grades written answers, is
@@ -23,7 +23,7 @@ record of one decision). Last updated: **2026-12-28**.
   rely on it yet.
 - **The three models answer from the GPU server** since 28 December 2026: the embedder, the reranker and
   `gemma-3-12b-it`. All 14 checks of `make models-check` pass through the tunnel, and the laptop's `.env.dev` points
-  there. The chunk set `standard` is indexed with them, word weights included, and the first two experiments were run with
+  there. All three chunk sets are indexed with them, word weights included, and all experiments since then were run with
   them. The server's own report is not here yet.
 - **The work is on the branch `ui1/showcase-site`,** which contains R1. It is on GitHub since 24 December 2026, and the owner
   pushes later commits from time to time. The automatic checks (CI) run on pull requests.
@@ -35,9 +35,9 @@ record of one decision). Last updated: **2026-12-28**.
     passes its own checks. It is not published yet: that needs the merge into `main` and one setting on GitHub.
 - **Next in EV1:**
   1. Tune how the two result lists are combined; Card 1 shows why.
-  2. Build `small` and `parent_child` with the server's embedder, and repeat the study of chunk sizes. Until then these
-     two sets only answer with the embedder in the laptop's own process.
-  3. Test the judge with planted mistakes, then grade written answers.
+  2. Give the writer 16 pieces of 400 tokens instead of 8 of 800, the same amount of text; Card 4 shows why.
+  3. Put the imagined answer (HyDE) in front of the reranker that reads 50 pieces.
+  4. Test the judge with planted mistakes, then grade written answers.
 
   The checks that agents do next, and the few items that are yours, are listed below. The order of all steps is in [The steps](#the-steps).
 
@@ -57,7 +57,7 @@ promises. A **stand-in** is a small fake model with prepared replies.
 | Models over HTTP, and our own model server | Built; answers from the GPU server; the index of `standard` and the experiments of 28 December are made with it | `make models-check`, 28 December 2026: 14 of 14 through the tunnel; tests and gate R1 with stand-ins |
 | Gemini client | Built; run for real | Graph extraction, four written answers, the agent's trials |
 | Client for an LLM of our own | Built; has met Gemma 3 12B in the checks, **not in a real question** | `make models-check`; tests |
-| Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete; `standard` also for the server's embedder, with word weights | Table `chunk_sets` |
+| Chunk sets (ways of cutting the filings) | `standard`, `small`, `parent_child` complete, each for the laptop's and for the server's embedder; the server's with word weights | Table `chunk_sets` |
 | API, container, MCP server (tools for other LLM applications) | Built | Tests; gate R1; image built, 247 MB |
 | Evaluation runner, scoring, report | Built; run for real | [`report.md`](../evaluation_results/report.md) |
 | Judge and question generator | Built, as a handover by files to Claude Code agents ([ADR-0031](adr/ADR-0031-claude-code-as-judge-and-question-writer.md)); agents wrote the 120 questions of `generated`; **no agent has graded an answer yet** | Tests, without a database; the frozen set |
@@ -133,7 +133,6 @@ record is [`report.md`](../evaluation_results/report.md).
 | Configuration | What it needs |
 |---|---|
 | `with_groundedness`, `with_model_router`, `with_agent` | A run with whole answers, and a judge that has passed the test with planted mistakes |
-| `small_chunks`, `child_chunks`, `parent_child`, again | Their chunk sets, built with the server's embedder. The rows of 23 December used eight answer keys that have been repaired since |
 | The quality of written answers | A judge that has passed the test with planted mistakes |
 
 ## Closed on 24 December 2026
@@ -203,13 +202,17 @@ Only what an agent cannot do:
 1. **The tunnel, and the server's report.** Docker and the tunnel have to stay open while experiments run. The report that the session on the GPU machine wrote
    ([step 9](GPU/README.md#9-write-the-report)) says which card, precision and software stand behind the scores.
 2. **Keys and accounts:** a Tiingo key for share prices. Gemini's free quota is used up quickly; a larger one needs your account.
-3. **Push the branch and open the pull request.** CI has not run on R1, and UI1 cannot be published before.
+3. **Push the newest commits and open the pull request.** CI has not run on R1, and UI1 cannot be published before. The push of 28 December, `41214a7`, still says that
+   smaller chunks beat the default; the commits after it withdraw that.
 4. **Settings on GitHub:** GitHub Pages for the website, and the `protect-main` rule.
 5. **Two spot checks,** 25 keys each, 10 to 15 minutes each. The sheets are ready in `evaluation_results/spot_checks/`:
    `generated_5d35eca4.pdf` and `golden_text_e6e61345.pdf`. Until then all scores are provisional.
 
 ## Recent changes
 
+- **2026-12-28**: the claim that smaller chunks rank better is withdrawn: 11 won and 2 lost on 26 questions became 23 won and 20 lost on 60 new ones
+  ([Card 4](experiments.md#card-4-how-large-should-a-piece-of-text-be)). A check by code repairs most of the harm that invented years did, and rewording still does not
+  pay ([Card 3](experiments.md#card-3-throwing-away-invented-years)). Gemma at temperature 0 does not repeat itself, so recorded replies are played back to compare fairly.
 - **2026-12-28**: the first three [experiment cards](experiments.md). The new machine gives the same scores. Our "hybrid" search was plain search by
   meaning for 59 of 60 questions. The LLM adds wrong years when it rewords a question. The reranker helps once it reads 50 pieces instead of 20.
 - **2026-12-28**: the second agent refused 9 of the 40 hand-written text keys. Four quotes and one question are repaired. For the other four the agent had

@@ -1,23 +1,23 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T13:03:30+00:00",
- "code_version": "121571b-dirty",
+ "exported_at": "2026-12-28T14:17:37+00:00",
+ "code_version": "8db71cb-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "52e088ab11b5683b4b0e8b842c0a685e18c2be29ade2086a9385b2c505ebaec1"
+   "sha256": "721f28883ac65afd582d3f69d549ab7f2838d6d1ecf26865d6ac5df42fbd82e5"
   },
   {
    "path": "configurations.yaml",
-   "sha256": "d4940319ae23cbe1c42dcd4473b81905c130c393a9a77c0b7c4b9c1fada5796b"
+   "sha256": "82132201591fc16ae35766d980134099f646aae1f0dc50f8ce03c38e37a6e15a"
   },
   {
    "path": "docs/status.md#not-measured",
-   "sha256": "64dfa641cc9271cf6f9161cff6bfba70a753d7eeb17d856d76c16de3cb6da028"
+   "sha256": "e14dcd1972acc8ff8cae21be0d258bd74acbefbc4f81522069d2ef1f51fc74a3"
   },
   {
    "path": "evaluation_results/results.jsonl",
-   "sha256": "03c38a6f412015eb0a6c97523c7e43e3ee2a671bb3a1a7da14a49a0b4f49d3cd"
+   "sha256": "b50b448af42466a64aae38223097929b944ca4cea3579d3698a456e335086b5a"
   }
  ],
  "configurations": [
@@ -238,6 +238,34 @@
     "stage": "rewrite",
     "from": "off",
     "to": "multi_query"
+   },
+   "needs": null
+  },
+  {
+   "name": "multi_query_checked",
+   "based_on": "with_multi_query",
+   "plain_name": "Several wordings, checked",
+   "purpose": "Code throws away a wording that names a year the question does not.",
+   "stages": {
+    "router": "rules",
+    "rewrite": "multi_query_checked",
+    "meaning": "on",
+    "keyword": "all_words",
+    "rerank": "off",
+    "context": "top_results",
+    "generate": "written",
+    "check": "standard",
+    "chunk_set": "standard",
+    "agent": "off",
+    "graph": "off",
+    "leg_k": 50,
+    "search_top_k": 20,
+    "passages_k": 8
+   },
+   "changed": {
+    "stage": "rewrite",
+    "from": "multi_query",
+    "to": "multi_query_checked"
    },
    "needs": null
   },

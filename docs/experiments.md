@@ -362,7 +362,59 @@ were only the part that is easy to see.
 - Questions: `generated_tuning` (60) and `golden_text` (26). The final half stays untouched.
 - Command: `make eval SET=<set> CONFIG=multi_query_checked`
 
-**What came out.** Not run yet.
+**What came out.** (runs `20261228T140617.147159Z-dba6` and `20261228T140356.719046Z-8654`) The check repairs most of the harm and harms almost nothing. The technique is still not worth its time.
+
+In each cell the first figure is for the 60 generated questions and the second for the 26 hand-written ones.
+
+| Configuration | Recall@10: 60 / 26 questions | MRR | Answer in top 10 | Time |
+|---|---|---|---|---|
+| `today` | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.2 s |
+| `with_multi_query` | 0.90 / 0.54 | 0.54 / 0.34 | 0.55 / 0.29 | 5.7 s |
+| `multi_query_checked` | 0.92 / 0.63 | 0.55 / 0.39 | 0.57 / 0.31 | 6.1 s |
+
+The scores are provisional: the owner's sample of the keys is still open. No run saw a filing from after the question's date.
+
+**A surprise on the way: the model did not repeat itself.** I had assumed that Gemma gives the same wordings again, because its **temperature** is 0. That setting
+means "always take the most likely next word". Yet only 37 of 86 replies were the same as in the run before. So this run changed two things at once: the check, and the wordings.
+
+**How it was separated.** The trace keeps every reply. I played the recorded replies back through both versions, so that only the check differed:
+
+```text
+ recorded reply of Gemma ──┬──► version without the check ──► scores ──┐
+                           │                                           ├──► only the check differs
+                           └──► version with the check ─────► scores ──┘
+```
+
+| Replies played back, with the check against without it | Recall@10: won / lost | MRR | Answer in top 10 |
+|---|---|---|---|
+| The replies of the first run, 86 questions | 4 / 0 | 8 / 1 | 2 / 0 |
+| The replies of the second run, 86 questions | 4 / 0 | 8 / 1 | 2 / 0 |
+
+Both sets of replies give the same picture. In the plain comparison of the two runs MRR stood at 14 won and 7 lost: six more wins and six more losses, and all of those
+came from other wordings.
+
+**Were the predictions right?**
+
+- Hand-written questions: the direction is right, the size a little smaller. 0.67 was expected and 0.63 came. Of the 5 questions that had lost a section 3 got it back. It stays below `today`, as expected.
+- Generated questions: right, no visible change (one question won).
+- "Gemma should give the same wordings": **wrong**, see above.
+
+**Decision.** If wordings by a model are ever used, then only with this check. `multi_query_checked` does not become part of the default: against `today` it puts the answer
+into the top 10 less often (1 won, 4 lost), and it costs 6 seconds. The same check should guard the imagined answer (HyDE), which added a year for 6 of 60 generated questions.
+
+> **Good practice.** *Temperature 0 is not a promise.* On a GPU that serves several requests at once, tiny rounding differences can tip the choice between two words, and from there the
+> whole reply goes another way. So keep every reply of the model. Then a change behind the model can be tested on the same replies.
+>
+> In an interview: "Two runs at temperature 0 gave different wordings for more than half of the questions. I replayed the recorded replies, so that only my change differed."
+
+**Check yourself.** Why does the check look at years and not at months or quarters?
+
+<details><summary>Answer</summary>
+
+Because the model often says the same period in another way: "Q1 2024" for "the first quarter of 2024", or "as of March 31, 2025" for the end of a quarter. A stricter rule would
+throw away good wordings. A year that is not in the question is almost always a mistake.
+
+</details>
 
 ---
 
@@ -406,4 +458,64 @@ repaired since.
 - Questions: `generated_tuning` (60) and `golden_text` (26). One question set fits every size, because a key is a quote and not the number of a piece.
 - Command: `make eval SET=<set> CONFIG="small_chunks child_chunks parent_child"`
 
-**What came out.** Not run yet.
+**What came out.** (runs `20261228T140210.957099Z-11df` and `20261228T140314.707784Z-7712`) **The win of the 400-token pieces did not repeat.** On the 60 questions that it had not seen, `small_chunks` is level with
+`today`. The result of 23 December is withdrawn.
+
+In each cell the first figure is for the 60 generated questions and the second for the 26 hand-written ones.
+
+| Configuration | Recall@10: 60 / 26 questions | MRR | Answer in top 10 | Answer among the passages for the writer | Text for the writer |
+|---|---|---|---|---|---|
+| `today` (800) | 0.85 / 0.69 | 0.56 / 0.37 | 0.60 / 0.33 | 0.58 / 0.33 | about 5,400 tokens |
+| `small_chunks` (400) | 0.88 / 0.71 | 0.55 / 0.41 | 0.60 / 0.38 | 0.55 / 0.38 | about 2,850 tokens |
+| `child_chunks` (200) | 0.88 / 0.63 | 0.56 / 0.34 | 0.50 / 0.23 | 0.48 / 0.21 | about 1,400 tokens |
+| `parent_child` (200, reads 1,000) | 0.88 / 0.63 | 0.56 / 0.34 | 0.50 / 0.23 | 0.62 / 0.37 | about 5,650 tokens |
+
+Won and lost with both sets counted together:
+
+| Comparison | MRR | Answer in top 10 | Answer among the passages for the writer |
+|---|---|---|---|
+| `small_chunks` against `today` | 34 / 24, chance by luck 0.24 | 9 / 7 | 10 / 10 |
+| `child_chunks` against `today` | 29 / 25 | 6 / 15, chance by luck 0.08 | 6 / 15, chance by luck 0.08 |
+| `parent_child` against `child_chunks` | the same search | the same search | **12 / 0**, chance by luck below 0.01 |
+| `parent_child` against `today` | 29 / 25 | 6 / 15 | 12 / 9 |
+
+The scores are provisional: the owner's sample of the keys is still open. No run saw a filing from after the question's date. Every search took 0.2 to 0.3 seconds.
+
+**Three things that the results show**
+
+**1. A win on few questions can vanish.** On the hand-written questions `small_chunks` still leads in MRR, with 11 won and 4 lost (on 23 December it was 11 and 2; answer keys have been repaired since). On the new
+questions it is 23 won and 20 lost. That is what luck looks like: strong on the questions where it was found, gone elsewhere.
+
+**2. Half the text, the same answers.** With pieces of 400 tokens the writer gets half as much text, and the answer is in it as often as before. The answers are therefore packed more densely.
+What happens if the writer gets 16 small pieces instead of 8, as much text as today? That is the next question to ask.
+
+**3. "Search small, read large" does its job.** With 200 tokens alone the answer reaches the writer less often. Handing on the larger passage around each piece repairs that completely:
+12 questions won and none lost. It is the only change on this card that is clearly more than luck. Against `today` it is still only level.
+
+**Were the predictions right?**
+
+- `small_chunks` on the generated questions: **wrong** for MRR. I expected 0.60 and it stayed at 0.55. Right for the answer in the top 10 (0.60).
+- `child_chunks`: right. MRR as `today`, and the answer in the top 10 fell, to 0.50 instead of the expected 0.45.
+- `parent_child`: right. The search scores are those of `child_chunks`, and the answers for the writer came back, to 0.62 instead of the expected 0.58.
+- Hand-written questions: the gain is still there, but with 11 wins and 4 losses, which can be luck (0.12).
+
+**Decision.** The pieces stay at about 800 tokens. `small_chunks` is worth a second look, because it packs the answers more densely. The website and the README said that smaller chunks pass the
+test for luck; both now show the new rows.
+
+> **Good practice.** *Repeat a win on new questions before you believe it.* Whoever tries ten changes on the same 26 questions will find one that "wins". A second set of questions, which played no part in the
+> choice, tells a real gain from a lucky one. This is called **replication**, and it is why part of our questions is still locked away.
+>
+> In an interview: "Smaller chunks won 11 to 2 on my first set. On 60 new questions it was 23 to 20. I withdrew the claim. That is what the second set was for."
+
+> **Good practice.** *Compare at the same amount of text.* Eight pieces of 400 tokens hold half as much as eight pieces of 800. Whoever compares only the number of pieces compares two things at once: the size of
+> the pieces and the amount of text the writer reads.
+>
+> In an interview: "I report how many tokens reach the writer beside every score. The same score with half the text is a gain in cost and speed."
+
+**Check yourself.** Why do `child_chunks` and `parent_child` have exactly the same MRR?
+
+<details><summary>Answer</summary>
+
+Because both search with the same small pieces. `parent_child` swaps the piece for the larger passage only afterwards, and MRR is taken from the search.
+
+</details>

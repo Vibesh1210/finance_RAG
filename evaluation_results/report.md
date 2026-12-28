@@ -1,6 +1,6 @@
 # Evaluation results
 
-Written on 28 December 2026, 13:02 UTC by `make eval-report`. Do not edit: it is replaced by every run.
+Written on 28 December 2026, 14:12 UTC by `make eval-report`. Do not edit: it is replaced by every run.
 
 ## How to read this
 
@@ -46,11 +46,12 @@ Written on 28 December 2026, 13:02 UTC by `make eval-report`. Do not edit: it is
 | rerank_50 (provisional) | 26 | 0.83 (n=26) | 0.45 (n=26) | 0.52 (n=26) | 0.29 (n=26) | 0.46 (n=26) | 0.37 (n=26) | 0 of 40 | 0 (n=26) | 2.91 s (p50), 3.59 s (p95) | 0 / 0 | 0.0000 | Recall@10: 4 won, 2 lost, 20 tied: within noise | 2026-12-28 12:54 | 121571b-dirty |
 | rerank_50_any_words (provisional) | 26 | 0.87 (n=26) | 0.45 (n=26) | 0.53 (n=26) | 0.29 (n=26) | 0.46 (n=26) | 0.37 (n=26) | 0 of 40 | 0 (n=26) | 2.90 s (p50), 4.50 s (p95) | 0 / 0 | 0.0000 | Recall@10: 1 won, 0 lost, 25 tied: within noise | 2026-12-28 12:55 | 121571b-dirty |
 | with_multi_query (provisional) | 26 | 0.54 (n=26) | 0.34 (n=26) | 0.37 (n=26) | 0.27 (n=26) | 0.29 (n=26) | 0.29 (n=26) | 0 of 40 | 0 (n=26) | 6.48 s (p50), 7.40 s (p95) | 2,715 / 2,171 | 0.0000 | Recall@10: 0 won, 5 lost, 21 tied: within noise | 2026-12-28 12:58 | 121571b-dirty |
+| multi_query_checked (provisional) | 26 | 0.63 (n=26) | 0.39 (n=26) | 0.44 (n=26) | 0.27 (n=26) | 0.31 (n=26) | 0.31 (n=26) | 0 of 40 | 0 (n=26) | 5.45 s (p50), 6.55 s (p95) | 2,715 / 2,215 | 0.0000 | Recall@10: 3 won, 0 lost, 23 tied: within noise | 2026-12-28 14:06 | 8db71cb-dirty |
 | with_hyde (provisional) | 26 | 0.75 (n=26) | 0.48 (n=26) | 0.54 (n=26) | 0.31 (n=26) | 0.35 (n=26) | 0.31 (n=26) | 0 of 40 | 0 (n=26) | 6.71 s (p50), 8.66 s (p95) | 2,611 / 2,755 | 0.0000 | Recall@10: 3 won, 2 lost, 21 tied: within noise | 2026-12-28 13:01 | 121571b-dirty |
 | with_decompose (provisional) | 26 | 0.69 (n=26) | 0.44 (n=26) | 0.48 (n=26) | 0.31 (n=26) | 0.35 (n=26) | 0.35 (n=26) | 0 of 40 | 0 (n=26) | 0.22 s (p50), 0.28 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-28 12:52 | 121571b-dirty |
-| small_chunks (provisional) | 26 | 0.69 (n=26) | 0.49 (n=26) | 0.53 (n=26) | 0.33 (n=26) | 0.40 (n=26) | 0.40 (n=26) | 0 of 38 | 0 (n=26) | 0.17 s (p50), 1.22 s (p95) | 0 / 0 | 0.0000 | Recall@10: 3 won, 2 lost, 21 tied: within noise | 2026-12-23 22:27 | 99c7335 |
-| child_chunks (provisional) | 26 | 0.62 (n=26) | 0.38 (n=26) | 0.42 (n=26) | 0.23 (n=26) | 0.27 (n=26) | 0.27 (n=26) | 0 of 38 | 0 (n=26) | 0.38 s (p50), 2.04 s (p95) | 0 / 0 | 0.0000 | Recall@10: 2 won, 4 lost, 20 tied: within noise | 2026-12-23 23:22 | fd67708 |
-| parent_child (provisional) | 26 | 0.62 (n=26) | 0.38 (n=26) | 0.42 (n=26) | 0.23 (n=26) | 0.27 (n=26) | 0.40 (n=26) | 0 of 38 | 0 (n=26) | 0.14 s (p50), 0.76 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-23 23:22 | fd67708 |
+| small_chunks (provisional) | 26 | 0.71 (n=26) | 0.41 (n=26) | 0.48 (n=26) | 0.33 (n=26) | 0.38 (n=26) | 0.38 (n=26) | 0 of 40 | 0 (n=26) | 0.30 s (p50), 0.64 s (p95) | 0 / 0 | 0.0000 | Recall@10: 3 won, 2 lost, 21 tied: within noise | 2026-12-28 14:03 | 8db71cb-dirty |
+| child_chunks (provisional) | 26 | 0.63 (n=26) | 0.34 (n=26) | 0.40 (n=26) | 0.19 (n=26) | 0.23 (n=26) | 0.21 (n=26) | 1 of 40 | 0 (n=26) | 0.32 s (p50), 1.55 s (p95) | 0 / 0 | 0.0000 | Recall@10: 2 won, 4 lost, 20 tied: within noise | 2026-12-28 14:03 | 8db71cb-dirty |
+| parent_child (provisional) | 26 | 0.63 (n=26) | 0.34 (n=26) | 0.40 (n=26) | 0.19 (n=26) | 0.23 (n=26) | 0.37 (n=26) | 1 of 40 | 0 (n=26) | 0.27 s (p50), 0.39 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-28 14:03 | 8db71cb-dirty |
 | with_dedup (provisional) | 26 | 0.69 (n=26) | 0.37 (n=26) | 0.45 (n=26) | 0.29 (n=26) | 0.33 (n=26) | 0.33 (n=26) | 0 of 40 | 0 (n=26) | 0.22 s (p50), 0.29 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 26 tied: no difference | 2026-12-28 12:52 | 121571b-dirty |
 
 Not tried yet on this set: passages_only, with_groundedness, with_model_router, with_agent, with_graph.
@@ -139,6 +140,18 @@ Not tried yet on this set: passages_only, with_groundedness, with_model_router, 
 - Answer in top 10 by kind of question: cross_company 0.00 (n=4); narrative 0.00 (n=6); point_in_time 0.81 (n=8); segment 0.12 (n=8)
 - Note: the LLM is counted as our own, at no cost per token
 
+**multi_query_checked** (run `20261228T140356.719046Z-8654_multi_query_checked_golden_text`)
+
+- Against `with_multi_query` (run `20261228T125608.723157Z-f6ca_with_multi_query_golden_text`):
+  - Recall@10: 3 won, 0 lost, 23 tied: within noise (won F18, F24, F25)
+  - MRR: 6 won, 0 lost, 20 tied: better (won F15, F18, F23, F24, F25, F26)
+  - Answer in top 10: 1 won, 0 lost, 25 tied: within noise (won F26)
+  - Answer in passages used: 1 won, 0 lost, 25 tied: within noise (won F26)
+- Slowest stages: rewrite 4.07 s (p50), 4.80 s (p95); search 1.36 s (p50), 1.97 s (p95); context 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.67 (n=6); point_in_time 1.00 (n=8); segment 0.38 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.00 (n=4); narrative 0.08 (n=6); point_in_time 0.81 (n=8); segment 0.12 (n=8)
+- Note: the LLM is counted as our own, at no cost per token
+
 **with_hyde** (run `20261228T125608.723157Z-f6ca_with_hyde_golden_text`)
 
 - Against `today` (run `20261228T125135.126909Z-d4bc_today_golden_text`):
@@ -162,41 +175,38 @@ Not tried yet on this set: passages_only, with_groundedness, with_model_router, 
 - Recall@10 by kind of question: cross_company 0.50 (n=4); narrative 0.67 (n=6); point_in_time 1.00 (n=8); segment 0.50 (n=8)
 - Answer in top 10 by kind of question: cross_company 0.25 (n=4); narrative 0.08 (n=6); point_in_time 0.81 (n=8); segment 0.12 (n=8)
 
-**small_chunks** (run `20261223T222647Z_small_chunks_golden_text`)
+**small_chunks** (run `20261228T140314.707784Z-7712_small_chunks_golden_text`)
 
-- Against `today` (run `20261223T222647Z_today_golden_text`):
+- Against `today` (run `20261228T125135.126909Z-d4bc_today_golden_text`):
   - Recall@10: 3 won, 2 lost, 21 tied: within noise (won F13, F17, F28; lost F08, F26)
-  - MRR: 11 won, 2 lost, 13 tied: better (won F03, F06, F09, F13, F15, F17, F18, F19, F24, F25, F28; lost F08, F26)
-  - Answer in top 10: 3 won, 2 lost, 21 tied: within noise (won F07, F24, F28; lost F16, F26)
-  - Answer in passages used: 3 won, 2 lost, 21 tied: within noise (won F07, F24, F28; lost F16, F26)
-- Slowest stages: search 0.17 s (p50), 1.21 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
-- Recall@10 by kind of question: cross_company 0.50 (n=4); narrative 0.67 (n=6); point_in_time 0.75 (n=8); segment 0.75 (n=8)
-- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.25 (n=6); point_in_time 0.81 (n=8); segment 0.25 (n=8)
-- **The question files have changed since this run.** Run it again before comparing it with newer rows.
+  - MRR: 11 won, 4 lost, 11 tied: within noise (won F03, F06, F13, F15, F16, F17, F18, F19, F24, F25, F28; lost F07, F08, F10, F26)
+  - Answer in top 10: 4 won, 2 lost, 20 tied: within noise (won F15, F18, F24, F28; lost F08, F26)
+  - Answer in passages used: 4 won, 2 lost, 20 tied: within noise (won F15, F18, F24, F28; lost F08, F26)
+- Slowest stages: search 0.30 s (p50), 0.63 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.62 (n=4); narrative 0.67 (n=6); point_in_time 0.88 (n=8); segment 0.62 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.25 (n=4); narrative 0.25 (n=6); point_in_time 0.69 (n=8); segment 0.25 (n=8)
 
-**child_chunks** (run `20261223T232151Z_child_chunks_golden_text`)
+**child_chunks** (run `20261228T140314.707784Z-7712_child_chunks_golden_text`)
 
-- Against `today` (run `20261223T222647Z_today_golden_text`):
-  - Recall@10: 2 won, 4 lost, 20 tied: within noise (won F14, F28; lost F08, F19, F25, F26)
-  - MRR: 8 won, 8 lost, 10 tied: within noise (won F03, F06, F09, F13, F14, F17, F18, F28; lost F08, F10, F15, F16, F19, F23, F25, F26)
-  - Answer in top 10: 2 won, 5 lost, 19 tied: within noise (won F07, F17; lost F04, F11, F16, F19, F26)
-  - Answer in passages used: 2 won, 5 lost, 19 tied: within noise (won F07, F17; lost F04, F11, F16, F19, F26)
-- Slowest stages: search 0.37 s (p50), 2.03 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
-- Recall@10 by kind of question: cross_company 0.25 (n=4); narrative 0.50 (n=6); point_in_time 0.75 (n=8); segment 0.75 (n=8)
-- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.00 (n=6); point_in_time 0.69 (n=8); segment 0.12 (n=8)
-- **The question files have changed since this run.** Run it again before comparing it with newer rows.
+- Against `today` (run `20261228T125135.126909Z-d4bc_today_golden_text`):
+  - Recall@10: 2 won, 4 lost, 20 tied: within noise (won F14, F28; lost F10, F19, F25, F26)
+  - MRR: 7 won, 8 lost, 11 tied: within noise (won F03, F06, F13, F14, F16, F17, F28; lost F07, F08, F10, F15, F19, F23, F25, F26)
+  - Answer in top 10: 2 won, 5 lost, 19 tied: within noise (won F16, F17; lost F04, F08, F11, F19, F26)
+  - Answer in passages used: 2 won, 5 lost, 19 tied: within noise (won F16, F17; lost F04, F08, F11, F19, F26)
+- Slowest stages: search 0.31 s (p50), 1.55 s (p95); rewrite 0.00 s (p50), 0.00 s (p95); rerank 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.50 (n=6); point_in_time 1.00 (n=8); segment 0.50 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.00 (n=6); point_in_time 0.56 (n=8); segment 0.12 (n=8)
 
-**parent_child** (run `20261223T232151Z_parent_child_golden_text`)
+**parent_child** (run `20261228T140314.707784Z-7712_parent_child_golden_text`)
 
-- Against `child_chunks` (run `20261223T232151Z_child_chunks_golden_text`):
+- Against `child_chunks` (run `20261228T140314.707784Z-7712_child_chunks_golden_text`):
   - Recall@10: 0 won, 0 lost, 26 tied: no difference
   - MRR: 0 won, 0 lost, 26 tied: no difference
   - Answer in top 10: 0 won, 0 lost, 26 tied: no difference
-  - Answer in passages used: 4 won, 0 lost, 22 tied: within noise (won F04, F16, F23, F28)
-- Slowest stages: search 0.12 s (p50), 0.72 s (p95); context 0.01 s (p50), 0.13 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
-- Recall@10 by kind of question: cross_company 0.25 (n=4); narrative 0.50 (n=6); point_in_time 0.75 (n=8); segment 0.75 (n=8)
-- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.00 (n=6); point_in_time 0.69 (n=8); segment 0.12 (n=8)
-- **The question files have changed since this run.** Run it again before comparing it with newer rows.
+  - Answer in passages used: 4 won, 0 lost, 22 tied: within noise (won F04, F15, F23, F28)
+- Slowest stages: search 0.25 s (p50), 0.38 s (p95); context 0.01 s (p50), 0.04 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+- Recall@10 by kind of question: cross_company 0.38 (n=4); narrative 0.50 (n=6); point_in_time 1.00 (n=8); segment 0.50 (n=8)
+- Answer in top 10 by kind of question: cross_company 0.12 (n=4); narrative 0.00 (n=6); point_in_time 0.56 (n=8); segment 0.12 (n=8)
 
 **with_dedup** (run `20261228T125135.126909Z-d4bc_with_dedup_golden_text`)
 
@@ -217,7 +227,7 @@ Not tried yet on this set: passages_only, with_groundedness, with_model_router, 
 |---|---|---|---|---|---|---|---|---|---|---|
 | passages_only (provisional) | 40 | 1.00 (n=26) | 1.00 (n=10) | 1.00 (n=4) | 1.00 (n=40) | 0 (n=40) | 0.07 s (p50), 0.17 s (p95) | not compared | 2026-12-23 22:30 | ceed0b7 |
 
-Not tried yet on this set: today, meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, rerank_50, rerank_50_any_words, with_multi_query, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, with_groundedness, with_model_router, with_agent, with_graph.
+Not tried yet on this set: today, meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, rerank_50, rerank_50_any_words, with_multi_query, multi_query_checked, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, with_groundedness, with_model_router, with_agent, with_graph.
 
 **passages_only** (run `20261223T222937Z_passages_only_golden_text`)
 
@@ -236,7 +246,7 @@ Not tried yet on this set: today, meaning_only, keyword_any_words, keyword_learn
 | today (provisional) | 20 | 0.94 (n=18) | 1.00 (n=18) | 1.00 (n=2) | 1.00 (n=20) | 0 (n=20) | 0.00 s (p50), 0.01 s (p95) | – (baseline) | 2026-12-23 22:29 | 8aad966 |
 | passages_only (provisional) | 20 | 0.94 (n=18) | 1.00 (n=18) | 1.00 (n=2) | 1.00 (n=20) | 0 (n=20) | 0.00 s (p50), 0.00 s (p95) | Outcome as expected: 0 won, 0 lost, 20 tied: no difference | 2026-12-23 22:29 | 8aad966 |
 
-Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, rerank_50, rerank_50_any_words, with_multi_query, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, with_groundedness, with_model_router, with_agent, with_graph.
+Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, rerank_50, rerank_50_any_words, with_multi_query, multi_query_checked, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, with_groundedness, with_model_router, with_agent, with_graph.
 
 **today** (run `20261223T222928Z_today_golden_numbers`)
 
@@ -266,11 +276,15 @@ A model wrote these questions while looking at the passage, so they reuse its wo
 | rerank_50 (provisional) | 60 | 0.92 (n=60) | 0.62 (n=60) | 0.69 (n=60) | 0.55 (n=60) | 0.67 (n=60) | 0.58 (n=60) | 0 of 64 | 0 (n=60) | 3.08 s (p50), 3.94 s (p95) | 0 / 0 | 0.0000 | Recall@10: 2 won, 0 lost, 58 tied: within noise | 2026-12-28 12:59 | 121571b-dirty |
 | rerank_50_any_words (provisional) | 60 | 0.92 (n=60) | 0.61 (n=60) | 0.68 (n=60) | 0.55 (n=60) | 0.65 (n=60) | 0.58 (n=60) | 0 of 64 | 0 (n=60) | 2.99 s (p50), 3.88 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 60 tied: no difference | 2026-12-28 13:02 | 121571b-dirty |
 | with_multi_query (provisional) | 60 | 0.90 (n=60) | 0.54 (n=60) | 0.63 (n=60) | 0.48 (n=60) | 0.55 (n=60) | 0.52 (n=60) | 0 of 64 | 0 (n=60) | 5.70 s (p50), 7.26 s (p95) | 6,867 / 6,091 | 0.0000 | Recall@10: 4 won, 1 lost, 55 tied: within noise | 2026-12-28 12:45 | db8a26d-dirty |
+| multi_query_checked (provisional) | 60 | 0.92 (n=60) | 0.55 (n=60) | 0.64 (n=60) | 0.47 (n=60) | 0.57 (n=60) | 0.53 (n=60) | 0 of 64 | 0 (n=60) | 6.05 s (p50), 7.87 s (p95) | 6,867 / 6,188 | 0.0000 | Recall@10: 1 won, 0 lost, 59 tied: within noise | 2026-12-28 14:12 | 8db71cb-dirty |
 | with_hyde (provisional) | 60 | 0.92 (n=60) | 0.63 (n=60) | 0.69 (n=60) | 0.57 (n=60) | 0.60 (n=60) | 0.60 (n=60) | 0 of 64 | 0 (n=60) | 5.47 s (p50), 6.19 s (p95) | 6,627 / 5,732 | 0.0000 | Recall@10: 5 won, 1 lost, 54 tied: within noise | 2026-12-28 12:51 | db8a26d-dirty |
 | with_decompose (provisional) | 60 | 0.85 (n=60) | 0.56 (n=60) | 0.63 (n=60) | 0.55 (n=60) | 0.60 (n=60) | 0.58 (n=60) | 0 of 64 | 0 (n=60) | 0.21 s (p50), 0.29 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 60 tied: no difference | 2026-12-28 12:37 | fc4ffb5-dirty |
+| small_chunks (provisional) | 60 | 0.88 (n=60) | 0.55 (n=60) | 0.63 (n=60) | 0.47 (n=60) | 0.60 (n=60) | 0.55 (n=60) | 0 of 64 | 0 (n=60) | 0.23 s (p50), 0.54 s (p95) | 0 / 0 | 0.0000 | Recall@10: 4 won, 2 lost, 54 tied: within noise | 2026-12-28 14:02 | 8db71cb |
+| child_chunks (provisional) | 60 | 0.88 (n=60) | 0.56 (n=60) | 0.64 (n=60) | 0.42 (n=60) | 0.50 (n=60) | 0.48 (n=60) | 1 of 64 | 0 (n=60) | 0.23 s (p50), 0.34 s (p95) | 0 / 0 | 0.0000 | Recall@10: 3 won, 1 lost, 56 tied: within noise | 2026-12-28 14:02 | 8db71cb |
+| parent_child (provisional) | 60 | 0.88 (n=60) | 0.56 (n=60) | 0.64 (n=60) | 0.42 (n=60) | 0.50 (n=60) | 0.62 (n=60) | 1 of 64 | 0 (n=60) | 0.25 s (p50), 0.76 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 60 tied: no difference | 2026-12-28 14:03 | 8db71cb |
 | with_dedup (provisional) | 60 | 0.85 (n=60) | 0.56 (n=60) | 0.63 (n=60) | 0.55 (n=60) | 0.60 (n=60) | 0.58 (n=60) | 0 of 64 | 0 (n=60) | 0.22 s (p50), 0.32 s (p95) | 0 / 0 | 0.0000 | Recall@10: 0 won, 0 lost, 60 tied: no difference | 2026-12-28 12:37 | fc4ffb5-dirty |
 
-Not tried yet on this set: small_chunks, child_chunks, parent_child, passages_only, with_groundedness, with_model_router, with_agent, with_graph.
+Not tried yet on this set: passages_only, with_groundedness, with_model_router, with_agent, with_graph.
 
 **today** (run `20261228T123608.149389Z-6fdc_today_generated_tuning`)
 
@@ -340,6 +354,16 @@ Not tried yet on this set: small_chunks, child_chunks, parent_child, passages_on
 - Slowest stages: rewrite 4.38 s (p50), 6.02 s (p95); search 1.29 s (p50), 1.35 s (p95); context 0.00 s (p50), 0.00 s (p95)
 - Note: the LLM is counted as our own, at no cost per token
 
+**multi_query_checked** (run `20261228T140617.147159Z-dba6_multi_query_checked_generated_tuning`)
+
+- Against `with_multi_query` (run `20261228T123951.294657Z-0a1a_with_multi_query_generated_tuning`):
+  - Recall@10: 1 won, 0 lost, 59 tied: within noise (won G063)
+  - MRR: 8 won, 7 lost, 45 tied: within noise (won G007, G034, G041, G063, G089, G090, G100, G109; lost G016, G032, G044, G048, G053, G113, G116)
+  - Answer in top 10: 1 won, 0 lost, 59 tied: within noise (won G063)
+  - Answer in passages used: 1 won, 0 lost, 59 tied: within noise (won G063)
+- Slowest stages: rewrite 4.53 s (p50), 6.46 s (p95); search 1.50 s (p50), 1.71 s (p95); context 0.00 s (p50), 0.00 s (p95)
+- Note: the LLM is counted as our own, at no cost per token
+
 **with_hyde** (run `20261228T123951.294657Z-0a1a_with_hyde_generated_tuning`)
 
 - Against `today` (run `20261228T123608.149389Z-6fdc_today_generated_tuning`):
@@ -358,6 +382,33 @@ Not tried yet on this set: small_chunks, child_chunks, parent_child, passages_on
   - Answer in top 10: 0 won, 0 lost, 60 tied: no difference
   - Answer in passages used: 0 won, 0 lost, 60 tied: no difference
 - Slowest stages: search 0.21 s (p50), 0.29 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+
+**small_chunks** (run `20261228T140210.957099Z-11df_small_chunks_generated_tuning`)
+
+- Against `today` (run `20261228T123608.149389Z-6fdc_today_generated_tuning`):
+  - Recall@10: 4 won, 2 lost, 54 tied: within noise (won G038, G053, G119, G125; lost G098, G118)
+  - MRR: 23 won, 20 lost, 17 tied: within noise (won G001, G016, G018, G027, G038, G044, G048, G053, G057, G068, G069, G075, G077, G089, G090, G095, G097, G100, G103, G110, G117, G119, G125; lost G010, G025, G032, G034, G042, G046, G061, G063, G072, G079, G081, G085, G092, G093, G098, G109, G114, G115, G116, G118)
+  - Answer in top 10: 5 won, 5 lost, 50 tied: within noise (won G032, G036, G092, G110, G119; lost G034, G063, G085, G113, G118)
+  - Answer in passages used: 6 won, 8 lost, 46 tied: within noise (won G032, G036, G068, G092, G110, G119; lost G030, G034, G046, G061, G063, G085, G113, G118)
+- Slowest stages: search 0.23 s (p50), 0.53 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+
+**child_chunks** (run `20261228T140210.957099Z-11df_child_chunks_generated_tuning`)
+
+- Against `today` (run `20261228T123608.149389Z-6fdc_today_generated_tuning`):
+  - Recall@10: 3 won, 1 lost, 56 tied: within noise (won G038, G103, G119; lost G010)
+  - MRR: 22 won, 17 lost, 21 tied: within noise (won G016, G018, G032, G038, G044, G048, G053, G057, G068, G069, G077, G089, G090, G097, G098, G100, G103, G110, G114, G115, G117, G119; lost G001, G002, G010, G030, G042, G046, G061, G063, G072, G075, G081, G085, G093, G095, G113, G116, G118)
+  - Answer in top 10: 4 won, 10 lost, 46 tied: within noise (won G036, G092, G098, G115; lost G010, G031, G044, G046, G068, G077, G093, G113, G114, G118)
+  - Answer in passages used: 4 won, 10 lost, 46 tied: within noise (won G036, G092, G098, G115; lost G010, G030, G031, G044, G046, G077, G093, G113, G114, G118)
+- Slowest stages: search 0.23 s (p50), 0.34 s (p95); context 0.00 s (p50), 0.00 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
+
+**parent_child** (run `20261228T140210.957099Z-11df_parent_child_generated_tuning`)
+
+- Against `child_chunks` (run `20261228T140210.957099Z-11df_child_chunks_generated_tuning`):
+  - Recall@10: 0 won, 0 lost, 60 tied: no difference
+  - MRR: 0 won, 0 lost, 60 tied: no difference
+  - Answer in top 10: 0 won, 0 lost, 60 tied: no difference
+  - Answer in passages used: 8 won, 0 lost, 52 tied: better (won G025, G030, G031, G068, G077, G093, G097, G114)
+- Slowest stages: search 0.24 s (p50), 0.73 s (p95); context 0.00 s (p50), 0.02 s (p95); rewrite 0.00 s (p50), 0.00 s (p95)
 
 **with_dedup** (run `20261228T123608.149389Z-6fdc_with_dedup_generated_tuning`)
 
@@ -379,7 +430,7 @@ Not tried yet on this set: small_chunks, child_chunks, parent_child, passages_on
 | today (provisional) | 4 | 1.00 (n=4) | 0.00 (n=4) | 0.00 (n=4) | 0.50 (n=4) | 0 (n=4) | 1.94 s (p50), 3.28 s (p95) | 21,658 / 445 | not known | – (baseline) | 2026-12-23 22:31 | a9e9729 |
 | with_graph (provisional) | 4 | 1.00 (n=4) | 1.00 (n=4) | – | 1.00 (n=4) | 0 (n=4) | 0.03 s (p50), 0.08 s (p95) | 0 / 0 | 0.0000 | Outcome as expected: 0 won, 0 lost, 4 tied: no difference | 2026-12-24 12:44 | dc93a4b |
 
-Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, rerank_50, rerank_50_any_words, with_multi_query, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, passages_only, with_groundedness, with_model_router, with_agent.
+Not tried yet on this set: meaning_only, keyword_any_words, keyword_learned_sparse, with_rerank, rerank_50, rerank_50_any_words, with_multi_query, multi_query_checked, with_hyde, with_decompose, small_chunks, child_chunks, parent_child, with_dedup, passages_only, with_groundedness, with_model_router, with_agent.
 
 **today** (run `20261223T223029Z_today_relationships`)
 

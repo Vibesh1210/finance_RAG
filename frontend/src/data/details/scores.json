@@ -1,23 +1,15 @@
 {
  "schema": 1,
- "exported_at": "2026-12-28T13:03:31+00:00",
- "code_version": "121571b-dirty",
+ "exported_at": "2026-12-28T14:17:38+00:00",
+ "code_version": "8db71cb-dirty",
  "sources": [
   {
    "path": "backend/src/us_rag/site_export/texts.yaml",
-   "sha256": "52e088ab11b5683b4b0e8b842c0a685e18c2be29ade2086a9385b2c505ebaec1"
+   "sha256": "721f28883ac65afd582d3f69d549ab7f2838d6d1ecf26865d6ac5df42fbd82e5"
   },
   {
    "path": "evaluation_results/results.jsonl",
-   "sha256": "03c38a6f412015eb0a6c97523c7e43e3ee2a671bb3a1a7da14a49a0b4f49d3cd"
-  },
-  {
-   "path": "evaluation_results/runs/20261223T222647Z_small_chunks_golden_text/questions.jsonl",
-   "sha256": "329bc35f6a212813d5d64dac1d8a983beccb7cc358ed2b3d69c8acb7a3457c4f"
-  },
-  {
-   "path": "evaluation_results/runs/20261223T222647Z_today_golden_text/questions.jsonl",
-   "sha256": "2dc4efd39c261ae3536276c45c439ac5914967ab7979f0ac6689f9cdfad7dbdd"
+   "sha256": "b50b448af42466a64aae38223097929b944ca4cea3579d3698a456e335086b5a"
   },
   {
    "path": "evaluation_results/runs/20261223T222928Z_passages_only_golden_numbers/questions.jsonl",
@@ -34,14 +26,6 @@
   {
    "path": "evaluation_results/runs/20261223T223029Z_today_relationships/questions.jsonl",
    "sha256": "3e04aa2b953b7270b4c4b0f9c747599277c2d150d2565b0592596dc98ceb3249"
-  },
-  {
-   "path": "evaluation_results/runs/20261223T232151Z_child_chunks_golden_text/questions.jsonl",
-   "sha256": "23925268b80e251e04ea58d324bdfef32e66404523e59437be8fde92bf88d1a9"
-  },
-  {
-   "path": "evaluation_results/runs/20261223T232151Z_parent_child_golden_text/questions.jsonl",
-   "sha256": "42984862ffa8848d74e5136600c3a7271d42e1c9a6097b86d72cff30e2e037cb"
   },
   {
    "path": "evaluation_results/runs/20261224T124423.099401Z-4b82_with_graph_relationships/questions.jsonl",
@@ -90,6 +74,22 @@
   {
    "path": "evaluation_results/runs/20261228T125608.723157Z-f6ca_with_multi_query_golden_text/questions.jsonl",
    "sha256": "b16382c8bdc1041a020c4c26ffd0037d889c70df19a022d861bfa6752296f736"
+  },
+  {
+   "path": "evaluation_results/runs/20261228T140314.707784Z-7712_child_chunks_golden_text/questions.jsonl",
+   "sha256": "12dad58bc3cd5baf2d16f01ff6bcce020c96159d130a74c70a3f768201d32dae"
+  },
+  {
+   "path": "evaluation_results/runs/20261228T140314.707784Z-7712_parent_child_golden_text/questions.jsonl",
+   "sha256": "049ca553dfd606c96666761dd5870b8222c8ffdd21c08d964d720a2be892f413"
+  },
+  {
+   "path": "evaluation_results/runs/20261228T140314.707784Z-7712_small_chunks_golden_text/questions.jsonl",
+   "sha256": "902d1fe8ecf1b10dfc72dc5cde09ca308a49e95559003175067c9f611a120c9a"
+  },
+  {
+   "path": "evaluation_results/runs/20261228T140356.719046Z-8654_multi_query_checked_golden_text/questions.jsonl",
+   "sha256": "6b728abffe2da1f17e8243a8508e0aee77c74071b9de0178ddb73d4d131290e2"
   }
  ],
  "answer_keys": "draft",
@@ -1383,6 +1383,146 @@
    ]
   },
   {
+   "configuration": "multi_query_checked",
+   "question_set": "golden_text",
+   "mode": "search_only",
+   "run_id": "20261228T140356.719046Z-8654_multi_query_checked_golden_text",
+   "compared_with": "with_multi_query",
+   "compared_run_id": "20261228T125608.723157Z-f6ca_with_multi_query_golden_text",
+   "questions": [
+    {
+     "id": "F01",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F02",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F03",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F04",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F05",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F06",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F07",
+     "first_right_place": 2,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F08",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F09",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F10",
+     "first_right_place": 11,
+     "parent_first_right_place": 11
+    },
+    {
+     "id": "F11",
+     "first_right_place": 1,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F12",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F13",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F14",
+     "first_right_place": 15,
+     "parent_first_right_place": 15
+    },
+    {
+     "id": "F15",
+     "first_right_place": 2,
+     "parent_first_right_place": 3
+    },
+    {
+     "id": "F16",
+     "first_right_place": 9,
+     "parent_first_right_place": 9
+    },
+    {
+     "id": "F17",
+     "first_right_place": 4,
+     "parent_first_right_place": 4
+    },
+    {
+     "id": "F18",
+     "first_right_place": 4,
+     "parent_first_right_place": 8
+    },
+    {
+     "id": "F19",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F20",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F23",
+     "first_right_place": 1,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F24",
+     "first_right_place": 4,
+     "parent_first_right_place": 20
+    },
+    {
+     "id": "F25",
+     "first_right_place": 6,
+     "parent_first_right_place": 15
+    },
+    {
+     "id": "F26",
+     "first_right_place": 3,
+     "parent_first_right_place": 6
+    },
+    {
+     "id": "F27",
+     "first_right_place": null,
+     "parent_first_right_place": null
+    },
+    {
+     "id": "F28",
+     "first_right_place": 15,
+     "parent_first_right_place": 15
+    }
+   ]
+  },
+  {
    "configuration": "with_hyde",
    "question_set": "golden_text",
    "mode": "search_only",
@@ -1666,9 +1806,9 @@
    "configuration": "small_chunks",
    "question_set": "golden_text",
    "mode": "search_only",
-   "run_id": "20261223T222647Z_small_chunks_golden_text",
+   "run_id": "20261228T140314.707784Z-7712_small_chunks_golden_text",
    "compared_with": "today",
-   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "compared_run_id": "20261228T125135.126909Z-d4bc_today_golden_text",
    "questions": [
     {
      "id": "F01",
@@ -1702,23 +1842,23 @@
     },
     {
      "id": "F07",
+     "first_right_place": 7,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F08",
+     "first_right_place": null,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F09",
      "first_right_place": null,
      "parent_first_right_place": null
     },
     {
-     "id": "F08",
-     "first_right_place": 11,
-     "parent_first_right_place": 6
-    },
-    {
-     "id": "F09",
-     "first_right_place": 2,
-     "parent_first_right_place": 3
-    },
-    {
      "id": "F10",
-     "first_right_place": 1,
-     "parent_first_right_place": 1
+     "first_right_place": 10,
+     "parent_first_right_place": 9
     },
     {
      "id": "F11",
@@ -1747,8 +1887,8 @@
     },
     {
      "id": "F16",
-     "first_right_place": 1,
-     "parent_first_right_place": 1
+     "first_right_place": 4,
+     "parent_first_right_place": 10
     },
     {
      "id": "F17",
@@ -1758,7 +1898,7 @@
     {
      "id": "F18",
      "first_right_place": 2,
-     "parent_first_right_place": 7
+     "parent_first_right_place": 4
     },
     {
      "id": "F19",
@@ -1806,9 +1946,9 @@
    "configuration": "child_chunks",
    "question_set": "golden_text",
    "mode": "search_only",
-   "run_id": "20261223T232151Z_child_chunks_golden_text",
+   "run_id": "20261228T140314.707784Z-7712_child_chunks_golden_text",
    "compared_with": "today",
-   "compared_run_id": "20261223T222647Z_today_golden_text",
+   "compared_run_id": "20261228T125135.126909Z-d4bc_today_golden_text",
    "questions": [
     {
      "id": "F01",
@@ -1842,23 +1982,23 @@
     },
     {
      "id": "F07",
+     "first_right_place": 5,
+     "parent_first_right_place": 2
+    },
+    {
+     "id": "F08",
+     "first_right_place": 7,
+     "parent_first_right_place": 1
+    },
+    {
+     "id": "F09",
      "first_right_place": null,
      "parent_first_right_place": null
     },
     {
-     "id": "F08",
-     "first_right_place": 12,
-     "parent_first_right_place": 6
-    },
-    {
-     "id": "F09",
-     "first_right_place": 2,
-     "parent_first_right_place": 3
-    },
-    {
      "id": "F10",
-     "first_right_place": 2,
-     "parent_first_right_place": 1
+     "first_right_place": 11,
+     "parent_first_right_place": 9
     },
     {
      "id": "F11",
@@ -1887,8 +2027,8 @@
     },
     {
      "id": "F16",
-     "first_right_place": 2,
-     "parent_first_right_place": 1
+     "first_right_place": 6,
+     "parent_first_right_place": 10
     },
     {
      "id": "F17",
@@ -1898,7 +2038,7 @@
     {
      "id": "F18",
      "first_right_place": 4,
-     "parent_first_right_place": 7
+     "parent_first_right_place": 4
     },
     {
      "id": "F19",
@@ -1946,9 +2086,9 @@
    "configuration": "parent_child",
    "question_set": "golden_text",
    "mode": "search_only",
-   "run_id": "20261223T232151Z_parent_child_golden_text",
+   "run_id": "20261228T140314.707784Z-7712_parent_child_golden_text",
    "compared_with": "child_chunks",
-   "compared_run_id": "20261223T232151Z_child_chunks_golden_text",
+   "compared_run_id": "20261228T140314.707784Z-7712_child_chunks_golden_text",
    "questions": [
     {
      "id": "F01",
@@ -1982,23 +2122,23 @@
     },
     {
      "id": "F07",
+     "first_right_place": 5,
+     "parent_first_right_place": 5
+    },
+    {
+     "id": "F08",
+     "first_right_place": 7,
+     "parent_first_right_place": 7
+    },
+    {
+     "id": "F09",
      "first_right_place": null,
      "parent_first_right_place": null
     },
     {
-     "id": "F08",
-     "first_right_place": 12,
-     "parent_first_right_place": 12
-    },
-    {
-     "id": "F09",
-     "first_right_place": 2,
-     "parent_first_right_place": 2
-    },
-    {
      "id": "F10",
-     "first_right_place": 2,
-     "parent_first_right_place": 2
+     "first_right_place": 11,
+     "parent_first_right_place": 11
     },
     {
      "id": "F11",
@@ -2027,8 +2167,8 @@
     },
     {
      "id": "F16",
-     "first_right_place": 2,
-     "parent_first_right_place": 2
+     "first_right_place": 6,
+     "parent_first_right_place": 6
     },
     {
      "id": "F17",
