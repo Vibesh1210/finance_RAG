@@ -8,6 +8,9 @@ import { checkSite, problemsOf } from '../scripts/numbers-match';
 import { BASE } from '../site.config';
 import { DIST, filesIn, FLOWS, inEveryTab, PAGES, PLAYERS_INSIDE, size } from './pages';
 
+// The tests of this file need nothing from each other, so machines may share them (site.yml).
+test.describe.configure({ mode: 'parallel' });
+
 const SCHEMES = ['light', 'dark'] as const;
 const WIDTHS = [360, 390, 768, 1440];
 const KB = 1024;

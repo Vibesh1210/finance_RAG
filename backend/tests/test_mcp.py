@@ -20,7 +20,6 @@ from mcp.client.stdio import StdioServerParameters
 from us_rag.agent import tools
 from us_rag.agent.actions import ACTIONS
 from us_rag.agent.types import NumberResult, ToolError
-from us_rag.db import database_url_ro
 from us_rag.models.base import ModelSet, ModelUnavailable
 from us_rag.models.stand_in import StandInEmbedder
 from us_rag.query.stages.types import Passage
@@ -182,10 +181,7 @@ def test_errors_reach_the_caller_without_internal_detail(monkeypatch, error, say
     assert not [s for s in ("hunter2", "gpu.internal", "sk-secret", "/Users") if s in text]
 
 
-def test_the_default_connection_is_the_read_only_role(db_url, monkeypatch):
-    url = f"{database_url_ro().rsplit('/', 1)[0]}/{db_url.rsplit('/', 1)[1]}"
-    monkeypatch.setenv("DATABASE_URL_RO", url)
-
+def test_the_default_connection_is_the_read_only_role(db_url_ro, monkeypatch):
     def write(conn, *args, **options):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             conn.execute("INSERT INTO companies (cik, name) VALUES ('0', 'x')")

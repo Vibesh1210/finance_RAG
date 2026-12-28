@@ -13,7 +13,6 @@ from fastapi.testclient import TestClient
 
 import us_rag.serve.api as api
 from us_rag.configurations import ConfigurationError, load_configurations
-from us_rag.db import database_url_ro
 from us_rag.env import repo_root
 from us_rag.models.base import (
     Health,
@@ -360,20 +359,12 @@ def test_compose_publishes_the_api_on_this_machine_only_and_leaves_the_database_
 # ---- with the real database and the real ask() ----
 
 
-@pytest.fixture
-def read_only_url(db_url, monkeypatch):
-    """The API's own default connection, pointed at the test database."""
-    url = f"{database_url_ro().rsplit('/', 1)[0]}/{db_url.rsplit('/', 1)[1]}"
-    monkeypatch.setenv("DATABASE_URL_RO", url)
-    return url
-
-
 def _real_client(models):
     return TestClient(api.create_app(Settings(), models, writer=NullTraceWriter()),
                       raise_server_exceptions=False)
 
 
-def test_the_default_connection_cannot_write(read_only_url, fake_ask, monkeypatch):
+def test_the_default_connection_cannot_write(db_url_ro, fake_ask, monkeypatch):
     seen = []
 
     def write(conn, question, **options):
@@ -390,12 +381,12 @@ def test_the_default_connection_cannot_write(read_only_url, fake_ask, monkeypatc
     assert seen == ["usrag_ro"]
 
 
-def test_a_refusal_goes_through_the_real_pipeline_without_a_model(read_only_url):
+def test_a_refusal_goes_through_the_real_pipeline_without_a_model(db_url_ro):
     reply = _query(_real_client(ModelSet()), question="What is Apple's CUSIP number?")
     assert reply.status_code == 200 and reply.json()["status"] == "refused"
 
 
-def test_an_embedder_that_is_down_is_named_and_numbers_do_not_need_it(read_only_url):
+def test_an_embedder_that_is_down_is_named_and_numbers_do_not_need_it(db_url_ro):
     down = StandInEmbedder(identity="BAAI/bge-m3/in-process/2048/normalized",  # set `standard`
                            error=ModelUnavailable("bge-m3", ADDRESS, "tunnel closed"))
     client = _real_client(ModelSet(embedder=down))

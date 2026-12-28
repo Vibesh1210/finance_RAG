@@ -2,6 +2,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { inEveryTab } from './pages';
 
+// The tests of this file need nothing from each other, so machines may share them (site.yml).
+test.describe.configure({ mode: 'parallel' });
+
 const FLOW = 'flows/numbers/';
 /** The other flows: one step for each picture, with the least number of boxes that have a note there. */
 const FLOW_PICTURES: [string, number][] = [

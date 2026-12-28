@@ -26,9 +26,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Built once. The browser checks run on these files, and `publish` puts the same ones online.
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -42,19 +43,50 @@ jobs:
       - run: npm ci
       # types and data shapes
       - run: npm run check
-      # builds dist/, then the browser checks: links, phone widths, accessibility, no backend,
-      # no JavaScript. They use the Chrome that the runner already has.
-      - run: npm run verify
+      - run: npm run build
       # every digit on a built page comes from the exported data
       - run: npm run numbers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: frontend/dist
+          retention-days: 1
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
           path: frontend/dist
 
+  # Links, phone widths, accessibility, no backend, no JavaScript. The tests run one after the other
+  # on a machine, which took more than 30 minutes, so six machines share them.
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false      # a failure on one machine does not hide the results of the others
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: frontend/dist
+      # they use the Chrome that the runner already has
+      - run: npm run test -- --shard=${{ matrix.part }}/6
+
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, browser]
     runs-on: ubuntu-latest
     permissions:
       pages: write          # hand the built files to GitHub Pages

@@ -130,6 +130,19 @@ jobs (`.github/workflows/ci.yml`):
 
 Gates 2 to 5 need the loaded filings, so they run on the laptop only.
 
+The website has checks of its own (`.github/workflows/site.yml`). They run when something in `frontend/` changes:
+
+| Job | Runs |
+|---|---|
+| `build` | Types and data shapes, the build, and the comparison of every number with the data |
+| `browser` | The 228 browser tests, shared between six machines. On one machine they took more than 30 minutes |
+| `publish` | Only on `main`: puts the files that were tested online |
+
+> **Good practice.** *A test must bring everything it needs.* Four database tests passed on the laptop and failed on GitHub. They took the address of the read-only user from the default setting, which is the
+> project's own database, and on the laptop that database was running too. Now the address is made from the test database itself (`db_url_ro` in `conftest.py`).
+>
+> In an interview: "Works on my machine usually means that the test uses something it does not mention. I ran the tests in an empty environment and found it."
+
 ## 4. Question sets (`question_sets.py`)
 
 | Set | Questions | Asks about | Answer key |

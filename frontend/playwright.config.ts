@@ -13,9 +13,10 @@ export default defineConfig({
   testIgnore: '**/shots/**',
   fullyParallel: false,
   workers: 1,
-  // Some checks walk through every step of every flow.
-  timeout: 240_000,
-  reporter: 'list',
+  // Some checks walk through every step of every flow. GitHub's machines are slower and get more time.
+  timeout: process.env.CI ? 600_000 : 240_000,
+  // On GitHub a failed test is also shown on the page of the pull request.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}${BASE}`,
     // The installed Chrome, so that no browser has to be downloaded.
